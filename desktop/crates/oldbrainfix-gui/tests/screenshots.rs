@@ -1681,6 +1681,48 @@ fn all_guide_frames() -> TestResult {
             harness.state_mut().select(Selection::Finances);
             harness.run();
             problems.extend(match_frame(&mut harness, &box_frame(LISTS, "finances"))?);
+            // A person's bank account (obf-1363): New bank account over
+            // Anna Weber's Person, its holder ready with her name, filled
+            // in as the phone's frame has it.
+            let mut anna = String::new();
+            let mut harness = window_with(texts, language, theme, |store, _| {
+                let household = Places::new(store)
+                    .areas()?
+                    .into_iter()
+                    .find(|a| a.name == texts.household)
+                    .map(|a| a.id);
+                anna = Notes::new(store)
+                    .capture("Anna Weber", household.as_deref(), None)?
+                    .id;
+                PersonNotes::new(store).make(&anna)
+            })?;
+            harness.state_mut().select_note(&anna);
+            harness.run();
+            let t = L10n::new(language);
+            harness
+                .query_all_by_label(t.bank_account_add())
+                .last()
+                .ok_or("Add bank account…")?
+                .click_accesskit();
+            harness.run();
+            for (field, typed) in [
+                (t.bank_account_bank(), "Sparkasse"),
+                (t.bank_account_iban(), "DE89 3704 0044 0532 0130 00"),
+                (t.bank_account_bic(), "COBADEFFXXX"),
+            ] {
+                harness
+                    .query_all_by_role_and_label(Role::TextInput, field)
+                    .last()
+                    .ok_or(field)?
+                    .click();
+                harness.run();
+                harness.get_by(|n| n.is_focused()).type_text(typed);
+                harness.run();
+            }
+            problems.extend(match_frame(
+                &mut harness,
+                &box_frame(LISTS, "bank-accounts"),
+            )?);
             // The Finances page's Categories (obf-1246, obf-1283): the
             // starter set with one renamed, some removed and one added,
             // and "Transfer" built in, as the phone's frame has them.

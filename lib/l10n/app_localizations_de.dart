@@ -10619,4 +10619,59 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get routineUnpause => 'Fortsetzen';
+
+  @override
+  String get relationHolds => 'Hält';
+
+  @override
+  String get relationHeldBy => 'Gehalten von';
+
+  @override
+  String get bankAccounts => 'Bankkonten';
+
+  @override
+  String get bankAccountAdd => 'Bankkonto hinzufügen…';
+
+  @override
+  String get bankAccountNew => 'Neues Bankkonto';
+
+  @override
+  String get bankAccountBank => 'Bank';
+
+  @override
+  String get bankAccountIban => 'IBAN';
+
+  @override
+  String get bankAccountBic => 'BIC';
+
+  @override
+  String get bankAccountHolder => 'Kontoinhaber';
+
+  @override
+  String get bankAccountIbanInvalid =>
+      'IBAN prüfen: Die Prüfziffern passen nicht.';
+
+  @override
+  String get bankAccountNothing =>
+      'Gib eine IBAN, eine BIC, einen Inhaber oder eine Bank ein.';
+
+  @override
+  String bankAccountHeldBy(String names) {
+    return 'Gehalten von $names';
+  }
+
+  @override
+  String get bankAccountCopyIban => 'IBAN kopieren';
+
+  @override
+  String get bankAccountIbanCopied => 'IBAN kopiert';
+
+  @override
+  String get accountMine => 'Meins';
+
+  @override
+  String get accountMineDetail => 'In den Finanzen und ihren Summen zählen';
+
+  @override
+  String get accountDetails => 'Kontodaten';
 }

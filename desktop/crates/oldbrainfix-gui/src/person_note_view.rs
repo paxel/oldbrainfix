@@ -18,6 +18,7 @@ use oldbrainfix_core::person_notes::{
 use oldbrainfix_core::{Notes, Result, Store};
 
 use crate::app::{icon_button, name_field};
+use crate::bank_account_view::{self, HeldAsk, HeldShown};
 use crate::design;
 use crate::icons;
 use crate::l10n::L10n;
@@ -26,13 +27,15 @@ use crate::media_view::PhotoCache;
 use crate::month_view;
 use crate::theme;
 
-/// The Person of the Note open, whether this Device may change it, and
-/// the Note's photos, one of which is its picture.
+/// The Person of the Note open, whether this Device may change it, the
+/// Note's photos, one of which is its picture, and the bank accounts it
+/// holds (obf-1363).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PersonShown {
     pub person: PersonNote,
     pub changes: bool,
     pub photos: Vec<String>,
+    pub held: HeldShown,
 }
 
 /// The Person the Note `note_id` is, as its page shows it; `None` while
@@ -47,10 +50,12 @@ pub fn read(store: &Store, note_id: &str) -> Result<Option<PersonShown>> {
         .by_id(note_id)?
         .map(|n| n.photos)
         .unwrap_or_default();
+    let held = bank_account_view::held_of(store, note_id)?;
     Ok(Some(PersonShown {
         person,
         changes,
         photos,
+        held,
     }))
 }
 
@@ -71,6 +76,8 @@ pub enum PersonAsk {
     Open(String),
     /// Makes the Note's photo with this hash its picture.
     Picture(String),
+    /// "Add bank account…" (obf-1363): asks "New bank account".
+    AddBankAccount,
 }
 
 /// What is typed into the fields of the Person open, and the Person as it
@@ -389,7 +396,8 @@ const PICTURE_HEIGHT: f32 = 56.0;
 /// Note's photos, its name parts, birthday, phone numbers, email and
 /// postal addresses, company, job title and website, each in a row after
 /// its label; fields where this Device may change it, its words to read
-/// otherwise, a row without any left out. What it asks goes into `asks`.
+/// otherwise, a row without any left out; under them the bank accounts
+/// it holds (obf-1363). What it asks goes into `asks`.
 pub fn page(
     ui: &mut Ui,
     t: &L10n,
@@ -449,6 +457,12 @@ pub fn page(
             });
     });
     crate::spotlight::anchor(ui, "note-person", drawn.response.rect);
+    // The bank accounts it holds under its fields (obf-1363).
+    match bank_account_view::person_section(ui, t, &person.note_id, &shown.held) {
+        Some(HeldAsk::Copy(iban)) => asks.push(PersonAsk::Copy(iban)),
+        Some(HeldAsk::Add) => asks.push(PersonAsk::AddBankAccount),
+        None => {}
+    }
 }
 
 /// The row of the field of one line `field` ([`keys::LINES`]): its label and its field, or its words; the website a

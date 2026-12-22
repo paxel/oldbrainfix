@@ -33,6 +33,7 @@ use oldbrainfix_core::account_statements::AccountStatements;
 use oldbrainfix_core::{Day, Result, Store};
 
 use crate::app::{chip_row, embossed, icon_button};
+use crate::bank_account_view::DetailsAsk;
 use crate::design;
 use crate::icons;
 use crate::l10n::L10n;
@@ -144,6 +145,13 @@ pub struct AccountShown {
     /// The name shown for the category of each of its Transactions, by
     /// value (obf-1246).
     pub names: HashMap<String, String>,
+    /// The names of the Persons holding it (obf-1363), for "Held by".
+    pub holders: Vec<String>,
+    /// Whether this Device may change its bank details and Mine, and
+    /// give it a currency it has none of; read for the Note dialog only
+    /// (obf-1363).
+    pub details: bool,
+    pub gives_currency: bool,
 }
 
 /// The Account the Note `note_id` is, as its card shows it and, with
@@ -166,7 +174,9 @@ pub fn read(store: &Store, t: &L10n, note_id: &str, page: bool) -> Result<Option
     }
     let balance = account_notes::sum_held(transactions.iter().map(|t| t.transaction.amount));
     let months = account_notes::months_of(transactions.iter().map(|t| &t.transaction));
-    let totals = match page {
+    // Someone else's Account shows no sums of the person's own, as on
+    // the phone (obf-1363).
+    let totals = match page && account.is_mine {
         true => {
             let ids = accounts.accounts()?;
             match ids.len() > 1 {
@@ -191,6 +201,9 @@ pub fn read(store: &Store, t: &L10n, note_id: &str, page: bool) -> Result<Option
     }
     Ok(Some(AccountShown {
         names,
+        holders: crate::bank_account_view::holder_names(store, note_id)?,
+        details: page && accounts.may_change_details(note_id)?,
+        gives_currency: page && accounts.may_set_currency(note_id, None)?,
         adds: accounts.may_add_to(note_id)?,
         imports: page && AccountStatements::new(store).may_import(note_id)?,
         all_shown: shown(transactions_shown_setting(note_id))?,
@@ -219,15 +232,27 @@ pub enum AccountAction {
     AllShown(String, bool),
     /// Keeps whether its older months show.
     MonthsShown(String, bool),
+    /// The pencil of its bank details: changes the IBAN, BIC and holder
+    /// of the Account of this Note (obf-1363).
+    EditDetails(String),
+    /// Puts this IBAN, without spaces, on the clipboard.
+    CopyIban(String),
+    /// Switches Mine of the Account of this Note on or off.
+    Mine(String, bool),
+    /// Gives the Account of this Note, which has none, its currency.
+    GiveCurrency(String),
 }
 
 /// What a compact card says under the Account's name: its balance with
-/// its currency code.
+/// its currency code, then who holds it (obf-1363).
 pub fn card_rows(ui: &mut Ui, t: &L10n, shown: &AccountShown) {
     let weak = ui.visuals().weak_text_color();
     let currency = shown.account.currency.as_deref();
     let balance = amount_text(shown.balance, currency, decimal_sign(t));
     ui.label(RichText::new(t.account_balance(&balance)).color(weak));
+    if let Some(held) = crate::bank_account_view::held_by(t, &shown.holders) {
+        ui.label(RichText::new(held).color(weak));
+    }
 }
 
 /// A fold under a part of the Account: `said` beside its arrow, open or
@@ -264,8 +289,9 @@ fn sum_row(ui: &mut Ui, label: &str, amount: &str, indent: f32) {
 }
 
 /// The Account on its Note's detailed card and, with `page`, in the Note
-/// dialog, where "All accounts" and its tip show too. The card leaves its
-/// own click out of where this lies, so its buttons take theirs.
+/// dialog, where its bank details above it (obf-1363), "All accounts" and
+/// its tip show too; "Held by" under its balance on both. The card leaves
+/// its own click out of where this lies, so its buttons take theirs.
 pub fn card(
     ui: &mut Ui,
     t: &L10n,
@@ -279,6 +305,19 @@ pub fn card(
     let decimal = decimal_sign(t);
     ui.vertical(|ui| {
         ui.spacing_mut().item_spacing.y = 6.0;
+        // Its IBAN, BIC, holder and Mine above it, as the phone's
+        // (obf-1363).
+        if page {
+            let may = (shown.details, shown.gives_currency);
+            let asked = crate::bank_account_view::details(ui, t, &shown.account, may);
+            actions.extend(asked.map(|ask| match ask {
+                DetailsAsk::Edit => AccountAction::EditDetails(note.clone()),
+                DetailsAsk::Copy(iban) => AccountAction::CopyIban(iban),
+                DetailsAsk::Mine(on) => AccountAction::Mine(note.clone(), on),
+                DetailsAsk::Currency => AccountAction::GiveCurrency(note.clone()),
+            }));
+            ui.add_space(8.0);
+        }
         let balance = amount_text(shown.balance, currency, decimal);
         // A section's heading, as the phone's.
         let drawn = ui.label(RichText::new(t.account_balance(&balance)).strong());
@@ -286,6 +325,9 @@ pub fn card(
             // Its tip says what an Account keeps and how a transfer is
             // written (obf-1245).
             crate::spotlight::anchor(ui, "note-account", drawn.rect);
+        }
+        if let Some(held) = crate::bank_account_view::held_by(t, &shown.holders) {
+            ui.label(RichText::new(held).color(ui.visuals().text_color()));
         }
         if page && !shown.totals.is_empty() {
             let sums = shown

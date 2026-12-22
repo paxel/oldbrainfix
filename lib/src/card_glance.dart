@@ -4,6 +4,8 @@ import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 import '../l10n/app_localizations.dart';
 import 'l10n.dart';
 import 'account_note_view.dart';
+import 'app_lock.dart';
+import 'bank_accounts_view.dart';
 import 'dates.dart';
 import 'login_view.dart';
 import 'person_note_view.dart';
@@ -32,7 +34,8 @@ typedef CardGlance = ({List<String> lines, Map<int, TallyCheckWeeks> grids});
 /// [weekStart], or without a Routine how many it picks; of a Login its
 /// username and first address, never a secret (obf-1195); of a Person its
 /// company and job title, birthday, first phone number and first email
-/// address (obf-1241); of an Account its balance (obf-1245). Nothing for
+/// address (obf-1241); of an Account its balance (obf-1245) and who
+/// holds it (obf-1363). Nothing for
 /// a Note that is none of them.
 class CardGlances {
   final Store store;
@@ -45,12 +48,17 @@ class CardGlances {
   /// The day weeks start on, `DateTime.monday` to `DateTime.sunday`.
   final int weekStart;
 
+  /// The locked Areas closed now, whose Persons an Account's card does
+  /// not name (obf-1363); every locked Area when not given.
+  final Set<String>? closed;
+
   CardGlances(
     this.store, {
     required this.t,
     required this.locale,
     required this.decimal,
     required this.weekStart,
+    this.closed,
   });
 
   /// The glances as [context] shows them: in its language, weeks from the
@@ -62,6 +70,7 @@ class CardGlances {
         locale: Localizations.localeOf(context).toString(),
         decimal: decimalSign(context),
         weekStart: weekStartOf(context),
+        closed: LockScope.of(context)?.closedAreas,
       );
 
   late final _tallies = Tallies(store);
@@ -144,6 +153,10 @@ class CardGlances {
             decimal,
             account,
             _accounts.balance(noteId),
+            holders: _accounts.holdersOf(
+              noteId,
+              closed: closed ?? closedAreasNow(store, null),
+            ),
           ),
           null => const [],
         },

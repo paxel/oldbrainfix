@@ -3671,6 +3671,51 @@ void main() {
             expect(find.byKey(const ValueKey('finances-this-month')), findsOne);
           });
 
+          // Add bank account… of a Person (obf-1363): Anna Weber in the
+          // Area for people, its dialog filled in, the holder ready with
+          // her name. The desktop's frame shows the same.
+          boxFrame('lists-tallies-sessions-frogs', 'bank-accounts', (
+            tester,
+          ) async {
+            final seeded = seed();
+            final words = lookupAppLocalizations(Locale(language));
+            final persons = PersonNotes(seeded.store);
+            final area = persons.makePeopleArea(words.peopleAreaName);
+            final anna = persons.add('Anna Weber', place: area.id);
+            await start(tester, seeded);
+            final notes = Notes(seeded.store);
+            unawaited(
+              openNote(
+                tester.element(find.byType(AgendaScreen)),
+                notes,
+                Places(seeded.store),
+                notes.byId(anna)!,
+              ),
+            );
+            await tester.pumpAndSettle();
+            expect(find.byType(NoteEditorScreen), findsOneWidget);
+            final add = find.byKey(const ValueKey('person-add-bank-account'));
+            await revealInEditor(tester, add);
+            await _tap(tester, add);
+            Future<void> type(String key, String text) async {
+              await tester.enterText(find.byKey(ValueKey(key)), text);
+              await tester.pumpAndSettle();
+            }
+
+            await type('bank-account-bank', 'Sparkasse');
+            await type('bank-account-iban', 'DE89 3704 0044 0532 0130 00');
+            await type('bank-account-bic', 'COBADEFFXXX');
+            expect(
+              tester
+                  .widget<TextField>(
+                    find.byKey(const ValueKey('bank-account-holder')),
+                  )
+                  .controller
+                  ?.text,
+              'Anna Weber',
+            );
+          });
+
           // The Finances page's Categories (obf-1246, obf-1283): the
           // starter set with one renamed, some removed and one added, and
           // "Transfer" built in.

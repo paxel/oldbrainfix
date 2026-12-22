@@ -1956,6 +1956,30 @@ const guideJson = r'''
      "name": "finances"
     },
     {
+     "box": "keep-a-persons-bank-account",
+     "deep": [
+      "An Account also keeps its Account details: the IBAN, the BIC and the Account holder. The IBAN is shown in groups of four and copied without spaces. An IBAN whose check digits do not match is marked, and kept anyway. The switch Mine says whether the Account is yours: only your own Accounts are on the Finances page and in its sums.",
+      "- Add bank account… in a Person's editor asks for the bank, the IBAN, the BIC and the holder, filled in with the Person's name. It makes an Account the Person holds, in the Person's Area, not Mine and without a currency.",
+      "- The Person shows the bank accounts it holds with their IBANs. The Account's card says who holds it, such as \"Held by Anna Weber\". Relate to… with Holds links an Account you already have.",
+      "- An Account that is not Mine stays on its Person, in All Notes and in the search. Searching an IBAN, with or without spaces, finds it.",
+      "- Accounts made on the Finances page are Mine. Accounts from before this version stay Mine.",
+      "- A Person's vCard does not carry its bank accounts."
+     ],
+     "lines": [
+      "## Keep a person's bank account (oldbrainfix://guide/lists-tallies-sessions-frogs#keep-a-persons-bank-account)",
+      "Keep the IBAN of someone you pay on their Person, and find it again by searching it.",
+      "Phone:",
+      "1. Open the Person and tap Add bank account….",
+      "2. Type the IBAN, and the BIC and bank if you have them.",
+      "3. Tap the copy button beside the IBAN to paste it elsewhere.",
+      "Desktop:",
+      "1. Open the Person and click Add bank account….",
+      "2. Type the IBAN, and the BIC and bank if you have them.",
+      "3. Click the copy button beside the IBAN to paste it elsewhere."
+     ],
+     "name": "bank-accounts"
+    },
+    {
      "box": "sort-money-into-categories",
      "deep": [
       "One list of categories serves all your Accounts, and it is the same on all of your own Devices. It starts with Income, Rent, Food, Transport, Health, Insurance, Leisure and Shopping. Finances ▸ Categories opens it.",
@@ -6860,6 +6884,30 @@ const guideJson = r'''
       "3. Klicke ein Konto an, um seine Buchungen zu sehen."
      ],
      "name": "finances"
+    },
+    {
+     "box": "das-bankkonto-einer-person-behalten",
+     "deep": [
+      "Ein Konto hält auch seine Kontodaten: die IBAN, die BIC und den Kontoinhaber. Die IBAN steht in Vierergruppen da und wird ohne Leerzeichen kopiert. Eine IBAN, deren Prüfziffern nicht passen, wird markiert und trotzdem behalten. Der Schalter Meins sagt, ob das Konto deins ist: Nur deine eigenen Konten stehen auf der Seite Finanzen und in ihren Summen.",
+      "- Bankkonto hinzufügen… im Editor einer Person fragt nach der Bank, der IBAN, der BIC und dem Inhaber, vorausgefüllt mit dem Namen der Person. Es legt ein Konto an, das die Person hält, im Bereich der Person, nicht Meins und ohne Währung.",
+      "- Die Person zeigt die Bankkonten, die sie hält, mit ihren IBANs. Die Karte des Kontos sagt, wer es hält, etwa „Gehalten von Anna Weber“. Beziehung zu … mit Hält verknüpft ein Konto, das du schon hast.",
+      "- Ein Konto, das nicht Meins ist, bleibt bei seiner Person, in Alle Notizen und in der Suche. Die Suche nach einer IBAN, mit oder ohne Leerzeichen, findet es.",
+      "- Auf der Seite Finanzen angelegte Konten sind Meins. Konten von vor dieser Version bleiben Meins.",
+      "- Die vCard einer Person trägt ihre Bankkonten nicht."
+     ],
+     "lines": [
+      "## Das Bankkonto einer Person behalten (oldbrainfix://guide/lists-tallies-sessions-frogs#das-bankkonto-einer-person-behalten)",
+      "Behalte die IBAN von jemandem, dem du Geld schickst, bei seiner Person, und finde sie über die Suche wieder.",
+      "Handy:",
+      "1. Öffne die Person und tippe auf Bankkonto hinzufügen….",
+      "2. Gib die IBAN ein, dazu BIC und Bank, wenn du sie hast.",
+      "3. Tippe auf Kopieren neben der IBAN, um sie woanders einzufügen.",
+      "Desktop:",
+      "1. Öffne die Person und klicke auf Bankkonto hinzufügen….",
+      "2. Gib die IBAN ein, dazu BIC und Bank, wenn du sie hast.",
+      "3. Klicke auf Kopieren neben der IBAN, um sie woanders einzufügen."
+     ],
+     "name": "bank-accounts"
     },
     {
      "box": "geld-in-kategorien-sortieren",

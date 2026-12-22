@@ -16465,6 +16465,108 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Unpause'**
   String get routineUnpause;
+
+  /// A Relation's kind holds in words from the Note that holds it (obf-1363): this Person holds the other, a bank account.
+  ///
+  /// In en, this message translates to:
+  /// **'Holds'**
+  String get relationHolds;
+
+  /// A Relation's kind holds in words from the Note it points at (obf-1363): this bank account is held by the other, a Person.
+  ///
+  /// In en, this message translates to:
+  /// **'Held by'**
+  String get relationHeldBy;
+
+  /// The heading of the bank accounts a Person holds, in the Person editor (obf-1363).
+  ///
+  /// In en, this message translates to:
+  /// **'Bank accounts'**
+  String get bankAccounts;
+
+  /// The button in the Person editor that makes a bank account the Person holds (obf-1363): it asks for the IBAN, BIC and holder.
+  ///
+  /// In en, this message translates to:
+  /// **'Add bank account…'**
+  String get bankAccountAdd;
+
+  /// The title of the dialog of Add bank account… (obf-1363).
+  ///
+  /// In en, this message translates to:
+  /// **'New bank account'**
+  String get bankAccountNew;
+
+  /// The field of a bank account's name, the bank's (obf-1363); it may stay empty.
+  ///
+  /// In en, this message translates to:
+  /// **'Bank'**
+  String get bankAccountBank;
+
+  /// The field of a bank account's IBAN (obf-1363).
+  ///
+  /// In en, this message translates to:
+  /// **'IBAN'**
+  String get bankAccountIban;
+
+  /// The field of a bank account's BIC (obf-1363).
+  ///
+  /// In en, this message translates to:
+  /// **'BIC'**
+  String get bankAccountBic;
+
+  /// The field of the name of a bank account's holder, as the bank has it (obf-1363).
+  ///
+  /// In en, this message translates to:
+  /// **'Account holder'**
+  String get bankAccountHolder;
+
+  /// Under an IBAN whose ISO 13616 check fails (obf-1363). It is kept anyway.
+  ///
+  /// In en, this message translates to:
+  /// **'Check this IBAN: its check digits do not match.'**
+  String get bankAccountIbanInvalid;
+
+  /// In the dialog New bank account while all its fields are empty (obf-1363).
+  ///
+  /// In en, this message translates to:
+  /// **'Type an IBAN, a BIC, a holder or a bank.'**
+  String get bankAccountNothing;
+
+  /// The line on a bank account's card and page naming the Persons who hold it (obf-1363); names are joined by commas.
+  ///
+  /// In en, this message translates to:
+  /// **'Held by {names}'**
+  String bankAccountHeldBy(String names);
+
+  /// The tooltip of the button beside an IBAN that copies it without spaces (obf-1363).
+  ///
+  /// In en, this message translates to:
+  /// **'Copy IBAN'**
+  String get bankAccountCopyIban;
+
+  /// The message after Copy IBAN (obf-1363).
+  ///
+  /// In en, this message translates to:
+  /// **'IBAN copied'**
+  String get bankAccountIbanCopied;
+
+  /// The switch of an Account (obf-1363): on, it is the person's own and counts in Finances' list and totals; off, it is someone else's, kept on their Person.
+  ///
+  /// In en, this message translates to:
+  /// **'Mine'**
+  String get accountMine;
+
+  /// The line under the switch Mine of an Account (obf-1363).
+  ///
+  /// In en, this message translates to:
+  /// **'Count it in Finances and its totals'**
+  String get accountMineDetail;
+
+  /// The heading of an Account's IBAN, BIC and holder in its editor (obf-1363).
+  ///
+  /// In en, this message translates to:
+  /// **'Account details'**
+  String get accountDetails;
 }
 
 class _AppLocalizationsDelegate

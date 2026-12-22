@@ -31,6 +31,8 @@ String relationWording(
   RelationKinds.about => outgoing ? t.relationAbout : t.relationWrittenAboutIn,
   RelationKinds.met => t.relationMet,
   RelationKinds.follows => outgoing ? t.relationFollows : t.relationFollowedBy,
+  // A Person holds a bank account (obf-1363).
+  RelationKinds.holds => outgoing ? t.relationHolds : t.relationHeldBy,
   _ => kind,
 };
 
@@ -40,6 +42,7 @@ IconData relationIcon(String kind) => switch (kind) {
   RelationKinds.about => Icons.article_outlined,
   RelationKinds.met => Icons.people_outline,
   RelationKinds.follows => Icons.arrow_forward,
+  RelationKinds.holds => Icons.account_balance_outlined,
   _ => Icons.hub_outlined,
 };
 

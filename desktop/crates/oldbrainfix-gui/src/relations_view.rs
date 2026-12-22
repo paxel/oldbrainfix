@@ -115,6 +115,9 @@ pub fn wording(t: &L10n, kind: &str, outgoing: bool) -> String {
         (kinds::MET, _) => t.desk_relation_met(),
         (kinds::FOLLOWS, true) => t.desk_relation_follows(),
         (kinds::FOLLOWS, false) => t.desk_relation_followed_by(),
+        // A Person holding a bank account (obf-1363).
+        (kinds::HOLDS, true) => t.relation_holds(),
+        (kinds::HOLDS, false) => t.relation_held_by(),
         (other, _) => other,
     }
     .to_string()

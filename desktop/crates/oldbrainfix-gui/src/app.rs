@@ -145,6 +145,7 @@ use crate::backup_view::{
     self, BackupAction, BackupNotes, BackupNotesAction, Passphrase, Welcome, WelcomeAction,
 };
 use crate::backups;
+use crate::bank_account_view;
 use crate::capture_choices::{self, CaptureChoices, Captured, Held, ListTitle, QuickNote};
 use crate::card_glance;
 use crate::card_occurrences::{self, CardOccurrence, OpenAsked};
@@ -1466,6 +1467,17 @@ enum Dialog {
         code: String,
         wrong: bool,
     },
+    /// The currency of the Account `note`, made without one, given once
+    /// (obf-1363, ADR 0092), as typed; `wrong` once Save found no code in
+    /// it.
+    GiveCurrency {
+        note: String,
+        code: String,
+        wrong: bool,
+    },
+    /// "New bank account" of a Person, or the pencil of an Account's bank
+    /// details (obf-1363).
+    BankAccount(bank_account_view::BankForm),
     /// The Finances page's Import statement (obf-1283) while there are
     /// more than one Account: which one, each by its Note's id and name.
     ImportInto(Vec<(String, String)>),
@@ -2558,6 +2570,13 @@ enum Action {
     /// Makes the Note of the currency dialog an Account in the currency
     /// typed (obf-1245).
     MakeAccount,
+    /// Gives the Account of the currency dialog the currency typed
+    /// (obf-1363).
+    GiveCurrency,
+    /// Makes the bank account of "New bank account", or keeps the bank
+    /// details typed, and closes the dialog; refused while every field
+    /// is empty (obf-1363).
+    BankAccountOfForm,
     /// What was asked of an Account on its card or in the Note dialog
     /// (obf-1245).
     Account(AccountAction),
@@ -13267,6 +13286,29 @@ impl App {
                 }
             }
             Action::Account(asked) => self.account_action(asked)?,
+            Action::GiveCurrency => {
+                if let Some(Dialog::GiveCurrency { note, code, wrong }) = &mut self.dialog {
+                    match account_currencies::code_of(code) {
+                        // Said under the field; the dialog stays.
+                        None => {
+                            *wrong = true;
+                            self.focus = true;
+                        }
+                        Some(code) => {
+                            let note = note.clone();
+                            self.dialog = None;
+                            // A sync may have given it one meanwhile; once
+                            // it holds Transactions only a currency of two
+                            // decimals is taken, as the phone's.
+                            let accounts = AccountNotes::new(&self.store);
+                            if accounts.may_set_currency(&note, Some(&code))? {
+                                accounts.set_currency(&note, &code)?;
+                            }
+                        }
+                    }
+                }
+            }
+            Action::BankAccountOfForm => self.bank_account_of_form()?,
             Action::ImportStatementRows => {
                 if let Some(Dialog::ImportColumns(form)) = &self.dialog
                     && let Some(rows) = form.rows()
@@ -14905,8 +14947,9 @@ impl App {
 
     /// Does what the page of the Person open asked (obf-1241): keeps what
     /// is typed into its fields; copies a phone number or an email
-    /// address, as kept; opens its website; makes one of the Note's photos
-    /// its picture. Copied says nothing (UI laws).
+    /// address, as kept, or the IBAN of a bank account it holds; opens its
+    /// website; makes one of the Note's photos its picture; asks "New bank
+    /// account" (obf-1363). Copied says nothing (UI laws).
     fn person_note_action(&mut self, asked: PersonAsk) -> oldbrainfix_core::Result<()> {
         if let PersonAsk::Open(url) = asked {
             self.open_url = Some(url);
@@ -14918,6 +14961,12 @@ impl App {
         };
         match asked {
             PersonAsk::Copy(text) => self.put_copy(text, None),
+            PersonAsk::AddBankAccount => {
+                if let Some(form) = bank_account_view::BankForm::adding(&self.store, &note)? {
+                    self.dialog = Some(Dialog::BankAccount(form));
+                    self.focus = true;
+                }
+            }
             PersonAsk::Picture(hash) => {
                 let persons = PersonNotes::new(&self.store);
                 if persons.may_change(&note)? {
@@ -15829,6 +15878,91 @@ impl App {
                     account_view::months_shown_setting(&note),
                     shown,
                 )?;
+            }
+            AccountAction::EditDetails(note) => {
+                let accounts = AccountNotes::new(&self.store);
+                let account = match accounts.may_change_details(&note)? {
+                    true => accounts.by_note(&note)?,
+                    false => None,
+                };
+                if let Some(account) = account {
+                    let form = bank_account_view::BankForm::editing(&account);
+                    self.dialog = Some(Dialog::BankAccount(form));
+                    self.focus = true;
+                }
+            }
+            // Copied says nothing (UI laws).
+            AccountAction::CopyIban(iban) => self.put_copy(iban, None),
+            AccountAction::Mine(note, on) => {
+                let accounts = AccountNotes::new(&self.store);
+                let mut asks = false;
+                if accounts.may_change_details(&note)? {
+                    accounts.set_mine(&note, on)?;
+                    // Its money counts in Finances now: in which currency
+                    // is asked there, as the phone's (ADR 0092).
+                    asks = on && accounts.may_set_currency(&note, None)?;
+                }
+                if asks {
+                    self.ask_currency(note);
+                }
+            }
+            AccountAction::GiveCurrency(note) => {
+                if AccountNotes::new(&self.store).may_set_currency(&note, None)? {
+                    self.ask_currency(note);
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// Asks the currency of the Account `note`, which has none, to give
+    /// it once (obf-1363): the field holds the one of this Device's region
+    /// first.
+    fn ask_currency(&mut self, note: String) {
+        let code = self
+            .region
+            .as_deref()
+            .and_then(account_currencies::for_region)
+            .unwrap_or_default();
+        self.dialog = Some(Dialog::GiveCurrency {
+            note,
+            code: code.to_string(),
+            wrong: false,
+        });
+        self.focus = true;
+    }
+
+    /// Does what the dialog of a bank account asked (obf-1363): with
+    /// every field of "New bank account" empty, says so under the IBAN
+    /// and stays; else makes the Account the Person holds, or keeps the
+    /// bank details of the Account, where this Device still may, and
+    /// closes the dialog.
+    fn bank_account_of_form(&mut self) -> oldbrainfix_core::Result<()> {
+        if let Some(Dialog::BankAccount(form)) = &mut self.dialog
+            && form.is_empty()
+        {
+            form.nothing = true;
+            return Ok(());
+        }
+        let Some(Dialog::BankAccount(form)) = self.dialog.take() else {
+            return Ok(());
+        };
+        let details = form.details();
+        match &form.bank {
+            Some(bank) => {
+                // A sync while the dialog was open may have taken the
+                // right away.
+                if AccountNotes::new(&self.store).may_add_bank_account(&form.note)? {
+                    // What is typed into the Person's fields first.
+                    self.save_text()?;
+                    AccountNotes::new(&self.store).add_bank_account(&form.note, bank, &details)?;
+                }
+            }
+            None => {
+                let accounts = AccountNotes::new(&self.store);
+                if accounts.may_change_details(&form.note)? {
+                    accounts.set_details(&form.note, &details)?;
+                }
             }
         }
         Ok(())
@@ -26506,8 +26640,26 @@ impl App {
                 // The currency of a new Account (obf-1245): Cancel,
                 // Esc and a click beside it leave the Note plain.
                 Dialog::AccountCurrency { code, wrong, .. } => {
-                    currency_form(ui, &t, (code, focus), wrong, actions);
+                    let done = (t.create(), Action::MakeAccount);
+                    currency_form(ui, &t, (code, focus), (wrong, done), actions);
                 }
+                // The currency of an Account made without one (obf-1363):
+                // Cancel, Esc and a click beside it leave it without.
+                Dialog::GiveCurrency { code, wrong, .. } => {
+                    let done = (t.save(), Action::GiveCurrency);
+                    currency_form(ui, &t, (code, focus), (wrong, done), actions);
+                }
+                // A bank account (obf-1363): Cancel, Esc and a click
+                // beside it make and change nothing.
+                Dialog::BankAccount(form) => match bank_account_view::dialog(ui, &t, form, focus) {
+                    Some(bank_account_view::BankAsk::Cancel) => {
+                        actions.push(Action::CloseDialog);
+                    }
+                    Some(bank_account_view::BankAsk::Done) => {
+                        actions.push(Action::BankAccountOfForm);
+                    }
+                    None => {}
+                },
                 // Which Account the Finances page's Import statement
                 // goes into (obf-1283); Cancel, Esc and a click beside
                 // it import nothing.
@@ -30817,15 +30969,16 @@ fn category_name_form(
     });
 }
 
-/// Asks for the currency of a new Account (obf-1245): its field holds
-/// the code typed, at first that of this Device's region, and takes only
-/// a code of three letters, said under it once Create found none. Enter
-/// takes it.
+/// Asks for the currency of a new Account (obf-1245), or of one made
+/// without (obf-1363): its field holds the code typed, at first that of
+/// this Device's region, and takes only a code of three letters, said
+/// under it once the main action, `label`, which asks `done`, found
+/// none. Enter takes it.
 fn currency_form(
     ui: &mut Ui,
     t: &L10n,
     (code, focus): (&mut String, bool),
-    wrong: &mut bool,
+    (wrong, (label, done)): (&mut bool, (&str, Action)),
     actions: &mut Vec<Action>,
 ) {
     let heading = design::dialog_title(ui, t.account_currency());
@@ -30844,12 +30997,12 @@ fn currency_form(
         ui.label(RichText::new(t.account_currency_invalid()).color(ui.visuals().error_fg_color));
     }
     if field.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter)) {
-        actions.push(Action::MakeAccount);
+        actions.push(done.clone());
     }
     dialog_box::buttons(ui, |ui| {
         cancel(ui, t, actions);
-        if theme::main_action(ui, true, t.create()) {
-            actions.push(Action::MakeAccount);
+        if theme::main_action(ui, true, label) {
+            actions.push(done);
         }
     });
 }

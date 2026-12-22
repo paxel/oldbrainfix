@@ -12,6 +12,7 @@ use egui::{Id, RichText, Ui};
 use oldbrainfix_core::account_categories::{
     AccountCategories, AccountCategory, ShownWords, built_in_word, keys as category_keys, list_of,
 };
+use oldbrainfix_core::account_notes::ibans as account_ibans;
 use oldbrainfix_core::account_notes::keys as account_keys;
 use oldbrainfix_core::account_statements::{ImportColumns, keys as statement_keys};
 use oldbrainfix_core::ai_port::{Reach, bridged_client_config, claude_code_command, client_config};
@@ -600,6 +601,33 @@ fn change_line(
         (note_keys::TYPE_NOTE, account_keys::CURRENCY) => {
             return Ok(words(t.account_currency().to_string(), &|v| {
                 v.unwrap_or(t.conflict_empty()).to_string()
+            }));
+        }
+        // An Account's bank details (obf-1363): the IBAN in groups of
+        // four, the BIC and the holder as kept.
+        (note_keys::TYPE_NOTE, account_keys::IBAN) => {
+            return Ok(words(t.bank_account_iban().to_string(), &|v| match v {
+                Some(v) => account_ibans::grouped(v),
+                None => t.conflict_empty().to_string(),
+            }));
+        }
+        (note_keys::TYPE_NOTE, account_keys::BIC | account_keys::HOLDER) => {
+            let label = match field {
+                account_keys::BIC => t.bank_account_bic(),
+                _ => t.bank_account_holder(),
+            };
+            return Ok(words(label.to_string(), &|v| {
+                v.unwrap_or(t.conflict_empty()).to_string()
+            }));
+        }
+        // Mine (obf-1363): only "false" marks one that is not.
+        (note_keys::TYPE_NOTE, account_keys::MINE) => {
+            return Ok(words(t.account_mine().to_string(), &|v| {
+                match v {
+                    Some(account_keys::NOT_MINE) => t.setting_off(),
+                    _ => t.setting_on(),
+                }
+                .to_string()
             }));
         }
         // The user's own star (obf-1260), on the entity `star:<id>`.

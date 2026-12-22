@@ -10506,4 +10506,58 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get routineUnpause => 'Unpause';
+
+  @override
+  String get relationHolds => 'Holds';
+
+  @override
+  String get relationHeldBy => 'Held by';
+
+  @override
+  String get bankAccounts => 'Bank accounts';
+
+  @override
+  String get bankAccountAdd => 'Add bank account…';
+
+  @override
+  String get bankAccountNew => 'New bank account';
+
+  @override
+  String get bankAccountBank => 'Bank';
+
+  @override
+  String get bankAccountIban => 'IBAN';
+
+  @override
+  String get bankAccountBic => 'BIC';
+
+  @override
+  String get bankAccountHolder => 'Account holder';
+
+  @override
+  String get bankAccountIbanInvalid =>
+      'Check this IBAN: its check digits do not match.';
+
+  @override
+  String get bankAccountNothing => 'Type an IBAN, a BIC, a holder or a bank.';
+
+  @override
+  String bankAccountHeldBy(String names) {
+    return 'Held by $names';
+  }
+
+  @override
+  String get bankAccountCopyIban => 'Copy IBAN';
+
+  @override
+  String get bankAccountIbanCopied => 'IBAN copied';
+
+  @override
+  String get accountMine => 'Mine';
+
+  @override
+  String get accountMineDetail => 'Count it in Finances and its totals';
+
+  @override
+  String get accountDetails => 'Account details';
 }

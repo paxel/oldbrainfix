@@ -19,6 +19,7 @@ import 'areas_screen.dart';
 import 'attachment_views.dart';
 import 'axt_export.dart';
 import 'axt_nearby_screens.dart';
+import 'bank_accounts_view.dart';
 import 'big_screen.dart';
 import 'box_ids.dart';
 import 'capture_screen.dart' show insertAtCursor, pourIntoShopping;
@@ -4877,13 +4878,20 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
           ),
         shown,
         // A Person's fields come under its description (obf-1241).
-        if (_kind == NoteKind.person)
+        if (_kind == NoteKind.person) ...[
           PersonSection(
             key: const ValueKey('person-fields'),
             notes: widget.notes,
             noteId: widget.noteId,
             typed: _lines,
           ),
+          // The bank accounts it holds under its fields (obf-1363).
+          PersonBankAccounts(
+            key: const ValueKey('person-bank-accounts-section'),
+            notes: widget.notes,
+            noteId: widget.noteId,
+          ),
+        ],
       ],
     );
   }

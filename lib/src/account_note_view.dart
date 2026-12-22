@@ -8,6 +8,7 @@ import '../l10n/app_localizations.dart';
 import 'account_statements_view.dart';
 import 'announcements.dart';
 import 'app_lock.dart';
+import 'bank_accounts_view.dart';
 import 'browser.dart';
 import 'l10n.dart';
 import 'look.dart';
@@ -61,13 +62,18 @@ String accountCategoryName(
 };
 
 /// What a compact card says of the Account [account] under its name
-/// (obf-1245): its balance with its currency code.
+/// (obf-1245): its balance with its currency code; then who holds it,
+/// of [holders] (obf-1363).
 List<String> accountGlance(
   AppLocalizations t,
   String decimal,
   AccountNote account,
-  int balance,
-) => [t.accountBalance(accountAmount(balance, account.currency, decimal))];
+  int balance, {
+  List<AccountHolder> holders = const [],
+}) => [
+  t.accountBalance(accountAmount(balance, account.currency, decimal)),
+  ?accountHeldBy(t, holders),
+];
 
 /// The local setting that keeps the older Transactions of the Account
 /// [noteId] shown.
@@ -81,22 +87,28 @@ String accountMonthsShownSetting(String noteId) => 'accountMonthsShown:$noteId';
 /// Asks for the currency of a new Account (obf-1245): a field holding
 /// the currency of this Device's [region], empty for one the core does
 /// not know, that takes only a code of three letters. The code, in
-/// capitals, or null when cancelled.
-Future<String?> askAccountCurrency(BuildContext context, String? region) =>
-    showDialog<String>(
-      context: context,
-      builder: (_) => _CurrencyDialog(
-        initial: switch (region) {
-          final region? => AccountCurrencies.forRegion(region) ?? '',
-          null => '',
-        },
-      ),
-    );
+/// capitals, or null when cancelled. Its button says Create, or
+/// [action] for an Account given its currency later (obf-1363).
+Future<String?> askAccountCurrency(
+  BuildContext context,
+  String? region, {
+  String? action,
+}) => showDialog<String>(
+  context: context,
+  builder: (_) => _CurrencyDialog(
+    initial: switch (region) {
+      final region? => AccountCurrencies.forRegion(region) ?? '',
+      null => '',
+    },
+    action: action,
+  ),
+);
 
 class _CurrencyDialog extends StatefulWidget {
   final String initial;
+  final String? action;
 
-  const _CurrencyDialog({required this.initial});
+  const _CurrencyDialog({required this.initial, this.action});
 
   @override
   State<_CurrencyDialog> createState() => _CurrencyDialogState();
@@ -154,7 +166,7 @@ class _CurrencyDialogState extends State<_CurrencyDialog> {
         FilledButton(
           key: const ValueKey('account-currency-create'),
           onPressed: _done,
-          child: Text(t.create),
+          child: Text(widget.action ?? t.create),
         ),
       ],
     );
@@ -228,6 +240,10 @@ class _CardAccountState extends State<CardAccount> {
   AccountNote? _account;
   var _mayAdd = false;
 
+  /// The Persons holding it (obf-1363), but those of a closed locked
+  /// Area.
+  List<AccountHolder> _holders = const [];
+
   /// Whether "Import statement" shows: on the page, for who may add.
   var _mayImport = false;
   var _balance = 0;
@@ -284,6 +300,10 @@ class _CardAccountState extends State<CardAccount> {
         ? _accounts.byNote(widget.noteId)
         : null;
     if (account == null) return;
+    _holders = _accounts.holdersOf(
+      widget.noteId,
+      closed: closedAreasNow(_store, _lock),
+    );
     _mayAdd = _accounts.mayAddTo(widget.noteId);
     _mayImport =
         widget.page && AccountStatements(_store).mayImport(widget.noteId);
@@ -291,7 +311,9 @@ class _CardAccountState extends State<CardAccount> {
     _balance = AccountNotes.sumHeld([for (final t in _transactions) t.amount]);
     _months = AccountNotes.monthsOf(_transactions);
     _changes = {for (final t in _transactions) t.id: _store.mayChange(t.id)};
-    _totals = widget.page ? _allAccounts() : const [];
+    // The person's own money, on the page of an Account of theirs only
+    // (obf-1363).
+    _totals = widget.page && account.isMine ? _allAccounts() : const [];
     _name();
   }
 
@@ -339,13 +361,32 @@ class _CardAccountState extends State<CardAccount> {
         : _store.removeLocalSetting(setting);
   }
 
+  /// Add transaction, the currency asked first where there is none
+  /// ([_currencyGiven]).
   Future<void> _add() async {
+    if (!await _currencyGiven()) return;
+    if (!mounted) return;
     await addTransaction(context, widget.notes, widget.noteId);
     if (!mounted) return;
     setState(_load);
   }
 
+  /// Asks an Account without a currency, as one a Person holds, for it
+  /// once before its first money comes in (obf-1363); whether to go on:
+  /// Cancel there adds nothing.
+  Future<bool> _currencyGiven() async {
+    if (_account?.currency != null ||
+        !_accounts.maySetCurrency(widget.noteId)) {
+      return true;
+    }
+    final given = await giveAccountCurrency(context, _store, widget.noteId);
+    if (mounted && !given) setState(_load);
+    return given;
+  }
+
   Future<void> _import() async {
+    if (!await _currencyGiven()) return;
+    if (!mounted) return;
     await importStatement(context, _store, widget.noteId);
     if (!mounted) return;
     setState(_load);
@@ -521,6 +562,11 @@ class _CardAccountState extends State<CardAccount> {
                 ? Spotlight(id: 'editor-account', child: balance)
                 : balance,
           ),
+          if (accountHeldBy(t, _holders) case final held?)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(held, key: const ValueKey('account-held-by')),
+            ),
           if (_totals.isNotEmpty)
             Padding(
               key: const ValueKey('account-all'),
@@ -607,8 +653,9 @@ class _CardAccountState extends State<CardAccount> {
   }
 }
 
-/// The Account of [noteId] in its Note's editor (obf-1245): [CardAccount]
-/// as its page shows it, read again as the log changes.
+/// The Account of [noteId] in its Note's editor (obf-1245): its bank
+/// details ([AccountBankDetails], obf-1363), then [CardAccount] as its
+/// page shows it, read again as the log changes.
 class EditorAccount extends StatefulWidget {
   final Notes notes;
   final String noteId;
@@ -654,6 +701,20 @@ class _EditorAccountState extends State<EditorAccount> with ReloadsOnLogChange {
   @override
   Widget build(BuildContext context) => Padding(
     padding: EdgeInsets.only(bottom: _account ? 16 : 0),
-    child: _card,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // Its IBAN, BIC, holder and Mine above the card (obf-1363).
+        if (_account)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: AccountBankDetails(
+              notes: widget.notes,
+              noteId: widget.noteId,
+            ),
+          ),
+        _card,
+      ],
+    ),
   );
 }

@@ -2735,5 +2735,22 @@
   "routinePauseBackOnHint": "Wähle den ersten Tag, an dem sie wieder läuft, oder keinen, um sie bis zum Fortsetzen zu pausieren.",
   "routinePaused": "Pausiert",
   "routineBackOn": "Wieder ab {day}",
-  "routineUnpause": "Fortsetzen"
+  "routineUnpause": "Fortsetzen",
+  "relationHolds": "Hält",
+  "relationHeldBy": "Gehalten von",
+  "bankAccounts": "Bankkonten",
+  "bankAccountAdd": "Bankkonto hinzufügen…",
+  "bankAccountNew": "Neues Bankkonto",
+  "bankAccountBank": "Bank",
+  "bankAccountIban": "IBAN",
+  "bankAccountBic": "BIC",
+  "bankAccountHolder": "Kontoinhaber",
+  "bankAccountIbanInvalid": "IBAN prüfen: Die Prüfziffern passen nicht.",
+  "bankAccountNothing": "Gib eine IBAN, eine BIC, einen Inhaber oder eine Bank ein.",
+  "bankAccountHeldBy": "Gehalten von {names}",
+  "bankAccountCopyIban": "IBAN kopieren",
+  "bankAccountIbanCopied": "IBAN kopiert",
+  "accountMine": "Meins",
+  "accountMineDetail": "In den Finanzen und ihren Summen zählen",
+  "accountDetails": "Kontodaten"
 }
