@@ -54,9 +54,10 @@ const aiTaskPendingKind = 'ai-task';
 /// core's `NOTE_FIELDS`: what the user can do with Notes, Merges, the
 /// trash and Importance, the set-up of Tallies, Sessions and lists, a
 /// Login's username, password, addresses and one-time code, never its
-/// passkeys, a Person's fields but its picture, and an Account's
-/// currency when it makes the Account. Not a photo or recording, and none
-/// of the user's own data.
+/// passkeys, a Person's fields but its picture, an Account's currency
+/// when it makes the Account, its IBAN, BIC and holder, and Mine only as
+/// not Mine while it makes one a Person holds (obf-1363). Not a photo or
+/// recording, and none of the user's own data.
 const _noteFields = [
   NoteKeys.type,
   NoteKeys.captured,
@@ -92,6 +93,19 @@ const _noteFields = [
   PersonKeys.role,
   PersonKeys.website,
   AccountKeys.currency,
+  AccountKeys.iban,
+  AccountKeys.bic,
+  AccountKeys.holder,
+  AccountKeys.mine,
+];
+
+/// The fields of an Account an AI Task writes (obf-1245, obf-1363).
+const _accountFields = [
+  AccountKeys.currency,
+  AccountKeys.iban,
+  AccountKeys.bic,
+  AccountKeys.holder,
+  AccountKeys.mine,
 ];
 
 /// The keys of a Tally's field on its Note, `tally:<field id>:<key>`.
@@ -287,7 +301,7 @@ AiChangeKind _kindOf(String type, bool made, String field, String? after) {
       if (_isTallyField(field) ||
           field.startsWith('session:') ||
           PersonKeys.all.contains(field) ||
-          field == AccountKeys.currency) {
+          _accountFields.contains(field)) {
         return AiChangeKind.other;
       }
       if (LoginKeys.fromText.contains(field)) return AiChangeKind.login;
@@ -536,6 +550,17 @@ extension AiTask on Store {
         field == AccountKeys.currency &&
         logged(entity, field) != null) {
       refuse('written when the Account was made');
+    }
+    // Whether an Account is the user's own is the user's to say (obf-1363,
+    // ADR 0092): an AI Task writes only not Mine, and only while it makes
+    // the Account, one a Person holds, so it neither takes an Account out
+    // of Finances nor puts one in.
+    if (type == NoteKeys.typeNote &&
+        field == AccountKeys.mine &&
+        (value != AccountKeys.notMine ||
+            parseListKind(logged(entity, ChecklistKeys.kind))?.list ==
+                AccountKeys.account)) {
+      refuse('the user says whether an Account is their own');
     }
     final allowed = switch (type) {
       NoteKeys.typeNote =>

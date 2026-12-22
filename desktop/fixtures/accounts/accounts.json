@@ -2998,5 +2998,224 @@
     "": null,
     "ÄBC": null,
     "ｅｕｒ": null
+  },
+  "bank": {
+    "refused": [
+      "nothing to hold",
+      "a holder of two lines",
+      "no Person",
+      "Mine of no Account",
+      "yen once it holds one",
+      "a currency twice",
+      "a currency it has"
+    ],
+    "notes": {
+      "note:00000000000000000000000000000001": {
+        "currency": "EUR",
+        "iban": "GB82WEST12345698765432",
+        "ibanValid": true,
+        "bic": null,
+        "holder": "Ann",
+        "mine": true,
+        "maySetCurrency": false,
+        "holders": []
+      },
+      "note:00000000000000000000000000000002": {
+        "currency": "JPY",
+        "iban": null,
+        "ibanValid": false,
+        "bic": null,
+        "holder": null,
+        "mine": true,
+        "maySetCurrency": false,
+        "holders": []
+      },
+      "note:00000000000000000000000000000003": {
+        "currency": "KWD",
+        "iban": null,
+        "ibanValid": false,
+        "bic": null,
+        "holder": null,
+        "mine": false,
+        "maySetCurrency": false,
+        "holders": []
+      },
+      "note:00000000000000000000000000000004": {
+        "currency": null,
+        "iban": "DE89370400440532013000",
+        "ibanValid": true,
+        "bic": null,
+        "holder": null,
+        "mine": true,
+        "maySetCurrency": true,
+        "holders": []
+      },
+      "note:00000000000000000000000000000005": null,
+      "note:00000000000000000000000000000006": null,
+      "note:00000000000000000000000000000017": {
+        "currency": "EUR",
+        "iban": "DE89370400440532013000",
+        "ibanValid": true,
+        "bic": "COBADEFFXXX",
+        "holder": "Anna Weber",
+        "mine": true,
+        "maySetCurrency": false,
+        "holders": [
+          {
+            "person": "note:00000000000000000000000000000015",
+            "name": "Anna Weber"
+          }
+        ]
+      },
+      "note:0000000000000000000000000000001a": {
+        "currency": null,
+        "iban": "DE88370400440532013000",
+        "ibanValid": false,
+        "bic": null,
+        "holder": null,
+        "mine": false,
+        "maySetCurrency": true,
+        "holders": [
+          {
+            "person": "note:00000000000000000000000000000015",
+            "name": "Anna Weber"
+          }
+        ]
+      }
+    },
+    "accounts": [
+      "note:00000000000000000000000000000001",
+      "note:00000000000000000000000000000002",
+      "note:00000000000000000000000000000004",
+      "note:00000000000000000000000000000017"
+    ],
+    "allAccounts": [
+      "note:00000000000000000000000000000001",
+      "note:00000000000000000000000000000002",
+      "note:00000000000000000000000000000003",
+      "note:00000000000000000000000000000004",
+      "note:00000000000000000000000000000017",
+      "note:0000000000000000000000000000001a"
+    ],
+    "totals": [
+      {
+        "currency": "",
+        "balance": -1000000000000000
+      },
+      {
+        "currency": "EUR",
+        "balance": 196001
+      },
+      {
+        "currency": "JPY",
+        "balance": -1500
+      }
+    ],
+    "heldBy": [
+      {
+        "note": "note:0000000000000000000000000000001a",
+        "iban": "DE88370400440532013000"
+      },
+      {
+        "note": "note:00000000000000000000000000000017",
+        "iban": "DE89370400440532013000"
+      }
+    ],
+    "search": {
+      "DE89 3704 0044 0532 0130 00": [
+        "note:00000000000000000000000000000017",
+        "note:00000000000000000000000000000004"
+      ],
+      "de89370400440532013000": [
+        "note:00000000000000000000000000000017",
+        "note:00000000000000000000000000000004"
+      ],
+      "gb82 west": [
+        "note:00000000000000000000000000000001"
+      ],
+      "0532 0130": [
+        "note:0000000000000000000000000000001a",
+        "note:00000000000000000000000000000017",
+        "note:00000000000000000000000000000004"
+      ],
+      "DE88370400440532013000": [
+        "note:0000000000000000000000000000001a"
+      ],
+      "DE89 37040044": []
+    },
+    "ibans": [
+      {
+        "typed": "DE89 3704 0044 0532 0130 00",
+        "compact": "DE89370400440532013000",
+        "grouped": "DE89 3704 0044 0532 0130 00",
+        "valid": true
+      },
+      {
+        "typed": "de89370400440532013000",
+        "compact": "DE89370400440532013000",
+        "grouped": "DE89 3704 0044 0532 0130 00",
+        "valid": true
+      },
+      {
+        "typed": "DE88 3704 0044 0532 0130 00",
+        "compact": "DE88370400440532013000",
+        "grouped": "DE88 3704 0044 0532 0130 00",
+        "valid": false
+      },
+      {
+        "typed": "GB82 WEST 1234 5698 7654 32",
+        "compact": "GB82WEST12345698765432",
+        "grouped": "GB82 WEST 1234 5698 7654 32",
+        "valid": true
+      },
+      {
+        "typed": "NO9386011117947",
+        "compact": "NO9386011117947",
+        "grouped": "NO93 8601 1117 947",
+        "valid": true
+      },
+      {
+        "typed": " de89 3704 0044\t0532 0130 00 ",
+        "compact": "DE89370400440532013000",
+        "grouped": "DE89 3704 0044 0532 0130 00",
+        "valid": true
+      },
+      {
+        "typed": "DE89 3704 0044 0532 0130 0é",
+        "compact": "DE8937040044053201300é",
+        "grouped": "DE89 3704 0044 0532 0130 0é",
+        "valid": false
+      },
+      {
+        "typed": "DE89 3704 0044 0532 0130 0😀",
+        "compact": "DE8937040044053201300😀",
+        "grouped": "DE89 3704 0044 0532 0130 0😀",
+        "valid": false
+      },
+      {
+        "typed": "ｄｅ89 3704",
+        "compact": "ｄｅ893704",
+        "grouped": "ｄｅ89 3704",
+        "valid": false
+      },
+      {
+        "typed": "89DE 3704 0044 0532 0130 00",
+        "compact": "89DE370400440532013000",
+        "grouped": "89DE 3704 0044 0532 0130 00",
+        "valid": false
+      },
+      {
+        "typed": "DE89",
+        "compact": "DE89",
+        "grouped": "DE89",
+        "valid": false
+      },
+      {
+        "typed": "",
+        "compact": "",
+        "grouped": "",
+        "valid": false
+      }
+    ]
   }
 }

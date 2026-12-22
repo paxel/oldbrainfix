@@ -69,8 +69,11 @@ pub mod kinds {
     pub const MET: &str = "oldbrainfix.met";
     /// The holder follows the target, which is followed by it.
     pub const FOLLOWS: &str = "oldbrainfix.follows";
+    /// The holder, a Person, holds the target, a bank account kept as an
+    /// Account, which is held by it (obf-1363, ADR 0092).
+    pub const HOLDS: &str = "oldbrainfix.holds";
     /// The kinds the app makes, in the order it offers and shows them.
-    pub const ALL: [&str; 5] = [RELATED, PART_OF, ABOUT, MET, FOLLOWS];
+    pub const ALL: [&str; 6] = [RELATED, PART_OF, ABOUT, MET, FOLLOWS, HOLDS];
 
     /// Whether `kind` is a name AXT takes as a Relation's kind: names of
     /// ASCII letters, digits and `_`, each starting with a letter or `_`,

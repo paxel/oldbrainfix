@@ -2514,6 +2514,8 @@ fn write_relations(store: &Store) -> Built {
     relations.relate(&later, &anna, kinds::RELATED, "")?;
     notes.merge(&later, &trip)?;
     notes.undo_merge(&later)?;
+    // "Holds" (obf-1363) shows after the five kinds before it.
+    relations.relate(&anna, &trip, kinds::HOLDS, "")?;
     Ok(())
 }
 
@@ -2582,9 +2584,11 @@ fn relations_json(
 
 #[test]
 fn relations_read_as_the_dart_core_reads_them() -> TestResult {
+    use oldbrainfix_core::relations::kinds;
     use std::collections::HashSet;
     let dir = fixtures().join("relations");
     let expected = read_json(&dir.join("relations.json"))?;
+    assert_eq!(expected["kinds"], json!(kinds::ALL));
     let closed: HashSet<String> = expected["closed"]
         .as_array()
         .ok_or("closed")?
@@ -4487,6 +4491,166 @@ fn accounts_reads(store: &Store) -> Result<Value, Box<dyn std::error::Error>> {
     for typed in [" eur ", "Eur", "EURO", "E1R", "", "ÄBC", "ｅｕｒ"] {
         code_of.insert(typed.into(), json!(account_currencies::code_of(typed)));
     }
+    // The totals as the Dart core reads them, before the dinar account
+    // is made someone else's below.
+    let totals_before = json!({
+        "giro and dinar": totals(&[&giro, &dinar])?,
+        "twice": totals(&[&giro, &giro, &plain])?,
+        "none": totals(&[])?,
+    });
+    // Bank accounts a Person holds (obf-1363, ADR 0092): the IBAN, BIC
+    // and holder, Mine, a currency given later, search by IBAN.
+    let bank = {
+        use oldbrainfix_core::account_notes::{AccountDetails, ibans};
+        use oldbrainfix_core::person_notes::PersonNotes;
+        let details =
+            |iban: Option<&str>, bic: Option<&str>, holder: Option<&str>| AccountDetails {
+                iban: iban.map(str::to_string),
+                bic: bic.map(str::to_string),
+                holder: holder.map(str::to_string),
+            };
+        let mut refused: Vec<&str> = Vec::new();
+        let mut refuse = |what: &'static str, result: oldbrainfix_core::Result<()>| {
+            if result.is_err() {
+                refused.push(what);
+            }
+        };
+        let anna = PersonNotes::new(store).add("Anna Weber", None)?;
+        let held = accounts.add_bank_account(
+            &anna,
+            "",
+            &details(
+                Some("de89 3704 0044 0532 0130 00"),
+                Some("cobadeffxxx"),
+                Some(" Anna Weber "),
+            ),
+        )?;
+        let named = accounts.add_bank_account(
+            &anna,
+            "Sparkasse",
+            &details(Some("DE88 3704 0044 0532 0130 00"), None, None),
+        )?;
+        accounts.set_details(
+            &giro,
+            &details(Some("GB82 WEST 1234 5698 7654 32"), None, Some("Ann")),
+        )?;
+        accounts.set_mine(&dinar, false)?;
+        refuse(
+            "nothing to hold",
+            accounts
+                .add_bank_account(&anna, "", &details(None, None, None))
+                .map(drop),
+        );
+        refuse(
+            "a holder of two lines",
+            accounts
+                .add_bank_account(&anna, "", &details(Some("DE89"), None, Some("Anna\nWeber")))
+                .map(drop),
+        );
+        refuse(
+            "no Person",
+            accounts
+                .add_bank_account(&plain, "", &details(Some("DE89"), None, None))
+                .map(drop),
+        );
+        refuse("Mine of no Account", accounts.set_mine(&plain, false));
+        accounts.add(&held, day(2026, 3, 2), -2500, Some("Anna"), None, None)?;
+        refuse("yen once it holds one", accounts.set_currency(&held, "JPY"));
+        accounts.set_currency(&held, "EUR")?;
+        refuse("a currency twice", accounts.set_currency(&held, "CHF"));
+        refuse("a currency it has", accounts.set_currency(&giro, "USD"));
+        accounts.set_mine(&held, true)?;
+        // Values as no app writes them.
+        store.append(
+            &old,
+            keys::IBAN,
+            Some(" de89 3704 0044 0532 0130 00\n"),
+            None,
+        )?;
+        store.append(&yen, keys::MINE, Some("no"), None)?;
+        let none = HashSet::new();
+        let mut read = serde_json::Map::new();
+        for id in all.iter().copied().chain([&held, &named]) {
+            let value = match accounts.by_note(id)? {
+                None => Value::Null,
+                Some(a) => {
+                    let holders: Vec<Value> = accounts
+                        .holders_of(id, &none)?
+                        .iter()
+                        .map(|h| json!({"person": h.person.id, "name": h.name}))
+                        .collect();
+                    json!({
+                        "currency": a.currency,
+                        "iban": a.iban,
+                        "ibanValid": a.iban_valid(),
+                        "bic": a.bic,
+                        "holder": a.holder,
+                        "mine": a.is_mine,
+                        "maySetCurrency": accounts.may_set_currency(id, None)?,
+                        "holders": holders,
+                    })
+                }
+            };
+            read.insert(id.clone(), value);
+        }
+        let all_accounts = accounts.all_accounts()?;
+        let all_refs: Vec<&str> = all_accounts.iter().map(String::as_str).collect();
+        let held_by: Vec<Value> = accounts
+            .accounts_held_by(&anna, &none)?
+            .iter()
+            .map(|a| json!({"note": a.note.id, "iban": a.account.iban}))
+            .collect();
+        let mut search = serde_json::Map::new();
+        for query in [
+            "DE89 3704 0044 0532 0130 00",
+            "de89370400440532013000",
+            "gb82 west",
+            "0532 0130",
+            "DE88370400440532013000",
+            "DE89 37040044",
+        ] {
+            let found: Vec<String> = Search::new(store)
+                .notes(query, None)?
+                .into_iter()
+                .map(|n| n.id)
+                .collect();
+            search.insert(query.into(), json!(found));
+        }
+        let iban_reads: Vec<Value> = [
+            "DE89 3704 0044 0532 0130 00",
+            "de89370400440532013000",
+            "DE88 3704 0044 0532 0130 00",
+            "GB82 WEST 1234 5698 7654 32",
+            "NO9386011117947",
+            " de89\u{a0}3704\u{2003}0044\t0532 0130 00 ",
+            "DE89 3704 0044 0532 0130 0é",
+            "DE89 3704 0044 0532 0130 0\u{1F600}",
+            "ｄｅ89 3704",
+            "89DE 3704 0044 0532 0130 00",
+            "DE89",
+            "",
+        ]
+        .iter()
+        .map(|typed| {
+            json!({
+                "typed": typed,
+                "compact": ibans::compact(typed),
+                "grouped": ibans::grouped(typed),
+                "valid": ibans::is_valid(typed),
+            })
+        })
+        .collect();
+        json!({
+            "refused": refused,
+            "notes": read,
+            "accounts": accounts.accounts()?,
+            "allAccounts": all_accounts,
+            "totals": totals(&all_refs)?,
+            "heldBy": held_by,
+            "search": search,
+            "ibans": iban_reads,
+        })
+    };
     Ok(json!({
         "steps": steps,
         "refused": refused,
@@ -4494,11 +4658,7 @@ fn accounts_reads(store: &Store) -> Result<Value, Box<dyn std::error::Error>> {
         "ids": [salary.id, moved.id],
         "ranges": ranges,
         "monthTotals": month_totals,
-        "totals": {
-            "giro and dinar": totals(&[&giro, &dinar])?,
-            "twice": totals(&[&giro, &giro, &plain])?,
-            "none": totals(&[])?,
-        },
+        "totals": totals_before,
         "formatted": formatted,
         "parsed": parsed,
         "stored": stored,
@@ -4508,6 +4668,7 @@ fn accounts_reads(store: &Store) -> Result<Value, Box<dyn std::error::Error>> {
         "forRegion": for_region,
         "decimals": decimals,
         "codeOf": code_of,
+        "bank": bank,
     }))
 }
 
@@ -4538,6 +4699,7 @@ fn accounts_read_and_write_as_the_dart_core_has_them() -> TestResult {
         "forRegion",
         "decimals",
         "codeOf",
+        "bank",
     ] {
         assert_eq!(ours[key], expected[key], "{key}");
     }
@@ -10410,7 +10572,7 @@ fn the_change_tools_of_the_phones_ask_draft_as_the_ai_port_does() -> TestResult 
         .filter(|t| t.pointer("/annotations/readOnlyHint") == Some(&Value::Bool(false)))
         .count();
     assert_eq!(phone.len(), changes);
-    assert_eq!(phone.len(), 64);
+    assert_eq!(phone.len(), 65);
     for tool in phone {
         let mut same = port
             .iter()

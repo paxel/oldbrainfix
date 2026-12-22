@@ -40,7 +40,7 @@ void main() {
   });
 
   test('the phone offers every change tool of the desktop (obf-1355)', () {
-    expect(askChangeToolNames, hasLength(64));
+    expect(askChangeToolNames, hasLength(65));
     expect([for (final t in askChangeTools()) t['name']], askChangeToolNames);
     for (final name in [
       'make_person',
@@ -51,6 +51,7 @@ void main() {
       'make_list',
       'make_frog',
       'make_account',
+      'set_account',
       'add_category',
       'relate_notes',
       'set_up_mailbox',

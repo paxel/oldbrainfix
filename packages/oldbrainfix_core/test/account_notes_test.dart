@@ -577,7 +577,12 @@ void main() {
       expect(note['kind'], 'account');
       expect(note['account'], {
         'balance': '2454.80',
+        'bic': null,
         'currency': 'EUR',
+        'holder': null,
+        'iban': null,
+        'ibanValid': null,
+        'mine': true,
         'transactions': 3,
       });
       final out = store.askTool('read_transactions', {

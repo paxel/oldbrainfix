@@ -1,0 +1,69 @@
+# A Person holds bank accounts kept as Accounts
+
+Amends ADR 0072 and ADR 0078. A Person held only AXT's Person fields (ADR 0075), so an IBAN ended up in its Description as free text, unchecked. The case that brought it up: a Note asking for a refund "to my account" with an IBAN and no name; the IBAN belonged to a Person in the People Area, and nothing in the app tied the two together (obf-1363, #699). Both cores read and write alike (`account_notes.dart`, `account_notes.rs`, `relations.dart`, `relations.rs`, the fixtures `accounts`, `relations`, `ask-tools` and `ask-changes`).
+
+## A bank account is an Account
+
+A Person gets no fields of its own. A bank account, the user's or someone else's, is an Account Note (ADR 0078), and its bank's name stays its Name, the first line of its text. An Account gains three fields on its Note:
+
+- `account:iban`: the IBAN, kept without white space (Unicode's White_Space, as Rust's `char::is_whitespace` takes it) and with `a` to `z` in capitals (`AccountIbans.compact`, `ibans::compact`); absent when none. It is shown in groups of four characters a space apart, the last one shorter where it comes out so (`grouped`). Its ISO 13616 check (`isValid`, `is_valid`) holds for 15 to 34 characters, two letters `A` to `Z`, two digits, then letters and digits, which read from the fifth on with the first four after them, each letter as 10 to 35, leave 1 divided by 97. A wrong one is kept and marked, never refused: a person copying an IBAN from a letter should not lose it to a typo they can fix later.
+- `account:bic`: the BIC of its bank, kept as the IBAN is; absent when none. It is not checked.
+- `account:holder`: the name of its holder as the bank has it, one line, trimmed; absent when none. A value of more than one line is refused.
+
+Reading trims and compacts again, so a value another app wrote with spaces reads as the cores write it. The three are judged as any edit of the Note (ADR 0013): its author or a Manager of its Area changes them. No rule of their own decides which Device wrote them, as none does for a Login's password: in a Shared Area a Manager could change an IBAN, as they could change any Note there.
+
+## Mine
+
+`account:mine` says whether an Account is the person's own. Only the value `false` marks one that is not; absent, null or any other value reads as Mine. So every Account made before this record, and one an older version makes, is Mine without a write. Making an Account in Finances or on the kind badge (`make`) writes nothing for it; Mine on writes the field to null, Mine off `false` (`setMine`, `set_mine`), each only where it differs.
+
+Only Accounts that are Mine count where the person's own money is meant: `accounts()` lists them, which the Finances page lists and searches, its "This month" adds up, its statement import offers, an Account's "All accounts" adds up and Home counts; `totals` and `monthTotals` (`month_totals`) leave out any other Account they are passed. `allAccounts()` (`all_accounts`) lists every Account in the lists. An Account not Mine still shows on its Person, in All Notes, in Search and in its Area, and keeps its Transactions, which anyone with a role may add.
+
+A version before this record (1.2.x) does not know the field: it lists and totals an Account not Mine as any other, and shows none of the new fields.
+
+## Held by a Person
+
+A new Relation kind, `oldbrainfix.holds`, read from the holder to the target: the Person holds the bank account, which is held by the Person. It is the sixth kind the app makes (ADR 0072), offered and shown after Follows. Being a Relation, it lies on the Person's Note and is made and removed by whoever may change the Person. An existing Account is linked with Relate to….
+
+"Add bank account…" of a Person (`addBankAccount`, `add_bank_account`) makes, in one batch, a new Note in the Person's place, Area or Topic, its text the bank's name when one is typed, else the IBAN in groups of four, else the BIC, else the holder; made an Account without a currency and not Mine; with the IBAN, BIC and holder given, the holder prefilled by the app with the Person's name; and gives the Person a Relation `oldbrainfix.holds` to it. It is refused where all four are blank, for a holder of two lines, and where this Device may not change the Person or write in its place. `makeHeld` (`make_held`) does the same for a Note there is.
+
+`holdersOf` (`holders_of`) gives the Persons holding an Account, each once, with its name, the first line with words of what its Note shows, for the card line "Held by Anna Weber"; `accountsHeldBy` (`accounts_held_by`) the Accounts a Person holds, Mine or not, with their IBANs. Both read through `Relations.of`, so a Person or an Account in the trash, merged, in a closed locked Area or one this reader may not see is left out.
+
+## A currency given later
+
+ADR 0078 writes the currency once, when the Account is made, and offers no change. An Account made from a Person has none, and an Account without a currency shows its amounts with two decimals under the empty code. Such an Account may be given its currency once later (`setCurrency`, `set_currency`), by whoever may change it: while it holds no Transaction, removed ones included, any currency; once it holds one, only a currency of two decimals, in whose minor units its amounts were read so far, so no sum changes. Once it has a currency, nothing changes it. Switching an Account without a currency to Mine leaves it without one: it counts under the empty code, as ADR 0078 has it, until it is given one; the apps ask for it there.
+
+## Search
+
+Search reads an Account's IBAN beside its text, compact and in groups of four, a line each, so a query typed either way, in any case, finds it, and so does a part of either form, such as `0532 0130` or `05320130`. A query with spaces in other places, such as `DE89 37040044`, finds it not. The full-text index (ADR 0048) holds both forms; its version goes to 5, so every Device builds it anew once. An `account:iban` on a Note that is no Account is not read. The AI's `find_notes` searches each word as Search does, so it finds an Account by its IBAN the same.
+
+## Packs, vCard and Joins
+
+A vCard stays as ADR 0077 has it: no bank account goes in or out. A Pack, a Sent Item and the other exports carry an Account as a Plain Note of its Name and Description (ADR 0078), so its IBAN, BIC, holder and Mine stay home with its currency, and a Pack carries no Relations (ADR 0072). An Account travels whole only in a sync and a Backup. Joining two Persons (ADR 0087) moves the Relations of the one joined, `oldbrainfix.holds` among them; where both hold the same Account, the kept Person holds it once.
+
+## Ask and the AI port
+
+- `read_note` hands out an Account's `iban` (compact), `ibanValid`, `bic`, `holder` and `mine` beside its currency and balance. They are read as a Person's phone numbers are, gated only by Hidden from AI: they are not a Transaction's details, which "AI reads the bank details" (ADR 0090) keeps.
+- The `holds` flag of a Relation in `read_note` still says which of the two Notes holds it; the tool descriptions name the kind `oldbrainfix.holds` apart from it.
+- `relate_notes` takes `oldbrainfix.holds`.
+- `make_account` takes `iban`, `bic` and `holder`, and `person`, the Person who holds it: with a Person the Account is made not Mine, its currency optional, and the Person given the Relation; without one, a currency is needed, as before. `set_account` sets an Account's IBAN, BIC and holder, what is left out staying.
+- The AI never sets Mine: no tool takes it, and an AI Task writes `account:mine` only as `false`, only on a Note the log does not hold as an Account, which is while it makes one a Person holds. So it neither takes an Account out of Finances nor puts one in.
+
+## Considered Options
+
+- Fields of the user's own on a Person (rejected for now: a dynamic data model for all non-text Notes is a ticket of its own for 2.0.0).
+- An IBAN list on the Person (rejected: a bank account has a balance, Transactions and statements, which an Account keeps already).
+- Storing Mine as `true` and its absence as not Mine (rejected: every Account there is would leave Finances).
+- Refusing an IBAN whose check fails (rejected: a typo the person fixes later is better kept than lost).
+- A search that drops every space of the query (rejected: search is by phrase, and dropping spaces would find other Notes by accident; the two forms the index holds cover what a person types).
+- Leaving an Account without a currency out of every total (rejected: ADR 0078 counts it under the empty code, and a person who switched it to Mine should see its money).
+
+## Consequences
+
+- The log gains the Note fields `account:iban`, `account:bic`, `account:holder` and `account:mine` and the Relation kind `oldbrainfix.holds`.
+- The search index is built anew once.
+- An older Device lists and totals an Account not Mine and shows a held Account as an Account without the new fields; the Relation `oldbrainfix.holds` shows there by its name.
+
+## Changes to earlier decisions
+
+- ADR 0072: the kinds the app makes are six, `oldbrainfix.holds` the sixth.
+- ADR 0078: an Account keeps an IBAN, a BIC, a holder and Mine; only Accounts that are Mine are listed and added up on the Finances page and in "All accounts"; an Account made without a currency may be given one once.

@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:meta/meta.dart';
 
+import 'account_notes.dart';
 import 'area_keys.dart';
 import 'boxes.dart';
 import 'checklists.dart';
@@ -604,6 +605,10 @@ class Note {
   /// any other Note.
   final List<String> personTexts;
 
+  /// The IBAN of an Account, compact and in groups of four (obf-1363, ADR
+  /// 0092), which search reads beside its text. Empty for any other Note.
+  final List<String> accountTexts;
+
   const Note({
     required this.id,
     required this.text,
@@ -634,6 +639,7 @@ class Note {
     this.listKind,
     this.loginTexts = const [],
     this.personTexts = const [],
+    this.accountTexts = const [],
   });
 
   /// When the Note was captured.
@@ -2656,6 +2662,7 @@ class Notes {
             ]
           : const [],
       personTexts: PersonNotes.searchTextsOf(fields),
+      accountTexts: AccountNotes.searchTextsOf(fields),
     );
   }
 

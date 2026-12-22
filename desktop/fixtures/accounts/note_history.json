@@ -139,6 +139,81 @@
           "mayUse": false
         }
       ]
+    },
+    {
+      "id": "note:00000000000000000000000000000015",
+      "history": [
+        {
+          "at": "2026-01-01T10:02:24.000Z",
+          "entity": "note:00000000000000000000000000000015",
+          "kind": "kind",
+          "before": null,
+          "after": "person",
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-01T10:02:20.000Z",
+          "entity": "note:00000000000000000000000000000015",
+          "kind": "captured",
+          "before": null,
+          "after": "Anna Weber",
+          "format": "plain",
+          "by": null,
+          "mayUse": false
+        }
+      ]
+    },
+    {
+      "id": "note:00000000000000000000000000000017",
+      "history": [
+        {
+          "at": "2026-01-01T10:02:31.000Z",
+          "entity": "note:00000000000000000000000000000017",
+          "kind": "kind",
+          "before": null,
+          "after": "account",
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-01T10:02:27.000Z",
+          "entity": "note:00000000000000000000000000000017",
+          "kind": "captured",
+          "before": null,
+          "after": "DE89 3704 0044 0532 0130 00",
+          "format": "plain",
+          "by": null,
+          "mayUse": false
+        }
+      ]
+    },
+    {
+      "id": "note:0000000000000000000000000000001a",
+      "history": [
+        {
+          "at": "2026-01-01T10:02:43.000Z",
+          "entity": "note:0000000000000000000000000000001a",
+          "kind": "kind",
+          "before": null,
+          "after": "account",
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-01T10:02:39.000Z",
+          "entity": "note:0000000000000000000000000000001a",
+          "kind": "captured",
+          "before": null,
+          "after": "Sparkasse",
+          "format": "plain",
+          "by": null,
+          "mayUse": false
+        }
+      ]
     }
   ]
 }

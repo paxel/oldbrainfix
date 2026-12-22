@@ -27,3 +27,7 @@ Notes could point at each other only through App links in their text (ADR 0046).
 ## Parts as one document (obf-1238)
 
 Amended by obf-1238 (ADR 0073): a Note with parts, the Notes holding `oldbrainfix.part_of` to it, shows them below itself as one document, each with its own Kind and buttons, in an order kept on it as `parts:order`. Its other Relations follow under "Related", before Linked from; the "Has part" rows are no longer listed there.
+
+## Holds (obf-1363)
+
+Amended by obf-1363 (ADR 0092): the app makes a sixth kind, `oldbrainfix.holds` (Holds / Held by), from a Person to an Account that is a bank account the Person holds. "Add bank account…" of a Person makes the Account and the Relation in one go; `relate_notes` takes the kind.

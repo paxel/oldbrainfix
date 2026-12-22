@@ -81,3 +81,7 @@ The kind badge makes a Plain Note an Account where a Person could be made (`Acco
 - ADR 0013: a Transaction is judged like a Tally entry.
 - ADR 0071: an Account never merges.
 - ADR 0063 and 0026: `read_note` hands out an Account's currency and balance, `read_transactions` its Transactions and sums; the AI port makes Accounts with `make_account` only, and Transactions stay read-only for the AI as ADR 0026 keeps a Tally's entries.
+
+## Bank details and Mine (obf-1363)
+
+Amended by obf-1363 (ADR 0092): an Account keeps an IBAN, a BIC and a holder (`account:iban`, `account:bic`, `account:holder`), and whether it is the person's own (`account:mine`, `false` for not Mine, any other value or none Mine). Only Accounts that are Mine are listed and added up on the Finances page and in "All accounts". A Person holds a bank account by the Relation `oldbrainfix.holds`; one made from a Person has no currency and may be given one once later, any while it holds no Transaction, else one of two decimals. Search finds an Account by its IBAN with or without spaces.

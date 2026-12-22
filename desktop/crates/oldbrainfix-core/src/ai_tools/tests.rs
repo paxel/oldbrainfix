@@ -1497,6 +1497,7 @@ fn no_tool_writes_the_users_own_data() {
         "set_person",
         "join_persons",
         "make_account",
+        "set_account",
         "set_import_columns",
         "add_category",
         "rename_category",
@@ -4259,5 +4260,164 @@ fn in_a_question_a_note_is_changed_only_once_shown_or_read_there() -> TestResult
         assert!(!out.is_error, "{out:?}");
     }
     assert!(shown.contains(&lamp), "{shown:?}");
+    Ok(())
+}
+
+/// A Person "Anna Weber" holding a bank account "Sparkasse" (obf-1363):
+/// the store, the Person and the Account.
+fn held_account() -> Made<(Store, String, String)> {
+    use crate::account_notes::{AccountDetails, AccountNotes};
+    use crate::person_notes::PersonNotes;
+    let store = store();
+    let anna = PersonNotes::new(&store).add("Anna Weber", None)?;
+    let id = AccountNotes::new(&store).add_bank_account(
+        &anna,
+        "Sparkasse",
+        &AccountDetails {
+            iban: Some("DE89 3704 0044 0532 0130 00".into()),
+            bic: Some("COBADEFFXXX".into()),
+            holder: Some("Anna Weber".into()),
+        },
+    )?;
+    Ok((store, anna, id))
+}
+
+#[test]
+fn an_accounts_bank_details_are_read_and_its_iban_found_as_search_finds_it() -> TestResult {
+    use crate::relations::kinds;
+    let (store, anna, id) = held_account()?;
+    let task = store.open_ai_task()?;
+    let read = json_of(&call(&store, &task, "read_note", &json!({"id": id}))?)?;
+    assert_eq!(
+        read["account"],
+        json!({
+            "balance": "0.00",
+            "bic": "COBADEFFXXX",
+            "currency": null,
+            "holder": "Anna Weber",
+            "iban": "DE89370400440532013000",
+            "ibanValid": true,
+            "mine": false,
+            "transactions": 0,
+        })
+    );
+    let person = json_of(&call(&store, &task, "read_note", &json!({"id": anna}))?)?;
+    let relations = person["relations"].as_array().ok_or("relations")?;
+    assert_eq!(relations.len(), 1);
+    assert_eq!(relations[0]["kind"], kinds::HOLDS);
+    assert_eq!(relations[0]["holds"], true);
+    for words in [
+        json!(["DE89 3704 0044 0532 0130 00"]),
+        json!(["de89370400440532013000"]),
+        json!(["DE89", "3704"]),
+    ] {
+        let found = json_of(&call(
+            &store,
+            &task,
+            "find_notes",
+            &json!({"words": words}),
+        )?)?;
+        let ids: Vec<&str> = found["notes"]
+            .as_array()
+            .ok_or("notes")?
+            .iter()
+            .filter_map(|n| n["id"].as_str())
+            .collect();
+        assert_eq!(ids, [id.as_str()], "{words}");
+    }
+    Ok(())
+}
+
+#[test]
+fn an_account_a_person_holds_is_drafted_never_mine() -> TestResult {
+    use crate::account_notes::AccountNotes;
+    use crate::person_notes::PersonNotes;
+    let store = store();
+    let accounts = AccountNotes::new(&store);
+    let anna = PersonNotes::new(&store).add("Anna Weber", None)?;
+    let note = Notes::new(&store)
+        .capture("Refund to this account", None, None)?
+        .id;
+    let task = store.open_ai_task()?;
+    let refused =
+        |args: Value| -> Made<bool> { Ok(call(&store, &task, "make_account", &args)?.is_error) };
+    assert!(refused(json!({"id": note}))?, "no currency");
+    assert!(
+        refused(json!({"id": note, "person": note}))?,
+        "not a Person"
+    );
+    let out = call(
+        &store,
+        &task,
+        "make_account",
+        &json!({
+            "id": note,
+            "person": anna,
+            "iban": "DE89 3704 0044 0532 0130 00",
+            "holder": "Anna Weber",
+        }),
+    )?;
+    assert!(!out.is_error, "{out:?}");
+    // Nothing reached the log before Accept.
+    assert!(!store.log_only(|| accounts.is_account(&note))?);
+    store.accept_pending(&task)?;
+    let account = accounts.by_note(&note)?.ok_or("an Account")?;
+    assert!(!account.is_mine);
+    assert_eq!(account.currency, None);
+    assert_eq!(account.iban.as_deref(), Some("DE89370400440532013000"));
+    assert_eq!(account.holder.as_deref(), Some("Anna Weber"));
+    let holders = accounts.holders_of(&note, &std::collections::HashSet::new())?;
+    assert_eq!(
+        holders
+            .iter()
+            .map(|h| h.person.id.as_str())
+            .collect::<Vec<_>>(),
+        [anna.as_str()]
+    );
+    let task = store.open_ai_task()?;
+    let out = call(
+        &store,
+        &task,
+        "set_account",
+        &json!({"id": note, "bic": "cobadeffxxx"}),
+    )?;
+    assert!(!out.is_error, "{out:?}");
+    assert!(call(&store, &task, "set_account", &json!({"id": note}))?.is_error);
+    store.accept_pending(&task)?;
+    let account = accounts.by_note(&note)?.ok_or("an Account")?;
+    assert_eq!(account.bic.as_deref(), Some("COBADEFFXXX"));
+    assert_eq!(account.iban.as_deref(), Some("DE89370400440532013000"));
+    // The user's own Account, made with its details.
+    let giro = Notes::new(&store).capture("Giro", None, None)?.id;
+    let task = store.open_ai_task()?;
+    let args = json!({"id": giro, "currency": "EUR", "iban": "DE89370400440532013000"});
+    let out = call(&store, &task, "make_account", &args)?;
+    assert!(!out.is_error, "{out:?}");
+    store.accept_pending(&task)?;
+    let giro = accounts.by_note(&giro)?.ok_or("an Account")?;
+    assert!(giro.is_mine);
+    assert_eq!(giro.iban.as_deref(), Some("DE89370400440532013000"));
+    Ok(())
+}
+
+#[test]
+fn an_ai_task_never_sets_mine_of_an_account_there_is() -> TestResult {
+    use crate::account_notes::{AccountNotes, keys};
+    let (store, _, held) = held_account()?;
+    let giro = Notes::new(&store).capture("Giro", None, None)?.id;
+    AccountNotes::new(&store).make(&giro, "EUR")?;
+    let plain = Notes::new(&store).capture("Plain", None, None)?.id;
+    let task = store.open_ai_task()?;
+    for (id, value) in [
+        (&giro, Some(keys::NOT_MINE)),
+        (&giro, Some("true")),
+        (&held, None),
+        (&held, Some("true")),
+        // Not even while making one: only not Mine.
+        (&plain, Some("true")),
+    ] {
+        let drafted = store.drafting(&task, || store.append(id, keys::MINE, value, None));
+        assert!(drafted.is_err(), "{id} {value:?}");
+    }
     Ok(())
 }

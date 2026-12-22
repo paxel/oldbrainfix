@@ -5,6 +5,7 @@ import 'entry.dart';
 import 'note_kinds.dart';
 import 'notes.dart';
 import 'person_notes.dart';
+import 'relations.dart';
 import 'schedule.dart';
 import 'sessions.dart';
 import 'shared_areas.dart';
@@ -25,9 +26,31 @@ abstract final class AccountKeys {
   static String kindOf(String making) => '$account:$making';
 
   /// The currency, an ISO 4217 code ([AccountCurrencies.isCode]),
-  /// written once, when the Note is made an Account; anything else, or
-  /// none, reads as no currency.
+  /// written once, when the Note is made an Account or, for one made
+  /// without, later ([AccountNotes.setCurrency], obf-1363); anything
+  /// else, or none, reads as no currency.
   static const currency = 'account:currency';
+
+  /// The IBAN of the bank account (obf-1363, ADR 0092): without white
+  /// space, `a` to `z` in capitals ([AccountIbans.compact]); absent when
+  /// none. One its ISO 13616 check fails is kept and only marked.
+  static const iban = 'account:iban';
+
+  /// The BIC of its bank, as [iban] is kept; absent when none.
+  static const bic = 'account:bic';
+
+  /// The name of its holder as the bank has it, one line, trimmed; absent
+  /// when none.
+  static const holder = 'account:holder';
+
+  /// Whether it is the person's own (obf-1363, ADR 0092): only
+  /// [notMine] marks one that is not, so an Account made before, or
+  /// without the field, is Mine. Only those that are count in the
+  /// Finances page's list and totals ([AccountNotes.accounts]).
+  static const mine = 'account:mine';
+
+  /// The value of [mine] of an Account that is not the person's own.
+  static const notMine = 'false';
 
   /// The built-in category "Transfer", the same in every language: money
   /// moved between two of the person's own Accounts.
@@ -397,6 +420,65 @@ abstract final class AccountCurrencies {
   ]);
 }
 
+/// The IBANs of Accounts (obf-1363, ADR 0092): kept without white space
+/// and in capitals, shown in groups of four, checked by ISO 13616's
+/// mod 97. The desktop core's `ibans` is the same, which the fixture
+/// `accounts` checks.
+abstract final class AccountIbans {
+  /// [typed] as [AccountKeys.iban] keeps it: without white space (Rust's
+  /// `char::is_whitespace`), `a` to `z` in capitals, the rest as it is.
+  /// Also how a BIC is kept.
+  static String compact(String typed) {
+    final out = StringBuffer();
+    for (final c in typed.runes) {
+      if (_isSpace(c)) continue;
+      out.writeCharCode(c >= 0x61 && c <= 0x7A ? c - 0x20 : c);
+    }
+    return out.toString();
+  }
+
+  /// [iban], [compact], in groups of four characters a space apart, the
+  /// last one shorter where it comes out so: `DE89 3704 0044 0532 0130
+  /// 00`.
+  static String grouped(String iban) {
+    final chars = compact(iban).runes.toList();
+    final out = StringBuffer();
+    for (var i = 0; i < chars.length; i++) {
+      if (i > 0 && i % 4 == 0) out.write(' ');
+      out.writeCharCode(chars[i]);
+    }
+    return out.toString();
+  }
+
+  /// Whether [iban], [compact], passes ISO 13616's check: 15 to 34
+  /// characters, two letters `A` to `Z`, two digits, then letters and
+  /// digits, which read from the fifth on with the first four after them,
+  /// each letter as 10 to 35, leave 1 divided by 97.
+  static bool isValid(String iban) {
+    final chars = compact(iban).runes.toList();
+    if (chars.length < 15 || chars.length > 34) return false;
+    for (final (i, c) in chars.indexed) {
+      final ok = switch (i) {
+        0 || 1 => _isLetter(c),
+        2 || 3 => _isDigit(c),
+        _ => _isLetter(c) || _isDigit(c),
+      };
+      if (!ok) return false;
+    }
+    var rest = 0;
+    for (final c in [...chars.skip(4), ...chars.take(4)]) {
+      rest = _isDigit(c)
+          ? (rest * 10 + c - 0x30) % 97
+          : (rest * 100 + c - 0x41 + 10) % 97;
+    }
+    return rest == 1;
+  }
+
+  static bool _isLetter(int c) => c >= 0x41 && c <= 0x5A;
+
+  static bool _isDigit(int c) => c >= 0x30 && c <= 0x39;
+}
+
 /// An Account as its Note holds it (obf-1245): its Name and Description
 /// are the Note's text ([NoteKinds.name], [NoteKinds.description]).
 class AccountNote {
@@ -406,10 +488,55 @@ class AccountNote {
   /// Its ISO 4217 code; null for none, and for a value that is no code.
   final String? currency;
 
-  const AccountNote({required this.noteId, this.currency});
+  /// Its IBAN, [AccountIbans.compact]; null for none (obf-1363).
+  final String? iban;
+
+  /// Its bank's BIC, kept as [iban]; null for none.
+  final String? bic;
+
+  /// The name of its holder; null for none.
+  final String? holder;
+
+  /// Whether it is the person's own ([AccountKeys.mine]).
+  final bool isMine;
+
+  const AccountNote({
+    required this.noteId,
+    this.currency,
+    this.iban,
+    this.bic,
+    this.holder,
+    this.isMine = true,
+  });
 
   /// How many decimals its amounts show.
   int get decimals => AccountCurrencies.decimals(currency);
+
+  /// Whether its IBAN passes ISO 13616's check ([AccountIbans.isValid]);
+  /// false for none. A wrong one is only marked, never refused.
+  bool get ibanValid => iban != null && AccountIbans.isValid(iban ?? '');
+}
+
+/// A Person holding an Account by a Relation [RelationKinds.holds]
+/// (obf-1363): the Person's Note and its name, as its card line "Held by
+/// Anna Weber" names it.
+class AccountHolder {
+  final Note person;
+
+  /// The first line with words of what the Person's Note shows
+  /// ([Note.shownName]), trimmed; empty for none.
+  final String name;
+
+  const AccountHolder(this.person, this.name);
+}
+
+/// An Account a Person holds by a Relation [RelationKinds.holds]
+/// (obf-1363): its Note and what the Account holds, its IBAN among it.
+class HeldAccount {
+  final Note note;
+  final AccountNote account;
+
+  const HeldAccount(this.note, this.account);
 }
 
 /// One Transaction of an Account (obf-1245, ADR 0078).
@@ -551,11 +678,50 @@ class AccountNotes {
   /// none.
   AccountNote? byNote(String noteId) {
     if (!isAccount(noteId)) return null;
-    final currency = store.current(noteId, AccountKeys.currency);
+    return _accountOf(noteId, store.currentFields(noteId));
+  }
+
+  /// The Account [noteId] as its current [fields] hold it.
+  static AccountNote _accountOf(String noteId, Map<String, String?> fields) {
+    final currency = fields[AccountKeys.currency];
+    String? compacted(String key) => switch (fields[key]) {
+      final value? when AccountIbans.compact(value).isNotEmpty =>
+        AccountIbans.compact(value),
+      _ => null,
+    };
     return AccountNote(
       noteId: noteId,
       currency: AccountCurrencies.isCode(currency) ? currency : null,
+      iban: compacted(AccountKeys.iban),
+      bic: compacted(AccountKeys.bic),
+      holder: switch (fields[AccountKeys.holder]) {
+        final holder? when PersonNotes.trimmed(holder).isNotEmpty =>
+          PersonNotes.trimmed(holder),
+        _ => null,
+      },
+      isMine: fields[AccountKeys.mine] != AccountKeys.notMine,
     );
+  }
+
+  /// Whether the Account [noteId] is the person's own ([AccountKeys.mine],
+  /// obf-1363): true for one without the field, as every Account made
+  /// before it.
+  bool isMine(String noteId) =>
+      store.current(noteId, AccountKeys.mine) != AccountKeys.notMine;
+
+  /// What search reads of an Account beside its text (obf-1363, ADR
+  /// 0092): its IBAN compact and in groups of four, so a search typed
+  /// either way finds it ([AccountIbans]); empty for any other Note, of
+  /// the current [fields] of a Note.
+  static List<String> searchTextsOf(Map<String, String?> fields) {
+    if (parseListKind(fields[ChecklistKeys.kind])?.list !=
+        AccountKeys.account) {
+      return const [];
+    }
+    final iban = AccountIbans.compact(fields[AccountKeys.iban] ?? '');
+    if (iban.isEmpty) return const [];
+    final grouped = AccountIbans.grouped(iban);
+    return grouped == iban ? [iban] : [iban, grouped];
   }
 
   /// Whether this Device may make the Note [noteId] an Account: a Note in
@@ -579,8 +745,14 @@ class AccountNotes {
   /// ([AccountCurrencies.isCode]): the kind and the currency in one
   /// batch. Its text stays, its first line the Name. Takes it out of
   /// Unsorted, as a list does.
-  void make(String noteId, String currency) {
-    if (!AccountCurrencies.isCode(currency)) {
+  void make(String noteId, String currency) =>
+      _make(noteId, currency, mine: true);
+
+  /// Makes the Plain Note [noteId] an Account, the kind, the currency
+  /// when given and, for one not [mine], [AccountKeys.mine] in one batch,
+  /// as [make] does.
+  void _make(String noteId, String? currency, {required bool mine}) {
+    if (currency != null && !AccountCurrencies.isCode(currency)) {
       throw ArgumentError.value(currency, 'currency', 'no currency code');
     }
     final note = Notes(store).byId(noteId);
@@ -593,8 +765,13 @@ class AccountNotes {
         ChecklistKeys.kind,
         AccountKeys.kindOf(Store.newId()),
       );
-      if (store.current(noteId, AccountKeys.currency) != currency) {
+      if (currency != null &&
+          store.current(noteId, AccountKeys.currency) != currency) {
         store.append(noteId, AccountKeys.currency, currency);
+      }
+      if (!mine &&
+          store.current(noteId, AccountKeys.mine) != AccountKeys.notMine) {
+        store.append(noteId, AccountKeys.mine, AccountKeys.notMine);
       }
       if (!note.spawned) {
         store.append(
@@ -604,6 +781,252 @@ class AccountNotes {
         );
       }
     });
+  }
+
+  /// Makes the Plain Note [noteId] an Account the Person [personId] holds
+  /// (obf-1363, ADR 0092): not the person's own ([AccountKeys.mine]), in
+  /// the currency [currency] when given, else in none until
+  /// [setCurrency] gives it one, with the IBAN, BIC and holder given
+  /// ([setDetails]), and the Person given a Relation
+  /// [RelationKinds.holds] to it, all in one batch. Throws an
+  /// [ArgumentError] for a currency that is no code or a holder of more
+  /// than one line, and a [StateError] where [mayMake] says no for the
+  /// Note or [mayHold] for the Person.
+  void makeHeld(
+    String noteId,
+    String personId, {
+    String? currency,
+    String? iban,
+    String? bic,
+    String? holder,
+  }) {
+    if (currency != null && !AccountCurrencies.isCode(currency)) {
+      throw ArgumentError.value(currency, 'currency', 'no currency code');
+    }
+    final values = _details(iban: iban, bic: bic, holder: holder);
+    if (!mayMake(noteId)) {
+      throw StateError('$noteId may not be made an Account here');
+    }
+    if (!mayHold(personId, noteId)) {
+      throw StateError('$personId may not hold $noteId');
+    }
+    store.batch(() {
+      _make(noteId, currency, mine: false);
+      _writeDetails(noteId, values);
+      Relations(store).relate(personId, noteId, RelationKinds.holds);
+    });
+  }
+
+  /// Whether the Person [personId] may be given a Relation
+  /// [RelationKinds.holds] to the Note [noteId] (obf-1363): a Person in
+  /// the lists that does not hold it yet, where [Relations.mayRelate]
+  /// says yes.
+  bool mayHold(String personId, String noteId) {
+    final person = Notes(store).byId(personId);
+    return person != null &&
+        !person.isTrashed &&
+        !person.isMerged &&
+        NoteKinds(store).of(personId) == NoteKind.person &&
+        Relations(store).mayRelate(personId, noteId) &&
+        !Relations(store)
+            .heldBy(personId)
+            .any((r) => r.target == noteId && r.kind == RelationKinds.holds);
+  }
+
+  /// Whether this Device may add a bank account to the Person [personId]
+  /// with [addBankAccount] (obf-1363): a Person in the lists it may change, as
+  /// it holds the Relation, with room for one more, in a place this
+  /// Device may write in.
+  bool mayAddBankAccount(String personId) {
+    final person = Notes(store).byId(personId);
+    if (person == null || person.isTrashed || person.isMerged) return false;
+    final place = person.place;
+    return NoteKinds(store).of(personId) == NoteKind.person &&
+        store.mayChange(personId) &&
+        Relations(store).heldBy(personId).length < RelationKeys.maxPerNote &&
+        (place == null || store.mayWriteIn(place));
+  }
+
+  /// "Add bank account…" of a Person (obf-1363, ADR 0092): a new Note
+  /// where the Person is, its text [name] or, when that is blank, the
+  /// first of the IBAN in groups of four, the BIC and the holder given,
+  /// made an Account the Person holds without a currency ([makeHeld]);
+  /// returns its id. Throws an [ArgumentError] where all four are blank
+  /// or the holder is of more than one line, and a [StateError] where
+  /// [mayAddBankAccount] says no.
+  String addBankAccount(
+    String personId, {
+    String name = '',
+    String? iban,
+    String? bic,
+    String? holder,
+  }) {
+    final values = _details(iban: iban, bic: bic, holder: holder);
+    final text = [
+      PersonNotes.trimmed(name),
+      AccountIbans.grouped(values[0].$2 ?? ''),
+      values[1].$2 ?? '',
+      values[2].$2 ?? '',
+    ].firstWhere((t) => t.isNotEmpty, orElse: () => '');
+    if (text.isEmpty) {
+      throw ArgumentError.value(name, 'name', 'nothing to make an Account of');
+    }
+    final person = Notes(store).byId(personId);
+    if (person == null || !mayAddBankAccount(personId)) {
+      throw StateError('no bank account may be added to $personId here');
+    }
+    return store.batch(() {
+      final id = Notes(store).capture(text, place: person.place).id;
+      makeHeld(id, personId, iban: iban, bic: bic, holder: holder);
+      return id;
+    });
+  }
+
+  /// Whether this Device may change the IBAN, BIC, holder and Mine of the
+  /// Account [noteId] (obf-1363): one in the lists it may change.
+  bool mayChangeDetails(String noteId) {
+    final note = Notes(store).byId(noteId);
+    return note != null &&
+        !note.isTrashed &&
+        !note.isMerged &&
+        isAccount(noteId) &&
+        store.mayChange(noteId);
+  }
+
+  /// Sets the IBAN, the BIC and the holder of the Account [noteId]
+  /// (obf-1363, ADR 0092): the IBAN and the BIC [AccountIbans.compact],
+  /// the holder trimmed, each none when empty; only those that differ are
+  /// written. An IBAN whose check fails is kept. Throws an
+  /// [ArgumentError] for a holder of more than one line and a
+  /// [StateError] where [mayChangeDetails] says no.
+  void setDetails(
+    String noteId, {
+    required String? iban,
+    required String? bic,
+    required String? holder,
+  }) {
+    final values = _details(iban: iban, bic: bic, holder: holder);
+    if (!mayChangeDetails(noteId)) throw StateError('may not change $noteId');
+    store.batch(() => _writeDetails(noteId, values));
+  }
+
+  /// Marks the Account [noteId] the person's own or not ([AccountKeys.mine],
+  /// obf-1363): Mine writes the field to null, not Mine
+  /// [AccountKeys.notMine]; nothing where it is so already. Throws a
+  /// [StateError] where [mayChangeDetails] says no.
+  void setMine(String noteId, bool mine) {
+    if (!mayChangeDetails(noteId)) throw StateError('may not change $noteId');
+    if (isMine(noteId) == mine) return;
+    store.append(noteId, AccountKeys.mine, mine ? null : AccountKeys.notMine);
+  }
+
+  /// Whether this Device may give the Account [noteId], which has no
+  /// currency, the currency [currency], or any when none is given
+  /// (obf-1363, ADR 0092): as [mayChangeDetails], and, while it holds a
+  /// Transaction, removed ones included, only a currency of two decimals,
+  /// in whose minor units they were read so far.
+  bool maySetCurrency(String noteId, {String? currency}) {
+    if (!mayChangeDetails(noteId) || byNote(noteId)?.currency != null) {
+      return false;
+    }
+    if (currency == null) return true;
+    return AccountCurrencies.isCode(currency) &&
+        ((_all()[noteId] ?? const []).isEmpty ||
+            AccountCurrencies.decimals(currency) == 2);
+  }
+
+  /// Gives the Account [noteId], which has none, the currency [currency]
+  /// once (obf-1363, ADR 0092), as [make] would have. Throws an
+  /// [ArgumentError] for one that is no code and a [StateError] where
+  /// [maySetCurrency] says no.
+  void setCurrency(String noteId, String currency) {
+    if (!AccountCurrencies.isCode(currency)) {
+      throw ArgumentError.value(currency, 'currency', 'no currency code');
+    }
+    if (!maySetCurrency(noteId, currency: currency)) {
+      throw StateError('$noteId may not be given the currency $currency');
+    }
+    store.append(noteId, AccountKeys.currency, currency);
+  }
+
+  /// The IBAN, the BIC and the holder as [setDetails] writes them, by
+  /// their keys; throws an [ArgumentError] for a holder of more than one
+  /// line.
+  static List<(String, String?)> _details({
+    String? iban,
+    String? bic,
+    String? holder,
+  }) {
+    String? compacted(String? value) => switch (value) {
+      final v? when AccountIbans.compact(v).isNotEmpty => AccountIbans.compact(
+        v,
+      ),
+      _ => null,
+    };
+    return [
+      (AccountKeys.iban, compacted(iban)),
+      (AccountKeys.bic, compacted(bic)),
+      (AccountKeys.holder, PersonNotes.oneLine(holder)),
+    ];
+  }
+
+  /// Writes [values] of [_details] to the Account [noteId], those that
+  /// differ.
+  void _writeDetails(String noteId, List<(String, String?)> values) {
+    final held = store.currentFields(noteId);
+    for (final (key, value) in values) {
+      if (held[key] != value) store.append(noteId, key, value);
+    }
+  }
+
+  /// The Persons holding the Account [noteId] by a Relation
+  /// [RelationKinds.holds] as [Relations.of] shows them (obf-1363): only
+  /// those in the lists this reader sees, none of [closed], each once, in
+  /// the order it shows them.
+  List<AccountHolder> holdersOf(
+    String noteId, {
+    Set<String> closed = const {},
+  }) {
+    final kinds = NoteKinds(store);
+    final seen = <String>{};
+    return [
+      for (final r in Relations(store).of(noteId, closed: closed))
+        if (!r.outgoing &&
+            r.relation.kind == RelationKinds.holds &&
+            kinds.of(r.other.id) == NoteKind.person &&
+            seen.add(r.other.id))
+          AccountHolder(r.other, holderName(r.other)),
+    ];
+  }
+
+  /// The Accounts the Person [personId] holds by a Relation
+  /// [RelationKinds.holds] as [Relations.of] shows them (obf-1363): only
+  /// those in the lists this reader sees, none of [closed], each once, in
+  /// the order it shows them, Mine or not.
+  List<HeldAccount> accountsHeldBy(
+    String personId, {
+    Set<String> closed = const {},
+  }) {
+    final seen = <String>{};
+    return [
+      for (final r in Relations(store).of(personId, closed: closed))
+        if (r.outgoing &&
+            r.relation.kind == RelationKinds.holds &&
+            seen.add(r.other.id))
+          if (byNote(r.other.id) case final account?)
+            HeldAccount(r.other, account),
+    ];
+  }
+
+  /// The name a holder goes by ([AccountHolder.name]): the first line
+  /// with words of what [person] shows ([Note.shownName]), trimmed; empty
+  /// for none.
+  static String holderName(Note person) {
+    for (final line in splitLines(person.shownName)) {
+      final trimmed = PersonNotes.trimmed(line);
+      if (trimmed.isNotEmpty) return trimmed;
+    }
+    return '';
   }
 
   /// Whether this Device may add a Transaction to the Account [noteId]:
@@ -779,9 +1202,16 @@ class AccountNotes {
     ];
   }
 
-  /// The ids of the Accounts in the lists: neither in the trash nor
-  /// merged, by id.
-  List<String> accounts() {
+  /// The ids of the person's own Accounts in the lists, those Mine
+  /// ([AccountKeys.mine], obf-1363): neither in the trash nor merged, by
+  /// id. What the Finances page lists and adds up, and Home counts.
+  List<String> accounts() => _listed(mineOnly: true);
+
+  /// The ids of every Account in the lists, Mine or not (obf-1363):
+  /// neither in the trash nor merged, by id.
+  List<String> allAccounts() => _listed(mineOnly: false);
+
+  List<String> _listed({required bool mineOnly}) {
     final ids = <String>[];
     for (final MapEntry(key: id, value: fields)
         in store.currentFieldsOfType(NoteKeys.typeNote).entries) {
@@ -792,6 +1222,9 @@ class AccountNotes {
           AccountKeys.account) {
         continue;
       }
+      if (mineOnly && fields[AccountKeys.mine] == AccountKeys.notMine) {
+        continue;
+      }
       if (isAccount(id)) ids.add(id);
     }
     return ids..sort();
@@ -800,12 +1233,12 @@ class AccountNotes {
   /// The balances of the Accounts [noteIds] added per currency, never
   /// converted: one sum per code, by code in code-unit order, the empty
   /// code of those without a currency first. Each Account counts once;
-  /// what is no Account counts not.
+  /// what is no Account, or not the person's own (obf-1363), counts not.
   List<AccountTotal> totals(Iterable<String> noteIds) {
     final sums = <String, int>{};
     for (final id in noteIds.toSet()) {
       final account = byNote(id);
-      if (account == null) continue;
+      if (account == null || !account.isMine) continue;
       final code = account.currency ?? '';
       sums[code] = addHeld(sums[code] ?? 0, balance(id));
     }
@@ -823,8 +1256,8 @@ class AccountNotes {
   /// currency, never converted (obf-1283): one total per code of the
   /// Accounts, a code without a Transaction that month with nothing in
   /// it, by code in code-unit order, the empty code of those without a
-  /// currency first. Each Account counts once; what is no Account counts
-  /// not.
+  /// currency first. Each Account counts once; what is no Account, or
+  /// not the person's own (obf-1363), counts not.
   List<AccountMonthTotal> monthTotals(Iterable<String> noteIds, Day day) {
     final month = _monthOf(day);
     final incomes = <String, int>{};
@@ -832,7 +1265,7 @@ class AccountNotes {
     final categories = <String, Map<String, int>>{};
     for (final id in noteIds.toSet()) {
       final account = byNote(id);
-      if (account == null) continue;
+      if (account == null || !account.isMine) continue;
       final code = account.currency ?? '';
       incomes[code] ??= 0;
       spendings[code] ??= 0;
@@ -1060,3 +1493,18 @@ class AccountNotes {
     );
   }
 }
+
+/// Whether [c] is a space of Unicode's White_Space property, as Rust's
+/// `char::is_whitespace` takes it.
+bool _isSpace(int c) =>
+    (c >= 0x09 && c <= 0x0D) ||
+    c == 0x20 ||
+    c == 0x85 ||
+    c == 0xA0 ||
+    c == 0x1680 ||
+    (c >= 0x2000 && c <= 0x200A) ||
+    c == 0x2028 ||
+    c == 0x2029 ||
+    c == 0x202F ||
+    c == 0x205F ||
+    c == 0x3000;

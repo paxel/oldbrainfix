@@ -119,6 +119,7 @@ const askChangeToolNames = [
   'set_person',
   'join_persons',
   'make_account',
+  'set_account',
   'set_import_columns',
   'add_category',
   'rename_category',
@@ -128,6 +129,22 @@ const askChangeToolNames = [
 
 /// The values of a Login `set_login` sets.
 const _loginValues = ['username', 'password', 'addresses', 'oneTimeCode'];
+
+/// The bank details `make_account` and `set_account` set (obf-1363).
+const _accountDetails = ['iban', 'bic', 'holder'];
+
+const _makeAccountSays =
+    "Makes a Note an Account (a household book) in a currency: its first line stays its name. The currency is fixed once made. iban, bic and holder set its bank details when given. With person, it is someone else's bank account that Person holds by a Relation oldbrainfix.holds: the currency may be left out, and it stays out of the user's Finances.";
+
+const _setAccountSays =
+    "Sets an Account's bank details: its IBAN, its bank's BIC and its holder; what is left out stays, an empty one removes it. Whether it is the user's own is the user's to set.";
+
+const _ibanSays =
+    'The IBAN, with or without spaces; one whose check fails is kept and marked';
+
+const _bicSays = 'The BIC of its bank';
+
+const _holderSays = 'The name of its holder as the bank has it';
 
 Map<String, Object?> _tool(
   String name,
@@ -612,7 +629,7 @@ List<Map<String, Object?>> askChangeTools() => [
   ),
   _tool(
     'relate_notes',
-    'Gives a Note a Relation to another Note, of a kind and with an optional note about it; both Notes show it, read_note lists it under relations. The Note given it holds it, and the kind reads from it to the other: axt.related (the two are related), oldbrainfix.part_of (it is part of the other), oldbrainfix.about (it is about the other), oldbrainfix.met (it met the other) or oldbrainfix.follows (it follows the other). Refused for a Note in the trash or merged, for the Note itself and where the Note holds a Relation of that kind to the other already.',
+    'Gives a Note a Relation to another Note, of a kind and with an optional note about it; both Notes show it, read_note lists it under relations. The Note given it holds it, and the kind reads from it to the other: axt.related (the two are related), oldbrainfix.part_of (it is part of the other), oldbrainfix.about (it is about the other), oldbrainfix.met (it met the other), oldbrainfix.follows (it follows the other) or oldbrainfix.holds (it, a Person, holds the other, an Account of a bank account). Refused for a Note in the trash or merged, for the Note itself and where the Note holds a Relation of that kind to the other already.',
     {
       'id': _id('Note that holds the Relation'),
       'kind': {'enum': RelationKinds.all, 'type': 'string'},
@@ -681,12 +698,31 @@ List<Map<String, Object?>> askChangeTools() => [
   ),
   _tool(
     'make_account',
-    'Makes a Note an Account (a household book) in a currency: its first line stays its name. The currency is fixed once made.',
+    _makeAccountSays,
     {
-      'currency': _string('The currency, an ISO 4217 code such as EUR'),
+      'bic': _string(_bicSays),
+      'currency': _string(
+        'The currency, an ISO 4217 code such as EUR; left out only with person',
+      ),
+      'holder': _string(_holderSays),
+      'iban': _string(_ibanSays),
       'id': _string('The id of the Note'),
+      'person': _string(
+        "The id of the Note of the Person who holds it, for someone else's bank account; left out for the user's own",
+      ),
     },
-    ['id', 'currency'],
+    ['id'],
+  ),
+  _tool(
+    'set_account',
+    _setAccountSays,
+    {
+      'bic': _string(_bicSays),
+      'holder': _string(_holderSays),
+      'iban': _string(_ibanSays),
+      'id': _string("The id of the Account's Note"),
+    },
+    ['id'],
   ),
   _tool(
     'set_import_columns',
@@ -1032,6 +1068,14 @@ List<String> _strings(Object? args, String key) => switch (_arg(args, key)) {
 
 /// [value] as JSON writes it, as a refusal of the desktop core names it.
 String _shown(Object? value) => jsonEncode(value);
+
+/// The bank detail under [key] of `make_account` and `set_account`
+/// (obf-1363): its text, null when left out or null.
+String? _detailArg(Object? args, String key) => switch (_arg(args, key)) {
+  null => null,
+  final String text => text,
+  _ => throw _Refused('$key is no text'),
+};
 
 /// The whole number under `count`; null when it is left out.
 int? _count(Object? args) {
@@ -1921,19 +1965,71 @@ extension AskChanges on Store {
         }
         _setPerson(note, args);
         return done(note);
+      // An Account, the user's own, or with person someone else's bank
+      // account that Person holds (obf-1363, ADR 0092): never Mine set
+      // by the AI.
       case 'make_account':
         final note = id();
         final accounts = AccountNotes(this);
         if (accounts.isAccount(note)) {
-          throw _Refused('$note is an Account already; its currency is fixed');
+          throw _Refused(
+            '$note is an Account already; its currency is fixed, '
+            'set_account sets its bank details',
+          );
         }
-        final typed = _text(args, 'currency');
-        final currency =
-            AccountCurrencies.codeOf(typed) ??
-            (throw _Refused(
-              'no currency: $typed; an ISO 4217 code such as EUR',
-            ));
-        accounts.make(note, currency);
+        final person = _optionalText(args, 'person');
+        final typed = _optionalText(args, 'currency');
+        final currency = typed == null
+            ? null
+            : AccountCurrencies.codeOf(typed) ??
+                  (throw _Refused(
+                    'no currency: $typed; an ISO 4217 code such as EUR',
+                  ));
+        final iban = _detailArg(args, 'iban');
+        final bic = _detailArg(args, 'bic');
+        final holder = _detailArg(args, 'holder');
+        if (person != null) {
+          if (!PersonNotes(this).isPerson(person)) {
+            throw _Refused('not a Person: $person');
+          }
+          accounts.makeHeld(
+            note,
+            person,
+            currency: currency,
+            iban: iban,
+            bic: bic,
+            holder: holder,
+          );
+          return done(note);
+        }
+        accounts.make(
+          note,
+          currency ??
+              (throw const _Refused(
+                'currency is missing; an ISO 4217 code such as EUR',
+              )),
+        );
+        if (iban != null || bic != null || holder != null) {
+          accounts.setDetails(note, iban: iban, bic: bic, holder: holder);
+        }
+        return done(note);
+      case 'set_account':
+        final note = id();
+        final accounts = AccountNotes(this);
+        final account =
+            accounts.byNote(note) ??
+            (throw _Refused('not an Account: $note; make_account makes one'));
+        if (_accountDetails.every((key) => !_given(args, key))) {
+          throw _Refused('nothing to set: give ${_accountDetails.join(', ')}');
+        }
+        String? value(String key, String? held) =>
+            _given(args, key) ? _detailArg(args, key) : held;
+        accounts.setDetails(
+          note,
+          iban: value('iban', account.iban),
+          bic: value('bic', account.bic),
+          holder: value('holder', account.holder),
+        );
         return done(note);
       // The person's categories and payee rules (obf-1246, ADR 0079),
       // named with the English words; read with this task's drafts, so a

@@ -204,7 +204,7 @@ pub fn tools() -> Vec<Value> {
         ),
         tool(
             "read_note",
-            "Reads one Note in full: its text and its format (textFormat: plain, markdown for formatted text, or code for a text shown as written in a fixed-width font) with a Code text's language (codeLanguage: the scope of the grammar it is coloured by, such as source.rust, or null), Sections, Transcripts of its recordings, Photo Texts, photos, attached files (attachments: each file's hash, name, media type, size, pages when counted, and its Attachment Text, the text read out of it, cut after 4000 characters with its whole length in textLength; textState says read, empty when none was found, waiting while it is still to be read, fromComputer while the user's computer is still to read it, removed when the user removed it, or none for a kind of file without text; fileRemoved marks a file the user removed while its text stays), Capture Context, Boxes, Routines and Reminders with each Session's pool, count and picking rule, and its kind with its parts: for every kind but a plain Note its name (the text's first line, shown as its title) and description (the rest of the text, shown small under the name), a Tally's fields, a Session's setup (its pool, count, weekday counts and picking rule) with the Routines that run it, the Lines of a Checklist or Shopping List (on a Shopping List also those checked Once today, marked gone, as they stay struck through on the Agenda for the day), how a Shopping List or a Checklist without a Routine shows on the user's own Agenda (agenda: off, count or lines), a Login's username and addresses (web addresses and domains, apps as androidapp:// and their package) with whether it holds a password, a one-time code and a passkey, its password and one-time code link (oneTimeCode) only with secrets, never a passkey, and its Frogs. Its Relations to other Notes (relations): each with its id, its kind (axt.related, oldbrainfix.part_of, oldbrainfix.about, oldbrainfix.met, oldbrainfix.follows, or another app's kind, kept by its name), its note, the other Note's id (other) and title, and holds: true when this Note holds it, so it reads from this Note to the other (this Note is part of, about, met or follows the other), false when the other Note holds it and it reads from the other to this one. Its parts (parts): the ids of the Notes that are part of it, each holding an oldbrainfix.part_of Relation to it, in the order it shows them below itself as one document. A Note copied from a Pack another person sent, kept with its \"From\" badge, names that person under from. A Note an Import made names under importedFrom the path of its file inside the folder or export imported (path) and the Area that Import made (importArea), where a second Import of the same source adds only what is missing; it cannot be changed here. A Note taken from an AXT file another app or one of the user's Devices wrote names under axtFrom the key of the app that signed it (sender, hexadecimal), the record's id, its type and the version taken; it cannot be changed here.",
+            "Reads one Note in full: its text and its format (textFormat: plain, markdown for formatted text, or code for a text shown as written in a fixed-width font) with a Code text's language (codeLanguage: the scope of the grammar it is coloured by, such as source.rust, or null), Sections, Transcripts of its recordings, Photo Texts, photos, attached files (attachments: each file's hash, name, media type, size, pages when counted, and its Attachment Text, the text read out of it, cut after 4000 characters with its whole length in textLength; textState says read, empty when none was found, waiting while it is still to be read, fromComputer while the user's computer is still to read it, removed when the user removed it, or none for a kind of file without text; fileRemoved marks a file the user removed while its text stays), Capture Context, Boxes, Routines and Reminders with each Session's pool, count and picking rule, and its kind with its parts: for every kind but a plain Note its name (the text's first line, shown as its title) and description (the rest of the text, shown small under the name), a Tally's fields, a Session's setup (its pool, count, weekday counts and picking rule) with the Routines that run it, the Lines of a Checklist or Shopping List (on a Shopping List also those checked Once today, marked gone, as they stay struck through on the Agenda for the day), how a Shopping List or a Checklist without a Routine shows on the user's own Agenda (agenda: off, count or lines), a Login's username and addresses (web addresses and domains, apps as androidapp:// and their package) with whether it holds a password, a one-time code and a passkey, its password and one-time code link (oneTimeCode) only with secrets, never a passkey, an Account's currency, balance, IBAN without spaces (iban; ibanValid false when its check fails, null without an IBAN), BIC, holder and whether it is the user's own (mine: false for someone else's bank account, kept on their Person and left out of Finances), and its Frogs. Its Relations to other Notes (relations): each with its id, its kind (axt.related, oldbrainfix.part_of, oldbrainfix.about, oldbrainfix.met, oldbrainfix.follows, oldbrainfix.holds, or another app's kind, kept by its name), its note, the other Note's id (other) and title, and holds: true when this Note is the one holding the Relation, whatever its kind, so it reads from this Note to the other (this Note is part of, about, met or follows the other, or, for oldbrainfix.holds, is a Person holding the other, a bank account), false when the other Note holds it and it reads from the other to this one. Its parts (parts): the ids of the Notes that are part of it, each holding an oldbrainfix.part_of Relation to it, in the order it shows them below itself as one document. A Note copied from a Pack another person sent, kept with its \"From\" badge, names that person under from. A Note an Import made names under importedFrom the path of its file inside the folder or export imported (path) and the Area that Import made (importArea), where a second Import of the same source adds only what is missing; it cannot be changed here. A Note taken from an AXT file another app or one of the user's Devices wrote names under axtFrom the key of the app that signed it (sender, hexadecimal), the record's id, its type and the version taken; it cannot be changed here.",
             true,
             json!({
                 "id": id("Note"),
@@ -265,7 +265,7 @@ pub fn tools() -> Vec<Value> {
         ),
         tool(
             "find_notes",
-            "Finds Notes by words, for asking about them (#267): each word is searched in the text, Sections, Transcripts, Photo Texts, attached files' names and Attachment Texts, Tally entries' lines, list Lines, a Login's username and addresses, never its password, and a Person's names, company, emails and phone numbers, ignoring case, and the Notes holding most of the words come first, then the newest. Each Note found names its id, title (its name as the app shows it), capture time, Area or Topic, the words it holds and a short excerpt of its text; read_note reads it in full. Search again with other words, synonyms and spellings when little is found. Neither the trash nor merged Notes count.",
+            "Finds Notes by words, for asking about them (#267): each word is searched in the text, Sections, Transcripts, Photo Texts, attached files' names and Attachment Texts, Tally entries' lines, list Lines, a Login's username and addresses, never its password, and a Person's names, company, emails and phone numbers, and an Account's IBAN, with or without its spaces, ignoring case, and the Notes holding most of the words come first, then the newest. Each Note found names its id, title (its name as the app shows it), capture time, Area or Topic, the words it holds and a short excerpt of its text; read_note reads it in full. Search again with other words, synonyms and spellings when little is found. Neither the trash nor merged Notes count.",
             true,
             json!({
                 "limit": {"description": "How many Notes at most, 20 when left out, at most 50", "type": "integer"},
@@ -958,6 +958,13 @@ fn person_tools() -> Vec<Value> {
     ]
 }
 
+/// The bank details `make_account` and `set_account` set (obf-1363, ADR
+/// 0092), as described to the model.
+const IBAN_SAYS: &str =
+    "The IBAN, with or without spaces; one whose check fails is kept and marked";
+const BIC_SAYS: &str = "The BIC of its bank";
+const HOLDER_SAYS: &str = "The name of its holder as the bank has it";
+
 /// The tool that makes a Note an Account (obf-1245, ADR 0078): its
 /// Transactions stay read-only for the AI, as ADR 0026 keeps a Tally's
 /// entries; and the tools that read and set up the columns a CSV
@@ -968,13 +975,29 @@ fn account_tools() -> Vec<Value> {
     vec![
         tool(
             "make_account",
-            "Makes a Note an Account (a household book) in a currency: its first line stays its name. The currency is fixed once made.",
+            "Makes a Note an Account (a household book) in a currency: its first line stays its name. The currency is fixed once made. iban, bic and holder set its bank details when given. With person, it is someone else's bank account that Person holds by a Relation oldbrainfix.holds: the currency may be left out, and it stays out of the user's Finances.",
             false,
             json!({
-                "currency": string("The currency, an ISO 4217 code such as EUR"),
+                "bic": string(BIC_SAYS),
+                "currency": string("The currency, an ISO 4217 code such as EUR; left out only with person"),
+                "holder": string(HOLDER_SAYS),
+                "iban": string(IBAN_SAYS),
                 "id": string("The id of the Note"),
+                "person": string("The id of the Note of the Person who holds it, for someone else's bank account; left out for the user's own"),
             }),
-            &["id", "currency"],
+            &["id"],
+        ),
+        tool(
+            "set_account",
+            "Sets an Account's bank details: its IBAN, its bank's BIC and its holder; what is left out stays, an empty one removes it. Whether it is the user's own is the user's to set.",
+            false,
+            json!({
+                "bic": string(BIC_SAYS),
+                "holder": string(HOLDER_SAYS),
+                "iban": string(IBAN_SAYS),
+                "id": string("The id of the Account's Note"),
+            }),
+            &["id"],
         ),
         tool(
             "read_import_columns",
@@ -1104,7 +1127,7 @@ fn login_tools() -> Vec<Value> {
         ),
         tool(
             "relate_notes",
-            "Gives a Note a Relation to another Note, of a kind and with an optional note about it; both Notes show it, read_note lists it under relations. The Note given it holds it, and the kind reads from it to the other: axt.related (the two are related), oldbrainfix.part_of (it is part of the other), oldbrainfix.about (it is about the other), oldbrainfix.met (it met the other) or oldbrainfix.follows (it follows the other). Refused for a Note in the trash or merged, for the Note itself and where the Note holds a Relation of that kind to the other already.",
+            "Gives a Note a Relation to another Note, of a kind and with an optional note about it; both Notes show it, read_note lists it under relations. The Note given it holds it, and the kind reads from it to the other: axt.related (the two are related), oldbrainfix.part_of (it is part of the other), oldbrainfix.about (it is about the other), oldbrainfix.met (it met the other), oldbrainfix.follows (it follows the other) or oldbrainfix.holds (it, a Person, holds the other, an Account of a bank account). Refused for a Note in the trash or merged, for the Note itself and where the Note holds a Relation of that kind to the other already.",
             false,
             json!({
                 "id": id("Note that holds the Relation"),
@@ -1353,6 +1376,16 @@ fn text_arg<'a>(args: &'a Value, key: &str) -> Result<&'a str> {
 
 fn optional_text<'a>(args: &'a Value, key: &str) -> Option<&'a str> {
     args.get(key).and_then(Value::as_str)
+}
+
+/// The bank detail under `key` of `make_account` and `set_account`
+/// (obf-1363): its text, `None` when left out or null.
+fn detail_arg(args: &Value, key: &str) -> Result<Option<String>> {
+    match args.get(key) {
+        None | Some(Value::Null) => Ok(None),
+        Some(Value::String(text)) => Ok(Some(text.clone())),
+        Some(_) => Err(Error::Invalid(format!("{key} is no text"))),
+    }
 }
 
 /// A number or null under `key`, which must be given.
@@ -2382,7 +2415,10 @@ impl Store {
                     );
                     // An Account's currency, balance and how many
                     // Transactions it holds (obf-1245, ADR 0078);
-                    // read_transactions reads them.
+                    // read_transactions reads them. Its IBAN, BIC, holder
+                    // and whether it is the user's own, as a Person's
+                    // phone numbers are read, not behind "AI reads the
+                    // bank details" (obf-1363, ADR 0092).
                     let accounts = AccountNotes::new(self);
                     let account = match kind.kind {
                         ACCOUNT => accounts.by_note(id)?,
@@ -2397,7 +2433,12 @@ impl Store {
                                     currency,
                                     ".",
                                 ),
+                                "bic": account.bic,
                                 "currency": currency,
+                                "holder": account.holder,
+                                "iban": account.iban,
+                                "ibanValid": account.iban.as_ref().map(|_| account.iban_valid()),
+                                "mine": account.is_mine,
                                 "transactions": accounts.transactions(id)?.len(),
                             })
                         }
@@ -3863,22 +3904,74 @@ impl Store {
                 self.ai_set_person(note, args)?;
                 done(note)
             }
+            // An Account, the user's own, or with person someone else's
+            // bank account that Person holds (obf-1363, ADR 0092): never
+            // Mine set by the AI.
             "make_account" => {
                 let note = id()?;
                 let accounts = AccountNotes::new(self);
                 if accounts.is_account(note)? {
                     return Err(Error::Invalid(format!(
-                        "{note} is an Account already; its currency is fixed"
+                        "{note} is an Account already; its currency is fixed, set_account sets its bank details"
                     )));
                 }
-                let typed = text_arg(args, "currency")?;
-                let currency =
-                    account_notes::account_currencies::code_of(typed).ok_or_else(|| {
-                        Error::Invalid(format!(
-                            "no currency: {typed}; an ISO 4217 code such as EUR"
-                        ))
-                    })?;
+                let person = optional_text(args, "person");
+                let currency = match optional_text(args, "currency") {
+                    None => None,
+                    Some(typed) => Some(
+                        account_notes::account_currencies::code_of(typed).ok_or_else(|| {
+                            Error::Invalid(format!(
+                                "no currency: {typed}; an ISO 4217 code such as EUR"
+                            ))
+                        })?,
+                    ),
+                };
+                let details = account_notes::AccountDetails {
+                    iban: detail_arg(args, "iban")?,
+                    bic: detail_arg(args, "bic")?,
+                    holder: detail_arg(args, "holder")?,
+                };
+                if let Some(person) = person {
+                    if !PersonNotes::new(self).is_person(person)? {
+                        return Err(Error::Invalid(format!("not a Person: {person}")));
+                    }
+                    accounts.make_held(note, person, currency.as_deref(), &details)?;
+                    return Ok(done(note));
+                }
+                let currency = currency.ok_or_else(|| {
+                    Error::Invalid("currency is missing; an ISO 4217 code such as EUR".into())
+                })?;
                 accounts.make(note, &currency)?;
+                if details != account_notes::AccountDetails::default() {
+                    accounts.set_details(note, &details)?;
+                }
+                done(note)
+            }
+            "set_account" => {
+                let note = id()?;
+                let accounts = AccountNotes::new(self);
+                let account = accounts.by_note(note)?.ok_or_else(|| {
+                    Error::Invalid(format!("not an Account: {note}; make_account makes one"))
+                })?;
+                let names = ["iban", "bic", "holder"];
+                if names.iter().all(|key| args.get(key).is_none()) {
+                    return Err(Error::Invalid(format!(
+                        "nothing to set: give {}",
+                        names.join(", ")
+                    )));
+                }
+                let value = |key: &str, held: Option<String>| -> Result<Option<String>> {
+                    match args.get(key) {
+                        None => Ok(held),
+                        Some(_) => detail_arg(args, key),
+                    }
+                };
+                let details = account_notes::AccountDetails {
+                    iban: value("iban", account.iban)?,
+                    bic: value("bic", account.bic)?,
+                    holder: value("holder", account.holder)?,
+                };
+                accounts.set_details(note, &details)?;
                 done(note)
             }
             // The person's categories and payee rules (obf-1246, ADR

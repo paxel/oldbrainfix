@@ -560,7 +560,16 @@ fn ask_reads_an_account_and_its_transactions_with_their_sums() -> TestResult {
     assert_eq!(note["kind"], "account");
     assert_eq!(
         note["account"],
-        json!({"balance": "2454.80", "currency": "EUR", "transactions": 3})
+        json!({
+            "balance": "2454.80",
+            "bic": null,
+            "currency": "EUR",
+            "holder": null,
+            "iban": null,
+            "ibanValid": null,
+            "mine": true,
+            "transactions": 3
+        })
     );
     let read = json_of(store.read_tool(
         "read_transactions",
@@ -748,5 +757,331 @@ fn the_months_of_several_accounts_add_up_with_the_most_spent_on() -> TestResult 
             ),
         ]
     );
+    Ok(())
+}
+
+/// The IBAN of the bank account that brought obf-1363, compact and in
+/// groups of four.
+const VALID: &str = "DE89370400440532013000";
+const SPACED: &str = "DE89 3704 0044 0532 0130 00";
+
+/// The bank details `iban`, `bic` and `holder`.
+fn details(iban: Option<&str>, bic: Option<&str>, holder: Option<&str>) -> AccountDetails {
+    AccountDetails {
+        iban: iban.map(str::to_string),
+        bic: bic.map(str::to_string),
+        holder: holder.map(str::to_string),
+    }
+}
+
+#[test]
+fn an_iban_is_kept_compact_shown_in_fours_and_checked_by_mod_97() -> TestResult {
+    assert_eq!(ibans::compact(" de89 3704\u{a0}0044\t0532 0130 00 "), VALID);
+    assert_eq!(ibans::grouped(VALID), SPACED);
+    assert_eq!(ibans::grouped("de89 3704 0044 0532 0130 00"), SPACED);
+    assert_eq!(ibans::grouped("NO9386011117947"), "NO93 8601 1117 947");
+    assert_eq!(ibans::grouped(""), "");
+    // Other letters stay as they are.
+    assert_eq!(ibans::compact("dé 89"), "Dé89");
+    assert!(ibans::is_valid(VALID));
+    assert!(ibans::is_valid("de89 3704 0044 0532 0130 00"));
+    assert!(ibans::is_valid("GB82 WEST 1234 5698 7654 32"));
+    assert!(ibans::is_valid("NO9386011117947"));
+    for wrong in [
+        "DE88 3704 0044 0532 0130 00",
+        "DE89 3704 0044 0532 0130 01",
+        "DE89 3704",
+        "89DE 3704 0044 0532 0130 00",
+        "DE89 3704 0044 0532 0130 0é",
+        "",
+    ] {
+        assert!(!ibans::is_valid(wrong), "{wrong}");
+    }
+    let store = device(1, "Ann")?;
+    let accounts = AccountNotes::new(&store);
+    let giro = account(&store, "Giro", "EUR", None)?;
+    accounts.set_details(
+        &giro,
+        &details(
+            Some("DE88 3704 0044 0532 0130 00"),
+            Some(" cobadeffxxx "),
+            Some(" Anna Weber "),
+        ),
+    )?;
+    let read = accounts.by_note(&giro)?.ok_or("an Account")?;
+    assert_eq!(read.iban.as_deref(), Some("DE88370400440532013000"));
+    assert!(!read.iban_valid());
+    assert_eq!(read.bic.as_deref(), Some("COBADEFFXXX"));
+    assert_eq!(read.holder.as_deref(), Some("Anna Weber"));
+    assert!(
+        accounts
+            .set_details(&giro, &details(None, None, Some("A\nB")))
+            .is_err()
+    );
+    assert_eq!(
+        accounts.by_note(&giro)?.and_then(|a| a.holder).as_deref(),
+        Some("Anna Weber")
+    );
+    accounts.set_details(&giro, &details(Some(" "), None, None))?;
+    assert_eq!(accounts.by_note(&giro)?.and_then(|a| a.iban), None);
+    assert_eq!(store.current(&giro, keys::IBAN)?, None);
+    Ok(())
+}
+
+#[test]
+fn an_account_made_before_or_in_finances_is_mine() -> TestResult {
+    let store = device(1, "Ann")?;
+    let accounts = AccountNotes::new(&store);
+    let giro = account(&store, "Giro", "EUR", None)?;
+    assert_eq!(store.current(&giro, keys::MINE)?, None);
+    assert!(accounts.is_mine(&giro)?);
+    assert!(accounts.by_note(&giro)?.is_some_and(|a| a.is_mine));
+    assert_eq!(accounts.accounts()?, std::slice::from_ref(&giro));
+    // Only "false" is not Mine; another value from elsewhere is.
+    store.append(&giro, keys::MINE, Some("no"), None)?;
+    assert!(accounts.is_mine(&giro)?);
+    assert_eq!(accounts.accounts()?, [giro]);
+    Ok(())
+}
+
+#[test]
+fn an_account_not_mine_is_left_out_of_the_list_and_every_total() -> TestResult {
+    let store = device(1, "Ann")?;
+    let accounts = AccountNotes::new(&store);
+    let giro = account(&store, "Giro", "EUR", None)?;
+    let other = account(&store, "Other", "EUR", None)?;
+    accounts.add(&giro, day(2026, 1, 2), 100, None, None, None)?;
+    accounts.add(&other, day(2026, 1, 2), 5000, None, None, None)?;
+    accounts.set_mine(&other, false)?;
+    assert_eq!(
+        store.current(&other, keys::MINE)?.as_deref(),
+        Some(keys::NOT_MINE)
+    );
+    assert_eq!(accounts.accounts()?, std::slice::from_ref(&giro));
+    let mut both = vec![giro.clone(), other.clone()];
+    both.sort();
+    assert_eq!(accounts.all_accounts()?, both);
+    let totals = accounts.totals([giro.as_str(), other.as_str()])?;
+    assert_eq!(
+        totals
+            .iter()
+            .map(|t| (t.currency.as_str(), t.balance))
+            .collect::<Vec<_>>(),
+        [("EUR", 100)]
+    );
+    let month = accounts.month_totals([giro.as_str(), other.as_str()], day(2026, 1, 15))?;
+    assert_eq!(month.iter().map(|t| t.income).collect::<Vec<_>>(), [100]);
+    accounts.set_mine(&other, true)?;
+    assert_eq!(store.current(&other, keys::MINE)?, None);
+    assert_eq!(accounts.accounts()?, both);
+    Ok(())
+}
+
+#[test]
+fn a_bank_account_added_to_a_person_is_held_by_it_not_mine_and_without_a_currency() -> TestResult {
+    use crate::person_notes::PersonNotes;
+    let store = device(1, "Ann")?;
+    let accounts = AccountNotes::new(&store);
+    let people = Places::new(&store).add_area("People")?.id;
+    let anna = PersonNotes::new(&store).add("Anna Weber\nNeighbour", Some(&people))?;
+    assert!(accounts.may_add_bank_account(&anna)?);
+    let id = accounts.add_bank_account(
+        &anna,
+        "",
+        &details(
+            Some("de89 3704 0044 0532 0130 00"),
+            Some("COBADEFFXXX"),
+            Some("Anna Weber"),
+        ),
+    )?;
+    let note = Notes::new(&store).by_id(&id)?.ok_or("a Note")?;
+    assert_eq!(note.text, SPACED);
+    assert_eq!(note.place.as_deref(), Some(people.as_str()));
+    let account = accounts.by_note(&id)?.ok_or("an Account")?;
+    assert_eq!(account.currency, None);
+    assert!(!account.is_mine);
+    assert_eq!(account.iban.as_deref(), Some(VALID));
+    assert!(account.iban_valid());
+    assert_eq!(account.bic.as_deref(), Some("COBADEFFXXX"));
+    assert_eq!(account.holder.as_deref(), Some("Anna Weber"));
+    let held = Relations::new(&store).held_by(&anna)?;
+    assert_eq!(
+        held.iter()
+            .map(|r| (r.kind.as_str(), r.target.as_str()))
+            .collect::<Vec<_>>(),
+        [(relation_kinds::HOLDS, id.as_str())]
+    );
+    assert!(accounts.accounts()?.is_empty());
+    assert_eq!(accounts.all_accounts()?, std::slice::from_ref(&id));
+    let none = HashSet::new();
+    assert_eq!(
+        accounts
+            .holders_of(&id, &none)?
+            .iter()
+            .map(|h| (h.person.id.clone(), h.name.clone()))
+            .collect::<Vec<_>>(),
+        [(anna.clone(), "Anna Weber".to_string())]
+    );
+    assert_eq!(
+        accounts
+            .accounts_held_by(&anna, &none)?
+            .iter()
+            .map(|a| (a.note.id.clone(), a.account.iban.clone()))
+            .collect::<Vec<_>>(),
+        [(id.clone(), Some(VALID.to_string()))]
+    );
+    // A name typed is its text.
+    let savings =
+        accounts.add_bank_account(&anna, "Sparkasse", &details(Some(VALID), None, None))?;
+    assert_eq!(
+        Notes::new(&store)
+            .by_id(&savings)?
+            .map(|n| n.text)
+            .as_deref(),
+        Some("Sparkasse")
+    );
+    assert_eq!(accounts.accounts_held_by(&anna, &none)?.len(), 2);
+    Ok(())
+}
+
+#[test]
+fn adding_a_bank_account_refuses_nothing_to_keep_and_a_holder_of_two_lines() -> TestResult {
+    use crate::person_notes::PersonNotes;
+    let store = device(1, "Ann")?;
+    let accounts = AccountNotes::new(&store);
+    let anna = PersonNotes::new(&store).add("Anna Weber", None)?;
+    let plain = Notes::new(&store).capture("Plain", None, None)?.id;
+    let before = store.all_entries()?.len();
+    assert!(
+        accounts
+            .add_bank_account(&anna, "", &details(None, None, None))
+            .is_err()
+    );
+    assert!(
+        accounts
+            .add_bank_account(&anna, "", &details(Some(VALID), None, Some("Anna\nWeber")))
+            .is_err()
+    );
+    assert!(
+        accounts
+            .add_bank_account(&plain, "", &details(Some(VALID), None, None))
+            .is_err()
+    );
+    assert!(!accounts.may_add_bank_account(&plain)?);
+    assert_eq!(store.all_entries()?.len(), before);
+    Ok(())
+}
+
+#[test]
+fn a_currency_is_given_once_and_only_of_two_decimals_once_it_holds_transactions() -> TestResult {
+    use crate::person_notes::PersonNotes;
+    let store = device(1, "Ann")?;
+    let accounts = AccountNotes::new(&store);
+    let anna = PersonNotes::new(&store).add("Anna Weber", None)?;
+    let id = accounts.add_bank_account(&anna, "", &details(Some(VALID), None, None))?;
+    assert!(accounts.may_set_currency(&id, None)?);
+    assert!(accounts.may_set_currency(&id, Some("JPY"))?);
+    accounts.set_mine(&id, true)?;
+    accounts.add(&id, day(2026, 1, 2), 250, None, None, None)?;
+    assert!(!accounts.may_set_currency(&id, Some("JPY"))?);
+    assert!(accounts.set_currency(&id, "JPY").is_err());
+    accounts.set_currency(&id, "EUR")?;
+    assert_eq!(
+        accounts.by_note(&id)?.and_then(|a| a.currency).as_deref(),
+        Some("EUR")
+    );
+    assert!(!accounts.may_set_currency(&id, None)?);
+    assert!(accounts.set_currency(&id, "CHF").is_err());
+    assert_eq!(
+        accounts
+            .totals([id.as_str()])?
+            .iter()
+            .map(|t| t.currency.as_str())
+            .collect::<Vec<_>>(),
+        ["EUR"]
+    );
+    Ok(())
+}
+
+#[test]
+fn a_person_in_the_trash_holds_nothing_shown() -> TestResult {
+    use crate::person_notes::PersonNotes;
+    let store = device(1, "Ann")?;
+    let accounts = AccountNotes::new(&store);
+    let anna = PersonNotes::new(&store).add("Anna Weber", None)?;
+    let id = accounts.add_bank_account(&anna, "", &details(Some(VALID), None, None))?;
+    Notes::new(&store).trash(&anna)?;
+    assert!(accounts.holders_of(&id, &HashSet::new())?.is_empty());
+    assert_eq!(
+        accounts.by_note(&id)?.and_then(|a| a.iban).as_deref(),
+        Some(VALID)
+    );
+    Ok(())
+}
+
+#[test]
+fn search_finds_an_iban_with_or_without_spaces_in_any_case() -> TestResult {
+    use crate::person_notes::PersonNotes;
+    use crate::search::Search;
+    let store = device(1, "Ann")?;
+    let accounts = AccountNotes::new(&store);
+    let anna = PersonNotes::new(&store).add("Anna Weber", None)?;
+    let id = accounts.add_bank_account(&anna, "Sparkasse", &details(Some(VALID), None, None))?;
+    let plain = Notes::new(&store).capture("Plain", None, None)?.id;
+    store.append(&plain, keys::IBAN, Some(VALID), None)?;
+    for search in [Search::new(&store), Search::scanning(&store)] {
+        for query in [
+            SPACED,
+            VALID,
+            "de89370400440532013000",
+            "de89 3704 0044",
+            "0532 0130",
+            "05320130",
+        ] {
+            let found: Vec<String> = search
+                .notes(query, None)?
+                .into_iter()
+                .map(|n| n.id)
+                .collect();
+            assert_eq!(found, std::slice::from_ref(&id), "{query}");
+        }
+        assert!(search.notes("DE89 37040044", None)?.is_empty());
+    }
+    Ok(())
+}
+
+#[test]
+fn two_persons_joined_that_hold_one_account_leave_one_relation() -> TestResult {
+    use crate::person_join::PersonJoin;
+    use crate::person_notes::PersonNotes;
+    let store = device(1, "Ann")?;
+    let accounts = AccountNotes::new(&store);
+    let persons = PersonNotes::new(&store);
+    let relations = Relations::new(&store);
+    let anna = persons.add("Anna Weber", None)?;
+    let copy = persons.add("Anna Weber", None)?;
+    let id = accounts.add_bank_account(&anna, "", &details(Some(VALID), None, None))?;
+    let second = Notes::new(&store).capture("Second", None, None)?.id;
+    accounts.make_held(&second, &copy, None, &AccountDetails::default())?;
+    relations.relate(&copy, &id, relation_kinds::HOLDS, "")?;
+    PersonJoin::new(&store).join(&anna, &copy, &std::collections::BTreeMap::new())?;
+    let held = relations.held_by(&anna)?;
+    assert_eq!(held.len(), 2);
+    assert_eq!(
+        held.iter()
+            .filter(|r| r.target == id)
+            .map(|r| r.kind.as_str())
+            .collect::<Vec<_>>(),
+        [relation_kinds::HOLDS]
+    );
+    assert_eq!(
+        accounts
+            .holders_of(&id, &HashSet::new())?
+            .iter()
+            .map(|h| h.person.id.clone())
+            .collect::<Vec<_>>(),
+        [anna]
+    );
+    assert!(relations.held_by(&copy)?.is_empty());
     Ok(())
 }

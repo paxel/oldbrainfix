@@ -57,7 +57,9 @@ pub const AI_TASK_KIND: &str = "ai-task";
 /// (#168), a Login's username, password, addresses and one-time code
 /// (obf-1260), never its passkeys, a Person's fields but its picture
 /// (obf-1241), an Account's currency when it makes the Account
-/// (obf-1245, ADR 0078), the user's own stars, a Note's Relations
+/// (obf-1245, ADR 0078), its IBAN, BIC and holder, and Mine only as not
+/// Mine while it makes one a Person holds (obf-1363, ADR 0092), the
+/// user's own stars, a Note's Relations
 /// (`relation:<id>`, obf-1237), the order of its parts
 /// (`parts:order`, obf-1238), and of the person's settings their
 /// categories, none taken out, payee rules (obf-1246, ADR 0079) and the
@@ -67,7 +69,7 @@ pub const AI_TASK_KIND: &str = "ai-task";
 /// recording; and none of the user's own data: no check-off, Tally
 /// entry, tick of a Line or Box, Session pick, eaten Frog nor
 /// Transaction.
-const NOTE_FIELDS: [&str; 34] = [
+const NOTE_FIELDS: [&str; 38] = [
     note_keys::TYPE,
     note_keys::CAPTURED,
     note_keys::TEXT,
@@ -102,6 +104,18 @@ const NOTE_FIELDS: [&str; 34] = [
     person_keys::ROLE,
     person_keys::WEBSITE,
     account_keys::CURRENCY,
+    account_keys::IBAN,
+    account_keys::BIC,
+    account_keys::HOLDER,
+    account_keys::MINE,
+];
+/// The fields of an Account an AI Task writes (obf-1245, obf-1363).
+const ACCOUNT_FIELDS: [&str; 5] = [
+    account_keys::CURRENCY,
+    account_keys::IBAN,
+    account_keys::BIC,
+    account_keys::HOLDER,
+    account_keys::MINE,
 ];
 /// The keys of a Tally's field on its Note, `tally:<field id>:<key>`.
 const TALLY_FIELD_KEYS: [&str; 6] = [
@@ -366,7 +380,7 @@ fn kind_of(ty: &str, made: bool, session: bool, field: &str, after: Option<&str>
         {
             AiChangeKind::Person
         }
-        "note" if field == account_keys::CURRENCY => AiChangeKind::Account,
+        "note" if ACCOUNT_FIELDS.contains(&field) => AiChangeKind::Account,
         "note"
             if field == line_keys::KIND
                 && parse_list_kind(after).map(|(kind, _)| kind) == Some(account_keys::ACCOUNT) =>
@@ -659,6 +673,19 @@ impl Store {
         if ty == "note" && field == account_keys::CURRENCY && self.logged(entity, field)?.is_some()
         {
             return refuse("written when the Account was made");
+        }
+        // Whether an Account is the user's own is the user's to say
+        // (obf-1363, ADR 0092): an AI Task writes only not Mine, and only
+        // while it makes the Account, one a Person holds, so it neither
+        // takes an Account out of Finances nor puts one in.
+        if ty == "note"
+            && field == account_keys::MINE
+            && (value != Some(account_keys::NOT_MINE)
+                || parse_list_kind(self.logged(entity, line_keys::KIND)?.as_deref())
+                    .map(|(kind, _)| kind)
+                    == Some(account_keys::ACCOUNT))
+        {
+            return refuse("the user says whether an Account is their own");
         }
         let allowed = match ty {
             "note" => {

@@ -390,6 +390,10 @@ pub struct Note {
     /// (obf-1241, ADR 0075), which search reads beside its text. Empty
     /// for any other Note.
     pub person_texts: Vec<String>,
+    /// The IBAN of an Account, compact and in groups of four (obf-1363,
+    /// ADR 0092), which search reads beside its text. Empty for any other
+    /// Note.
+    pub account_texts: Vec<String>,
 }
 
 impl Note {
@@ -2720,6 +2724,7 @@ impl<'a> Notes<'a> {
             .map(|(list, _)| list.to_string()),
             login_texts: login_texts(fields),
             person_texts: crate::person_notes::search_texts_of(fields),
+            account_texts: crate::account_notes::search_texts_of(fields),
         }))
     }
 

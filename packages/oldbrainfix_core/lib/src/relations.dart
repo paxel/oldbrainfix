@@ -59,8 +59,12 @@ abstract final class RelationKinds {
   /// The holder follows the target, which is followed by it.
   static const follows = 'oldbrainfix.follows';
 
+  /// The holder, a Person, holds the target, a bank account kept as an
+  /// Account, which is held by it (obf-1363, ADR 0092).
+  static const holds = 'oldbrainfix.holds';
+
   /// The kinds the app makes, in the order it offers and shows them.
-  static const all = [related, partOf, about, met, follows];
+  static const all = [related, partOf, about, met, follows, holds];
 
   /// Whether [kind] is a name AXT takes as a Relation's kind: names of
   /// ASCII letters, digits and `_`, each starting with a letter or `_`,

@@ -1,5 +1,5 @@
 {
-  "now": "2026-01-02T10:02:19.000Z",
+  "now": "2026-01-02T10:03:01.000Z",
   "device": "65b60673d6ed884bf01c2c222d82ada0",
   "areas": [],
   "notes": [
@@ -182,9 +182,102 @@
       "removedTranscripts": [],
       "removedPhotoTexts": [],
       "wordless": "checklist"
+    },
+    {
+      "id": "note:00000000000000000000000000000015",
+      "text": "Anna Weber",
+      "textFormat": "plain",
+      "textVersion": 1,
+      "textEditable": true,
+      "captured": "2026-01-01T10:02:20.000Z",
+      "context": {
+        "location": null,
+        "namedPlace": null,
+        "sourceApp": null,
+        "calendarEvents": [],
+        "bluetoothDevices": [],
+        "hasMore": false
+      },
+      "place": null,
+      "importance": "normal",
+      "trashed": null,
+      "mergedInto": null,
+      "spawned": true,
+      "photos": [],
+      "recordings": [],
+      "transcripts": {},
+      "photoTexts": {},
+      "removedPhotos": [],
+      "removedRecordings": [],
+      "removedTranscripts": [],
+      "removedPhotoTexts": [],
+      "wordless": "person"
+    },
+    {
+      "id": "note:00000000000000000000000000000017",
+      "text": "DE89 3704 0044 0532 0130 00",
+      "textFormat": "plain",
+      "textVersion": 1,
+      "textEditable": true,
+      "captured": "2026-01-01T10:02:27.000Z",
+      "context": {
+        "location": null,
+        "namedPlace": null,
+        "sourceApp": null,
+        "calendarEvents": [],
+        "bluetoothDevices": [],
+        "hasMore": false
+      },
+      "place": null,
+      "importance": "normal",
+      "trashed": null,
+      "mergedInto": null,
+      "spawned": true,
+      "photos": [],
+      "recordings": [],
+      "transcripts": {},
+      "photoTexts": {},
+      "removedPhotos": [],
+      "removedRecordings": [],
+      "removedTranscripts": [],
+      "removedPhotoTexts": [],
+      "wordless": "photo"
+    },
+    {
+      "id": "note:0000000000000000000000000000001a",
+      "text": "Sparkasse",
+      "textFormat": "plain",
+      "textVersion": 1,
+      "textEditable": true,
+      "captured": "2026-01-01T10:02:39.000Z",
+      "context": {
+        "location": null,
+        "namedPlace": null,
+        "sourceApp": null,
+        "calendarEvents": [],
+        "bluetoothDevices": [],
+        "hasMore": false
+      },
+      "place": null,
+      "importance": "normal",
+      "trashed": null,
+      "mergedInto": null,
+      "spawned": true,
+      "photos": [],
+      "recordings": [],
+      "transcripts": {},
+      "photoTexts": {},
+      "removedPhotos": [],
+      "removedRecordings": [],
+      "removedTranscripts": [],
+      "removedPhotoTexts": [],
+      "wordless": "photo"
     }
   ],
   "all": [
+    "note:0000000000000000000000000000001a",
+    "note:00000000000000000000000000000017",
+    "note:00000000000000000000000000000015",
     "note:00000000000000000000000000000006",
     "note:00000000000000000000000000000005",
     "note:00000000000000000000000000000004",
@@ -198,6 +291,9 @@
   "trashed": [],
   "inside": {},
   "sections": {
+    "note:0000000000000000000000000000001a": [],
+    "note:00000000000000000000000000000017": [],
+    "note:00000000000000000000000000000015": [],
     "note:00000000000000000000000000000006": [],
     "note:00000000000000000000000000000005": [],
     "note:00000000000000000000000000000004": [],
@@ -209,6 +305,24 @@
   "unreadPhotos": [],
   "removable": {},
   "shares": {
+    "note:0000000000000000000000000000001a": {
+      "html": null,
+      "photos": [],
+      "recordings": [],
+      "text": "Sparkasse"
+    },
+    "note:00000000000000000000000000000017": {
+      "html": null,
+      "photos": [],
+      "recordings": [],
+      "text": "DE89 3704 0044 0532 0130 00"
+    },
+    "note:00000000000000000000000000000015": {
+      "html": null,
+      "photos": [],
+      "recordings": [],
+      "text": "Anna Weber"
+    },
     "note:00000000000000000000000000000006": {
       "html": null,
       "photos": [],
@@ -248,6 +362,9 @@
   },
   "search": {
     "": [
+      "note:0000000000000000000000000000001a",
+      "note:00000000000000000000000000000017",
+      "note:00000000000000000000000000000015",
       "note:00000000000000000000000000000006",
       "note:00000000000000000000000000000005",
       "note:00000000000000000000000000000004",
@@ -265,7 +382,11 @@
     "called": [],
     "loop": [],
     " e ": [
+      "note:0000000000000000000000000000001a",
+      "note:00000000000000000000000000000017",
+      "note:00000000000000000000000000000015",
       "note:00000000000000000000000000000005",
+      "note:00000000000000000000000000000004",
       "note:00000000000000000000000000000001"
     ],
     "heading": [],

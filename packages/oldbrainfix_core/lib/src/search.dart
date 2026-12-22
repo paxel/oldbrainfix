@@ -16,9 +16,10 @@ import 'text_format.dart';
 /// Attachment Texts of their attached files (ADR 0047) and the same of
 /// their Sections (Amends and merged Notes), the text lines of the
 /// entries of a Tally and the Lines of a Checklist or a Shopping List,
-/// but those gone, and the username and the addresses of a Login, never
-/// its password or one-time code (ADR 0064). Capture Context joins
-/// later.
+/// but those gone, the username and the addresses of a Login, never
+/// its password or one-time code (ADR 0064), and the IBAN of an Account,
+/// so one typed with or without its spaces finds it (obf-1363). Capture
+/// Context joins later.
 /// A query may carry filters ([SearchFilters], obf-1299, obf-1360),
 /// `+kind:login -area:Work bank`: then only the Notes they keep count,
 /// and the rest of the query is what their text is searched for.
@@ -251,9 +252,10 @@ class Search {
   }
 
   /// Whether the Note's own text, Transcripts, Photo Texts, Attachment
-  /// Texts or file names, a Login's username or addresses, or a Person's
-  /// names, company, emails or phone numbers, [holds] the query; never a
-  /// Login's password (ADR 0064, 0075).
+  /// Texts or file names, a Login's username or addresses, a Person's
+  /// names, company, emails or phone numbers, or an Account's IBAN,
+  /// compact or in groups of four, [holds] the query; never a Login's
+  /// password (ADR 0064, 0075, 0092).
   static bool _holdsOwn(Note note, bool Function(String) holds) =>
       holds(note.visibleText) ||
       note.transcripts.values.any(holds) ||
@@ -261,7 +263,8 @@ class Search {
       note.attachmentTexts.values.any(holds) ||
       note.attachments.any((a) => holds(a.name)) ||
       note.loginTexts.any(holds) ||
-      note.personTexts.any(holds);
+      note.personTexts.any(holds) ||
+      note.accountTexts.any(holds);
 
   /// The making of the Checklist or Shopping List of each Note of
   /// [owners] whose Lines count now, and whether it is a Shopping List:

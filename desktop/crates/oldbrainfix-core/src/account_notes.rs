@@ -8,18 +8,19 @@
 //! sum and order comes to the same.
 
 use std::cmp::Ordering;
-use std::collections::{BTreeSet, HashMap};
+use std::collections::{BTreeSet, HashMap, HashSet};
 
 use chrono::{DateTime, Utc};
 
-use crate::checklists::{keys as checklist_keys, parse_list_kind};
+use crate::checklists::{keys as checklist_keys, parse_list_kind, split_lines};
 use crate::entry::{Entry, dart_iso};
 use crate::note_kinds::NoteKind;
-use crate::notes::{Notes, keys as note_keys};
+use crate::notes::{Note, Notes, keys as note_keys};
 use crate::person_notes::one_line;
+use crate::relations::{Relations, keys as relation_keys, kinds as relation_kinds};
 use crate::schedule::Day;
 use crate::sessions::Sessions;
-use crate::store::{Store, utf16_cmp};
+use crate::store::{Fields, Store, utf16_cmp};
 use crate::tallies::Tallies;
 use crate::text_format;
 use crate::{Error, Result};
@@ -37,8 +38,32 @@ pub mod keys {
     }
 
     /// The currency, an ISO 4217 code, written once, when the Note is
-    /// made an Account; anything else, or none, reads as no currency.
+    /// made an Account or, for one made without, later
+    /// ([`super::AccountNotes::set_currency`], obf-1363); anything else,
+    /// or none, reads as no currency.
     pub const CURRENCY: &str = "account:currency";
+
+    /// The IBAN of the bank account (obf-1363, ADR 0092): without white
+    /// space, `a` to `z` in capitals ([`super::ibans::compact`]); absent
+    /// when none. One its ISO 13616 check fails is kept and only marked.
+    pub const IBAN: &str = "account:iban";
+
+    /// The BIC of its bank, as [`IBAN`] is kept; absent when none.
+    pub const BIC: &str = "account:bic";
+
+    /// The name of its holder as the bank has it, one line, trimmed;
+    /// absent when none.
+    pub const HOLDER: &str = "account:holder";
+
+    /// Whether it is the person's own (obf-1363, ADR 0092): only
+    /// [`NOT_MINE`] marks one that is not, so an Account made before, or
+    /// without the field, is Mine. Only those that are count in the
+    /// Finances page's list and totals
+    /// ([`super::AccountNotes::accounts`]).
+    pub const MINE: &str = "account:mine";
+
+    /// The value of [`MINE`] of an Account that is not the person's own.
+    pub const NOT_MINE: &str = "false";
 
     /// The built-in category "Transfer", the same in every language.
     pub const TRANSFER_CATEGORY: &str = "oldbrainfix.transfer";
@@ -392,6 +417,67 @@ pub mod account_currencies {
     }
 }
 
+/// The IBANs of Accounts (obf-1363, ADR 0092), the Dart core's
+/// `AccountIbans`: kept without white space and in capitals, shown in
+/// groups of four, checked by ISO 13616's mod 97.
+pub mod ibans {
+    /// `typed` as [`super::keys::IBAN`] keeps it: without white space
+    /// (`char::is_whitespace`), `a` to `z` in capitals, the rest as it
+    /// is. Also how a BIC is kept.
+    pub fn compact(typed: &str) -> String {
+        typed
+            .chars()
+            .filter(|c| !c.is_whitespace())
+            .map(|c| c.to_ascii_uppercase())
+            .collect()
+    }
+
+    /// `iban`, [`compact`], in groups of four characters a space apart,
+    /// the last one shorter where it comes out so: `DE89 3704 0044 0532
+    /// 0130 00`.
+    pub fn grouped(iban: &str) -> String {
+        let chars: Vec<char> = compact(iban).chars().collect();
+        chars
+            .chunks(4)
+            .map(|group| group.iter().collect::<String>())
+            .collect::<Vec<_>>()
+            .join(" ")
+    }
+
+    /// Whether `iban`, [`compact`], passes ISO 13616's check: 15 to 34
+    /// characters, two letters `A` to `Z`, two digits, then letters and
+    /// digits, which read from the fifth on with the first four after
+    /// them, each letter as 10 to 35, leave 1 divided by 97.
+    pub fn is_valid(iban: &str) -> bool {
+        let chars: Vec<char> = compact(iban).chars().collect();
+        if chars.len() < 15 || chars.len() > 34 {
+            return false;
+        }
+        let formed = chars.iter().enumerate().all(|(i, c)| match i {
+            0 | 1 => c.is_ascii_uppercase(),
+            2 | 3 => c.is_ascii_digit(),
+            _ => c.is_ascii_uppercase() || c.is_ascii_digit(),
+        });
+        if !formed {
+            return false;
+        }
+        let mut rest: u32 = 0;
+        for c in chars.iter().skip(4).chain(chars.iter().take(4)) {
+            // A digit is itself, a letter `A` to `Z` 10 to 35: one place
+            // more. Below 97 times 100 plus 35, nothing wraps.
+            let Some(value) = c.to_digit(36) else {
+                return false;
+            };
+            let scale = if value < 10 { 10 } else { 100 };
+            rest = rest
+                .wrapping_mul(scale)
+                .wrapping_add(value)
+                .wrapping_rem(97);
+        }
+        rest == 1
+    }
+}
+
 /// An Account as its Note holds it: its Name and Description are the
 /// Note's text.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -399,12 +485,140 @@ pub struct AccountNote {
     pub note_id: String,
     /// Its ISO 4217 code; `None` for none, and for a value that is no code.
     pub currency: Option<String>,
+    /// Its IBAN, [`ibans::compact`]; `None` for none (obf-1363).
+    pub iban: Option<String>,
+    /// Its bank's BIC, kept as `iban`; `None` for none.
+    pub bic: Option<String>,
+    /// The name of its holder; `None` for none.
+    pub holder: Option<String>,
+    /// Whether it is the person's own ([`keys::MINE`]).
+    pub is_mine: bool,
 }
 
 impl AccountNote {
     /// How many decimals its amounts show.
     pub fn decimals(&self) -> u32 {
         account_currencies::decimals(self.currency.as_deref())
+    }
+
+    /// Whether its IBAN passes ISO 13616's check ([`ibans::is_valid`]);
+    /// false for none. A wrong one is only marked, never refused.
+    pub fn iban_valid(&self) -> bool {
+        self.iban.as_deref().is_some_and(ibans::is_valid)
+    }
+}
+
+/// The bank details of an Account as given to
+/// [`AccountNotes::set_details`], [`AccountNotes::make_held`] and
+/// [`AccountNotes::add_bank_account`] (obf-1363): each `None` or empty for none.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct AccountDetails {
+    /// The IBAN, with or without spaces.
+    pub iban: Option<String>,
+    /// The BIC of its bank.
+    pub bic: Option<String>,
+    /// The name of its holder, one line.
+    pub holder: Option<String>,
+}
+
+impl AccountDetails {
+    /// The values as they are written: the IBAN and the BIC
+    /// [`ibans::compact`], the holder trimmed, each `None` when empty.
+    /// Refused for a holder of more than one line.
+    fn values(&self) -> Result<DetailValues> {
+        let compacted =
+            |v: &Option<String>| v.as_deref().map(ibans::compact).filter(|v| !v.is_empty());
+        Ok(DetailValues {
+            iban: compacted(&self.iban),
+            bic: compacted(&self.bic),
+            holder: one_line(self.holder.as_deref())?,
+        })
+    }
+}
+
+/// [`AccountDetails`] as they are written.
+struct DetailValues {
+    iban: Option<String>,
+    bic: Option<String>,
+    holder: Option<String>,
+}
+
+/// The Account `note_id` as its current `fields` hold it.
+fn account_of(note_id: &str, fields: &Fields) -> AccountNote {
+    let compacted = |key: &str| {
+        fields
+            .get(key)
+            .map(ibans::compact)
+            .filter(|v| !v.is_empty())
+    };
+    AccountNote {
+        note_id: note_id.to_string(),
+        currency: fields
+            .get(keys::CURRENCY)
+            .filter(|c| account_currencies::is_code(Some(c)))
+            .map(str::to_string),
+        iban: compacted(keys::IBAN),
+        bic: compacted(keys::BIC),
+        holder: fields
+            .get(keys::HOLDER)
+            .map(str::trim)
+            .filter(|h| !h.is_empty())
+            .map(str::to_string),
+        is_mine: fields.get(keys::MINE) != Some(keys::NOT_MINE),
+    }
+}
+
+/// A Person holding an Account by a Relation
+/// [`crate::relations::kinds::HOLDS`] (obf-1363): the Person's Note and
+/// its name, as its card line "Held by Anna Weber" names it.
+#[derive(Debug, Clone)]
+pub struct AccountHolder {
+    pub person: Note,
+    /// The first line with words of what the Person's Note shows
+    /// ([`Note::shown_name`]), trimmed; empty for none.
+    pub name: String,
+}
+
+/// An Account a Person holds by a Relation
+/// [`crate::relations::kinds::HOLDS`] (obf-1363): its Note and what the
+/// Account holds, its IBAN among it.
+#[derive(Debug, Clone)]
+pub struct HeldAccount {
+    pub note: Note,
+    pub account: AccountNote,
+}
+
+/// The name a holder goes by ([`AccountHolder::name`]): the first line
+/// with words of what `person` shows ([`Note::shown_name`]), trimmed;
+/// empty for none.
+pub fn holder_name(person: &Note) -> String {
+    split_lines(&person.shown_name())
+        .iter()
+        .map(|line| line.trim())
+        .find(|line| !line.is_empty())
+        .unwrap_or_default()
+        .to_string()
+}
+
+/// What search reads of an Account beside its text (obf-1363, ADR 0092):
+/// its IBAN compact and in groups of four, so a search typed either way
+/// finds it ([`ibans`]); empty for any other Note, of the current
+/// `fields` of a Note.
+pub fn search_texts_of(fields: &Fields) -> Vec<String> {
+    if parse_list_kind(fields.get(checklist_keys::KIND)).map(|(list, _)| list)
+        != Some(keys::ACCOUNT)
+    {
+        return Vec::new();
+    }
+    let iban = ibans::compact(fields.get(keys::IBAN).unwrap_or(""));
+    if iban.is_empty() {
+        return Vec::new();
+    }
+    let grouped = ibans::grouped(&iban);
+    if grouped == iban {
+        vec![iban]
+    } else {
+        vec![iban, grouped]
     }
 }
 
@@ -724,11 +938,17 @@ impl<'a> AccountNotes<'a> {
         if !self.is_account(note_id)? {
             return Ok(None);
         }
-        let currency = self.store.current(note_id, keys::CURRENCY)?;
-        Ok(Some(AccountNote {
-            note_id: note_id.to_string(),
-            currency: currency.filter(|c| account_currencies::is_code(Some(c))),
-        }))
+        Ok(Some(account_of(
+            note_id,
+            &self.store.current_fields(note_id)?,
+        )))
+    }
+
+    /// Whether the Account `note_id` is the person's own ([`keys::MINE`],
+    /// obf-1363): true for one without the field, as every Account made
+    /// before it.
+    pub fn is_mine(&self, note_id: &str) -> Result<bool> {
+        Ok(self.store.current(note_id, keys::MINE)?.as_deref() != Some(keys::NOT_MINE))
     }
 
     /// Whether this Device may make the Note `note_id` an Account: a Note
@@ -758,7 +978,16 @@ impl<'a> AccountNotes<'a> {
     /// `currency`: the kind and the currency in one batch. Its text stays,
     /// its first line the Name. Takes it out of Unsorted, as a list does.
     pub fn make(&self, note_id: &str, currency: &str) -> Result<()> {
-        if !account_currencies::is_code(Some(currency)) {
+        self.make_as(note_id, Some(currency), true)
+    }
+
+    /// Makes the Plain Note `note_id` an Account, the kind, the currency
+    /// when given and, for one not `mine`, [`keys::MINE`] in one batch,
+    /// as [`AccountNotes::make`] does.
+    fn make_as(&self, note_id: &str, currency: Option<&str>, mine: bool) -> Result<()> {
+        if let Some(currency) = currency
+            && !account_currencies::is_code(Some(currency))
+        {
             return Err(Error::Invalid(format!("no currency code: {currency}")));
         }
         let refused = || Error::Invalid(format!("{note_id} may not be made an Account here"));
@@ -772,8 +1001,13 @@ impl<'a> AccountNotes<'a> {
             let s = self.store;
             let kind = keys::kind_of(&s.new_id()?);
             s.append(note_id, checklist_keys::KIND, Some(&kind), None)?;
-            if s.current(note_id, keys::CURRENCY)?.as_deref() != Some(currency) {
+            if let Some(currency) = currency
+                && s.current(note_id, keys::CURRENCY)?.as_deref() != Some(currency)
+            {
                 s.append(note_id, keys::CURRENCY, Some(currency), None)?;
+            }
+            if !mine && s.current(note_id, keys::MINE)?.as_deref() != Some(keys::NOT_MINE) {
+                s.append(note_id, keys::MINE, Some(keys::NOT_MINE), None)?;
             }
             if !note.spawned {
                 let at = dart_iso(s.now());
@@ -781,6 +1015,279 @@ impl<'a> AccountNotes<'a> {
             }
             Ok(())
         })
+    }
+
+    /// Makes the Plain Note `note_id` an Account the Person `person_id`
+    /// holds (obf-1363, ADR 0092): not the person's own ([`keys::MINE`]),
+    /// in `currency` when given, else in none until
+    /// [`AccountNotes::set_currency`] gives it one, with the IBAN, BIC
+    /// and holder given ([`AccountNotes::set_details`]), and the Person
+    /// given a Relation [`relation_kinds::HOLDS`] to it, all in one batch.
+    /// Refused for a currency that is no code, a holder of more than one
+    /// line, and where [`AccountNotes::may_make`] says no for the Note or
+    /// [`AccountNotes::may_hold`] for the Person.
+    pub fn make_held(
+        &self,
+        note_id: &str,
+        person_id: &str,
+        currency: Option<&str>,
+        details: &AccountDetails,
+    ) -> Result<()> {
+        if let Some(currency) = currency
+            && !account_currencies::is_code(Some(currency))
+        {
+            return Err(Error::Invalid(format!("no currency code: {currency}")));
+        }
+        let values = details.values()?;
+        if !self.may_make(note_id)? {
+            return Err(Error::Invalid(format!(
+                "{note_id} may not be made an Account here"
+            )));
+        }
+        if !self.may_hold(person_id, note_id)? {
+            return Err(Error::Invalid(format!(
+                "{person_id} may not hold {note_id}"
+            )));
+        }
+        self.store.batch(|| {
+            self.make_as(note_id, currency, false)?;
+            self.write_details(note_id, &values)?;
+            Relations::new(self.store).relate(person_id, note_id, relation_kinds::HOLDS, "")?;
+            Ok(())
+        })
+    }
+
+    /// Whether the Person `person_id` may be given a Relation
+    /// [`relation_kinds::HOLDS`] to the Note `note_id` (obf-1363): a
+    /// Person in the lists that does not hold it yet, where
+    /// [`Relations::may_relate`] says yes.
+    pub fn may_hold(&self, person_id: &str, note_id: &str) -> Result<bool> {
+        let Some(person) = Notes::new(self.store).by_id(person_id)? else {
+            return Ok(false);
+        };
+        let relations = Relations::new(self.store);
+        Ok(!person.is_trashed()
+            && !person.is_merged()
+            && NoteKind::of(self.store, person_id)? == NoteKind::Person
+            && relations.may_relate(person_id, note_id)?
+            && !relations
+                .held_by(person_id)?
+                .iter()
+                .any(|r| r.target == note_id && r.kind == relation_kinds::HOLDS))
+    }
+
+    /// Whether this Device may add a bank account to the Person
+    /// `person_id` with [`AccountNotes::add_bank_account`] (obf-1363): a Person in
+    /// the lists it may change, as it holds the Relation, with room for
+    /// one more, in a place this Device may write in.
+    pub fn may_add_bank_account(&self, person_id: &str) -> Result<bool> {
+        let Some(person) = Notes::new(self.store).by_id(person_id)? else {
+            return Ok(false);
+        };
+        if person.is_trashed() || person.is_merged() {
+            return Ok(false);
+        }
+        Ok(NoteKind::of(self.store, person_id)? == NoteKind::Person
+            && self.store.may_change(person_id)?
+            && Relations::new(self.store).held_by(person_id)?.len() < relation_keys::MAX_PER_NOTE
+            && match person.place.as_deref() {
+                Some(place) => self.store.may_write_in(place)?,
+                None => true,
+            })
+    }
+
+    /// "Add bank account…" of a Person (obf-1363, ADR 0092): a new Note
+    /// where the Person is, its text `name` or, when that is blank, the
+    /// first of the IBAN in groups of four, the BIC and the holder given,
+    /// made an Account the Person holds without a currency
+    /// ([`AccountNotes::make_held`]); returns its id. Refused where all
+    /// four are blank or the holder is of more than one line, and where
+    /// [`AccountNotes::may_add_bank_account`] says no.
+    pub fn add_bank_account(
+        &self,
+        person_id: &str,
+        name: &str,
+        details: &AccountDetails,
+    ) -> Result<String> {
+        let values = details.values()?;
+        let grouped = ibans::grouped(values.iban.as_deref().unwrap_or(""));
+        let text = [
+            name.trim(),
+            grouped.as_str(),
+            values.bic.as_deref().unwrap_or(""),
+            values.holder.as_deref().unwrap_or(""),
+        ]
+        .into_iter()
+        .find(|t| !t.is_empty())
+        .ok_or_else(|| Error::Invalid("nothing to make an Account of".into()))?
+        .to_string();
+        let refused =
+            || Error::Invalid(format!("no bank account may be added to {person_id} here"));
+        let Some(person) = Notes::new(self.store).by_id(person_id)? else {
+            return Err(refused());
+        };
+        if !self.may_add_bank_account(person_id)? {
+            return Err(refused());
+        }
+        self.store.batch(|| {
+            let id = Notes::new(self.store)
+                .capture(&text, person.place.as_deref(), None)?
+                .id;
+            self.make_held(&id, person_id, None, details)?;
+            Ok(id)
+        })
+    }
+
+    /// Whether this Device may change the IBAN, BIC, holder and Mine of
+    /// the Account `note_id` (obf-1363): one in the lists it may change.
+    pub fn may_change_details(&self, note_id: &str) -> Result<bool> {
+        let Some(note) = Notes::new(self.store).by_id(note_id)? else {
+            return Ok(false);
+        };
+        Ok(!note.is_trashed()
+            && !note.is_merged()
+            && self.is_account(note_id)?
+            && self.store.may_change(note_id)?)
+    }
+
+    /// Sets the IBAN, the BIC and the holder of the Account `note_id`
+    /// (obf-1363, ADR 0092): the IBAN and the BIC [`ibans::compact`], the
+    /// holder trimmed, each none when empty; only those that differ are
+    /// written. An IBAN whose check fails is kept. Refused for a holder of
+    /// more than one line and where [`AccountNotes::may_change_details`]
+    /// says no.
+    pub fn set_details(&self, note_id: &str, details: &AccountDetails) -> Result<()> {
+        let values = details.values()?;
+        if !self.may_change_details(note_id)? {
+            return Err(Error::Invalid(format!("may not change {note_id}")));
+        }
+        self.store.batch(|| self.write_details(note_id, &values))
+    }
+
+    /// Marks the Account `note_id` the person's own or not
+    /// ([`keys::MINE`], obf-1363): Mine writes the field to null, not
+    /// Mine [`keys::NOT_MINE`]; nothing where it is so already. Refused
+    /// where [`AccountNotes::may_change_details`] says no.
+    pub fn set_mine(&self, note_id: &str, mine: bool) -> Result<()> {
+        if !self.may_change_details(note_id)? {
+            return Err(Error::Invalid(format!("may not change {note_id}")));
+        }
+        if self.is_mine(note_id)? == mine {
+            return Ok(());
+        }
+        let value = (!mine).then_some(keys::NOT_MINE);
+        self.store
+            .append(note_id, keys::MINE, value, None)
+            .map(drop)
+    }
+
+    /// Whether this Device may give the Account `note_id`, which has no
+    /// currency, the currency `currency`, or any when none is given
+    /// (obf-1363, ADR 0092): as [`AccountNotes::may_change_details`],
+    /// and, while it holds a Transaction, removed ones included, only a
+    /// currency of two decimals, in whose minor units they were read so
+    /// far.
+    pub fn may_set_currency(&self, note_id: &str, currency: Option<&str>) -> Result<bool> {
+        if !self.may_change_details(note_id)?
+            || self.by_note(note_id)?.is_some_and(|a| a.currency.is_some())
+        {
+            return Ok(false);
+        }
+        let Some(currency) = currency else {
+            return Ok(true);
+        };
+        Ok(account_currencies::is_code(Some(currency))
+            && (self.all()?.get(note_id).is_none_or(Vec::is_empty)
+                || account_currencies::decimals(Some(currency)) == 2))
+    }
+
+    /// Gives the Account `note_id`, which has none, the currency
+    /// `currency` once (obf-1363, ADR 0092), as [`AccountNotes::make`]
+    /// would have. Refused for one that is no code and where
+    /// [`AccountNotes::may_set_currency`] says no.
+    pub fn set_currency(&self, note_id: &str, currency: &str) -> Result<()> {
+        if !account_currencies::is_code(Some(currency)) {
+            return Err(Error::Invalid(format!("no currency code: {currency}")));
+        }
+        if !self.may_set_currency(note_id, Some(currency))? {
+            return Err(Error::Invalid(format!(
+                "{note_id} may not be given the currency {currency}"
+            )));
+        }
+        self.store
+            .append(note_id, keys::CURRENCY, Some(currency), None)
+            .map(drop)
+    }
+
+    /// Writes `values` to the Account `note_id`, those that differ.
+    fn write_details(&self, note_id: &str, values: &DetailValues) -> Result<()> {
+        let held = self.store.current_fields(note_id)?;
+        for (key, value) in [
+            (keys::IBAN, &values.iban),
+            (keys::BIC, &values.bic),
+            (keys::HOLDER, &values.holder),
+        ] {
+            if held.get(key) != value.as_deref() {
+                self.store.append(note_id, key, value.as_deref(), None)?;
+            }
+        }
+        Ok(())
+    }
+
+    /// The Persons holding the Account `note_id` by a Relation
+    /// [`relation_kinds::HOLDS`] as [`Relations::of`] shows them
+    /// (obf-1363): only those in the lists this reader sees, none of
+    /// `closed`, each once, in the order it shows them.
+    pub fn holders_of(
+        &self,
+        note_id: &str,
+        closed: &HashSet<String>,
+    ) -> Result<Vec<AccountHolder>> {
+        let mut seen = HashSet::new();
+        let mut out = Vec::new();
+        for r in Relations::new(self.store).of(note_id, closed)? {
+            if r.outgoing
+                || r.relation.kind != relation_kinds::HOLDS
+                || NoteKind::of(self.store, &r.other.id)? != NoteKind::Person
+                || !seen.insert(r.other.id.clone())
+            {
+                continue;
+            }
+            let name = holder_name(&r.other);
+            out.push(AccountHolder {
+                person: r.other,
+                name,
+            });
+        }
+        Ok(out)
+    }
+
+    /// The Accounts the Person `person_id` holds by a Relation
+    /// [`relation_kinds::HOLDS`] as [`Relations::of`] shows them
+    /// (obf-1363): only those in the lists this reader sees, none of
+    /// `closed`, each once, in the order it shows them, Mine or not.
+    pub fn accounts_held_by(
+        &self,
+        person_id: &str,
+        closed: &HashSet<String>,
+    ) -> Result<Vec<HeldAccount>> {
+        let mut seen = HashSet::new();
+        let mut out = Vec::new();
+        for r in Relations::new(self.store).of(person_id, closed)? {
+            if !r.outgoing
+                || r.relation.kind != relation_kinds::HOLDS
+                || !seen.insert(r.other.id.clone())
+            {
+                continue;
+            }
+            if let Some(account) = self.by_note(&r.other.id)? {
+                out.push(HeldAccount {
+                    note: r.other,
+                    account,
+                });
+            }
+        }
+        Ok(out)
     }
 
     /// Whether this Device may add a Transaction to the Account
@@ -951,9 +1458,20 @@ impl<'a> AccountNotes<'a> {
         })))
     }
 
-    /// The ids of the Accounts in the lists: neither in the trash nor
-    /// merged, by id.
+    /// The ids of the person's own Accounts in the lists, those Mine
+    /// ([`keys::MINE`], obf-1363): neither in the trash nor merged, by
+    /// id. What the Finances page lists and adds up, and Home counts.
     pub fn accounts(&self) -> Result<Vec<String>> {
+        self.listed(true)
+    }
+
+    /// The ids of every Account in the lists, Mine or not (obf-1363):
+    /// neither in the trash nor merged, by id.
+    pub fn all_accounts(&self) -> Result<Vec<String>> {
+        self.listed(false)
+    }
+
+    fn listed(&self, mine_only: bool) -> Result<Vec<String>> {
         let mut ids = Vec::new();
         for (id, fields) in self.store.current_fields_of_type(note_keys::TYPE_NOTE)? {
             if fields.get(note_keys::TRASHED).is_some() || fields.get(note_keys::MERGED).is_some() {
@@ -962,6 +1480,9 @@ impl<'a> AccountNotes<'a> {
             if parse_list_kind(fields.get(checklist_keys::KIND)).map(|(list, _)| list)
                 != Some(keys::ACCOUNT)
             {
+                continue;
+            }
+            if mine_only && fields.get(keys::MINE) == Some(keys::NOT_MINE) {
                 continue;
             }
             if self.is_account(&id)? {
@@ -975,7 +1496,8 @@ impl<'a> AccountNotes<'a> {
     /// The balances of the Accounts `note_ids` added per currency, never
     /// converted: one sum per code, by code in code-unit order, the empty
     /// code of those without a currency first. Each Account counts once;
-    /// what is no Account counts not.
+    /// what is no Account, or not the person's own (obf-1363), counts
+    /// not.
     pub fn totals<'i>(
         &self,
         note_ids: impl IntoIterator<Item = &'i str>,
@@ -983,7 +1505,7 @@ impl<'a> AccountNotes<'a> {
         let ids: BTreeSet<&str> = note_ids.into_iter().collect();
         let mut sums: Vec<AccountTotal> = Vec::new();
         for id in ids {
-            let Some(account) = self.by_note(id)? else {
+            let Some(account) = self.by_note(id)?.filter(|a| a.is_mine) else {
                 continue;
             };
             let code = account.currency.unwrap_or_default();
@@ -1004,8 +1526,8 @@ impl<'a> AccountNotes<'a> {
     /// currency, never converted (obf-1283): one total per code of the
     /// Accounts, a code without a Transaction that month with nothing in
     /// it, by code in code-unit order, the empty code of those without a
-    /// currency first. Each Account counts once; what is no Account counts
-    /// not.
+    /// currency first. Each Account counts once; what is no Account, or
+    /// not the person's own (obf-1363), counts not.
     pub fn month_totals<'i>(
         &self,
         note_ids: impl IntoIterator<Item = &'i str>,
@@ -1015,7 +1537,7 @@ impl<'a> AccountNotes<'a> {
         let ids: BTreeSet<&str> = note_ids.into_iter().collect();
         let mut sums: Vec<MonthSums> = Vec::new();
         for id in ids {
-            let Some(account) = self.by_note(id)? else {
+            let Some(account) = self.by_note(id)?.filter(|a| a.is_mine) else {
                 continue;
             };
             let code = account.currency.unwrap_or_default();

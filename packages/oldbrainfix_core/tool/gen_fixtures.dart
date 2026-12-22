@@ -236,7 +236,12 @@ final _scenarios = <Scenario>[
         '`accounts.json` holds what was read after each step, the months of '
         'a range, the totals, the months of all of them added up for five days (obf-1283), amounts shown and read for each currency, the '
         'sums held at the 64-bit limits, the decimals of every currency and '
-        'the currency of every region.',
+        'the currency of every region; then (obf-1363, under `bank`) two '
+        'bank accounts "Anna Weber" holds, one named, IBAN, BIC and holder '
+        'set on "Giro", "Kuwait" not Mine, a Transaction on the first and '
+        'its currency given once, refusals, an IBAN and a Mine as no app '
+        'writes them, what each Account then holds, the lists, the totals, '
+        'searches by IBAN and IBANs kept, grouped and checked.',
     build: _accounts,
   ),
   (
@@ -1231,7 +1236,8 @@ final _scenarios = <Scenario>[
         'more, a value that is no JSON, one pointing at an Area, one at '
         'its own Note and one whose note is a number; the Relation to Milk '
         'removed; a day moved to the trash and back; a Note related to Anna '
-        'merged into the trip and the Merge undone. `relations.json` holds '
+        'merged into the trip and the Merge undone; Anna holding the trip '
+        '(obf-1363). `relations.json` holds the kinds the app makes and '
         'after each length of the log what each Note shows, the same with '
         'Health closed, what each holds, where a Relation may be made and '
         'removed; then, read with Ben\'s Relation on Milk, which counts for '
@@ -9136,6 +9142,116 @@ void _accounts(Store store) {
     for (final typed in [' eur ', 'Eur', 'EURO', 'E1R', '', 'ÄBC', 'ｅｕｒ'])
       typed: AccountCurrencies.codeOf(typed),
   };
+  // Bank accounts a Person holds (obf-1363, ADR 0092): the IBAN, BIC and
+  // holder, Mine, a currency given later, search by IBAN.
+  final bank = <String, Object?>{};
+  _accountsReads['bank'] = bank;
+  final bankRefused = <String>[];
+  void refuseBank(String what, void Function() body) {
+    try {
+      body();
+    } on ArgumentError {
+      bankRefused.add(what);
+    } on StateError {
+      bankRefused.add(what);
+    }
+  }
+
+  final anna = PersonNotes(store).add('Anna Weber');
+  final held = accounts.addBankAccount(
+    anna,
+    iban: 'de89 3704 0044 0532 0130 00',
+    bic: 'cobadeffxxx',
+    holder: ' Anna Weber ',
+  );
+  final named = accounts.addBankAccount(
+    anna,
+    name: 'Sparkasse',
+    iban: 'DE88 3704 0044 0532 0130 00',
+  );
+  accounts.setDetails(
+    giro,
+    iban: 'GB82 WEST 1234 5698 7654 32',
+    bic: null,
+    holder: 'Ann',
+  );
+  accounts.setMine(dinar, false);
+  refuseBank('nothing to hold', () => accounts.addBankAccount(anna));
+  refuseBank(
+    'a holder of two lines',
+    () => accounts.addBankAccount(anna, iban: 'DE89', holder: 'Anna\nWeber'),
+  );
+  refuseBank('no Person', () => accounts.addBankAccount(plain, iban: 'DE89'));
+  refuseBank('Mine of no Account', () => accounts.setMine(plain, false));
+  accounts.add(held, date: Day(2026, 3, 2), amount: -2500, payee: 'Anna');
+  refuseBank('yen once it holds one', () => accounts.setCurrency(held, 'JPY'));
+  accounts.setCurrency(held, 'EUR');
+  refuseBank('a currency twice', () => accounts.setCurrency(held, 'CHF'));
+  refuseBank('a currency it has', () => accounts.setCurrency(giro, 'USD'));
+  accounts.setMine(held, true);
+  // Values as no app writes them.
+  store.append(old, AccountKeys.iban, ' de89 3704 0044 0532 0130 00\n');
+  store.append(yen, AccountKeys.mine, 'no');
+  bank['refused'] = bankRefused;
+  bank['notes'] = {
+    for (final id in [...all, held, named])
+      id: switch (accounts.byNote(id)) {
+        null => null,
+        final a => {
+          'currency': a.currency,
+          'iban': a.iban,
+          'ibanValid': a.ibanValid,
+          'bic': a.bic,
+          'holder': a.holder,
+          'mine': a.isMine,
+          'maySetCurrency': accounts.maySetCurrency(id),
+          'holders': [
+            for (final h in accounts.holdersOf(id))
+              {'person': h.person.id, 'name': h.name},
+          ],
+        },
+      },
+  };
+  bank['accounts'] = accounts.accounts();
+  bank['allAccounts'] = accounts.allAccounts();
+  bank['totals'] = totals(accounts.allAccounts());
+  bank['heldBy'] = [
+    for (final a in accounts.accountsHeldBy(anna))
+      {'note': a.note.id, 'iban': a.account.iban},
+  ];
+  bank['search'] = {
+    for (final query in [
+      'DE89 3704 0044 0532 0130 00',
+      'de89370400440532013000',
+      'gb82 west',
+      '0532 0130',
+      'DE88370400440532013000',
+      'DE89 37040044',
+    ])
+      query: [for (final n in Search(store).notes(query)) n.id],
+  };
+  bank['ibans'] = [
+    for (final typed in [
+      'DE89 3704 0044 0532 0130 00',
+      'de89370400440532013000',
+      'DE88 3704 0044 0532 0130 00',
+      'GB82 WEST 1234 5698 7654 32',
+      'NO9386011117947',
+      ' de89\u00a03704\u20030044\t0532 0130 00 ',
+      'DE89 3704 0044 0532 0130 0é',
+      'DE89 3704 0044 0532 0130 0\u{1F600}',
+      'ｄｅ89 3704',
+      '89DE 3704 0044 0532 0130 00',
+      'DE89',
+      '',
+    ])
+      {
+        'typed': typed,
+        'compact': AccountIbans.compact(typed),
+        'grouped': AccountIbans.grouped(typed),
+        'valid': AccountIbans.isValid(typed),
+      },
+  ];
 }
 
 /// What the `persons` scenario read after each of its steps (obf-1241).
@@ -9924,6 +10040,9 @@ void _relationsScenario(Store store) {
   read();
   notes.undoMerge(later);
   read();
+  // "Holds" (obf-1363) shows after the five kinds before it.
+  relations.relate(anna, trip, RelationKinds.holds);
+  read();
 }
 
 /// What [store] reads of the Relations (obf-1237): what each watched
@@ -9990,6 +10109,7 @@ Map<String, Object> _relationsForeign(Store writer, Directory out) {
       reader.insert(e);
     }
     return {
+      'kinds': RelationKinds.all,
       'closed': [id('health')],
       'reads': _relationReads,
       'ben': ben.deviceId,
@@ -10771,6 +10891,7 @@ void _askChangesFixture(Directory root) {
     final household = notes.capture('Household');
     final giro = notes.capture('Giro');
     AccountNotes(store).make(giro.id, 'EUR');
+    final refund = notes.capture('Refund to Charles');
     final log = StringBuffer();
     for (final entry in store.allEntries()) {
       log.writeln(jsonEncode(entry.toJson()));
@@ -10968,6 +11089,21 @@ void _askChangesFixture(Directory root) {
         },
       ),
       ('make_account', {'id': household.id, 'currency': 'eur'}),
+      // A bank account Charles holds, never Mine (obf-1363).
+      (
+        'make_account',
+        {
+          'id': refund.id,
+          'person': charles,
+          'iban': 'de89 3704 0044 0532 0130 00',
+          'bic': 'COBADEFFXXX',
+          'holder': 'Charles Babbage',
+        },
+      ),
+      (
+        'set_account',
+        {'id': giro.id, 'iban': 'GB82 WEST 1234 5698 7654 32', 'holder': 'Ada'},
+      ),
       (
         'set_import_columns',
         {
@@ -11021,6 +11157,10 @@ void _askChangesFixture(Directory root) {
         'set_import_columns',
         {'note': milk.id, 'date': 'Datum', 'amount': 'Betrag'},
       ),
+      ('make_account', {'id': taxes.id}),
+      ('make_account', {'id': taxes.id, 'person': milk.id}),
+      ('set_account', {'id': giro.id}),
+      ('set_account', {'id': milk.id, 'iban': 'DE89'}),
       ('add_category', {'name': 'Garden'}),
       ('set_reappear', {'id': toolLines[0], 'reappear': 'once'}),
       ('set_up_mailbox', {'host': 'imap example', 'username': 'ada'}),
@@ -14196,6 +14336,19 @@ void _askToolsFixture(Directory root) {
     accounts.make(yen.id, 'JPY');
     accounts.add(yen.id, date: Day(2026, 1, 1), amount: 1500);
     store.setHiddenFromAi(yen.id, true);
+    // Bank details and a bank account Anna holds (obf-1363): read_note
+    // reads them, find_notes finds an Account by its IBAN either way.
+    accounts.setDetails(
+      giro.id,
+      iban: 'DE89 3704 0044 0532 0130 00',
+      bic: 'COBADEFFXXX',
+      holder: 'Ada Lovelace',
+    );
+    final annas = accounts.addBankAccount(
+      anna.id,
+      iban: 'gb82 west 1234 5698 7654 31',
+      holder: 'Anna Schmidt',
+    );
     final since = _iso(physio.captured);
     final calls = <(String, Object?)>[
       for (final id in [
@@ -14340,6 +14493,20 @@ void _askToolsFixture(Directory root) {
       ('read_transactions', {'note': passport.id}),
       ('read_transactions', {'note': giro.id, 'from': 'May'}),
       ('read_transactions', <String, Object?>{}),
+      // An IBAN either way (obf-1363).
+      ('read_note', {'id': annas}),
+      (
+        'find_notes',
+        {
+          'words': ['DE89 3704 0044 0532 0130 00'],
+        },
+      ),
+      (
+        'find_notes',
+        {
+          'words': ['gb82west12345698765431', 'de89'],
+        },
+      ),
       ('file_note', {'id': passport.id, 'place': health.id}),
     ];
     final log = StringBuffer();
@@ -21614,7 +21781,8 @@ Future<void> main(List<String> args) async {
     'and a Pack brought, a Login with a password, a one-time code and a '
     'passkey no tool hands out (obf-1195), an Account with Transactions '
     '(obf-1245), one in a category of the starter set and one in a '
-    'category renamed (obf-1246), and a Note, a Tally, an Account and an '
+    'category renamed (obf-1246), its IBAN, BIC and holder and a bank '
+    'account a Person holds (obf-1363), and a Note, a Tally, an Account and an '
     'Area Hidden from '
     'AI; '
     'at a held clock on the European wall clock each tool called with '
@@ -21636,7 +21804,8 @@ Future<void> main(List<String> args) async {
     'star, and a Note and an Area Hidden from AI, a Code text, Tallies and '
     'a Session with a Tally Hidden from AI in its pool, Checklists, a '
     'Shopping List, a Frog, Notes in Relations and parts, Persons, one '
-    'with a Routine, and an Account; at a held clock, ids '
+    'with a Routine, an Account and a Note for a bank account a Person '
+    'holds (obf-1363); at a held clock, ids '
     'counted from 0xa01, each change tool called with sample arguments, '
     'those refused among them, its output as text and whether it is an '
     'error, then the AI Task\'s drafts as its file holds them, with the '

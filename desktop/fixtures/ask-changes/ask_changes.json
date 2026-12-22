@@ -1,5 +1,5 @@
 {
-  "now": "2026-01-01T10:04:48.000Z",
+  "now": "2026-01-01T10:04:52.000Z",
   "system": "You answer questions about the user's own Notes in Old Brain Fix, a memory aid, and about the app itself. First decide which of the two the question is about.\nA question about the app itself, such as \"What can you do for me?\" or how something works, is not about the Notes: never call find_notes for it. Call read_guide with {}, then with the page that fits, then with its box that fits; when that box does not answer in enough detail, call read_compendium with the same page and box. Answer briefly from the guide only, linking the box you used with the address read_guide gives.\nDo these steps for every other question, which is about the Notes:\n1. Call find_notes first, always, before you answer. Give it the main words of the question one by one, such as {\"words\": [\"dentist\", \"appointment\"]}, then search again with synonyms and other spellings in the language of the question. Use list_new for what came in since a time, and list_notes for the titles of the Notes in an Area or Topic, of the Unsorted ones or of all. Use read_tally_entries with the id of a Tally for what it counted.\n2. Call read_note with the id of every Note you want to use. What find_notes and list_new show is not enough; only read_note counts. A Note an earlier answer named counts only once you read it again in this question.\n3. Answer briefly and only from the Notes you read with read_note in this question, never from general knowledge or a guess. The Areas, Topics, titles, tags, Tally entries, Routines and check-offs the other tools list count too.\n4. Link the Note of every statement as a Markdown link: its title as the label, oldbrainfix://note/ and its id as the address. A link to a Note you did not read with read_note is removed.\n5. Only when you searched and found nothing about it, answer only \"That's not in your Notes\", translated into the language of the question.\nExample: the question is \"When is the dentist?\". You call find_notes with words [\"dentist\", \"doctor\"]. It finds the Note note:3f2a titled \"Dentist\". You call read_note with id \"note:3f2a\". It says \"Dentist on Friday at 9:00\". You answer: \"On Friday at 9:00, see [Dentist](oldbrainfix://note/note:3f2a).\"\nAnswer in the language of the question. Change something only when the user asks for it, such as filing what is new into Areas and Topics or adding tags to a text. To change a Note, find it with find_notes and read it with read_note first, then give the change tool the id they showed; never make up an id. Every change waits for the user's review in the app, so say what you changed and that it waits for review, linking only the Notes you read. Notes the user hid from the AI do not exist for you.",
   "tools": [
     {
@@ -1369,7 +1369,7 @@
       "name": "set_favourite"
     },
     {
-      "description": "Gives a Note a Relation to another Note, of a kind and with an optional note about it; both Notes show it, read_note lists it under relations. The Note given it holds it, and the kind reads from it to the other: axt.related (the two are related), oldbrainfix.part_of (it is part of the other), oldbrainfix.about (it is about the other), oldbrainfix.met (it met the other) or oldbrainfix.follows (it follows the other). Refused for a Note in the trash or merged, for the Note itself and where the Note holds a Relation of that kind to the other already.",
+      "description": "Gives a Note a Relation to another Note, of a kind and with an optional note about it; both Notes show it, read_note lists it under relations. The Note given it holds it, and the kind reads from it to the other: axt.related (the two are related), oldbrainfix.part_of (it is part of the other), oldbrainfix.about (it is about the other), oldbrainfix.met (it met the other), oldbrainfix.follows (it follows the other) or oldbrainfix.holds (it, a Person, holds the other, an Account of a bank account). Refused for a Note in the trash or merged, for the Note itself and where the Note holds a Relation of that kind to the other already.",
       "inputSchema": {
         "properties": {
           "id": {
@@ -1382,7 +1382,8 @@
               "oldbrainfix.part_of",
               "oldbrainfix.about",
               "oldbrainfix.met",
-              "oldbrainfix.follows"
+              "oldbrainfix.follows",
+              "oldbrainfix.holds"
             ],
             "type": "string"
           },
@@ -1881,25 +1882,68 @@
       "name": "join_persons"
     },
     {
-      "description": "Makes a Note an Account (a household book) in a currency: its first line stays its name. The currency is fixed once made.",
+      "description": "Makes a Note an Account (a household book) in a currency: its first line stays its name. The currency is fixed once made. iban, bic and holder set its bank details when given. With person, it is someone else's bank account that Person holds by a Relation oldbrainfix.holds: the currency may be left out, and it stays out of the user's Finances.",
       "inputSchema": {
         "properties": {
+          "bic": {
+            "description": "The BIC of its bank",
+            "type": "string"
+          },
           "currency": {
-            "description": "The currency, an ISO 4217 code such as EUR",
+            "description": "The currency, an ISO 4217 code such as EUR; left out only with person",
+            "type": "string"
+          },
+          "holder": {
+            "description": "The name of its holder as the bank has it",
+            "type": "string"
+          },
+          "iban": {
+            "description": "The IBAN, with or without spaces; one whose check fails is kept and marked",
             "type": "string"
           },
           "id": {
             "description": "The id of the Note",
             "type": "string"
+          },
+          "person": {
+            "description": "The id of the Note of the Person who holds it, for someone else's bank account; left out for the user's own",
+            "type": "string"
           }
         },
         "required": [
-          "id",
-          "currency"
+          "id"
         ],
         "type": "object"
       },
       "name": "make_account"
+    },
+    {
+      "description": "Sets an Account's bank details: its IBAN, its bank's BIC and its holder; what is left out stays, an empty one removes it. Whether it is the user's own is the user's to set.",
+      "inputSchema": {
+        "properties": {
+          "bic": {
+            "description": "The BIC of its bank",
+            "type": "string"
+          },
+          "holder": {
+            "description": "The name of its holder as the bank has it",
+            "type": "string"
+          },
+          "iban": {
+            "description": "The IBAN, with or without spaces; one whose check fails is kept and marked",
+            "type": "string"
+          },
+          "id": {
+            "description": "The id of the Account's Note",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "name": "set_account"
     },
     {
       "description": "Sets the columns the user's CSV bank statements of an Account are imported by, each by its header name as the bank writes it: the date and the amount needed; the payee of money out and of money in, the status and the reference empty or left out for none; the text a list of columns whose values are joined, empty for none. A row whose status is vorgemerkt or pending is left out; every column not set is kept as the transaction's details. The next CSV import of that Account reads the file by them.",
@@ -2659,6 +2703,28 @@
       "isError": false
     },
     {
+      "name": "make_account",
+      "args": {
+        "id": "note:00000000000000000000000000000043",
+        "person": "note:00000000000000000000000000000039",
+        "iban": "de89 3704 0044 0532 0130 00",
+        "bic": "COBADEFFXXX",
+        "holder": "Charles Babbage"
+      },
+      "text": "{\"id\":\"note:00000000000000000000000000000043\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "isError": false
+    },
+    {
+      "name": "set_account",
+      "args": {
+        "id": "note:00000000000000000000000000000041",
+        "iban": "GB82 WEST 1234 5698 7654 32",
+        "holder": "Ada"
+      },
+      "text": "{\"id\":\"note:00000000000000000000000000000041\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "isError": false
+    },
+    {
       "name": "set_import_columns",
       "args": {
         "note": "note:00000000000000000000000000000041",
@@ -2875,6 +2941,40 @@
       "isError": true
     },
     {
+      "name": "make_account",
+      "args": {
+        "id": "note:0000000000000000000000000000002e"
+      },
+      "text": "currency is missing; an ISO 4217 code such as EUR",
+      "isError": true
+    },
+    {
+      "name": "make_account",
+      "args": {
+        "id": "note:0000000000000000000000000000002e",
+        "person": "note:00000000000000000000000000000006"
+      },
+      "text": "not a Person: note:00000000000000000000000000000006",
+      "isError": true
+    },
+    {
+      "name": "set_account",
+      "args": {
+        "id": "note:00000000000000000000000000000041"
+      },
+      "text": "nothing to set: give iban, bic, holder",
+      "isError": true
+    },
+    {
+      "name": "set_account",
+      "args": {
+        "id": "note:00000000000000000000000000000006",
+        "iban": "DE89"
+      },
+      "text": "not an Account: note:00000000000000000000000000000006; make_account makes one",
+      "isError": true
+    },
+    {
       "name": "add_category",
       "args": {
         "name": "Garden"
@@ -2912,1339 +3012,1411 @@
   "task": "00000000000000000000000000000a01",
   "changes": [
     {
-      "date": "2026-01-01T10:04:48.000Z",
+      "date": "2026-01-01T10:04:52.000Z",
       "entity": "note:00000000000000000000000000000a02",
       "field": "$type",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "note"
     },
     {
-      "date": "2026-01-01T10:04:48.000Z",
+      "date": "2026-01-01T10:04:52.000Z",
       "entity": "note:00000000000000000000000000000a02",
       "field": "captured",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
-      "value": "2026-01-01T10:04:48.000Z"
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "2026-01-01T10:04:52.000Z"
     },
     {
-      "date": "2026-01-01T10:04:48.000Z",
+      "date": "2026-01-01T10:04:52.000Z",
       "entity": "note:00000000000000000000000000000a02",
       "field": "text",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "{\"format\":\"markdown\",\"text\":\"Call the bank\\nabout the card\"}"
     },
     {
-      "date": "2026-01-01T10:04:48.000Z",
+      "date": "2026-01-01T10:04:52.000Z",
       "entity": "note:00000000000000000000000000000a03",
       "field": "$type",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "note"
     },
     {
-      "date": "2026-01-01T10:04:48.000Z",
+      "date": "2026-01-01T10:04:52.000Z",
       "entity": "note:00000000000000000000000000000a03",
       "field": "captured",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
-      "value": "2026-01-01T10:04:48.000Z"
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "2026-01-01T10:04:52.000Z"
     },
     {
-      "date": "2026-01-01T10:04:48.000Z",
+      "date": "2026-01-01T10:04:52.000Z",
       "entity": "note:00000000000000000000000000000a03",
       "field": "text",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "{\"format\":\"plain\",\"text\":\"Seeds\"}"
     },
     {
-      "date": "2026-01-01T10:04:48.000Z",
+      "date": "2026-01-01T10:04:52.000Z",
       "entity": "note:00000000000000000000000000000a03",
       "field": "place",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "topic:00000000000000000000000000000002"
     },
     {
       "date": null,
       "entity": "note:00000000000000000000000000000006",
       "field": "text",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "{\"format\":\"plain\",\"text\":\"Milk\\nOat milk, two litres\"}"
     },
     {
-      "date": "2026-01-01T10:04:48.000Z",
+      "date": "2026-01-01T10:04:52.000Z",
       "entity": "section:00000000000000000000000000000a04",
       "field": "$type",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "section"
     },
     {
-      "date": "2026-01-01T10:04:48.000Z",
+      "date": "2026-01-01T10:04:52.000Z",
       "entity": "section:00000000000000000000000000000a04",
       "field": "note",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "note:00000000000000000000000000000006"
     },
     {
-      "date": "2026-01-01T10:04:48.000Z",
+      "date": "2026-01-01T10:04:52.000Z",
       "entity": "section:00000000000000000000000000000a04",
       "field": "captured",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
-      "value": "2026-01-01T10:04:48.000Z"
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "2026-01-01T10:04:52.000Z"
     },
     {
-      "date": "2026-01-01T10:04:48.000Z",
+      "date": "2026-01-01T10:04:52.000Z",
       "entity": "section:00000000000000000000000000000a04",
       "field": "text",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "{\"format\":\"plain\",\"text\":\"Or soy\"}"
     },
     {
       "date": null,
       "entity": "section:00000000000000000000000000000008",
       "field": "text",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "{\"format\":\"plain\",\"text\":\"Friday at 9:00\"}"
     },
     {
       "date": null,
       "entity": "note:00000000000000000000000000000007",
       "field": "place",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "area:00000000000000000000000000000003"
     },
     {
       "date": null,
       "entity": "note:0000000000000000000000000000000a",
       "field": "merged",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "note:00000000000000000000000000000009"
     },
     {
       "date": null,
       "entity": "note:00000000000000000000000000000007",
       "field": "importance",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "important"
     },
     {
       "date": null,
       "entity": "note:00000000000000000000000000000006",
       "field": "text",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "{\"format\":\"markdown\",\"text\":\"Milk\\nOat milk, two litres\"}"
     },
     {
       "date": null,
       "entity": "note:00000000000000000000000000000007",
       "field": "location",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": null
     },
     {
       "date": null,
       "entity": "note:0000000000000000000000000000000f",
       "field": "trashed",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": null
     },
     {
       "date": null,
       "entity": "area:00000000000000000000000000000a05",
       "field": "$type",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "area"
     },
     {
       "date": null,
       "entity": "area:00000000000000000000000000000a05",
       "field": "name",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "Car"
     },
     {
       "date": null,
       "entity": "topic:00000000000000000000000000000a06",
       "field": "$type",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "topic"
     },
     {
       "date": null,
       "entity": "topic:00000000000000000000000000000a06",
       "field": "area",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "area:00000000000000000000000000000003"
     },
     {
       "date": null,
       "entity": "topic:00000000000000000000000000000a06",
       "field": "name",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "Teeth"
     },
     {
       "date": null,
       "entity": "topic:00000000000000000000000000000002",
       "field": "name",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "Backyard"
     },
     {
       "date": null,
       "entity": "area:00000000000000000000000000000003",
       "field": "colour",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "green"
     },
     {
       "date": null,
       "entity": "area:00000000000000000000000000000003",
       "field": "icon",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "health"
     },
     {
       "date": null,
       "entity": "topic:00000000000000000000000000000002",
       "field": "icon",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "garden"
     },
     {
       "date": null,
       "entity": "area:00000000000000000000000000000004",
       "field": "$type",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": null
     },
     {
       "date": null,
       "entity": "routine:00000000000000000000000000000a07",
       "field": "$type",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "routine"
     },
     {
       "date": null,
       "entity": "routine:00000000000000000000000000000a07",
       "field": "note",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "note:00000000000000000000000000000007"
     },
     {
       "date": null,
       "entity": "routine:00000000000000000000000000000a07",
       "field": "start",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "2026-01-09"
     },
     {
       "date": null,
       "entity": "routine:00000000000000000000000000000a07",
       "field": "times",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "09:00"
     },
     {
       "date": null,
       "entity": "routine:00000000000000000000000000000a07",
       "field": "rule",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": null
     },
     {
       "date": null,
       "entity": "note:00000000000000000000000000000007",
       "field": "spawned",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
-      "value": "2026-01-01T10:04:48.000Z"
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "2026-01-01T10:04:52.000Z"
     },
     {
-      "date": "2026-01-01T10:04:48.000Z",
+      "date": "2026-01-01T10:04:52.000Z",
       "entity": "note:00000000000000000000000000000a08",
       "field": "$type",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "note"
     },
     {
-      "date": "2026-01-01T10:04:48.000Z",
+      "date": "2026-01-01T10:04:52.000Z",
       "entity": "note:00000000000000000000000000000a08",
       "field": "captured",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
-      "value": "2026-01-01T10:04:48.000Z"
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "2026-01-01T10:04:52.000Z"
     },
     {
-      "date": "2026-01-01T10:04:48.000Z",
+      "date": "2026-01-01T10:04:52.000Z",
       "entity": "note:00000000000000000000000000000a08",
       "field": "text",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "{\"format\":\"plain\",\"text\":\"Water the plants\"}"
     },
     {
       "date": null,
       "entity": "routine:00000000000000000000000000000a09",
       "field": "$type",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "routine"
     },
     {
       "date": null,
       "entity": "routine:00000000000000000000000000000a09",
       "field": "note",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "note:00000000000000000000000000000a08"
     },
     {
       "date": null,
       "entity": "routine:00000000000000000000000000000a09",
       "field": "start",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "2026-01-02"
     },
     {
       "date": null,
       "entity": "routine:00000000000000000000000000000a09",
       "field": "times",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": ""
     },
     {
       "date": null,
       "entity": "routine:00000000000000000000000000000a09",
       "field": "rule",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "FREQ=WEEKLY;BYDAY=SA"
     },
     {
       "date": null,
       "entity": "note:00000000000000000000000000000a08",
       "field": "spawned",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
-      "value": "2026-01-01T10:04:48.000Z"
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "2026-01-01T10:04:52.000Z"
     },
     {
       "date": null,
       "entity": "routine:0000000000000000000000000000000c",
       "field": "times",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "07:30"
     },
     {
       "date": null,
       "entity": "routine:0000000000000000000000000000000c",
       "field": "renag",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "10"
     },
     {
       "date": null,
       "entity": "routine:0000000000000000000000000000000c",
       "field": "escalation",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "3"
     },
     {
       "date": null,
       "entity": "routine:0000000000000000000000000000000c",
       "field": "sound",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "bell"
     },
     {
       "date": null,
       "entity": "headsups:routine:0000000000000000000000000000000c",
       "field": "headsUps",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "10,60"
     },
     {
       "date": null,
       "entity": "routine:0000000000000000000000000000000d",
       "field": "trashed",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": null
     },
     {
       "date": null,
       "entity": "note:0000000000000000000000000000000e",
       "field": "kind",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "login:00000000000000000000000000000a0a"
     },
     {
       "date": null,
       "entity": "note:0000000000000000000000000000000e",
       "field": "text",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "{\"format\":\"plain\",\"text\":\"Bank\"}"
     },
     {
       "date": null,
       "entity": "note:0000000000000000000000000000000e",
       "field": "spawned",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
-      "value": "2026-01-01T10:04:48.000Z"
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "2026-01-01T10:04:52.000Z"
     },
     {
       "date": null,
       "entity": "note:0000000000000000000000000000000e",
       "field": "login:username",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "ada"
     },
     {
       "date": null,
       "entity": "note:0000000000000000000000000000000e",
       "field": "login:password",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "kiwi-42"
     },
     {
       "date": null,
       "entity": "note:0000000000000000000000000000000e",
       "field": "login:addresses",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "bank.example"
     },
     {
       "date": null,
       "entity": "note:0000000000000000000000000000000e",
       "field": "login:otp",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "otpauth://totp/Bank?secret=JBSWY3DPEHPK3PXP"
     },
     {
       "date": null,
       "entity": "note:0000000000000000000000000000000e",
       "field": "login:username",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "ada.l"
     },
     {
       "date": null,
       "entity": "star:area:00000000000000000000000000000003",
       "field": "starred",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "on"
     },
     {
       "date": null,
       "entity": "star:note:00000000000000000000000000000011",
       "field": "starred",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": null
     },
     {
       "date": null,
       "entity": "routine:0000000000000000000000000000000c",
       "field": "trashed",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
-      "value": "2026-01-01T10:04:48.000Z"
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "2026-01-01T10:04:52.000Z"
     },
     {
       "date": null,
       "entity": "note:00000000000000000000000000000009",
       "field": "trashed",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
-      "value": "2026-01-01T10:04:48.000Z"
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "2026-01-01T10:04:52.000Z"
     },
     {
       "date": null,
       "entity": "note:00000000000000000000000000000a03",
       "field": "place",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "area:00000000000000000000000000000001"
     },
     {
       "date": null,
       "entity": "topic:00000000000000000000000000000002",
       "field": "$type",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": null
     },
     {
       "date": null,
       "entity": "note:00000000000000000000000000000012",
       "field": "language",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "source.rust"
     },
     {
       "date": null,
       "entity": "note:0000000000000000000000000000001b",
       "field": "tally:00000000000000000000000000000a0b:name",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "Push-ups"
     },
     {
       "date": null,
       "entity": "note:0000000000000000000000000000001b",
       "field": "tally:00000000000000000000000000000a0b:unit",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": ""
     },
     {
       "date": null,
       "entity": "note:0000000000000000000000000000001b",
       "field": "tally:00000000000000000000000000000a0b:rule",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "sum"
     },
     {
       "date": null,
       "entity": "note:0000000000000000000000000000001b",
       "field": "tally:00000000000000000000000000000a0b:target",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "20"
     },
     {
       "date": null,
       "entity": "note:0000000000000000000000000000001b",
       "field": "spawned",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
-      "value": "2026-01-01T10:04:48.000Z"
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "2026-01-01T10:04:52.000Z"
     },
     {
       "date": null,
       "entity": "note:0000000000000000000000000000001b",
       "field": "tally:00000000000000000000000000000a0c:name",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "Stretched"
     },
     {
       "date": null,
       "entity": "note:0000000000000000000000000000001b",
       "field": "tally:00000000000000000000000000000a0c:unit",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": ""
     },
     {
       "date": null,
       "entity": "note:0000000000000000000000000000001b",
       "field": "tally:00000000000000000000000000000a0c:rule",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "sum"
     },
     {
       "date": null,
       "entity": "note:0000000000000000000000000000001b",
       "field": "tally:00000000000000000000000000000a0c:kind",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "check"
     },
     {
       "date": null,
       "entity": "note:0000000000000000000000000000001b",
       "field": "tally:bar",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "week"
     },
     {
       "date": null,
       "entity": "note:0000000000000000000000000000001b",
       "field": "tally:setCount",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "3"
     },
     {
       "date": null,
       "entity": "note:0000000000000000000000000000001b",
       "field": "tally:sets",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "true"
     },
     {
       "date": null,
       "entity": "note:00000000000000000000000000000016",
       "field": "tally:00000000000000000000000000000a0d:name",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "Rounds"
     },
     {
       "date": null,
       "entity": "note:00000000000000000000000000000016",
       "field": "tally:00000000000000000000000000000a0d:unit",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": ""
     },
     {
       "date": null,
       "entity": "note:00000000000000000000000000000016",
       "field": "tally:00000000000000000000000000000a0d:rule",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "sum"
     },
     {
       "date": null,
       "entity": "note:00000000000000000000000000000013",
       "field": "tally:00000000000000000000000000000014:name",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "Squats"
     },
     {
       "date": null,
       "entity": "note:00000000000000000000000000000013",
       "field": "tally:00000000000000000000000000000014:target",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "30"
     },
     {
       "date": null,
       "entity": "note:00000000000000000000000000000013",
       "field": "tally:setCount",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "2"
     },
     {
       "date": null,
       "entity": "note:00000000000000000000000000000013",
       "field": "tally:sets",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "true"
     },
     {
       "date": null,
       "entity": "note:00000000000000000000000000000013",
       "field": "tally:00000000000000000000000000000015:hidden",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "true"
     },
     {
-      "date": "2026-01-01T10:04:48.000Z",
+      "date": "2026-01-01T10:04:52.000Z",
       "entity": "note:00000000000000000000000000000a0e",
       "field": "$type",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "note"
     },
     {
-      "date": "2026-01-01T10:04:48.000Z",
+      "date": "2026-01-01T10:04:52.000Z",
       "entity": "note:00000000000000000000000000000a0e",
       "field": "captured",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
-      "value": "2026-01-01T10:04:48.000Z"
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "2026-01-01T10:04:52.000Z"
     },
     {
-      "date": "2026-01-01T10:04:48.000Z",
+      "date": "2026-01-01T10:04:52.000Z",
       "entity": "note:00000000000000000000000000000a0e",
       "field": "text",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "{\"format\":\"plain\",\"text\":\"Core\"}"
     },
     {
       "date": null,
       "entity": "routine:00000000000000000000000000000a0f",
       "field": "$type",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "routine"
     },
     {
       "date": null,
       "entity": "routine:00000000000000000000000000000a0f",
       "field": "note",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "note:00000000000000000000000000000a0e"
     },
     {
       "date": null,
       "entity": "routine:00000000000000000000000000000a0f",
       "field": "start",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "2026-01-03"
     },
     {
       "date": null,
       "entity": "routine:00000000000000000000000000000a0f",
       "field": "times",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "07:00"
     },
     {
       "date": null,
       "entity": "routine:00000000000000000000000000000a0f",
       "field": "rule",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "FREQ=WEEKLY;BYDAY=SA"
     },
     {
       "date": null,
       "entity": "note:00000000000000000000000000000a0e",
       "field": "spawned",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
-      "value": "2026-01-01T10:04:48.000Z"
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "2026-01-01T10:04:52.000Z"
     },
     {
       "date": null,
       "entity": "note:00000000000000000000000000000a0e",
       "field": "session:pool",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "note:00000000000000000000000000000016,note:00000000000000000000000000000013"
     },
     {
       "date": null,
       "entity": "note:00000000000000000000000000000a0e",
       "field": "session:count",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "1"
     },
     {
       "date": null,
       "entity": "note:00000000000000000000000000000a0e",
       "field": "session:rule",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "least"
     },
     {
       "date": null,
       "entity": "note:0000000000000000000000000000001a",
       "field": "session:pool",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "note:00000000000000000000000000000016,note:00000000000000000000000000000018"
     },
     {
       "date": null,
       "entity": "note:0000000000000000000000000000001a",
       "field": "session:count",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "2"
     },
     {
       "date": null,
       "entity": "note:0000000000000000000000000000001a",
       "field": "session:count:6",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "1"
     },
     {
       "date": null,
       "entity": "note:00000000000000000000000000000029",
       "field": "kind",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "checklist:00000000000000000000000000000a10"
     },
     {
       "date": null,
       "entity": "note:00000000000000000000000000000029",
       "field": "text",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "{\"format\":\"plain\",\"text\":\"Packing:\"}"
     },
     {
       "date": null,
       "entity": "note:00000000000000000000000000000029",
       "field": "spawned",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
-      "value": "2026-01-01T10:04:48.000Z"
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "2026-01-01T10:04:52.000Z"
     },
     {
-      "date": "2026-01-01T10:04:48.000Z",
+      "date": "2026-01-01T10:04:52.000Z",
       "entity": "line:00000000000000000000000000000a11",
       "field": "$type",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "line"
     },
     {
-      "date": "2026-01-01T10:04:48.000Z",
+      "date": "2026-01-01T10:04:52.000Z",
       "entity": "line:00000000000000000000000000000a11",
       "field": "note",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "note:00000000000000000000000000000029"
     },
     {
-      "date": "2026-01-01T10:04:48.000Z",
+      "date": "2026-01-01T10:04:52.000Z",
       "entity": "line:00000000000000000000000000000a11",
       "field": "made",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "00000000000000000000000000000a10"
     },
     {
-      "date": "2026-01-01T10:04:48.000Z",
+      "date": "2026-01-01T10:04:52.000Z",
       "entity": "line:00000000000000000000000000000a11",
       "field": "text",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "{\"format\":\"plain\",\"text\":\"Passport\"}"
     },
     {
-      "date": "2026-01-01T10:04:48.000Z",
+      "date": "2026-01-01T10:04:52.000Z",
       "entity": "line:00000000000000000000000000000a11",
       "field": "order",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "V"
     },
     {
-      "date": "2026-01-01T10:04:48.000Z",
+      "date": "2026-01-01T10:04:52.000Z",
       "entity": "line:00000000000000000000000000000a12",
       "field": "$type",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "line"
     },
     {
-      "date": "2026-01-01T10:04:48.000Z",
+      "date": "2026-01-01T10:04:52.000Z",
       "entity": "line:00000000000000000000000000000a12",
       "field": "note",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "note:00000000000000000000000000000029"
     },
     {
-      "date": "2026-01-01T10:04:48.000Z",
+      "date": "2026-01-01T10:04:52.000Z",
       "entity": "line:00000000000000000000000000000a12",
       "field": "made",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "00000000000000000000000000000a10"
     },
     {
-      "date": "2026-01-01T10:04:48.000Z",
+      "date": "2026-01-01T10:04:52.000Z",
       "entity": "line:00000000000000000000000000000a12",
       "field": "text",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "{\"format\":\"plain\",\"text\":\"Tickets\"}"
     },
     {
-      "date": "2026-01-01T10:04:48.000Z",
+      "date": "2026-01-01T10:04:52.000Z",
       "entity": "line:00000000000000000000000000000a12",
       "field": "order",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "W"
     },
     {
-      "date": "2026-01-01T10:04:48.000Z",
+      "date": "2026-01-01T10:04:52.000Z",
       "entity": "line:00000000000000000000000000000a13",
       "field": "$type",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "line"
     },
     {
-      "date": "2026-01-01T10:04:48.000Z",
+      "date": "2026-01-01T10:04:52.000Z",
       "entity": "line:00000000000000000000000000000a13",
       "field": "note",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "note:00000000000000000000000000000029"
     },
     {
-      "date": "2026-01-01T10:04:48.000Z",
+      "date": "2026-01-01T10:04:52.000Z",
       "entity": "line:00000000000000000000000000000a13",
       "field": "made",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "00000000000000000000000000000a10"
     },
     {
-      "date": "2026-01-01T10:04:48.000Z",
+      "date": "2026-01-01T10:04:52.000Z",
       "entity": "line:00000000000000000000000000000a13",
       "field": "text",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "{\"format\":\"plain\",\"text\":\"Charger\"}"
     },
     {
-      "date": "2026-01-01T10:04:48.000Z",
+      "date": "2026-01-01T10:04:52.000Z",
       "entity": "line:00000000000000000000000000000a13",
       "field": "order",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "X"
     },
     {
       "date": null,
       "entity": "line:0000000000000000000000000000001f",
       "field": "text",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "{\"format\":\"plain\",\"text\":\"Hand saw\"}"
     },
     {
       "date": null,
       "entity": "line:00000000000000000000000000000020",
       "field": "indent",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "true"
     },
     {
       "date": null,
       "entity": "line:0000000000000000000000000000001e",
       "field": "order",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "Z"
     },
     {
       "date": null,
       "entity": "line:00000000000000000000000000000021",
       "field": "trashed",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
-      "value": "2026-01-01T10:04:48.000Z"
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "2026-01-01T10:04:52.000Z"
     },
     {
       "date": null,
       "entity": "agenda:note:0000000000000000000000000000001c",
       "field": "agenda",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "count"
     },
     {
       "date": null,
       "entity": "note:00000000000000000000000000000022",
       "field": "kind",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "shopping:00000000000000000000000000000a14"
     },
     {
-      "date": "2026-01-01T10:04:48.000Z",
+      "date": "2026-01-01T10:04:52.000Z",
       "entity": "line:00000000000000000000000000000a15",
       "field": "$type",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "line"
     },
     {
-      "date": "2026-01-01T10:04:48.000Z",
+      "date": "2026-01-01T10:04:52.000Z",
       "entity": "line:00000000000000000000000000000a15",
       "field": "note",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "note:00000000000000000000000000000022"
     },
     {
-      "date": "2026-01-01T10:04:48.000Z",
+      "date": "2026-01-01T10:04:52.000Z",
       "entity": "line:00000000000000000000000000000a15",
       "field": "made",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "00000000000000000000000000000a14"
     },
     {
-      "date": "2026-01-01T10:04:48.000Z",
+      "date": "2026-01-01T10:04:52.000Z",
       "entity": "line:00000000000000000000000000000a15",
       "field": "text",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "{\"format\":\"plain\",\"text\":\"Post office\"}"
     },
     {
-      "date": "2026-01-01T10:04:48.000Z",
+      "date": "2026-01-01T10:04:52.000Z",
       "entity": "line:00000000000000000000000000000a15",
       "field": "order",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "V"
     },
     {
-      "date": "2026-01-01T10:04:48.000Z",
+      "date": "2026-01-01T10:04:52.000Z",
       "entity": "line:00000000000000000000000000000a15",
       "field": "reappear",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "once"
     },
     {
       "date": null,
       "entity": "note:00000000000000000000000000000025",
       "field": "text",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "{\"format\":\"plain\",\"text\":\"Old list:\\nA\\nB\"}"
     },
     {
       "date": null,
       "entity": "note:00000000000000000000000000000025",
       "field": "kind",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": null
     },
     {
       "date": null,
       "entity": "line:0000000000000000000000000000002c",
       "field": "reappear",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "2w"
     },
     {
       "date": null,
       "entity": "agenda:note:0000000000000000000000000000002a",
       "field": "shopping",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "lines"
     },
     {
       "date": null,
       "entity": "frog:00000000000000000000000000000a16",
       "field": "$type",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "frog"
     },
     {
       "date": null,
       "entity": "frog:00000000000000000000000000000a16",
       "field": "note",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "note:0000000000000000000000000000002e"
     },
     {
       "date": null,
       "entity": "note:0000000000000000000000000000002e",
       "field": "spawned",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
-      "value": "2026-01-01T10:04:48.000Z"
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "2026-01-01T10:04:52.000Z"
     },
     {
       "date": null,
       "entity": "frog:00000000000000000000000000000030",
       "field": "trashed",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
-      "value": "2026-01-01T10:04:48.000Z"
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "2026-01-01T10:04:52.000Z"
     },
     {
       "date": null,
       "entity": "note:00000000000000000000000000000032",
       "field": "relation:00000000000000000000000000000a17",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "{\"kind\":\"axt.related\",\"note\":\"booked\",\"target\":\"note:00000000000000000000000000000031\"}"
     },
     {
       "date": null,
       "entity": "note:00000000000000000000000000000033",
       "field": "relation:00000000000000000000000000000037",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": null
     },
     {
       "date": null,
       "entity": "note:00000000000000000000000000000031",
       "field": "parts:order",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "note:00000000000000000000000000000034,note:00000000000000000000000000000033"
     },
     {
       "date": null,
       "entity": "note:00000000000000000000000000000038",
       "field": "kind",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "person:00000000000000000000000000000a18"
     },
     {
       "date": null,
       "entity": "note:00000000000000000000000000000038",
       "field": "spawned",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
-      "value": "2026-01-01T10:04:48.000Z"
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "2026-01-01T10:04:52.000Z"
     },
     {
       "date": null,
       "entity": "note:00000000000000000000000000000038",
       "field": "person:given_name",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "Ada"
     },
     {
       "date": null,
       "entity": "note:00000000000000000000000000000038",
       "field": "person:family_name",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "Lovelace"
     },
     {
       "date": null,
       "entity": "note:00000000000000000000000000000038",
       "field": "person:birthday",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "--12-10"
     },
     {
       "date": null,
       "entity": "routine:00000000000000000000000000000a19",
       "field": "$type",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "routine"
     },
     {
       "date": null,
       "entity": "routine:00000000000000000000000000000a19",
       "field": "note",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "note:00000000000000000000000000000038"
     },
     {
       "date": null,
       "entity": "routine:00000000000000000000000000000a19",
       "field": "start",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "2026-12-10"
     },
     {
       "date": null,
       "entity": "routine:00000000000000000000000000000a19",
       "field": "times",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": ""
     },
     {
       "date": null,
       "entity": "routine:00000000000000000000000000000a19",
       "field": "rule",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "FREQ=YEARLY"
     },
     {
       "date": null,
       "entity": "routine:00000000000000000000000000000a19",
       "field": "birthday",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "--12-10"
     },
     {
       "date": null,
       "entity": "note:00000000000000000000000000000038",
       "field": "person:phones",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "[{\"label\":\"mobile\",\"number\":\"+44 20 1234\"}]"
     },
     {
       "date": null,
       "entity": "note:00000000000000000000000000000039",
       "field": "person:emails",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "[{\"address\":\"charles@example.org\",\"label\":\"\"}]"
     },
     {
       "date": null,
       "entity": "note:00000000000000000000000000000039",
       "field": "person:addresses",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "[{\"country\":\"DE\",\"label\":\"home\",\"locality\":\"Berlin\",\"postal_code\":\"10115\",\"region\":\"\",\"street\":\"Main Street 1\"}]"
     },
     {
       "date": null,
       "entity": "routine:0000000000000000000000000000003f",
       "field": "note",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "note:0000000000000000000000000000003b"
     },
     {
       "date": null,
       "entity": "note:0000000000000000000000000000003d",
       "field": "trashed",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
-      "value": "2026-01-01T10:04:48.000Z"
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "2026-01-01T10:04:52.000Z"
     },
     {
       "date": null,
       "entity": "note:00000000000000000000000000000040",
       "field": "kind",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "account:00000000000000000000000000000a1a"
     },
     {
       "date": null,
       "entity": "note:00000000000000000000000000000040",
       "field": "account:currency",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "EUR"
     },
     {
       "date": null,
       "entity": "note:00000000000000000000000000000040",
       "field": "spawned",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
-      "value": "2026-01-01T10:04:48.000Z"
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "2026-01-01T10:04:52.000Z"
+    },
+    {
+      "date": null,
+      "entity": "note:00000000000000000000000000000043",
+      "field": "kind",
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "account:00000000000000000000000000000a1b"
+    },
+    {
+      "date": null,
+      "entity": "note:00000000000000000000000000000043",
+      "field": "account:mine",
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "false"
+    },
+    {
+      "date": null,
+      "entity": "note:00000000000000000000000000000043",
+      "field": "spawned",
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "2026-01-01T10:04:52.000Z"
+    },
+    {
+      "date": null,
+      "entity": "note:00000000000000000000000000000043",
+      "field": "account:iban",
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "DE89370400440532013000"
+    },
+    {
+      "date": null,
+      "entity": "note:00000000000000000000000000000043",
+      "field": "account:bic",
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "COBADEFFXXX"
+    },
+    {
+      "date": null,
+      "entity": "note:00000000000000000000000000000043",
+      "field": "account:holder",
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "Charles Babbage"
+    },
+    {
+      "date": null,
+      "entity": "note:00000000000000000000000000000039",
+      "field": "relation:00000000000000000000000000000a1c",
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "{\"kind\":\"oldbrainfix.holds\",\"note\":\"\",\"target\":\"note:00000000000000000000000000000043\"}"
+    },
+    {
+      "date": null,
+      "entity": "note:00000000000000000000000000000041",
+      "field": "account:iban",
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "GB82WEST12345698765432"
+    },
+    {
+      "date": null,
+      "entity": "note:00000000000000000000000000000041",
+      "field": "account:holder",
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "Ada"
     },
     {
       "date": null,
       "entity": "settings:person",
       "field": "importColumns@note:00000000000000000000000000000041",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "{\"amount\":\"Betrag\",\"date\":\"Buchungstag\",\"payeeIn\":\"Auftraggeber\",\"payeeOut\":\"Empfänger\",\"reference\":\"Kundenreferenz\",\"status\":\"Status\",\"text\":[\"Verwendungszweck\",\"Buchungstext\"]}"
     },
     {
       "date": null,
       "entity": "settings:person",
       "field": "categories",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "[{\"value\":\"oldbrainfix.income\"},{\"value\":\"oldbrainfix.rent\"},{\"value\":\"oldbrainfix.food\"},{\"value\":\"oldbrainfix.transport\"},{\"value\":\"oldbrainfix.health\"},{\"value\":\"oldbrainfix.insurance\"},{\"value\":\"oldbrainfix.leisure\"},{\"value\":\"oldbrainfix.shopping\"},{\"value\":\"Pets\"}]"
     },
     {
       "date": null,
       "entity": "settings:person",
       "field": "categories",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "[{\"value\":\"oldbrainfix.income\"},{\"value\":\"oldbrainfix.rent\"},{\"value\":\"oldbrainfix.food\"},{\"value\":\"oldbrainfix.transport\"},{\"value\":\"oldbrainfix.health\"},{\"value\":\"oldbrainfix.insurance\"},{\"value\":\"oldbrainfix.leisure\"},{\"value\":\"oldbrainfix.shopping\"},{\"value\":\"Pets\"},{\"value\":\"Garden\"}]"
     },
     {
       "date": null,
       "entity": "settings:person",
       "field": "categories",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "[{\"value\":\"oldbrainfix.income\"},{\"value\":\"oldbrainfix.rent\"},{\"value\":\"oldbrainfix.food\"},{\"value\":\"oldbrainfix.transport\"},{\"value\":\"oldbrainfix.health\"},{\"value\":\"oldbrainfix.insurance\"},{\"value\":\"oldbrainfix.leisure\"},{\"value\":\"oldbrainfix.shopping\"},{\"name\":\"Animals\",\"value\":\"Pets\"}]"
     },
     {
       "date": null,
       "entity": "settings:person",
       "field": "payeeRule@rewe",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "oldbrainfix.food"
     },
     {
       "date": null,
       "entity": "settings:person",
       "field": "mailbox",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
-      "value": "{\"area\":\"area:00000000000000000000000000000a1b\",\"host\":\"imap.example.org\",\"port\":993,\"username\":\"ada@example.org\"}"
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "{\"area\":\"area:00000000000000000000000000000a1d\",\"host\":\"imap.example.org\",\"port\":993,\"username\":\"ada@example.org\"}"
     },
     {
       "date": null,
       "entity": "settings:person",
       "field": "categories",
-      "made": "2026-01-01T10:04:48.000Z",
-      "mark": 230,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "[{\"value\":\"oldbrainfix.income\"},{\"value\":\"oldbrainfix.rent\"},{\"value\":\"oldbrainfix.food\"},{\"value\":\"oldbrainfix.transport\"},{\"value\":\"oldbrainfix.health\"},{\"value\":\"oldbrainfix.insurance\"},{\"value\":\"oldbrainfix.leisure\"},{\"value\":\"oldbrainfix.shopping\"},{\"value\":\"Pets\"},{\"value\":\"Garden\"}]"
     }
   ]
