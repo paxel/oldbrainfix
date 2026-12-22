@@ -4,7 +4,7 @@ Paste source for the Google Play Console and App Store Connect: the release's Wh
 
 ## Summary
 
-Version 1.3.0. Live: 1.2.0 on Google Play and on the App Store; 1.2.1 and 1.2.2 never reached either store. So every text here describes the `## [1.2.1]` and `## [1.2.2]` sections of `OLDER_CHANGES.md` and the `## [1.3.0]` section of the changelog against 1.2.0, 1.3.0's first. From 1.3.0: Mails forwarded to a mailbox of your own come in as Notes in the Area Mail, with Fetch now (obf-1323); a home screen widget opens an Area, Topic or Note, one in a locked Area showing only Locked (obf-1329); Profiles exchanged in person on one page, Exchange in person, and sent as AXT files (obf-1331, obf-1332), the QR read by any phone (obf-1330); Pause and Resume on Running, Abort stopping only that sync (obf-1325), each sync on its own row (obf-1324) and a turning ring in the bar (obf-1326); the Date format under Settings, Look (obf-1328); the Frog badge under This Note in Advanced (obf-1327). Later in 1.3.0: search filters with + and - and their list (obf-1360, obf-1361); Shopping Lines Once at first, the list's badge for new Lines, Select Lines and Manual (obf-1356 to obf-1359); a Plain Note merged into a list, and Checklists and Shopping Lists into each other (obf-1350, obf-1351); a Section's ⋮ with Delete and Undo Merge (obf-1349); Relations changed from the Related rows and a Met Tally on the Person's card (obf-1352, obf-1353); every change tool on the phone's Ask (obf-1355). The listing line "a Shopping List whose items come back by themselves after a while" stays true, as a Line still gets a time to come back; no listing edit. Frames: 4, the Note editor, redrawn on every store, as its dated parts now carry the Section ⋮ (obf-1349). From 1.2.1 and 1.2.2, condensed as the 1.2.2 record wrote them: the Agenda's "+", Quiet today and folding days; the Dashboard's bar with Old Brain Fix and Profile, Running and Frogs as buttons; titles beside the back arrow; Topics above Notes; and, fixed, the empty room under the bars, the compact Login card's one-time code, the contacts import's numbers and addresses, and Join's choice of picture. Left out of every store text: the desktop-only lines of 1.2.1. Left out of the App Store texts: the contacts import's numbers and addresses, which the iPhone has no contacts import for, and the background fetch of Mail, which the iPhone does not do (it fetches when the app opens and by Fetch now). Listing: the Mailbox makes the privacy line untrue and is a capability the Capture section would name, and the place widget one the listing would name; three edits on each of the four descriptions, put to the user. The user then had all four descriptions rewritten as keyword bullets, which makes room for the corrected privacy line and both bullets. Frames: drawn anew and compared; only the App Store's frame 5 changed, on the iPhone and the iPad, where the Dashboard's bar sets the brain and Old Brain Fix a little differently (obf-1326); every other frame is reused.
+Version 1.3.0. Live: 1.2.0 on Google Play and on the App Store; 1.2.1 and 1.2.2 never reached either store. So every text here describes the `## [1.2.1]` and `## [1.2.2]` sections of `OLDER_CHANGES.md` and the `## [1.3.0]` section of the changelog against 1.2.0, 1.3.0's first. From 1.3.0: Mails forwarded to a mailbox of your own come in as Notes in the Area Mail, with Fetch now (obf-1323); a home screen widget opens an Area, Topic or Note, one in a locked Area showing only Locked (obf-1329); Profiles exchanged in person on one page, Exchange in person, and sent as AXT files (obf-1331, obf-1332), the QR read by any phone (obf-1330); Pause and Resume on Running, Abort stopping only that sync (obf-1325), each sync on its own row (obf-1324) and a turning ring in the bar (obf-1326); the Date format under Settings, Look (obf-1328); the Frog badge under This Note in Advanced (obf-1327). Later in 1.3.0: search filters with + and - and their list (obf-1360, obf-1361); Shopping Lines Once at first, the list's badge for new Lines, Select Lines and Manual (obf-1356 to obf-1359); a Plain Note merged into a list, and Checklists and Shopping Lists into each other (obf-1350, obf-1351); a Section's ⋮ with Delete and Undo Merge (obf-1349); Relations changed from the Related rows and a Met Tally on the Person's card (obf-1352, obf-1353); every change tool on the phone's Ask (obf-1355). Last in 1.3.0: Pause… in the Routine editor (obf-1378); bank accounts a Person holds, with Mine (obf-1363); payment cards in an Account, filled in by Android (obf-1379), which the App Store texts leave out as the iPhone copies instead; First day of the week and the Date format following the region (obf-1376, obf-1377); the Check field's grid (obf-1375); a list opened without the keyboard (obf-1374); every column of a bank statement kept (obf-1362). To make room in the App Store's What's New, the lines on one-tap badges, the Frog badge, and the Dashboard's bar and page titles of 1.2.1 were taken out. The listing line "a Shopping List whose items come back by themselves after a while" stays true, as a Line still gets a time to come back; no listing edit. Frames: 4, the Note editor, redrawn on every store, as its dated parts now carry the Section ⋮ (obf-1349). From 1.2.1 and 1.2.2, condensed as the 1.2.2 record wrote them: the Agenda's "+", Quiet today and folding days; the Dashboard's bar with Old Brain Fix and Profile, Running and Frogs as buttons; titles beside the back arrow; Topics above Notes; and, fixed, the empty room under the bars, the compact Login card's one-time code, the contacts import's numbers and addresses, and Join's choice of picture. Left out of every store text: the desktop-only lines of 1.2.1. Left out of the App Store texts: the contacts import's numbers and addresses, which the iPhone has no contacts import for, and the background fetch of Mail, which the iPhone does not do (it fetches when the app opens and by Fetch now). Listing: the Mailbox makes the privacy line untrue and is a capability the Capture section would name, and the place widget one the listing would name; three edits on each of the four descriptions, put to the user. The user then had all four descriptions rewritten as keyword bullets, which makes room for the corrected privacy line and both bullets. Frames: drawn anew and compared; only the App Store's frame 5 changed, on the iPhone and the iPad, where the Dashboard's bar sets the brain and Old Brain Fix a little differently (obf-1326); every other frame is reused.
 
 - [Play Kit](https://claude.ai/artifact/Ds5iewxVwTLoPwAWFbpWiJ)
 - [App Store Kit](https://claude.ai/artifact/PvZUte3cRrwyoHg2feLj1T)
@@ -26,13 +26,15 @@ The same text is the in-app What's new Note on every platform.
 Added
 • Forwarded Mails become Notes.
 • A widget opens an Area, Topic or Note.
-• Ask widget; Snooze up to 8 h; Pause and Resume.
-• A Section's ⋮ deletes it.
+• Ask widget; Snooze up to 8 h.
+• Pause a Routine.
+• Bank accounts; payment cards.
+• First day of the week.
 Changed
-• Search filters: +kind:, -area:, +topic:, +tag:.
-• Shopping Lines start as Once; set several.
+• Search filters: +kind:, -area:, +tag:.
+• Shopping Lines start as Once.
 • Merge a Note or list into any list.
-• Ask changes more; model as a badge.
+• Ask changes more.
 • Profiles by QR.
 • Sync about once a minute.
 Fixed
@@ -46,13 +48,15 @@ Fixed
 Neu
 • Weitergeleitete Mails werden Notizen.
 • Ein Widget öffnet Bereich, Thema oder Notiz.
-• Widget „Fragen“; Später bis 8 Std.; Pausieren.
-• Das ⋮ eines Abschnitts löscht ihn.
+• Widget „Fragen“; Später bis 8 Std.
+• Routine pausieren.
+• Bankkonten; Zahlungskarten.
+• Erster Tag der Woche.
 Geändert
 • Suchfilter mit + und -.
 • Einkaufszeilen starten mit Einmal.
 • Notizen in Listen zusammenführen.
-• Fragen ändert mehr; Modell als Plakette.
+• Fragen ändert mehr.
 • Profile per QR.
 • Abgleich etwa jede Minute.
 Behoben
@@ -71,17 +75,21 @@ A home screen widget opens an Area, Topic or Note with one tap. One for somethin
 
 Ask is one tap away: pick Ask in the Capture widget, or add it as a control. On the Ask page, two badges above the question pick the model and let Ask change your Notes or only read them, with one tap.
 
-Badges that are only On or Off, such as Favourite, Hidden from AI and Show ticks, switch with one tap.
-
 Snooze can wait longer. Under Settings, Agenda and alarms, Snooze choices offers Lazy with 1 h, 2 h and 3 h, and Depression with 2 h, 4 h and 8 h, for a Routine you put off until later in the day.
 
 Exchange in person is one page, from your Profile and from a Person's page: your QR above the camera, and whoever scans first starts it. Two Devices on one network swap Profiles with their pictures, and a Profile also goes to others as an AXT file.
 
 Paired Devices sync about once a minute while the app is open, and only with a Device found on the network; on mobile data only the shared folder syncs. The page Running shows each sync on its own row while data moves, named by whom it is with. Pause holds a sync, an Import, the reading or the speech model's download, and Resume goes on where it stopped; Abort stops only that sync. While something runs, a small ring turns at the right end of the bar, and a tap on it opens Running.
 
-A Date format under Settings, Look, writes dates in numbers as your language does or in a form you pick, on all your Devices. In Advanced, the Frog badge under This Note makes a Note a Frog.
+A Date format under Settings, Look, writes dates in numbers as your language does or in a form you pick, on all your Devices.
 
-The Dashboard's bar shows Old Brain Fix with your Profile at its right end, and Running and Frogs are buttons on it. The Agenda's "+" is back for a new Reminder, Routine or Session, Quiet today sits in its bar, and its days fold with a tap on their heading. Page titles stand beside the back arrow where they fit; an Area lists its Topics above its Notes.
+The Agenda's "+" is back for a new Reminder, Routine or Session, and its days fold with a tap on their heading.
+
+Going away? Pause… in a Routine's editor stops it until a day you pick or until Unpause: no alarms, nothing in the Agenda, nothing Missed.
+
+Add bank account… on a Person keeps an account's IBAN, BIC and holder. Add card… on the Finances page keeps a payment card, its number and security code covered until you tap the eye. A bank statement's import keeps every column.
+
+Settings, Look has First day of the week. A Tally's Check field shows its last three weeks as a grid.
 
 The search is finer: type + or - to show or leave out a Kind, Area, Topic or tag, like -area:Work.
 
@@ -100,17 +108,21 @@ Ein Widget auf dem Startbildschirm öffnet Bereich, Thema oder Notiz mit einem T
 
 Fragen ist einen Tipp entfernt: Wähle Fragen im Widget „Erfassen“, oder füge es als Steuerelement hinzu. Auf der Seite Fragen wählen zwei Plaketten über der Frage das Modell und lassen Fragen deine Notizen ändern oder nur lesen, mit einem Tipp.
 
-Plaketten, die nur Ein oder Aus kennen, etwa Favorit, Vor KI verborgen und Ticks zeigen, schalten mit einem Tipp um.
-
 Später kann länger warten. Unter Einstellungen, Agenda und Alarme bieten die Später-Zeiten Faul mit 1 Std., 2 Std. und 3 Std. und Depression mit 2 Std., 4 Std. und 8 Std., für eine Routine, die du auf später am Tag verschiebst.
 
 Persönlich austauschen ist eine Seite, aus deinem Profil und von der Seite einer Person: dein QR-Code über der Kamera, und wer zuerst scannt, beginnt. Zwei Geräte in einem Netz tauschen ihre Profile samt Bild, und ein Profil geht auch als AXT-Datei an andere.
 
 Gekoppelte Geräte synchronisieren etwa einmal pro Minute, während die App offen ist, und nur mit einem Gerät, das das Netz findet; über mobile Daten synchronisiert nur der geteilte Ordner. Die Seite Im Hintergrund zeigt jede Synchronisierung in einer eigenen Zeile, solange Daten fließen, benannt nach dem Gegenüber. Pausieren hält eine Synchronisierung, einen Import, das Lesen oder den Download des Sprachmodells an, und Fortsetzen macht dort weiter; Abbrechen stoppt nur diese Synchronisierung. Solange etwas läuft, dreht sich ein kleiner Ring am rechten Ende der Leiste, und ein Tippen darauf öffnet Im Hintergrund.
 
-Ein Datumsformat unter Einstellungen, Aussehen, schreibt Daten in Ziffern so, wie deine Sprache es tut, oder in einer gewählten Form, auf allen deinen Geräten. In Erweitert macht das Frosch-Abzeichen unter Diese Notiz eine Notiz zum Frosch.
+Ein Datumsformat unter Einstellungen, Aussehen, schreibt Daten in Ziffern so, wie deine Sprache es tut, oder in einer gewählten Form, auf allen deinen Geräten.
 
-Die Leiste der Startseite zeigt Old Brain Fix mit deinem Profil am rechten Ende; Im Hintergrund und Frösche sind Knöpfe darauf. Das „+“ der Agenda ist zurück für eine neue Erinnerung, Routine oder Einheit, Heute ruhig steht in ihrer Leiste, und ihre Tage klappen mit einem Tippen auf die Überschrift ein. Seitentitel stehen neben dem Pfeil zurück, wo sie passen; ein Bereich zeigt seine Themen vor seinen Notizen.
+Das „+“ der Agenda ist zurück für eine neue Erinnerung, Routine oder Einheit, und ihre Tage klappen mit einem Tippen auf die Überschrift ein.
+
+Du bist weg? Pausieren… im Editor einer Routine hält sie an, bis zu einem Tag deiner Wahl oder bis Fortsetzen: kein Alarm, nichts in der Agenda, nichts Verpasst.
+
+Bankkonto hinzufügen… bei einer Person hält IBAN, BIC und Kontoinhaber eines Kontos fest. Karte hinzufügen… auf der Seite Finanzen legt eine Zahlungskarte ab, Kartennummer und Prüfnummer verdeckt, bis du das Auge tippst. Der Import eines Kontoauszugs behält jede Spalte.
+
+Einstellungen, Aussehen hat Erster Tag der Woche. Das Abhakfeld einer Strichliste zeigt seine letzten drei Wochen als Raster.
 
 Die Suche ist genauer: Tippe + oder -, um eine Art, einen Bereich, ein Thema oder ein #Wort zu zeigen oder auszulassen, etwa -bereich:Arbeit.
 
@@ -142,7 +154,13 @@ What to test
 • Sync: with a paired Device on the same Wi-Fi, change a Note on one; it shows on the other within about a minute. Running shows the sync only while data moves. On mobile data nothing syncs but the shared folder.
 • Agenda: in a Session, tap Another one under its pick: the new pick shows at once.
 • Ask with Changes on: "Make a Login of my Wifi at home Note." Ask reads the Note first, then drafts the change for review.
+• Routine: open a repeating Routine, tap Pause…, pick a day: it leaves the Agenda and rings no alarm until then; Unpause brings it back. All Routines shows "Back on …".
+• Bank account: open a Person, tap Add bank account…, enter an IBAN: search finds it. Open the Account and switch Mine on: it shows on Finances; off, it leaves.
+• Card: Finances, Add card…: the number shows masked, the eye shows it, the copy buttons copy. On Android, turn on Passwords and passkeys in the Settings and open a payment form in a browser: the card is offered to fill in.
+• Settings, Look, First day of the week: pick Sunday; This week and the Month calendar start on Sunday.
+• Tally with a Check field: its page shows three weeks as a grid with an X on each ticked day.
 Known
+• Card autofill fills text fields only; an expiry picked from a list stays empty.
 • The iPhone has no background fetch of Mail: it fetches when the app opens and by Fetch now.
 • On Android the background fetch runs on Wi-Fi only, unless a sync folder is set.
 • A Mail over 25 MB stays in the mailbox.

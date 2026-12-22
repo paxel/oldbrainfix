@@ -4,17 +4,21 @@ A home screen widget opens an Area, Topic or Note with one tap. One for somethin
 
 Ask is one tap away: pick Ask in the Capture widget, or add it as a control. On the Ask page, two badges above the question pick the model and let Ask change your Notes or only read them, with one tap.
 
-Badges that are only On or Off, such as Favourite, Hidden from AI and Show ticks, switch with one tap.
-
 Snooze can wait longer. Under Settings, Agenda and alarms, Snooze choices offers Lazy with 1 h, 2 h and 3 h, and Depression with 2 h, 4 h and 8 h, for a Routine you put off until later in the day.
 
 Exchange in person is one page, from your Profile and from a Person's page: your QR above the camera, and whoever scans first starts it. Two Devices on one network swap Profiles with their pictures, and a Profile also goes to others as an AXT file.
 
 Paired Devices sync about once a minute while the app is open, and only with a Device found on the network; on mobile data only the shared folder syncs. The page Running shows each sync on its own row while data moves, named by whom it is with. Pause holds a sync, an Import, the reading or the speech model's download, and Resume goes on where it stopped; Abort stops only that sync. While something runs, a small ring turns at the right end of the bar, and a tap on it opens Running.
 
-A Date format under Settings, Look, writes dates in numbers as your language does or in a form you pick, on all your Devices. In Advanced, the Frog badge under This Note makes a Note a Frog.
+A Date format under Settings, Look, writes dates in numbers as your language does or in a form you pick, on all your Devices.
 
-The Dashboard's bar shows Old Brain Fix with your Profile at its right end, and Running and Frogs are buttons on it. The Agenda's "+" is back for a new Reminder, Routine or Session, Quiet today sits in its bar, and its days fold with a tap on their heading. Page titles stand beside the back arrow where they fit; an Area lists its Topics above its Notes.
+The Agenda's "+" is back for a new Reminder, Routine or Session, and its days fold with a tap on their heading.
+
+Going away? Pause… in a Routine's editor stops it until a day you pick or until Unpause: no alarms, nothing in the Agenda, nothing Missed.
+
+Add bank account… on a Person keeps an account's IBAN, BIC and holder. Add card… on the Finances page keeps a payment card, its number and security code covered until you tap the eye. A bank statement's import keeps every column.
+
+Settings, Look has First day of the week. A Tally's Check field shows its last three weeks as a grid.
 
 The search is finer: type + or - to show or leave out a Kind, Area, Topic or tag, like -area:Work.
 

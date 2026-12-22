@@ -4,17 +4,21 @@ Ein Widget auf dem Startbildschirm öffnet Bereich, Thema oder Notiz mit einem T
 
 Fragen ist einen Tipp entfernt: Wähle Fragen im Widget „Erfassen“, oder füge es als Steuerelement hinzu. Auf der Seite Fragen wählen zwei Plaketten über der Frage das Modell und lassen Fragen deine Notizen ändern oder nur lesen, mit einem Tipp.
 
-Plaketten, die nur Ein oder Aus kennen, etwa Favorit, Vor KI verborgen und Ticks zeigen, schalten mit einem Tipp um.
-
 Später kann länger warten. Unter Einstellungen, Agenda und Alarme bieten die Später-Zeiten Faul mit 1 Std., 2 Std. und 3 Std. und Depression mit 2 Std., 4 Std. und 8 Std., für eine Routine, die du auf später am Tag verschiebst.
 
 Persönlich austauschen ist eine Seite, aus deinem Profil und von der Seite einer Person: dein QR-Code über der Kamera, und wer zuerst scannt, beginnt. Zwei Geräte in einem Netz tauschen ihre Profile samt Bild, und ein Profil geht auch als AXT-Datei an andere.
 
 Gekoppelte Geräte synchronisieren etwa einmal pro Minute, während die App offen ist, und nur mit einem Gerät, das das Netz findet; über mobile Daten synchronisiert nur der geteilte Ordner. Die Seite Im Hintergrund zeigt jede Synchronisierung in einer eigenen Zeile, solange Daten fließen, benannt nach dem Gegenüber. Pausieren hält eine Synchronisierung, einen Import, das Lesen oder den Download des Sprachmodells an, und Fortsetzen macht dort weiter; Abbrechen stoppt nur diese Synchronisierung. Solange etwas läuft, dreht sich ein kleiner Ring am rechten Ende der Leiste, und ein Tippen darauf öffnet Im Hintergrund.
 
-Ein Datumsformat unter Einstellungen, Aussehen, schreibt Daten in Ziffern so, wie deine Sprache es tut, oder in einer gewählten Form, auf allen deinen Geräten. In Erweitert macht das Frosch-Abzeichen unter Diese Notiz eine Notiz zum Frosch.
+Ein Datumsformat unter Einstellungen, Aussehen, schreibt Daten in Ziffern so, wie deine Sprache es tut, oder in einer gewählten Form, auf allen deinen Geräten.
 
-Die Leiste der Startseite zeigt Old Brain Fix mit deinem Profil am rechten Ende; Im Hintergrund und Frösche sind Knöpfe darauf. Das „+“ der Agenda ist zurück für eine neue Erinnerung, Routine oder Einheit, Heute ruhig steht in ihrer Leiste, und ihre Tage klappen mit einem Tippen auf die Überschrift ein. Seitentitel stehen neben dem Pfeil zurück, wo sie passen; ein Bereich zeigt seine Themen vor seinen Notizen.
+Das „+“ der Agenda ist zurück für eine neue Erinnerung, Routine oder Einheit, und ihre Tage klappen mit einem Tippen auf die Überschrift ein.
+
+Du bist weg? Pausieren… im Editor einer Routine hält sie an, bis zu einem Tag deiner Wahl oder bis Fortsetzen: kein Alarm, nichts in der Agenda, nichts Verpasst.
+
+Bankkonto hinzufügen… bei einer Person hält IBAN, BIC und Kontoinhaber eines Kontos fest. Karte hinzufügen… auf der Seite Finanzen legt eine Zahlungskarte ab, Kartennummer und Prüfnummer verdeckt, bis du das Auge tippst. Der Import eines Kontoauszugs behält jede Spalte.
+
+Einstellungen, Aussehen hat Erster Tag der Woche. Das Abhakfeld einer Strichliste zeigt seine letzten drei Wochen als Raster.
 
 Die Suche ist genauer: Tippe + oder -, um eine Art, einen Bereich, ein Thema oder ein #Wort zu zeigen oder auszulassen, etwa -bereich:Arbeit.
 
