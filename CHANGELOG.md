@@ -16,7 +16,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 - A Section's ⋮ in the Note editor deletes it to the trash, restorable for 30 days; a merged Note's also offers Undo Merge. ([obf-1349](https://github.com/paxel/oldbrainfix/issues/685))
 - Settings ▸ Look has First day of the week, the region's by default, for This week, Routine and Session weeks and the Month calendar. ([obf-1376](https://github.com/paxel/oldbrainfix/issues/712))
 - Pause… in the Routine editor stops a repeating Routine until a chosen day or until Unpause: no alarms, Agenda or Missed meanwhile. ([obf-1378](https://github.com/paxel/oldbrainfix/issues/714))
-X ([obf-1363](https://github.com/paxel/oldbrainfix/issues/699))
+- Add bank account… on a Person keeps IBAN, BIC and holder, found by search; switching off Mine keeps an Account out of Finances. ([obf-1363](https://github.com/paxel/oldbrainfix/issues/699))
 
 ### Changed
 
