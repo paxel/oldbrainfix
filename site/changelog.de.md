@@ -62,6 +62,7 @@ Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `
 - „Noch eine“ unter der Wahl einer Einheit in der Agenda zeigt die neue Wahl sofort, auch während die Agenda liest oder eine Synchronisierung läuft. ([obf-1367](https://github.com/paxel/oldbrainfix/issues/703))
 - Ein gespeichertes Paket heißt nach seinem Inhalt, mit Datum und Uhrzeit, sodass zwei Pakete eines Tages nicht mehr gleich heißen. ([obf-1370](https://github.com/paxel/oldbrainfix/issues/706))
 - Auf dem Desktop steht eine lange Notiz unter „Verlinkt von“ auf einer Zeile, mit „…“ gekürzt, und schiebt die Knöpfe nicht mehr aus dem Fenster. ([obf-1373](https://github.com/paxel/oldbrainfix/issues/709))
+- Fragen und der KI-Port benennen eine aus einer Datei gelesene Notiz nach ihrer ersten Zeile, wie die App, nicht nach der Scherenzeile. ([obf-1364](https://github.com/paxel/oldbrainfix/issues/700))
 
 ## [1.2.2] - 2026-12-16
 

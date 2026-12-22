@@ -265,7 +265,7 @@ pub fn tools() -> Vec<Value> {
         ),
         tool(
             "find_notes",
-            "Finds Notes by words, for asking about them (#267): each word is searched in the text, Sections, Transcripts, Photo Texts, attached files' names and Attachment Texts, Tally entries' lines, list Lines, a Login's username and addresses, never its password, and a Person's names, company, emails and phone numbers, ignoring case, and the Notes holding most of the words come first, then the newest. Each Note found names its id, title (its first line), capture time, Area or Topic, the words it holds and a short excerpt of its text; read_note reads it in full. Search again with other words, synonyms and spellings when little is found. Neither the trash nor merged Notes count.",
+            "Finds Notes by words, for asking about them (#267): each word is searched in the text, Sections, Transcripts, Photo Texts, attached files' names and Attachment Texts, Tally entries' lines, list Lines, a Login's username and addresses, never its password, and a Person's names, company, emails and phone numbers, ignoring case, and the Notes holding most of the words come first, then the newest. Each Note found names its id, title (its name as the app shows it), capture time, Area or Topic, the words it holds and a short excerpt of its text; read_note reads it in full. Search again with other words, synonyms and spellings when little is found. Neither the trash nor merged Notes count.",
             true,
             json!({
                 "limit": {"description": "How many Notes at most, 20 when left out, at most 50", "type": "integer"},
@@ -280,7 +280,7 @@ pub fn tools() -> Vec<Value> {
         ),
         tool(
             "list_new",
-            "Lists what is new since a time (#267): the Notes captured since then and those given an Amend or a merged Note since then, newest first, each with its id, title (its first line), capture time, when it was last amended, its Area or Topic or that it is Unsorted, and a short excerpt of its text; read_note reads it in full. Neither the trash nor merged Notes count.",
+            "Lists what is new since a time (#267): the Notes captured since then and those given an Amend or a merged Note since then, newest first, each with its id, title (its name as the app shows it), capture time, when it was last amended, its Area or Topic or that it is Unsorted, and a short excerpt of its text; read_note reads it in full. Neither the trash nor merged Notes count.",
             true,
             json!({
                 "limit": {"description": "How many Notes at most, 50 when left out, at most 200", "type": "integer"},
@@ -1477,15 +1477,22 @@ fn cut_to(text: &str, most: usize) -> String {
 }
 
 /// A Note as the asking tools list it (#267): its id, title, capture
-/// time and where it is filed, without its text.
+/// time and where it is filed, without its text. Its title is its name
+/// as the app shows it (obf-1364): the first line of
+/// [`Note::shown_name`], past the header of an Extracted text block, else
+/// the name of its file ([`Note::wordless_name`]).
 fn found_json(note: &Note) -> Value {
-    let text = reads_as(note);
-    let title = text.lines().map(str::trim).find(|l| !l.is_empty());
+    let name = note.shown_name();
+    let title = name
+        .lines()
+        .map(str::trim)
+        .find(|l| !l.is_empty())
+        .map_or_else(|| note.wordless_name(), str::to_string);
     json!({
         "captured": dart_iso(note.captured),
         "id": note.id,
         "place": note.place,
-        "title": cut_to(title.unwrap_or_default(), TITLE_CHARS),
+        "title": cut_to(&title, TITLE_CHARS),
         "unsorted": note.is_unsorted(),
     })
 }

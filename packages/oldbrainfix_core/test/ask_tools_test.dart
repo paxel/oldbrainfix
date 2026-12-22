@@ -390,6 +390,23 @@ void main() {
     expect(bad.text, 'from is no day YYYY-MM-DD');
   });
 
+  test('a Note is titled by its name, past the Extracted text header', () {
+    final memo = notes.capture('-----8<--------\n# Extracted text\nHello');
+    final trip = notes.capture('Trip to Rome');
+    Relations(store).relate(trip.id, memo.id, RelationKinds.about);
+    final out = read(store, 'find_notes', {
+      'words': ['hello'],
+    }) as Map<String, Object?>;
+    final found =
+        (out['notes'] as List<Object?>).single as Map<String, Object?>;
+    expect(found['title'], 'Hello');
+    final trips =
+        read(store, 'read_note', {'id': trip.id}) as Map<String, Object?>;
+    final relation =
+        (trips['relations'] as List<Object?>).single as Map<String, Object?>;
+    expect(relation['title'], 'Hello');
+  });
+
   test('find_notes ranks the Notes holding most words first', () {
     final one = notes.capture('Insurance: the bike is covered');
     final both = notes.capture(

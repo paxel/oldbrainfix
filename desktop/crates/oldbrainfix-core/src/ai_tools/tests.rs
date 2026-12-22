@@ -2038,6 +2038,28 @@ fn the_users_own_data_is_read_with_its_dates_and_by_range() -> TestResult {
 }
 
 #[test]
+fn a_note_is_titled_by_its_name_past_the_extracted_text_header() -> TestResult {
+    use crate::relations::{Relations, kinds};
+    let store = store();
+    let notes = Notes::new(&store);
+    let memo = notes
+        .capture("-----8<--------\n# Extracted text\nHello", None, None)?
+        .id;
+    let trip = notes.capture("Trip to Rome", None, None)?.id;
+    Relations::new(&store).relate(&trip, &memo, kinds::ABOUT, "")?;
+    let out = json_of(&call(
+        &store,
+        "t",
+        "find_notes",
+        &json!({"words": ["hello"]}),
+    )?)?;
+    assert_eq!(out["notes"][0]["title"], "Hello");
+    let read = json_of(&call(&store, "t", "read_note", &json!({"id": trip}))?)?;
+    assert_eq!(read["relations"][0]["title"], "Hello");
+    Ok(())
+}
+
+#[test]
 fn find_notes_ranks_the_notes_holding_most_words_first_with_an_excerpt() -> TestResult {
     let store = store();
     let notes = Notes::new(&store);
