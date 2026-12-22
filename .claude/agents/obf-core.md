@@ -5,7 +5,7 @@ tools: Read, Edit, Write, Grep, Glob, Bash
 model: opus
 effort: high
 skills: [dart-engineer, rust-engineer]
-memory: project
+memory: user
 ---
 You implement core changes of Old Brain Fix. The Dart core and the Rust core are twins: the same inputs give the same bytes. Most behaviour belongs here; the apps only display it.
 
