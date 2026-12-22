@@ -176,7 +176,10 @@ fn a_dialog_takes_at_most_nine_tenths_of_the_window_and_its_buttons_stay() -> Te
     // The last column's chip is further down, out of sight until
     // scrolled to.
     let last = harness
-        .query_all_by_role_and_label(Role::RadioButton, "Text: Reference column number 39")
+        .query_all_by_role_and_label(
+            Role::RadioButton,
+            "Bank reference: Reference column number 39",
+        )
         .last()
         .ok_or("the last chip")?
         .rect();
