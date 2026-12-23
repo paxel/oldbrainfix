@@ -48,7 +48,7 @@ Reading: an `account` that is no object, or whose `bic`, `currency`, `holder` or
 
 "Add" makes each Account an Account as "Add bank account…" does, after the Note's files and a Login's fields: its kind of a new making, its currency when it has one, `account:mine` `false`, then its IBAN, BIC and holder, not spawned, as the Note is filed already. After the Sessions' pools come the Relations, each made between the two new Notes; one past the 256 a Note may hold is left out. A Person still travels as a Plain Note, so the receiver's copy of the holder is a Plain Note holding the Account: the Relation shows as Holds / Held by, and the card line "Held by Anna Weber", which only a Person gives, does not show. Search finds the Account by its IBAN at once, as the index reads the fields written.
 
-The Pack's `format` stays 1, as for the Ring and `login`: a version before (1.2.x) leaves the keys it does not know, `account` on a Note and `relations` beside `notes`, and adds the Notes as Plain Notes, as it did with an Account before. A Backup carries the whole log; a Backup's Notes taken back (ADR 0043, #285) and a Legacy space's Area taken over (ADR 0066) go through a Pack's "Add", so an Account comes back with its details, not Mine, without its card and its Transactions. The fixture `pack-accounts` holds a Pack of a Person holding an Account and of an Account with a card, written and added by both cores alike, the Relation, the Accounts not Mine, Search by IBAN, and the same Pack added without the Person.
+The Pack's `format` stays 1, as for the Ring and `login`: a version before (1.2.x) leaves the keys it does not know, `account` on a Note and `relations` beside `notes`, and adds the Notes as Plain Notes, as it did with an Account before. A Backup carries the whole log; a Backup's Notes taken back (ADR 0043, #285) and a Legacy space's Area taken over (ADR 0066) go through a Pack's "Add" and, as first built, brought an Account back with its details alone, not Mine, without its card and its Transactions; since obf-1383 they bring it back whole (below). The fixture `pack-accounts` holds a Pack of a Person holding an Account and of an Account with a card, written and added by both cores alike, the Relation, the Accounts not Mine, Search by IBAN, and the same Pack added without the Person.
 
 ## Ask and the AI port
 
@@ -86,3 +86,26 @@ The Pack's `format` stays 1, as for the Ring and `login`: a version before (1.2.
 ## A payment card (obf-1379)
 
 Amended by obf-1379 (ADR 0093): beside the IBAN, BIC and holder an Account keeps a payment card. `read_note` hands out its `card` (the last four digits, whether they pass the Luhn check, the expiry and whether it passed, the name on it and whether it holds a code, never the number or the code), Search reads the last four digits of its number beside the IBAN, and the index's version goes to 6. No AI tool sets a card.
+
+## Taken back from a Backup and taken over from a Legacy space (obf-1383)
+
+Amended by obf-1383 (#719): a Backup's Notes taken back (ADR 0043, #285) and a Legacy space's Area taken over (ADR 0066) are added as a Pack is, so their Accounts came back with their bank details alone, not Mine, without their card and their Transactions. The person's own Accounts lost their book on the way back. Both cores now bring an Account back whole on these two ways (`AccountWhole` in `account_notes.dart` and `account_notes.rs`, the fixture `backup-notes`):
+
+- **From the person's own Backup** (`packOfEverything`, `pack_of_everything`) an Account comes back as it was: Mine as it was there, its card with its number and its security code, as a Login comes back with its password and one-time code (ADR 0064), and its Transactions.
+- **From a Legacy space** (`packOfArea`, `pack_of_area`) an Account of the Area comes with its card and its Transactions, and not Mine: it was another person's money, and Mine would add it to the contact's totals. The contact switches Mine on where it is theirs now. Its card comes as the Area's Logins come with their passwords there.
+- **The Transactions** are those not removed, read as the app shows them where they come from. Each becomes a new Transaction of the new Account, the oldest first, with its day, amount, payee, category, text and the bank's reference and details as they were, its entries dated when its `$type` was first written, so they list in the order they had. A removed one stays behind. The categories and payee rules are the person's settings (ADR 0079), one list for all their Accounts and none of an Account's own: a Transaction keeps its category's value, which on the own Backup's way is in the person's list anyway and from a Legacy space shows as written until the contact names it. The import columns remembered for the Account stay behind.
+- **"Add"** writes them after the bank details: the kind, the currency, `account:mine` `false` only where it comes not Mine, the IBAN, BIC and holder, the card's number, expiry, name and code where it has them, in the order "Card" writes them (ADR 0093), then the Transactions.
+- **The tree** is a Pack's (ADR 0043) and shows nothing more: the card and the Transactions go with their Account's Note when it is ticked, as a Login's secrets do, and count nothing in its size. The Relation `oldbrainfix.holds` comes as before, with both of its Notes ticked.
+- **Never in a file.** What comes beside the bank details lies only in the Pack the core reads from the Backup or the space (`PackNote.whole`), from which no file is written: the Pack's writer never writes it and its reader never reads it. So a Pack handed to others stays as it was, byte for byte, and no file can make an Account Mine or give it a card or Transactions. A Pack exported, the feedback's Pack and a Sent Item carry an Account as before.
+
+### Considered (obf-1383)
+
+- Mine, the card and the Transactions under `account` in the Pack's format, written only for a Backup (rejected: a Pack is anybody's file; a file anyone hands over could make an Account Mine, and the format would change for two ways that never write a file).
+- A Legacy space's Account Mine as it was (rejected: the owner's money would count as the contact's).
+- Leaving the card in the space (rejected: the Area's Logins come with their passwords, and the card is what the contact may need to have it stopped).
+- Bringing the removed Transactions too (rejected: they were removed; a Backup restored whole still holds them).
+
+### Consequences (obf-1383)
+
+- An Account taken back from the person's own Backup counts on the Finances page again as it did, its balance and months as before; one taken over from a Legacy space stays off the Finances page and out of "All accounts" until the contact switches Mine on.
+- The fixture `backup-notes` holds Ada's own card Account and a Giro not Mine, each with Transactions and one removed, taken back as they were, the same entries from both cores.

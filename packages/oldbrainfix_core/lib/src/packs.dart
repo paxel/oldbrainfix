@@ -357,6 +357,12 @@ class PackNote {
   /// null for no Account.
   final AccountFields? account;
 
+  /// What of its Account a Backup's Notes taken back and a Legacy space's
+  /// Area taken over bring beside [account] (obf-1383): Mine, its card
+  /// and its Transactions. Only a Pack read here holds it: no Pack's file
+  /// writes or reads it. Null for any other Pack.
+  final AccountWhole? whole;
+
   const PackNote({
     this.area,
     this.topic,
@@ -379,6 +385,7 @@ class PackNote {
     this.attachments = const [],
     this.login,
     this.account,
+    this.whole,
   });
 
   /// The kind it is.
@@ -865,6 +872,7 @@ extension PackTree on Pack {
             ],
             login: notes[i].login,
             account: notes[i].account,
+            whole: notes[i].whole,
           ),
       ],
     );
@@ -1413,6 +1421,12 @@ PackFile _attached(Object? json) {
 /// a Backup opened here keeps it ([kept]), as it is the user's own.
 enum _Hidden { refused, leftOut, kept }
 
+/// How much of an Account a Pack holds (obf-1383): its bank details
+/// alone in a Pack that goes out ([details]); in one read here alone, its
+/// card and Transactions too, Mine as it was from the person's own Backup
+/// ([own]), never Mine from another person's Legacy space ([others]).
+enum _Whole { details, own, others }
+
 extension PackExport on Store {
   /// The Pack of everything the tree may offer when exporting from the
   /// Area, Topic or Note [from] (Q468): from a Note, that Note; from a
@@ -1458,12 +1472,19 @@ extension PackExport on Store {
   /// space (obf-1202, ADR 0066): its Notes and its Topics' Notes and the
   /// Tallies their Sessions pick from elsewhere, as [packOf] lists them,
   /// but with every lock open, those Hidden from AI among them, and each
-  /// Login whole, its password and one-time code with it.
+  /// Login whole, its password and one-time code with it. Each Account
+  /// comes with its card and Transactions, and not Mine: it was another
+  /// person's (obf-1383). The Pack is read here alone, never written.
   Pack packOfArea(String areaId) {
     if (Places(this).areaById(areaId) == null) {
       throw ArgumentError.value(areaId, 'areaId', 'not an Area');
     }
-    return _packOfNotes(_placedIn(areaId), const {}, secrets: true);
+    return _packOfNotes(
+      _placedIn(areaId),
+      const {},
+      secrets: true,
+      whole: _Whole.others,
+    );
   }
 
   /// The Notes filed into the Area or Topic [from]: the Area's own Notes
@@ -1528,7 +1549,8 @@ extension PackExport on Store {
   /// it, from the blobs here. [trashed] are the indices of the Notes that
   /// lay in the trash, [leftOut] the Areas of [closed] whose Notes stayed
   /// out. A Login comes back whole, its password and one-time code with
-  /// it: a Backup holds everything (obf-1200).
+  /// it: a Backup holds everything (obf-1200). So does an Account, Mine
+  /// as it was, with its card and its Transactions (obf-1383).
   ({Pack pack, Set<int> trashed, Set<String> leftOut}) packOfEverything({
     Set<String> closed = const {},
     String Function(Area area)? shown,
@@ -1567,6 +1589,7 @@ extension PackExport on Store {
       sizeOf: sizeOf,
       seen: order,
       secrets: true,
+      whole: _Whole.own,
     );
     return (
       pack: pack,
@@ -1586,7 +1609,7 @@ extension PackExport on Store {
   /// one-time code only with [secrets]. An Account goes with its bank
   /// details, and a Relation "holds" one Note of it holds to another of
   /// it goes along, each once (obf-1363); a Note left out takes both with
-  /// it.
+  /// it. Its Mine, card and Transactions go as [whole] says (obf-1383).
   Pack _packOfNotes(
     List<Note> picked,
     Set<String> closed, {
@@ -1594,6 +1617,7 @@ extension PackExport on Store {
     List<Note>? seen,
     _Hidden hidden = _Hidden.kept,
     bool secrets = false,
+    _Whole whole = _Whole.details,
   }) {
     final notes = Notes(this);
     final places = Places(this);
@@ -1668,6 +1692,7 @@ extension PackExport on Store {
           // Feedback goes to the makers: an Account's bank details stay
           // home, as a Login's secrets do (obf-1363).
           bank: hidden != _Hidden.leftOut,
+          whole: whole,
         ),
       );
     }
@@ -1689,7 +1714,8 @@ extension PackExport on Store {
   /// The Note [note] as a Pack carries it, filed into the Pack's Area
   /// [area] and Topic [topic], its Session's pool by [index], the sizes
   /// of its files from [sizeOf] when given; a Login's password and
-  /// one-time code only with [secrets].
+  /// one-time code only with [secrets]; an Account's bank details with
+  /// [bank], its Mine, card and Transactions as [whole] says.
   PackNote _packNote(
     Note note,
     int? area,
@@ -1699,6 +1725,7 @@ extension PackExport on Store {
     int? Function(String kind, String hash)? sizeOf, {
     required bool secrets,
     required bool bank,
+    required _Whole whole,
   }) {
     final id = note.id;
     final kind = NoteKinds(this).of(id);
@@ -1814,6 +1841,14 @@ extension PackExport on Store {
         null => null,
       },
       account: account == null ? null : AccountFields.of(account),
+      whole: switch (account) {
+        final a? when whole != _Whole.details => AccountWhole(
+          mine: whole == _Whole.own && a.isMine,
+          card: a.card,
+          transactions: AccountNotes(this).transactions(id),
+        ),
+        _ => null,
+      },
     );
   }
 
@@ -2217,7 +2252,7 @@ extension PackImport on Store {
       if (d.text case final text?) append(id, NoteKeys.fileText(hash), text);
     }
     n.login?.writeTo(this, id);
-    n.account?.writeTo(this, id);
+    n.account?.writeTo(this, id, whole: n.whole);
     if (n.lines case final lines?) {
       final making = Store.newId();
       append(

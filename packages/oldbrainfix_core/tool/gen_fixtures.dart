@@ -13554,6 +13554,37 @@ Map<String, Object?> _packAccountOf(Store store, String id) {
   };
 }
 
+/// What the `backup-notes` fixture reads of the Account [id] of [store]
+/// taken back (obf-1383): whether it is Mine, its card, its balance and
+/// its Transactions as they list.
+Map<String, Object?> _takenAccountOf(Store store, String id) {
+  final accounts = AccountNotes(store);
+  final a = accounts.byNote(id);
+  return {
+    'mine': a?.isMine,
+    'card': switch (a?.card) {
+      final c? => {
+        'number': c.number,
+        'expiry': c.expiry,
+        'nameOnCard': c.nameOnCard,
+        'code': c.code,
+      },
+      null => null,
+    },
+    'balance': accounts.balance(id),
+    'transactions': [
+      for (final t in accounts.transactions(id))
+        {
+          'date': '${t.date}',
+          'amount': t.amount,
+          'payee': t.payee,
+          'category': t.category,
+          'text': t.text,
+        },
+    ],
+  };
+}
+
 /// The Profiles of other people [store] keeps, as its `person:`
 /// settings.
 List<List<String>> _personSettings(Store store) => [
@@ -15940,11 +15971,12 @@ void _loginExportsFixture(Directory root) {
 /// Taking Notes back from a Backup (#285): Ada's Device with her Work
 /// before her Health, a Routine and a Reminder, a Checklist, a Tally a
 /// Session picks, a photo and a recording longer than a chunk with their
-/// texts, an open Frog, a Note in the trash and one filed nowhere, backed
-/// up with counted random bytes; a day later she has removed the photo
-/// and the recording, opens the Backup and adds some of its Notes back.
-/// Nothing of the Backup's identity is drawn: the fixtures after this one
-/// keep their ids.
+/// texts, an open Frog, a Note in the trash and one filed nowhere, and in
+/// her Work her own card Account and one not Mine with their Transactions
+/// (obf-1383), backed up with counted random bytes; a day later she has
+/// removed the photo and the recording, opens the Backup and adds some of
+/// its Notes back, the two Accounts as they were. Nothing of the Backup's
+/// identity is drawn: the fixtures after this one keep their ids.
 Future<void> _backupNotesFixture(Directory root) async {
   final out = Directory('${root.path}/backup-notes')
     ..createSync(recursive: true);
@@ -16008,6 +16040,35 @@ Future<void> _backupNotesFixture(Directory root) async {
     final old = notes.capture('Old list', place: office.id);
     notes.trash(old.id);
     notes.capture('Call the vet');
+    // Her own card Account and one she keeps not Mine, each with its
+    // Transactions, one of them removed (obf-1383).
+    final accounts = AccountNotes(ada);
+    final visa = notes.capture('Visa', place: office.id).id;
+    accounts
+      ..make(visa, 'EUR')
+      ..setCard(
+        visa,
+        number: '4111 1111 1111 1111',
+        expiry: '05/27',
+        nameOnCard: 'ADA LOVELACE',
+        code: '737',
+      )
+      ..add(
+        visa,
+        date: Day(2026, 1, 2),
+        amount: -1250,
+        payee: 'Bakery',
+        category: 'Food',
+        text: 'Bread',
+      )
+      ..add(visa, date: Day(2026, 1, 2), amount: 250000, payee: 'Employer');
+    final gone = accounts.add(visa, date: Day(2026, 1, 3), amount: -100);
+    accounts.trashTransaction(gone.id);
+    final giro = notes.capture('Giro', place: office.id).id;
+    accounts
+      ..make(giro, 'EUR')
+      ..setMine(giro, false)
+      ..add(giro, date: Day(2026, 1, 5), amount: 5000, payee: 'Refund');
     ada
       ..setAreaOrder([office.id, health.id])
       ..applyProfileDefaults(name: 'Ada');
@@ -16071,7 +16132,14 @@ Future<void> _backupNotesFixture(Directory root) async {
     List<String> sorted(Iterable<String> keys) => keys.toList()..sort();
     final texts = [for (final n in backup.pack.notes) n.text];
     final picked = [
-      for (final text in ['Training', 'Route', 'Old list', 'Call the vet'])
+      for (final text in [
+        'Training',
+        'Route',
+        'Old list',
+        'Call the vet',
+        'Visa',
+        'Giro',
+      ])
         texts.indexOf(text),
     ];
     var ticks = backup.pack.backupTicks();
@@ -16090,6 +16158,11 @@ Future<void> _backupNotesFixture(Directory root) async {
       noArea: 'From a Backup',
     );
     _writeAfter(ada, mark, File('${out.path}/added.jsonl'));
+    // Her Accounts as they were: Mine as before, card and Transactions.
+    final taken = {
+      for (final text in ['Visa', 'Giro'])
+        text: _takenAccountOf(ada, _newestNote(ada, text) ?? ''),
+    };
 
     // Refused as restoring refuses, each file made from the Backup.
     final bytes = File(file).readAsBytesSync();
@@ -16138,6 +16211,7 @@ Future<void> _backupNotesFixture(Directory root) async {
         'ticks': sorted(ticks),
         'size': backup.pack.size(ticks),
         'added': {'areas': added.areas, 'notes': added.notes},
+        'accounts': taken,
         'areaNames': {for (final a in Places(ada).areas()) a.id: a.name},
         'blobs': heldBlobs(ada),
         'refused': refused,
@@ -22875,16 +22949,20 @@ Future<void> main(List<String> args) async {
     'Device with her Work before her Health, a Routine and a Reminder, a '
     'Checklist, a Tally a Session picks, a photo and a recording longer '
     'than a chunk with their texts, an open Frog, a Note in the trash and '
-    'one filed nowhere; her Backup (`backup.$backupExtension`, a low '
+    'one filed nowhere, and in her Work her own card Account Visa and a '
+    'Giro not Mine, each with its Transactions, one of them removed '
+    '(obf-1383); her Backup (`backup.$backupExtension`, a low '
     'Argon2id cost, random bytes counted from 7001 on, at a held clock); '
     'a day later, the photo and the recording removed, her log '
     '(`device.jsonl`) and keys (`settings.json`); the Backup opened with '
     'the passphrase and the recovery key, its tree with keys, kinds and '
     'sizes, the Notes that lay in the trash, the same with her Health a '
     'locked Area closed on the Device (`closed`), the keys ticked at the '
-    'start, then Training, Route, the Note in the trash and the one filed nowhere '
-    'ticked and added back (`added.jsonl`, ids counted from 0x1301), with '
-    'the Areas made, the blobs she holds then, and the refusals of a wrong '
+    'start, then Training, Route, the Note in the trash, the one filed nowhere '
+    'and the two Accounts ticked and added back (`added.jsonl`, ids counted '
+    'from 0x1301), with the Areas made, the Accounts as they came back, Mine '
+    'as before, with their cards, balances and Transactions (`accounts`), '
+    'the blobs she holds then, and the refusals of a wrong '
     'key, a later header, a flipped byte, a cut-off file and a file that '
     'is no Backup (`expected.json`).\n'
     '- `legacy/`: a Legacy copy (obf-1201, ADR 0066) of 2500 fixed bytes '

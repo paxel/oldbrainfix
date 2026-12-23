@@ -47,7 +47,7 @@ The kind badge makes a Plain Note an Account where a Person could be made (`Acco
 - **Search** (ADR 0048) finds an Account by its Name and Description as before; its Transactions' payees and texts are not indexed yet.
 - **Merge** (ADR 0071): an Account never merges. Two books of one name are usually two accounts, and a merge would mix their currencies. `kindMerges` (`kind_merges`) is false and Merge into… is not offered.
 - **Grooming** (ADR 0067) leaves Accounts alone, as it leaves a Tally.
-- **Exports**: a Pack, a Sent Item, Share to an app, the vault and an AXT export carry an Account as a Plain Note of its Name and Description, without its currency and Transactions, as they carried a Person at first (ADR 0075). A Backup holds everything. A Note's History names the kind; it does not list the Transactions.
+- **Exports**: a Pack, a Sent Item, Share to an app, the vault and an AXT export carry an Account as a Plain Note of its Name and Description, without its currency and Transactions, as they carried a Person at first (ADR 0075). A Backup holds everything; an Account taken back from it, or taken over from a Legacy space, comes with its Transactions (obf-1383, ADR 0092). A Note's History names the kind; it does not list the Transactions.
 
 ## Ask and the AI port
 

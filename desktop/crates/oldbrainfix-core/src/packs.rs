@@ -33,7 +33,7 @@ use base64::engine::general_purpose::STANDARD as BASE64;
 use chrono::{DateTime, Datelike, NaiveDateTime, Timelike, Utc};
 use serde_json::{Map, Value, json};
 
-use crate::account_notes::{AccountFields, AccountNotes};
+use crate::account_notes::{AccountFields, AccountNotes, AccountWhole};
 use crate::cards::check_profile_card;
 use crate::checklists::{
     Checklists, NewLine, keys as checklist_keys, order as line_order, write_line,
@@ -334,6 +334,11 @@ pub struct PackNote {
     /// BIC, holder and currency, never Mine, its card or its
     /// Transactions; none for no Account.
     pub account: Option<AccountFields>,
+    /// What of its Account a Backup's Notes taken back and a Legacy
+    /// space's Area taken over bring beside `account` (obf-1383): Mine,
+    /// its card and its Transactions. Only a Pack read here holds it: no
+    /// Pack's file writes or reads it. `None` for any other Pack.
+    pub whole: Option<AccountWhole>,
 }
 
 impl PackNote {
@@ -995,6 +1000,7 @@ impl Pack {
                     .collect(),
                 login: n.login.clone(),
                 account: n.account.clone(),
+                whole: n.whole.clone(),
             })
             .collect();
         let relations = self
@@ -1633,6 +1639,8 @@ fn note(json: &Value) -> Option<PackNote> {
         attachments,
         login,
         account,
+        // Never from a file: a Pack is anybody's (obf-1383).
+        whole: None,
     })
 }
 
@@ -1775,6 +1783,18 @@ enum Hidden {
     Kept,
 }
 
+/// How much of an Account a Pack holds (obf-1383), as the Dart core's:
+/// its bank details alone in a Pack that goes out (`Details`); in one read
+/// here alone, its card and Transactions too, Mine as it was from the
+/// person's own Backup (`Own`), never Mine from another person's Legacy
+/// space (`Others`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Whole {
+    Details,
+    Own,
+    Others,
+}
+
 impl Store {
     /// The Pack of everything the tree may offer when exporting from the
     /// Area, Topic or Note `from` (Q468), as the Dart core's `packOf`:
@@ -1815,7 +1835,7 @@ impl Store {
                 .ok_or_else(|| Error::Invalid(format!("not an Area, Topic or Note: {from}")))?;
             vec![note]
         };
-        self.pack_of_notes(&picked, closed, Hidden::Refused, secrets)
+        self.pack_of_notes(&picked, closed, Hidden::Refused, secrets, Whole::Details)
     }
 
     /// The Pack of the Area `area_id` as it is taken over from a Legacy
@@ -1823,13 +1843,15 @@ impl Store {
     /// Notes and its Topics' Notes and the Tallies their Sessions pick
     /// from elsewhere, as [`Store::pack_of`] lists them, but with every
     /// lock open, those Hidden from AI among them, and each Login whole,
-    /// its password and one-time code with it.
+    /// its password and one-time code with it. Each Account comes with its
+    /// card and Transactions, and not Mine: it was another person's
+    /// (obf-1383). The Pack is read here alone, never written.
     pub fn pack_of_area(&self, area_id: &str) -> Result<Pack> {
         if Places::new(self).area_by_id(area_id)?.is_none() {
             return Err(Error::Invalid(format!("not an Area: {area_id}")));
         }
         let picked = self.placed_in(area_id)?;
-        self.pack_of_notes(&picked, &HashSet::new(), Hidden::Kept, true)
+        self.pack_of_notes(&picked, &HashSet::new(), Hidden::Kept, true, Whole::Others)
     }
 
     /// The Notes filed into the Area or Topic `from`: the Area's own
@@ -1892,7 +1914,7 @@ impl Store {
             .cloned()
             .collect();
         picked.extend(all.iter().filter(|n| n.place.is_none()).cloned());
-        self.pack_of_notes(&picked, closed, Hidden::LeftOut, false)
+        self.pack_of_notes(&picked, closed, Hidden::LeftOut, false, Whole::Details)
     }
 
     /// The Pack of a Backup opened to take Notes back from it (#285), as
@@ -1906,7 +1928,8 @@ impl Store {
     /// files' sizes come from `size_of`, `photo` or `audio` and a hash to
     /// the size of the bytes held, none for none. A Login comes back
     /// whole, its password and one-time code with it: a Backup holds
-    /// everything (obf-1200).
+    /// everything (obf-1200). So does an Account, Mine as it was, with its
+    /// card and its Transactions (obf-1383).
     pub fn pack_of_everything(
         &self,
         closed: &HashSet<String>,
@@ -1948,7 +1971,8 @@ impl Store {
             .cloned()
             .collect();
         picked.extend(kept.iter().filter(|n| n.place.is_none()).cloned());
-        let (pack, order) = self.pack_of_notes_by(&picked, closed, size_of, Hidden::Kept, true)?;
+        let (pack, order) =
+            self.pack_of_notes_by(&picked, closed, size_of, Hidden::Kept, true, Whole::Own)?;
         let mut trashed = BTreeSet::new();
         for (i, id) in order.iter().enumerate() {
             if notes.by_id(id)?.is_some_and(|n| n.is_trashed()) {
@@ -1966,17 +1990,19 @@ impl Store {
     /// Sessions pick from that are not among them after them, but for
     /// those filed into an Area of `closed`; what is Hidden from AI goes
     /// as `hidden` says, a Login's password and one-time code only with
-    /// `secrets`.
+    /// `secrets`, an Account's Mine, card and Transactions as `whole`
+    /// says.
     fn pack_of_notes(
         &self,
         picked: &[Note],
         closed: &HashSet<String>,
         hidden: Hidden,
         secrets: bool,
+        whole: Whole,
     ) -> Result<Pack> {
         let held = |kind: &str, hash: &str| self.blob(kind, hash).map(|b| b.len());
         Ok(self
-            .pack_of_notes_by(picked, closed, &held, hidden, secrets)?
+            .pack_of_notes_by(picked, closed, &held, hidden, secrets, whole)?
             .0)
     }
 
@@ -1984,7 +2010,8 @@ impl Store {
     /// the ids of the Notes in the order the Pack holds them. An Account
     /// goes with its bank details, and a Relation "holds" one Note of it
     /// holds to another of it goes along, each once (obf-1363); a Note
-    /// left out takes both with it.
+    /// left out takes both with it. Its Mine, card and Transactions go as
+    /// `whole` says (obf-1383).
     fn pack_of_notes_by(
         &self,
         picked: &[Note],
@@ -1992,6 +2019,7 @@ impl Store {
         size_of: &SizeOf,
         hidden: Hidden,
         secrets: bool,
+        whole: Whole,
     ) -> Result<(Pack, Vec<String>)> {
         let notes = Notes::new(self);
         let places = Places::new(self);
@@ -2082,12 +2110,19 @@ impl Store {
                 }
             }
             let outside = i >= picked.len();
-            let mut made =
-                self.pack_note(&note, (area, topic), outside, &index, size_of, secrets)?;
+            let mut made = self.pack_note(
+                &note,
+                (area, topic),
+                outside,
+                &index,
+                size_of,
+                (secrets, whole),
+            )?;
             // Feedback goes to the makers: an Account's bank details stay
             // home, as a Login's secrets do (obf-1363).
             if hidden == Hidden::LeftOut {
                 made.account = None;
+                made.whole = None;
             }
             out.push(made);
         }
@@ -2117,7 +2152,8 @@ impl Store {
     /// The Note `note` as a Pack carries it, filed into the Pack's Area
     /// and Topic `place`, its Session's pool by `index`, the sizes of its
     /// files from `size_of`, a Login's password and one-time code only
-    /// with `secrets`.
+    /// with `secrets`, an Account's Mine, card and Transactions as `whole`
+    /// says.
     fn pack_note(
         &self,
         note: &Note,
@@ -2125,7 +2161,7 @@ impl Store {
         outside: bool,
         index: &HashMap<String, usize>,
         size_of: &SizeOf,
-        secrets: bool,
+        (secrets, whole): (bool, Whole),
     ) -> Result<PackNote> {
         let id = &note.id;
         let kind = NoteKind::of(self, id)?;
@@ -2213,10 +2249,18 @@ impl Store {
                 .map(|login| LoginFields::of(&login, secrets)),
             _ => None,
         };
-        let account = match kind {
-            NoteKind::Account => AccountNotes::new(self)
-                .by_note(id)?
-                .map(|account| AccountFields::of(&account)),
+        let accounts = AccountNotes::new(self);
+        let held = match kind {
+            NoteKind::Account => accounts.by_note(id)?,
+            _ => None,
+        };
+        let account = held.as_ref().map(AccountFields::of);
+        let whole = match (held, whole) {
+            (Some(held), Whole::Own | Whole::Others) => Some(AccountWhole {
+                mine: whole == Whole::Own && held.is_mine,
+                card: held.card,
+                transactions: accounts.transactions(id)?,
+            }),
             _ => None,
         };
         Ok(PackNote {
@@ -2296,6 +2340,7 @@ impl Store {
                 .collect(),
             login,
             account,
+            whole,
         })
     }
 
@@ -2702,7 +2747,7 @@ impl Store {
             login.write_to(self, id)?;
         }
         if let Some(account) = &n.account {
-            account.write_to(self, id)?;
+            account.write_to(self, id, n.whole.as_ref())?;
         }
         if let Some(lines) = &n.lines {
             let making = self.new_id()?;

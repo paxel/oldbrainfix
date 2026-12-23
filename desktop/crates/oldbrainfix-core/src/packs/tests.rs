@@ -923,6 +923,7 @@ fn named(area: Option<usize>, topic: Option<usize>, text: &str) -> PackNote {
         attachments: Vec::new(),
         login: None,
         account: None,
+        whole: None,
     }
 }
 
@@ -1532,4 +1533,260 @@ fn a_pack_read_here_keeps_a_relation_through_ticks_renumbered_and_only_with_both
             .and_then(|a| a.iban.as_deref()),
         Some(IBAN)
     );
+}
+
+// ------------- Accounts taken back and taken over (obf-1383)
+
+/// Ann's book holds more, as the Dart core's test sets it up: a transfer,
+/// one removed, and the Sparkasse she keeps for Anna holds a refund.
+fn more_transactions(ann: &Store, p: &People) -> TestResult {
+    use crate::account_notes::keys;
+    let accounts = AccountNotes::new(ann);
+    accounts.add(
+        &p.visa,
+        Day::new(2026, 1, 2),
+        250000,
+        Some("Employer"),
+        Some(keys::TRANSFER_CATEGORY),
+        Some("Salary"),
+    )?;
+    accounts.add(
+        &p.visa,
+        Day::new(2026, 1, 2),
+        -1250,
+        Some("Bakery"),
+        None,
+        None,
+    )?;
+    let gone = accounts.add(&p.visa, Day::new(2026, 1, 3), -100, None, None, None)?;
+    accounts.trash_transaction(&gone.id)?;
+    accounts.add(
+        &p.sparkasse,
+        Day::new(2026, 1, 4),
+        5000,
+        Some("Refund"),
+        None,
+        None,
+    )?;
+    Ok(())
+}
+
+/// The Transactions of the Account `id` of `store` as rows to compare,
+/// in the order they list.
+fn rows(store: &Store, id: &str) -> Made<Vec<String>> {
+    Ok(AccountNotes::new(store)
+        .transactions(id)?
+        .iter()
+        .map(|t| format!("{:?}", (t.date, t.amount, &t.payee, &t.category, &t.text)))
+        .collect())
+}
+
+/// The Notes of the Area `area` of `store` by their texts.
+fn copies_in(store: &Store, area: &str) -> Made<HashMap<String, String>> {
+    Ok(Notes::new(store)
+        .inside(area)?
+        .into_iter()
+        .map(|n| (n.text, n.id))
+        .collect())
+}
+
+/// The id of the Note `text` among `copies`.
+fn copy(copies: &HashMap<String, String>, text: &str) -> Made<String> {
+    Ok(copies.get(text).ok_or("the copy")?.clone())
+}
+
+#[test]
+fn a_backups_account_comes_back_as_it_was_mine_as_before_with_its_card_and_transactions()
+-> TestResult {
+    use crate::backup::{Kdf, add_notes, open_notes, set_up, system_random, write_backup};
+    let ann = device(1, "Ann")?;
+    let p = people(&ann)?;
+    more_transactions(&ann, &p)?;
+    let cheap = Kdf {
+        memory: 64,
+        iterations: 1,
+        parallelism: 1,
+    };
+    set_up(&ann, "correct horse battery", cheap, &mut system_random)?;
+    let dir = tempfile::tempdir()?;
+    let path = dir.path().join(format!("ann.{}", crate::backup::EXTENSION));
+    write_backup(&ann, &path, &mut system_random)?;
+    let key = ann.backup_key()?.ok_or("a Backup key")?;
+    let opened = open_notes(&ann, &path, &key, &HashSet::new(), |a| a.name.clone())?;
+    let mut ticks = opened.pack.backup_ticks();
+    for text in ["Sparkasse", "Visa"] {
+        let i = index_of(&opened.pack, text)?;
+        ticks = opened.pack.tick(&ticks, &item_keys::note(i), true);
+    }
+    let added = add_notes(&ann, &opened, &ticks, &wall, "Backup", "From a Backup")?;
+
+    let copies = copies_in(&ann, added.areas.first().ok_or("an Area")?)?;
+    let (own, held) = (copy(&copies, "Visa")?, copy(&copies, "Sparkasse")?);
+    let accounts = AccountNotes::new(&ann);
+    let got = accounts.by_note(&own)?.ok_or("the Account")?;
+    assert!(got.is_mine);
+    assert_eq!(got.iban.as_deref(), Some(OWN_IBAN));
+    let card = got.card.ok_or("its card")?;
+    assert_eq!(card.number.as_deref(), Some("4111111111111111"));
+    assert_eq!(card.expiry.as_deref(), Some("2027-05"));
+    assert_eq!(card.name_on_card.as_deref(), Some("ADA LOVELACE"));
+    assert_eq!(card.code.as_deref(), Some("737"));
+    assert_eq!(rows(&ann, &own)?.len(), 3);
+    assert_eq!(rows(&ann, &own)?, rows(&ann, &p.visa)?);
+    assert_eq!(accounts.balance(&own)?, accounts.balance(&p.visa)?);
+    let other = accounts.by_note(&held)?.ok_or("the held Account")?;
+    assert!(!other.is_mine);
+    assert_eq!(other.iban.as_deref(), Some(IBAN));
+    assert_eq!(rows(&ann, &held)?, rows(&ann, &p.sparkasse)?);
+    let mine = accounts.accounts()?;
+    assert!(mine.contains(&p.visa) && mine.contains(&own));
+    assert!(!mine.contains(&held));
+    Ok(())
+}
+
+#[test]
+fn an_account_taken_over_from_a_legacy_space_comes_with_its_card_and_transactions_not_mine()
+-> TestResult {
+    let ann = device(1, "Ann")?;
+    let ben = device(2, "Ben")?;
+    let p = people(&ann)?;
+    more_transactions(&ann, &p)?;
+    ann.set_local_setting(crate::store::LEGACY_SPACE_KEY, "ann")?;
+    let added =
+        crate::legacy_space::take_over_area(&ben, &ann, &p.area, &wall, "taken over", "No Area")?;
+
+    let copies = copies_in(&ben, added.areas.first().ok_or("an Area")?)?;
+    let (own, held) = (copy(&copies, "Visa")?, copy(&copies, "Sparkasse")?);
+    let accounts = AccountNotes::new(&ben);
+    let got = accounts.by_note(&own)?.ok_or("the Account")?;
+    assert!(!got.is_mine);
+    let card = got.card.ok_or("its card")?;
+    assert_eq!(card.number.as_deref(), Some("4111111111111111"));
+    assert_eq!(card.code.as_deref(), Some("737"));
+    assert_eq!(rows(&ben, &own)?, rows(&ann, &p.visa)?);
+    assert_eq!(rows(&ben, &held)?, rows(&ann, &p.sparkasse)?);
+    assert!(!accounts.by_note(&held)?.ok_or("the held Account")?.is_mine);
+    assert!(accounts.accounts()?.is_empty());
+    let all = accounts.all_accounts()?;
+    assert!(all.contains(&own) && all.contains(&held));
+    Ok(())
+}
+
+#[test]
+fn a_pack_written_of_a_backups_or_a_legacy_spaces_notes_carries_nothing_more_than_a_pack_exported()
+-> TestResult {
+    let ann = device(1, "Ann")?;
+    let ben = device(2, "Ben")?;
+    let p = people(&ann)?;
+    more_transactions(&ann, &p)?;
+    let none = |_: &str, _: &str| -> Option<usize> { None };
+    let everything = ann
+        .pack_of_everything(&HashSet::new(), |a| a.name.clone(), &none)?
+        .pack;
+    let taken = ann.pack_of_area(&p.area)?;
+    for pack in [&everything, &taken] {
+        let whole = pack.notes[index_of(pack, "Visa")?].whole.as_ref();
+        assert_eq!(whole.map(|w| w.transactions.len()), Some(3));
+        let file = ann.write_pack(pack, &pack.all_keys(), false)?;
+        let payload = payload_of(&file)?;
+        for leak in [
+            "4111",
+            "ADA LOVELACE",
+            "737",
+            "2027-05",
+            "7777",
+            "Secret payee",
+            "Salary",
+            "Refund",
+            "\"mine\"",
+            "card",
+            "whole",
+            crate::account_notes::transaction_keys::PREFIX,
+        ] {
+            assert!(!payload.contains(leak), "{leak}");
+        }
+        let read = opened(&ben, &file)?;
+        assert!(read.pack.notes.iter().all(|n| n.whole.is_none()));
+    }
+    // The same bytes and size as the Area exported with its secrets.
+    let exported = ann.pack_of_with(&p.area, &HashSet::new(), true)?;
+    let (bytes, out) = (
+        ann.write_pack(&taken, &taken.all_keys(), false)?,
+        ann.write_pack(&exported, &exported.all_keys(), false)?,
+    );
+    assert!(bytes == out);
+    assert_eq!(
+        taken.size(&taken.all_keys()),
+        exported.size(&exported.all_keys())
+    );
+    Ok(())
+}
+
+#[test]
+fn a_packs_file_makes_no_account_mine_and_brings_no_card_or_transactions() -> TestResult {
+    let ben = device(2, "Ben")?;
+    let file = file_of(&json!({
+        "areas": [],
+        "notes": [
+            {
+                "account": {
+                    "card_number": "4111111111111111",
+                    "iban": IBAN,
+                    "mine": true,
+                    "transactions": [{"amount": "-100", "date": "2026-01-01"}]
+                },
+                "format": "plain",
+                "text": "Giro",
+                "whole": {
+                    "card": {"code": "737", "number": "4111111111111111"},
+                    "mine": true,
+                    "transactions": [{"amount": "-100", "date": "2026-01-01"}]
+                }
+            }
+        ]
+    }));
+    let opened = opened(&ben, &file)?;
+    assert!(opened.pack.notes.iter().all(|n| n.whole.is_none()));
+    add(&ben, &opened, true)?;
+    let accounts = AccountNotes::new(&ben);
+    let giro = note_of(&ben, "Giro")?;
+    let got = accounts.by_note(&giro)?.ok_or("the Account")?;
+    assert_eq!(got.iban.as_deref(), Some(IBAN));
+    assert!(!got.is_mine);
+    assert!(got.card.is_none());
+    assert!(accounts.transactions(&giro)?.is_empty());
+    assert!(accounts.accounts()?.is_empty());
+    Ok(())
+}
+
+#[test]
+fn an_account_unticked_brings_nothing_of_it() -> TestResult {
+    let ann = device(1, "Ann")?;
+    let p = people(&ann)?;
+    more_transactions(&ann, &p)?;
+    let none = |_: &str, _: &str| -> Option<usize> { None };
+    let pack = ann
+        .pack_of_everything(&HashSet::new(), |a| a.name.clone(), &none)?
+        .pack;
+    let ticks = pack.tick(
+        &pack.all_keys(),
+        &item_keys::note(index_of(&pack, "Visa")?),
+        false,
+    );
+    assert!(index_of(&pack.picked(&ticks), "Visa").is_err());
+    let opened = OpenedPack {
+        pack,
+        from: None,
+        from_kept: false,
+    };
+    ann.add_pack(&opened, &ticks, true, &wall, "Backup", "From a Backup")?;
+    let notes = Notes::new(&ann);
+    let mut texts = Vec::new();
+    for id in AccountNotes::new(&ann).all_accounts()? {
+        texts.push(notes.by_id(&id)?.ok_or("a Note")?.text);
+    }
+    texts.sort();
+    assert_eq!(texts, ["Sparkasse", "Sparkasse", "Visa"]);
+    assert_eq!(rows(&ann, &p.visa)?.len(), 3);
+    Ok(())
 }

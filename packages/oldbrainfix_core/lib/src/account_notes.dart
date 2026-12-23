@@ -805,18 +805,92 @@ class AccountFields {
   /// [AccountNotes.makeHeld] writes one: its kind, its currency when it
   /// has one, not Mine, then its IBAN, BIC and holder where it has them.
   /// Not spawned, as a Login a Pack brings: the Note is filed already.
-  void writeTo(Store store, String noteId) {
+  /// With [whole] (obf-1383), what a Backup or a Legacy space brings
+  /// beside: Mine left unwritten where it was Mine, then its card and its
+  /// Transactions ([AccountWhole.writeTo]).
+  void writeTo(Store store, String noteId, {AccountWhole? whole}) {
     store.append(noteId, ChecklistKeys.kind, AccountKeys.kindOf(Store.newId()));
     if (currency case final currency?) {
       store.append(noteId, AccountKeys.currency, currency);
     }
-    store.append(noteId, AccountKeys.mine, AccountKeys.notMine);
+    if (whole?.mine != true) {
+      store.append(noteId, AccountKeys.mine, AccountKeys.notMine);
+    }
     for (final (field, value) in [
       (AccountKeys.iban, iban),
       (AccountKeys.bic, bic),
       (AccountKeys.holder, holder),
     ]) {
       if (value != null) store.append(noteId, field, value);
+    }
+    whole?.writeTo(store, noteId);
+  }
+}
+
+/// What of an Account only a Backup's Notes taken back and a Legacy
+/// space's Area taken over bring beside its bank details (obf-1383, ADR
+/// 0092): whether it is Mine, its card and its Transactions not removed.
+/// It lies in a Pack read here alone: no Pack's file writes or reads it,
+/// so a Pack handed to others never carries it, and no file can make an
+/// Account Mine or give it a card or Transactions. The desktop core's
+/// `AccountWhole` is the same.
+class AccountWhole {
+  /// Whether it comes back the person's own: as it was in the person's
+  /// own Backup, never from another person's Legacy space.
+  final bool mine;
+
+  /// Its card, the number and the code with it, as a Login's password
+  /// comes back on the same way (ADR 0064); null for none.
+  final AccountCard? card;
+
+  /// Its Transactions not removed, newest first, as
+  /// [AccountNotes.transactions] lists them.
+  final List<AccountTransaction> transactions;
+
+  const AccountWhole({
+    this.mine = false,
+    this.card,
+    this.transactions = const [],
+  });
+
+  /// Writes the card and the Transactions to the new Account [noteId]:
+  /// the card's number, expiry, name and code where it has them, in the
+  /// order [AccountNotes.setCard] writes them; then each Transaction as a
+  /// new one of [noteId], the oldest first, its values as they were and
+  /// dated when it was first written, so they list in the order they had.
+  void writeTo(Store store, String noteId) {
+    if (card case final card?) {
+      for (final (field, value) in [
+        (AccountKeys.cardNumber, card.number),
+        (AccountKeys.cardExpiry, card.expiry),
+        (AccountKeys.cardName, card.nameOnCard),
+        (AccountKeys.cardCode, card.code),
+      ]) {
+        if (value != null) store.append(noteId, field, value);
+      }
+    }
+    for (final t in transactions.reversed) {
+      final id = '${TransactionKeys.prefix}${Store.newId()}';
+      final at = t.written;
+      store
+        ..append(
+          id,
+          TransactionKeys.type,
+          TransactionKeys.typeTransaction,
+          date: at,
+        )
+        ..append(id, TransactionKeys.note, noteId, date: at)
+        ..append(id, TransactionKeys.date, '${t.date}', date: at)
+        ..append(id, TransactionKeys.amount, '${t.amount}', date: at);
+      for (final (key, value) in [
+        (TransactionKeys.payee, t.payee),
+        (TransactionKeys.category, t.category),
+        (TransactionKeys.text, t.text),
+        (TransactionKeys.reference, t.reference),
+        (TransactionKeys.details, AccountNotes.encodeDetails(t.details)),
+      ]) {
+        if (value != null) store.append(id, key, value, date: at);
+      }
     }
   }
 }

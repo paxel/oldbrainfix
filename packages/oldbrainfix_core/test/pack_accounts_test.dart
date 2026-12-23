@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
@@ -480,6 +481,219 @@ void main() {
             ?.iban,
         iban,
       );
+    });
+  });
+
+  group('taken back from a Backup or taken over from a Legacy space', () {
+    // Ann's book holds more: a transfer, one removed, and the Sparkasse
+    // she keeps for Anna holds a refund (obf-1383).
+    setUp(() {
+      final accounts = AccountNotes(ann);
+      accounts.add(
+        visa,
+        date: Day(2026, 1, 2),
+        amount: 250000,
+        payee: 'Employer',
+        category: AccountKeys.transferCategory,
+        text: 'Salary',
+      );
+      accounts.add(visa, date: Day(2026, 1, 2), amount: -1250, payee: 'Bakery');
+      final gone = accounts.add(visa, date: Day(2026, 1, 3), amount: -100);
+      accounts
+        ..trashTransaction(gone.id)
+        ..add(sparkasse, date: Day(2026, 1, 4), amount: 5000, payee: 'Refund');
+    });
+
+    /// The Transactions of the Account [id] of [store] as rows to compare,
+    /// in the order they list.
+    List<String> rows(Store store, String id) => [
+      for (final t in AccountNotes(store).transactions(id))
+        '${t.date} ${t.amount} ${t.payee} ${t.category} ${t.text}',
+    ];
+
+    /// The Notes of the Area [area] of [store] by their texts.
+    Map<String, String> copiesIn(Store store, String area) => {
+      for (final n in Notes(store).inside(area)) n.text: n.id,
+    };
+
+    test('a Backup\'s Account comes back as it was: Mine as before, its '
+        'card and its Transactions', () async {
+      final dir = Directory.systemTemp.createTempSync('pack-accounts');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      await setUpBackups(
+        ann,
+        'correct horse battery',
+        kdf: const BackupKdf(memory: 64, iterations: 1),
+      );
+      final path = '${dir.path}/ann.$backupExtension';
+      await writeBackup(ann, path);
+      final opened = await openBackupNotes(
+        ann,
+        path,
+        ann.backupKey ?? fail('no Backup key'),
+      );
+      var ticks = opened.pack.backupTicks();
+      for (final text in ['Sparkasse', 'Visa']) {
+        ticks = opened.pack.tick(
+          ticks,
+          PackItemKeys.note(indexOf(opened.pack, text)),
+          true,
+        );
+      }
+      final added = await addBackupNotes(
+        ann,
+        opened,
+        ticks,
+        wallClock: _wall,
+        suffix: 'Backup',
+        noArea: 'From a Backup',
+      );
+
+      final copies = copiesIn(ann, added.areas.single);
+      final (own, held) = (copies['Visa'] ?? '', copies['Sparkasse'] ?? '');
+      final accounts = AccountNotes(ann);
+      final got = accounts.byNote(own);
+      expect(got?.isMine, isTrue);
+      expect(got?.iban, ownIban);
+      expect(got?.card?.number, '4111111111111111');
+      expect(got?.card?.expiry, '2027-05');
+      expect(got?.card?.nameOnCard, 'ADA LOVELACE');
+      expect(got?.card?.code, '737');
+      expect(rows(ann, own), hasLength(3));
+      expect(rows(ann, own), rows(ann, visa));
+      expect(accounts.balance(own), accounts.balance(visa));
+      expect(accounts.byNote(held)?.isMine, isFalse);
+      expect(accounts.byNote(held)?.iban, iban);
+      expect(rows(ann, held), rows(ann, sparkasse));
+      expect(accounts.accounts(), containsAll([visa, own]));
+      expect(accounts.accounts(), isNot(contains(held)));
+    });
+
+    test('an Account taken over from a Legacy space comes with its card and '
+        'its Transactions, and not Mine', () {
+      ann.setLocalSetting(Store.legacySpaceKey, 'ann');
+      final added = takeOverArea(
+        ben,
+        ann,
+        area,
+        wallClock: _wall,
+        suffix: 'taken over',
+        noArea: 'No Area',
+      );
+
+      final copies = copiesIn(ben, added.areas.single);
+      final (own, held) = (copies['Visa'] ?? '', copies['Sparkasse'] ?? '');
+      final accounts = AccountNotes(ben);
+      final got = accounts.byNote(own);
+      expect(got?.isMine, isFalse);
+      expect(got?.card?.number, '4111111111111111');
+      expect(got?.card?.code, '737');
+      expect(rows(ben, own), rows(ann, visa));
+      expect(rows(ben, held), rows(ann, sparkasse));
+      expect(accounts.byNote(held)?.isMine, isFalse);
+      expect(accounts.accounts(), isEmpty);
+      expect(accounts.allAccounts(), containsAll([own, held]));
+    });
+
+    test('a Pack written of a Backup\'s or a Legacy space\'s Notes carries '
+        'nothing more than a Pack exported', () {
+      final everything = ann.packOfEverything().pack;
+      final taken = ann.packOfArea(area);
+      for (final pack in [everything, taken]) {
+        final whole = pack.notes[indexOf(pack, 'Visa')].whole;
+        expect(whole?.transactions, hasLength(3));
+        final file = ann.writePack(pack, pack.allKeys());
+        final payload = _payloadOf(file);
+        for (final leak in [
+          '4111',
+          'ADA LOVELACE',
+          '737',
+          '2027-05',
+          '7777',
+          'Secret payee',
+          'Salary',
+          'Refund',
+          '"mine"',
+          'card',
+          'whole',
+          TransactionKeys.prefix,
+        ]) {
+          expect(payload, isNot(contains(leak)), reason: leak);
+        }
+        expect(
+          ben.openPack(file).pack.notes.map((n) => n.whole),
+          everyElement(isNull),
+        );
+      }
+      // The same bytes and size as the Area exported with its secrets.
+      final exported = ann.packOf(area, secrets: true);
+      expect(
+        ann.writePack(taken, taken.allKeys()),
+        ann.writePack(exported, exported.allKeys()),
+      );
+      expect(taken.size(taken.allKeys()), exported.size(exported.allKeys()));
+    });
+
+    test('a Pack\'s file makes no Account Mine and brings no card or '
+        'Transactions, whatever it says', () {
+      final opened = ben.openPack(
+        _packOfJson({
+          'areas': const [],
+          'notes': [
+            {
+              'account': {
+                'card_number': '4111111111111111',
+                'iban': iban,
+                'mine': true,
+                'transactions': [
+                  {'amount': '-100', 'date': '2026-01-01'},
+                ],
+              },
+              'format': 'plain',
+              'text': 'Giro',
+              'whole': {
+                'card': {'code': '737', 'number': '4111111111111111'},
+                'mine': true,
+                'transactions': [
+                  {'amount': '-100', 'date': '2026-01-01'},
+                ],
+              },
+            },
+          ],
+        }),
+      );
+      expect(opened.pack.notes.single.whole, isNull);
+      add(ben, opened, opened.pack.allKeys());
+      final accounts = AccountNotes(ben);
+      final giro = noteOf(ben, 'Giro');
+      expect(accounts.byNote(giro)?.iban, iban);
+      expect(accounts.byNote(giro)?.isMine, isFalse);
+      expect(accounts.byNote(giro)?.card, isNull);
+      expect(accounts.transactions(giro), isEmpty);
+      expect(accounts.accounts(), isEmpty);
+    });
+
+    test('an Account unticked brings nothing of it', () {
+      final pack = ann.packOfEverything().pack;
+      final ticks = pack.tick(
+        pack.allKeys(),
+        PackItemKeys.note(indexOf(pack, 'Visa')),
+        false,
+      );
+      expect(indexOf(pack.picked(ticks), 'Visa'), -1);
+      ann.addPack(
+        OpenedPack(pack: pack),
+        ticks,
+        claim: true,
+        wallClock: _wall,
+        suffix: 'Backup',
+        noArea: 'From a Backup',
+      );
+      final accounts = AccountNotes(ann);
+      expect([
+        for (final id in accounts.allAccounts()) Notes(ann).byId(id)?.text,
+      ], unorderedEquals(['Sparkasse', 'Sparkasse', 'Visa']));
+      expect(rows(ann, visa), hasLength(3));
     });
   });
 }

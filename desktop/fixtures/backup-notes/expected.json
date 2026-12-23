@@ -17,6 +17,22 @@
           "kind": "note",
           "note": 0,
           "index": null,
+          "size": 70,
+          "children": []
+        },
+        {
+          "key": "n1",
+          "kind": "note",
+          "note": 1,
+          "index": null,
+          "size": 70,
+          "children": []
+        },
+        {
+          "key": "n2",
+          "kind": "note",
+          "note": 2,
+          "index": null,
           "size": 45,
           "children": []
         }
@@ -30,16 +46,16 @@
       "size": 0,
       "children": [
         {
-          "key": "n1",
+          "key": "n3",
           "kind": "note",
-          "note": 1,
+          "note": 3,
           "index": null,
           "size": 49,
           "children": [
             {
-              "key": "n1.f",
+              "key": "n3.f",
               "kind": "frog",
-              "note": 1,
+              "note": 3,
               "index": null,
               "size": 4,
               "children": []
@@ -47,24 +63,24 @@
           ]
         },
         {
-          "key": "n2",
+          "key": "n4",
           "kind": "note",
-          "note": 2,
+          "note": 4,
           "index": null,
           "size": 42,
           "children": [
             {
-              "key": "n2.r0",
+              "key": "n4.r0",
               "kind": "routine",
-              "note": 2,
+              "note": 4,
               "index": 0,
               "size": 58,
               "children": []
             },
             {
-              "key": "n2.r1",
+              "key": "n4.r1",
               "kind": "reminder",
-              "note": 2,
+              "note": 4,
               "index": 1,
               "size": 38,
               "children": []
@@ -79,40 +95,40 @@
           "size": 0,
           "children": [
             {
-              "key": "n3",
+              "key": "n5",
               "kind": "note",
-              "note": 3,
+              "note": 5,
               "index": null,
               "size": 52,
               "children": [
                 {
-                  "key": "n3.p0",
+                  "key": "n5.p0",
                   "kind": "photo",
-                  "note": 3,
+                  "note": 5,
                   "index": 0,
                   "size": 40,
                   "children": []
                 },
                 {
-                  "key": "n3.pt0",
+                  "key": "n5.pt0",
                   "kind": "photoText",
-                  "note": 3,
+                  "note": 5,
                   "index": 0,
                   "size": 8,
                   "children": []
                 },
                 {
-                  "key": "n3.a0",
+                  "key": "n5.a0",
                   "kind": "recording",
-                  "note": 3,
+                  "note": 5,
                   "index": 0,
                   "size": 133336,
                   "children": []
                 },
                 {
-                  "key": "n3.at0",
+                  "key": "n5.at0",
                   "kind": "transcript",
-                  "note": 3,
+                  "note": 5,
                   "index": 0,
                   "size": 9,
                   "children": []
@@ -120,16 +136,16 @@
               ]
             },
             {
-              "key": "n4",
+              "key": "n6",
               "kind": "note",
-              "note": 4,
+              "note": 6,
               "index": null,
               "size": 103,
               "children": [
                 {
-                  "key": "n4.r0",
+                  "key": "n6.r0",
                   "kind": "routine",
-                  "note": 4,
+                  "note": 6,
                   "index": 0,
                   "size": 68,
                   "children": []
@@ -137,17 +153,17 @@
               ]
             },
             {
-              "key": "n5",
+              "key": "n7",
               "kind": "note",
-              "note": 5,
+              "note": 7,
               "index": null,
               "size": 115,
               "children": []
             },
             {
-              "key": "n6",
+              "key": "n8",
               "kind": "note",
-              "note": 6,
+              "note": 8,
               "index": null,
               "size": 114,
               "children": []
@@ -157,16 +173,16 @@
       ]
     },
     {
-      "key": "n7",
+      "key": "n9",
       "kind": "note",
-      "note": 7,
+      "note": 9,
       "index": null,
       "size": 40,
       "children": []
     }
   ],
   "trashed": [
-    0
+    2
   ],
   "closed": {
     "areas": [
@@ -185,27 +201,45 @@
             "kind": "note",
             "note": 0,
             "index": null,
+            "size": 70,
+            "children": []
+          },
+          {
+            "key": "n1",
+            "kind": "note",
+            "note": 1,
+            "index": null,
+            "size": 70,
+            "children": []
+          },
+          {
+            "key": "n2",
+            "kind": "note",
+            "note": 2,
+            "index": null,
             "size": 45,
             "children": []
           }
         ]
       },
       {
-        "key": "n1",
+        "key": "n3",
         "kind": "note",
-        "note": 1,
+        "note": 3,
         "index": null,
         "size": 40,
         "children": []
       }
     ],
     "trashed": [
-      0
+      2
     ],
     "leftOut": [
       "area:00000000000000000000000000000001"
     ],
     "texts": [
+      "Giro",
+      "Visa",
       "Old list",
       "Call the vet"
     ]
@@ -215,6 +249,8 @@
     "Health"
   ],
   "texts": [
+    "Giro",
+    "Visa",
     "Old list",
     "Fix the bike",
     "Water",
@@ -225,44 +261,90 @@
     "Call the vet"
   ],
   "start": [
-    "n1.f",
-    "n2.r0",
-    "n2.r1",
-    "n3.a0",
-    "n3.at0",
-    "n3.p0",
-    "n3.pt0",
-    "n4.r0"
+    "n3.f",
+    "n4.r0",
+    "n4.r1",
+    "n5.a0",
+    "n5.at0",
+    "n5.p0",
+    "n5.pt0",
+    "n6.r0"
   ],
   "picked": [
-    4,
-    3,
-    0,
-    7
+    6,
+    5,
+    2,
+    9,
+    1,
+    0
   ],
   "ticks": [
     "n0",
-    "n1.f",
-    "n2.r0",
-    "n2.r1",
-    "n3",
-    "n3.a0",
-    "n3.at0",
-    "n3.p0",
-    "n3.pt0",
-    "n4",
+    "n1",
+    "n2",
+    "n3.f",
     "n4.r0",
+    "n4.r1",
     "n5",
-    "n7"
+    "n5.a0",
+    "n5.at0",
+    "n5.p0",
+    "n5.pt0",
+    "n6",
+    "n6.r0",
+    "n7",
+    "n9"
   ],
-  "size": 133816,
+  "size": 133956,
   "added": {
     "areas": [
       "area:00000000000000000000000000001301",
       "area:00000000000000000000000000001302",
       "area:00000000000000000000000000001304"
     ],
-    "notes": 5
+    "notes": 7
+  },
+  "accounts": {
+    "Visa": {
+      "mine": true,
+      "card": {
+        "number": "4111111111111111",
+        "expiry": "2027-05",
+        "nameOnCard": "ADA LOVELACE",
+        "code": "737"
+      },
+      "balance": 248750,
+      "transactions": [
+        {
+          "date": "2026-01-02",
+          "amount": 250000,
+          "payee": "Employer",
+          "category": null,
+          "text": null
+        },
+        {
+          "date": "2026-01-02",
+          "amount": -1250,
+          "payee": "Bakery",
+          "category": "Food",
+          "text": "Bread"
+        }
+      ]
+    },
+    "Giro": {
+      "mine": false,
+      "card": null,
+      "balance": 5000,
+      "transactions": [
+        {
+          "date": "2026-01-05",
+          "amount": 5000,
+          "payee": "Refund",
+          "category": null,
+          "text": null
+        }
+      ]
+    }
   },
   "areaNames": {
     "area:00000000000000000000000000001304": "From a Backup",

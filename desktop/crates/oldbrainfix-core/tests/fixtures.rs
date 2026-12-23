@@ -13443,6 +13443,42 @@ fn packs_go_as_the_dart_core_makes_and_opens_them() -> TestResult {
     Ok(())
 }
 
+/// What the generator's `backup-notes` fixture reads of the Account `id`
+/// of `store` taken back (`_takenAccountOf`, obf-1383).
+fn taken_account_of(store: &Store, id: &str) -> Result<Value, Box<dyn std::error::Error>> {
+    use oldbrainfix_core::account_notes::AccountNotes;
+    let accounts = AccountNotes::new(store);
+    let account = accounts.by_note(id)?;
+    let card = account.as_ref().and_then(|a| a.card.as_ref());
+    let card = card.map(|c| {
+        json!({
+            "number": c.number,
+            "expiry": c.expiry,
+            "nameOnCard": c.name_on_card,
+            "code": c.code,
+        })
+    });
+    let transactions: Vec<Value> = accounts
+        .transactions(id)?
+        .iter()
+        .map(|t| {
+            json!({
+                "date": t.date.to_string(),
+                "amount": t.amount,
+                "payee": t.payee,
+                "category": t.category,
+                "text": t.text,
+            })
+        })
+        .collect();
+    Ok(json!({
+        "mine": account.map(|a| a.is_mine),
+        "card": card,
+        "balance": accounts.balance(id)?,
+        "transactions": transactions,
+    }))
+}
+
 #[test]
 fn notes_are_taken_back_from_a_backup_as_the_dart_core_takes_them() -> TestResult {
     use oldbrainfix_core::backup::{Problem, add_notes, open_notes, read_header, unlock};
@@ -13516,6 +13552,13 @@ fn notes_are_taken_back_from_a_backup_as_the_dart_core_takes_them() -> TestResul
         json!({"areas": added.areas, "notes": added.notes}),
         expected["added"]
     );
+    // Her Accounts as they were: Mine as before, card and Transactions.
+    let mut taken = serde_json::Map::new();
+    for text in ["Visa", "Giro"] {
+        let id = newest_note(&ada, text)?.ok_or("the Account taken back")?;
+        taken.insert(text.to_string(), taken_account_of(&ada, &id)?);
+    }
+    assert_eq!(Value::Object(taken), expected["accounts"]);
     let names: serde_json::Map<String, Value> = Places::new(&ada)
         .areas()?
         .into_iter()

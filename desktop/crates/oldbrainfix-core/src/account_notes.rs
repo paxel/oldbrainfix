@@ -944,14 +944,23 @@ impl AccountFields {
     /// [`AccountNotes::make_held`] writes one: its kind, its currency
     /// when it has one, not Mine, then its IBAN, BIC and holder where it
     /// has them. Not spawned, as a Login a Pack brings: the Note is filed
-    /// already.
-    pub fn write_to(&self, store: &Store, note_id: &str) -> Result<()> {
+    /// already. With `whole` (obf-1383), what a Backup or a Legacy space
+    /// brings beside: Mine left unwritten where it was Mine, then its card
+    /// and its Transactions ([`AccountWhole::write_to`]).
+    pub fn write_to(
+        &self,
+        store: &Store,
+        note_id: &str,
+        whole: Option<&AccountWhole>,
+    ) -> Result<()> {
         let kind = keys::kind_of(&store.new_id()?);
         store.append(note_id, checklist_keys::KIND, Some(&kind), None)?;
         if let Some(currency) = &self.currency {
             store.append(note_id, keys::CURRENCY, Some(currency), None)?;
         }
-        store.append(note_id, keys::MINE, Some(keys::NOT_MINE), None)?;
+        if !whole.is_some_and(|w| w.mine) {
+            store.append(note_id, keys::MINE, Some(keys::NOT_MINE), None)?;
+        }
         for (field, value) in [
             (keys::IBAN, &self.iban),
             (keys::BIC, &self.bic),
@@ -959,6 +968,78 @@ impl AccountFields {
         ] {
             if let Some(value) = value {
                 store.append(note_id, field, Some(value), None)?;
+            }
+        }
+        if let Some(whole) = whole {
+            whole.write_to(store, note_id)?;
+        }
+        Ok(())
+    }
+}
+
+/// What of an Account only a Backup's Notes taken back and a Legacy
+/// space's Area taken over bring beside its bank details (obf-1383, ADR
+/// 0092), as the Dart core's `AccountWhole`: whether it is Mine, its card
+/// and its Transactions not removed. It lies in a Pack read here alone:
+/// no Pack's file writes or reads it, so a Pack handed to others never
+/// carries it, and no file can make an Account Mine or give it a card or
+/// Transactions.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct AccountWhole {
+    /// Whether it comes back the person's own: as it was in the person's
+    /// own Backup, never from another person's Legacy space.
+    pub mine: bool,
+    /// Its card, the number and the code with it, as a Login's password
+    /// comes back on the same way (ADR 0064); `None` for none.
+    pub card: Option<AccountCard>,
+    /// Its Transactions not removed, newest first, as
+    /// [`AccountNotes::transactions`] lists them.
+    pub transactions: Vec<AccountTransaction>,
+}
+
+impl AccountWhole {
+    /// Writes the card and the Transactions to the new Account `note_id`:
+    /// the card's number, expiry, name and code where it has them, in the
+    /// order [`AccountNotes::set_card`] writes them; then each Transaction
+    /// as a new one of `note_id`, the oldest first, its values as they
+    /// were and dated when it was first written, so they list in the
+    /// order they had.
+    pub fn write_to(&self, store: &Store, note_id: &str) -> Result<()> {
+        if let Some(card) = &self.card {
+            for (field, value) in [
+                (keys::CARD_NUMBER, &card.number),
+                (keys::CARD_EXPIRY, &card.expiry),
+                (keys::CARD_NAME, &card.name_on_card),
+                (keys::CARD_CODE, &card.code),
+            ] {
+                if let Some(value) = value {
+                    store.append(note_id, field, Some(value), None)?;
+                }
+            }
+        }
+        for t in self.transactions.iter().rev() {
+            let id = format!("{}{}", transaction_keys::PREFIX, store.new_id()?);
+            let at = Some(t.written);
+            let (date, amount) = (t.date.to_string(), t.amount.to_string());
+            store.append(
+                &id,
+                transaction_keys::TYPE,
+                Some(transaction_keys::TYPE_TRANSACTION),
+                at,
+            )?;
+            store.append(&id, transaction_keys::NOTE, Some(note_id), at)?;
+            store.append(&id, transaction_keys::DATE, Some(&date), at)?;
+            store.append(&id, transaction_keys::AMOUNT, Some(&amount), at)?;
+            for (key, value) in [
+                (transaction_keys::PAYEE, t.payee.clone()),
+                (transaction_keys::CATEGORY, t.category.clone()),
+                (transaction_keys::TEXT, t.text.clone()),
+                (transaction_keys::REFERENCE, t.reference.clone()),
+                (transaction_keys::DETAILS, encode_details(&t.details)),
+            ] {
+                if let Some(value) = value {
+                    store.append(&id, key, Some(&value), at)?;
+                }
             }
         }
         Ok(())
