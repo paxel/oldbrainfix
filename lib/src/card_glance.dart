@@ -21,12 +21,14 @@ typedef CardGlance = ({List<String> lines, Map<int, TallyCheckWeeks> grids});
 
 /// What the compact view of a card says under the Note's name of its
 /// Tally or of its Session (#189), read once per list: a Tally's
-/// fields shown but those counting sets, each with its total of the
-/// current bar of the Tally's bar length (#264), today's for a day, and
-/// its target per bar ("Pages 30 / 50 pages"), of the user's own entries in a Shared Area as its detailed
-/// view counts unless another choice is picked (#190), and under a Check
-/// field when it was last ticked and how often this week, month and year
-/// (obf-1203), then its last three weeks as a grid (obf-1375); else of a
+/// fields shown but those counting sets, each number field with its
+/// total of the current bar of the Tally's bar length (#264), today's for
+/// a day, and its target per bar ("Pages 30 / 50 pages"), of the user's
+/// own entries in a Shared Area as its detailed view counts unless
+/// another choice is picked (#190); a Check field with no total of a bar
+/// (obf-1375), only when it was last ticked and how often this week,
+/// month and year (obf-1203), then its last three weeks as a grid
+/// (obf-1375); else of a
 /// Session
 /// Note (#191) the next run of any of its Routines neither Done nor
 /// skipped nor in a pause (obf-1378) and how many runs of all of them were Done and skipped this
@@ -99,8 +101,14 @@ class CardGlances {
       final lines = <String>[];
       final grids = <int, TallyCheckWeeks>{};
       for (final field in tally.counting) {
-        lines.add(_fieldLine(tally, field));
-        if (!field.check) continue;
+        // A Check field's grid is its view for every bar length: it is in
+        // no total of a bar (obf-1375).
+        if (!field.check) {
+          lines.add(_fieldLine(tally, field));
+          continue;
+        }
+        // Its name alone, so two Check fields are told apart.
+        lines.add(field.name);
         lines.addAll(
           tallyCheckLines(t, tally, field, entries, now, weekStart: weekStart),
         );
@@ -208,8 +216,9 @@ class CardGlances {
     ];
   }
 
-  /// [field]'s total of the current bar against its target, with the
-  /// Tally's ` ×N` after it (obf-1159).
+  /// The number field [field]'s total of the current bar against its
+  /// target, with the Tally's ` ×N` after it (obf-1159); never a Check
+  /// field's (obf-1375).
   String _fieldLine(Tally tally, TallyField field) {
     final noteId = tally.noteId;
     final today = Day.today(store.clock(), deviceWallClock);

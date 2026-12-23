@@ -22855,9 +22855,10 @@ impl App {
                     None => true,
                 }
             }
-            // A pick written at once, closing, as on the phone (#264).
+            // A pick written at once, closing, as on the phone (#264);
+            // closed while no number field reads it (obf-1375).
             NoteBadge::TallyBar => match &self.view.tally {
-                Some(shown) => {
+                Some(shown) if !shown.tally.numbers().is_empty() => {
                     let setting = t.tally_period();
                     let bar = shown.tally.bar;
                     badge_dialog(ctx, (&t, tones), (icons::TALLY_BAR, None), setting, |ui| {
@@ -22874,7 +22875,7 @@ impl App {
                         }
                     })
                 }
-                None => true,
+                _ => true,
             },
             // Each step written at once, as on the phone (obf-1159).
             NoteBadge::TallySets => match &self.view.tally {

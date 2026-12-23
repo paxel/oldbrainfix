@@ -325,7 +325,9 @@ class TallyCheckDay extends StatelessWidget {
 
 /// The setup of a Note's Tally in its editor (#190), nothing while the
 /// Note is no Tally: the Tally's own settings as badges (#264), the length
-/// of a bar of its charts and whether it counts in sets; then a row per
+/// of a bar of its charts, only while it has a number field shown that
+/// counts values of its own, as nothing else reads it (obf-1375), and
+/// whether it counts in sets; then a row per
 /// field, its name and its settings as badges as on the New Tally page
 /// (#161), how several sets or entries in a bar count, its unit and its
 /// target, a Check field its kind and its target, a field that counted
@@ -554,13 +556,17 @@ class _TallySetupState extends State<TallySetup> with ReloadsOnLogChange {
                 spacing: 8,
                 runSpacing: 8,
                 children: [
-                  SettingBadge(
-                    key: const ValueKey('tally-setup-bar'),
-                    setting: t.tallyPeriod,
-                    icon: Icons.bar_chart,
-                    value: tallyPeriodName(t, tally.bar),
-                    onTap: changes ? (_) => _pickBar(tally) : null,
-                  ),
+                  // Only charts and totals of number fields count per bar;
+                  // a Check field shows its grid for every length
+                  // (obf-1375).
+                  if (tally.numbers.isNotEmpty)
+                    SettingBadge(
+                      key: const ValueKey('tally-setup-bar'),
+                      setting: t.tallyPeriod,
+                      icon: Icons.bar_chart,
+                      value: tallyPeriodName(t, tally.bar),
+                      onTap: changes ? (_) => _pickBar(tally) : null,
+                    ),
                   SettingBadge(
                     key: const ValueKey('tally-setup-sets'),
                     setting: t.tallySets,

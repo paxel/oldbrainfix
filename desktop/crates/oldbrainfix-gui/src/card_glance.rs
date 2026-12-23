@@ -32,12 +32,13 @@ impl Glance {
 }
 
 /// The lines of each Note of `listed` that is a Tally or a Session, by
-/// its id: a Tally's fields shown but those counting sets, each with
-/// its total of the current bar of the Tally's bar length (#264), today's
-/// for a day, and its target per bar ("Pages 30 / 50 pages"), a Check
-/// field's then when it was last ticked and how often this week, month
-/// and year (obf-1203) and under that its last three weeks as a grid
-/// (obf-1375), of the user's own entries in a Shared
+/// its id: a Tally's fields shown but those counting sets, each number
+/// field with its total of the current bar of the Tally's bar length
+/// (#264), today's for a day, and its target per bar ("Pages 30 / 50
+/// pages"), a Check field with no total of a bar but its name, then
+/// when it was last ticked and how often this week, month and year
+/// (obf-1203) and under that its last three weeks as a grid (obf-1375),
+/// of the user's own entries in a Shared
 /// Area as its detailed view counts unless another choice is picked
 /// (#190); else of a Session Note (#191) the next run of any of its
 /// Routines neither Done nor skipped nor in a pause (obf-1378) and how
@@ -73,24 +74,29 @@ pub fn read(
             let mut lines = Vec::new();
             let mut grids = BTreeMap::new();
             for field in tally.counting() {
-                let bars = tallies.chart(id, &field.id, None, wall, &filter)?;
-                // The current bar's total (#264): today's for a day.
-                let total = bars
-                    .last()
-                    .filter(|b| b.start <= today && today <= b.end)
-                    .and_then(|b| b.value)
-                    .unwrap_or(0.0);
-                let times = tally_view::sets_times(t, &tally);
-                lines.push(field_line(t, (field, &times), total, system, decimal));
-                // A Check field's last tick and counts (obf-1203).
-                if field.check {
-                    let summary =
-                        CheckSummary::of(&tally, &field.id, &entries, (now, wall), week_start);
-                    lines.extend(summary.lines(t));
-                    // The grid under its counts (obf-1375).
-                    let grid = CheckGrid::of(&tally, &field.id, &entries, (now, wall), week_start);
-                    grids.insert(lines.len().saturating_sub(1), grid);
+                // A Check field's grid is its view for every bar length:
+                // it is in no total of a bar (obf-1375).
+                if !field.check {
+                    let bars = tallies.chart(id, &field.id, None, wall, &filter)?;
+                    // The current bar's total (#264): today's for a day.
+                    let total = bars
+                        .last()
+                        .filter(|b| b.start <= today && today <= b.end)
+                        .and_then(|b| b.value)
+                        .unwrap_or(0.0);
+                    let times = tally_view::sets_times(t, &tally);
+                    lines.push(field_line(t, (field, &times), total, system, decimal));
+                    continue;
                 }
+                // Its name alone, so two Check fields are told apart.
+                lines.push(field.name.clone());
+                // Its last tick and counts (obf-1203).
+                let summary =
+                    CheckSummary::of(&tally, &field.id, &entries, (now, wall), week_start);
+                lines.extend(summary.lines(t));
+                // The grid under its counts (obf-1375).
+                let grid = CheckGrid::of(&tally, &field.id, &entries, (now, wall), week_start);
+                grids.insert(lines.len().saturating_sub(1), grid);
             }
             glances.insert(id.clone(), Glance { lines, grids });
         } else if let Some(setup) = sessions.setup_of(id)? {

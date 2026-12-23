@@ -504,9 +504,11 @@ fn values_lines(t: &L10n, tally: &Tally, entry: &TallyEntry, system: UnitSystem)
 
 /// The setup of a Tally in the Note dialog (#190), in the card of its
 /// name (obf-1071): the Tally's own
-/// settings as badges (#264), the length of a bar and its number of sets
-/// (obf-1159); then a row per field, its name and its settings as badges
-/// as on the New Tally page (#161), how several sets or entries in a bar
+/// settings as badges (#264), the length of a bar, only while it has a
+/// number field shown that counts values of its own, as nothing else
+/// reads it (obf-1375), and its number of sets (obf-1159); then a row
+/// per field, its name and its settings as badges as on the New Tally
+/// page (#161), how several sets or entries in a bar
 /// count, its unit and its target with ` ×N` for N sets, a Check field its kind and its
 /// target, a field that counted sets as a multiplier did (#200) that it
 /// counts the sets of older entries, "Hidden" while it is hidden, a
@@ -528,20 +530,24 @@ pub fn setup(
     ui.scope(|ui| {
         ui.label(RichText::new(t.tally_fields()).strong());
         badge_row(ui, |ui| {
-            let bar = Text(period_label(t, tally.bar));
             let look = (t, tones);
-            let setting = t.tally_period();
-            if badge(
-                ui,
-                look,
-                (icons::TALLY_BAR, None),
-                setting,
-                Some(bar),
-                shown.defines,
-            )
-            .clicked()
-            {
-                actions.push(TallyAction::Badge(TallyBadge::Bar));
+            // Only charts and totals of number fields count per bar; a
+            // Check field shows its grid for every length (obf-1375).
+            if !tally.numbers().is_empty() {
+                let bar = Text(period_label(t, tally.bar));
+                let setting = t.tally_period();
+                if badge(
+                    ui,
+                    look,
+                    (icons::TALLY_BAR, None),
+                    setting,
+                    Some(bar),
+                    shown.defines,
+                )
+                .clicked()
+                {
+                    actions.push(TallyAction::Badge(TallyBadge::Bar));
+                }
             }
             let count = tally.sets.to_string();
             let sets = Text(&count);

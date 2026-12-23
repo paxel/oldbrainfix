@@ -442,5 +442,54 @@ void main() {
       expect(tallies.entries(note.id), isEmpty);
       expect(day(tester, id, '2026-06-17').ticked, isFalse);
     });
+
+    testWidgets('a Tally with only a Check field shows no total of a bar on '
+        'its compact view and no bar length in its setup', (tester) async {
+      final note = notes.capture('Kitchen');
+      final id = tallies.addField(note.id, name: 'Wiped', check: true);
+      tallies.add(note.id, values: {id: 1});
+      await startAtNotes(tester);
+
+      await tap(tester, card('Kitchen'));
+      expect(find.byType(CardTally), findsNothing);
+      // Its name, its counts and its grid, no line of a total ("Wiped 1").
+      expect(find.textContaining('Wiped'), findsWidgets);
+      expect(find.textContaining(RegExp(r'Wiped \d')), findsNothing);
+      expect(find.text('Last: today'), findsOneWidget);
+      expect(grid(id), findsOneWidget);
+
+      // Back to its detailed card, then into its editor.
+      await tap(tester, card('Kitchen'));
+      await tester.longPress(card('Kitchen'));
+      await tester.pumpAndSettle();
+      await reveal(tester, key('tally-setup-sets'));
+      expect(key('tally-setup-bar'), findsNothing);
+    });
+
+    testWidgets('a Tally with a Check and a number field keeps the number '
+        'field\'s total of the bar and the bar length', (tester) async {
+      final note = notes.capture('Kitchen');
+      final id = tallies.addField(note.id, name: 'Wiped', check: true);
+      final reps = tallies.addField(note.id, name: 'Reps');
+      tallies.add(note.id, values: {id: 1, reps: 10});
+      await startAtNotes(tester);
+
+      await tap(tester, card('Kitchen'));
+      expect(find.byType(CardTally), findsNothing);
+      expect(find.text('Reps 10'), findsOneWidget);
+      expect(find.textContaining('Wiped'), findsWidgets);
+      expect(find.textContaining(RegExp(r'Wiped \d')), findsNothing);
+      expect(grid(id), findsOneWidget);
+
+      // Back to its detailed card, then into its editor.
+      await tap(tester, card('Kitchen'));
+      await tester.longPress(card('Kitchen'));
+      await tester.pumpAndSettle();
+      await reveal(tester, key('tally-setup-bar'));
+      expect(
+        find.descendant(of: key('tally-setup-bar'), matching: find.text('Day')),
+        findsOneWidget,
+      );
+    });
   });
 }

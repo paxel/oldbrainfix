@@ -4,7 +4,9 @@
 //! day ticked shows one X however often, read as "Fri, Feb 27: ticked";
 //! today is outlined and read as "Today, …"; the days still to come are
 //! empty and read as their date alone. The compact card shows the same
-//! grid under the field's counts line.
+//! grid under the field's counts line, under a line of its name alone,
+//! with no total of a bar; the Note dialog's setup shows the bar length
+//! only while a number field reads it.
 
 // A test may unwrap, expect, panic and index, its helpers too (#229).
 #![allow(
@@ -26,6 +28,7 @@ use egui_kittest::kittest::Queryable;
 use oldbrainfix_core::{
     FirstDay, Notes, OwnProfile, PersonSettings, Places, SigningKey, Store, Tallies, TallyPeriod,
 };
+use oldbrainfix_gui::app::open_note_groups;
 use oldbrainfix_gui::{App, Selection};
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
@@ -61,10 +64,20 @@ fn tick(store: &Store, (note, field): (&str, &str), days: i64) -> TestResult {
 /// The window over `store` in English on Berlin's clock, in Germany,
 /// whose weeks start on Monday, with every Note's detailed card.
 fn window(store: &Arc<Store>) -> Harness<'static, App> {
+    window_on(store, None)
+}
+
+/// [`window`] with the Note `note` open in its dialog, its group This
+/// Note open.
+fn window_on(store: &Arc<Store>, note: Option<&str>) -> Harness<'static, App> {
     let mut app = App::new(store.clone(), "en");
     app.set_wall_clock(Arc::new(berlin));
     app.set_region(Some("DE"));
     app.select(Selection::All);
+    if let Some(note) = note {
+        open_note_groups(store).unwrap();
+        app.select_note(note);
+    }
     let mut harness = Harness::builder()
         .with_accessibility_check(false)
         .with_size(egui::vec2(1280.0, 2400.0))
@@ -232,5 +245,56 @@ fn the_compact_card_shows_the_grid_under_the_counts_line() -> TestResult {
     assert!(shows(&harness, "Sun, Mar 8"));
     let counts = harness.get_by_label("This week 1 · this month 1 · this year 3");
     assert!(counts.rect().max.y <= at(&harness, "Mon, Feb 16: not ticked").y);
+    Ok(())
+}
+
+#[test]
+fn a_tally_of_a_check_field_alone_shows_its_name_and_no_bar_length() -> TestResult {
+    let (store, note, field) = device()?;
+    tick(&store, (&note, &field), 0)?;
+    tick(&store, (&note, &field), 3)?;
+    store.set_local_setting("compactNotes:allNotes", "true")?;
+    let harness = window(&store);
+    // Its name alone above its counts and grid, no total of today's bar.
+    assert!(shows(&harness, "Met"));
+    assert!(!shows(&harness, "Met 1"));
+    assert!(!shows(&harness, "Met 0"));
+    let name = harness.get_by_label("Met");
+    let counts = harness.get_by_label("This week 1 · this month 1 · this year 2");
+    assert!(name.rect().max.y <= counts.rect().min.y);
+    assert!(shows(&harness, "Last: today"));
+    assert_eq!(count(&harness, "Today, Mon, Mar 2: ticked"), 1);
+    // Its setup has no bar length, its number of sets stays; the
+    // stored length is kept.
+    Tallies::new(&store).set_bar(&note, TallyPeriod::Week)?;
+    let dialog = window_on(&store, Some(&note));
+    assert!(shows(&dialog, "Sets: 1"));
+    assert!(
+        dialog
+            .query_all_by_label_contains("One bar per")
+            .next()
+            .is_none()
+    );
+    let tally = Tallies::new(&store).by_note(&note)?.ok_or("a Tally")?;
+    assert_eq!(tally.bar, TallyPeriod::Week);
+    Ok(())
+}
+
+#[test]
+fn a_number_field_beside_a_check_field_keeps_its_total_and_the_bar_length() -> TestResult {
+    let (store, note, field) = device()?;
+    let tallies = Tallies::new(&store);
+    let reps = tallies.add_field(&note, "Reps", "", None, None)?;
+    let values = BTreeMap::from([(field.clone(), 1.0), (reps, 10.0)]);
+    tallies.add(&note, &values, "", None)?;
+    store.set_local_setting("compactNotes:allNotes", "true")?;
+    let harness = window(&store);
+    assert!(shows(&harness, "Reps 10"));
+    assert!(shows(&harness, "Met"));
+    assert!(!shows(&harness, "Met 1"));
+    assert_eq!(count(&harness, "Today, Mon, Mar 2: ticked"), 1);
+    let dialog = window_on(&store, Some(&note));
+    assert!(shows(&dialog, "One bar per: Day"));
+    assert!(shows(&dialog, "Sets: 1"));
     Ok(())
 }
