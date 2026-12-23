@@ -14383,6 +14383,17 @@ void _askToolsFixture(Directory root) {
         ),
       ],
     );
+    // Without words, by the English word the app shows (obf-1364): a
+    // photo, which list_notes lists, and a Person and a list without a
+    // Name, which find_notes finds by an email address and a Line.
+    notes.capture('', photos: [_photo(2)]);
+    final reader = notes.capture('').id;
+    PersonNotes(store).make(reader);
+    PersonNotes(store).setEmails(reader, [
+      const PersonEmail(label: 'work', address: 'service@stadtwerk.example'),
+    ]);
+    final visit = notes.capture('Stadtwerk visit\nNew batteries').id;
+    Checklists(store).makeFromText(visit);
     store.setHiddenFromAi(secret.id, true);
     final letter = notes.capture('Kidney letter #health', place: diary.id);
     store.setHiddenFromAi(diary.id, true);
@@ -14651,6 +14662,12 @@ void _askToolsFixture(Directory root) {
         'find_notes',
         {
           'words': ['meter'],
+        },
+      ),
+      (
+        'find_notes',
+        {
+          'words': ['stadtwerk'],
         },
       ),
       ('find_notes', {'words': <String>[]}),

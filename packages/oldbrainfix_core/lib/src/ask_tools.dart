@@ -450,28 +450,50 @@ String _cutTo(String text, int most) {
 /// microseconds only when there are any.
 String _iso(DateTime at) => at.toUtc().toIso8601String();
 
-/// A Note as the asking tools list it (#267): its id, title, capture
-/// time and where it is filed, without its text. Its title is its name
-/// as the app shows it (obf-1364): the first line of [Note.shownName],
-/// past the header of an Extracted text block, else the name of its
-/// file ([Note.wordlessName]).
-Map<String, Object?> _foundJson(Note note) {
-  String? title;
+/// The title the AI tools give [note]: its name as the app shows it
+/// (obf-1364), the first line of [Note.shownName], past the header of an
+/// Extracted text block. Without words, the English word the app shows
+/// there, as its `wordlessTitle` picks it by [Note.wordless], since the
+/// cores name built-in things by their English word (ADR 0079): "Photo",
+/// "Voice recording", a file by its name ([Note.wordlessName]) or
+/// "Attachment" when it has none, "Checklist", "Shopping List", "Login",
+/// "Person", and "Account" for an Account with no photo, as its card
+/// names one without a name (obf-1245). As the desktop core's
+/// `note_title`.
+String _noteTitle(Note note) {
   for (final line in _lines(note.shownName)) {
     final trimmed = _trimmed(line);
-    if (trimmed.isNotEmpty) {
-      title = trimmed;
-      break;
-    }
+    if (trimmed.isNotEmpty) return trimmed;
   }
-  return {
-    'captured': _iso(note.captured),
-    'id': note.id,
-    'place': note.place,
-    'title': _cutTo(title ?? note.wordlessName, _titleChars),
-    'unsorted': note.isUnsorted,
+  return switch (note.wordless) {
+    Wordless.photo
+        when note.listKind == AccountKeys.account &&
+            note.photos.isEmpty &&
+            note.removedPhotos.isEmpty =>
+      'Account',
+    Wordless.photo => 'Photo',
+    Wordless.voiceRecording => 'Voice recording',
+    Wordless.file => switch (note.wordlessName) {
+      '' => 'Attachment',
+      final name => name,
+    },
+    Wordless.checklist => 'Checklist',
+    Wordless.shoppingList => 'Shopping List',
+    Wordless.login => 'Login',
+    Wordless.person => 'Person',
   };
 }
+
+/// A Note as the asking tools list it (#267): its id, title
+/// ([_noteTitle], obf-1364), capture time and where it is filed, without
+/// its text.
+Map<String, Object?> _foundJson(Note note) => {
+  'captured': _iso(note.captured),
+  'id': note.id,
+  'place': note.place,
+  'title': _cutTo(_noteTitle(note), _titleChars),
+  'unsorted': note.isUnsorted,
+};
 
 /// The lower case of the one character [c], its first character where
 /// it lowers to more.

@@ -43,7 +43,7 @@ use crate::imports::Imports;
 use crate::logins::{Logins, keys as login_keys};
 use crate::note_history::NoteHistory;
 use crate::note_kinds;
-use crate::notes::{Attachment, CapturedDetail, Importance, Note, Notes};
+use crate::notes::{Attachment, CapturedDetail, Importance, Note, Notes, Wordless};
 use crate::one_time_codes::OneTimeCode;
 use crate::people::PersonFilter;
 use crate::person_join::{self, JoinPick, PersonJoin};
@@ -1509,23 +1509,51 @@ fn cut_to(text: &str, most: usize) -> String {
     out
 }
 
-/// A Note as the asking tools list it (#267): its id, title, capture
-/// time and where it is filed, without its text. Its title is its name
-/// as the app shows it (obf-1364): the first line of
-/// [`Note::shown_name`], past the header of an Extracted text block, else
-/// the name of its file ([`Note::wordless_name`]).
-fn found_json(note: &Note) -> Value {
+/// The title the AI tools give `note`: its name as the app shows it
+/// (obf-1364), the first line of [`Note::shown_name`], past the header of
+/// an Extracted text block. Without words, the English word the apps
+/// show there, as their `wordlessTitle` and `l10n::wordless` pick it by
+/// [`Note::wordless`], since the cores name built-in things by their
+/// English word (ADR 0079): "Photo", "Voice recording", a file by its name
+/// ([`Note::wordless_name`]) or "Attachment" when it has none,
+/// "Checklist", "Shopping List", "Login", "Person", and "Account" for an
+/// Account with no photo, as its card names one without a name
+/// (obf-1245). As the Dart core's `_noteTitle`.
+fn note_title(note: &Note) -> String {
     let name = note.shown_name();
-    let title = name
-        .lines()
-        .map(str::trim)
-        .find(|l| !l.is_empty())
-        .map_or_else(|| note.wordless_name(), str::to_string);
+    if let Some(line) = name.lines().map(str::trim).find(|l| !l.is_empty()) {
+        return line.to_string();
+    }
+    match note.wordless() {
+        Wordless::Photo
+            if note.list_kind.as_deref() == Some(account_keys::ACCOUNT)
+                && note.photos.is_empty()
+                && note.removed_photos.is_empty() =>
+        {
+            "Account".into()
+        }
+        Wordless::Photo => "Photo".into(),
+        Wordless::VoiceRecording => "Voice recording".into(),
+        Wordless::File => match note.wordless_name() {
+            file if file.is_empty() => "Attachment".into(),
+            file => file,
+        },
+        Wordless::Checklist => "Checklist".into(),
+        Wordless::ShoppingList => "Shopping List".into(),
+        Wordless::Login => "Login".into(),
+        Wordless::Person => "Person".into(),
+    }
+}
+
+/// A Note as the asking tools list it (#267): its id, title
+/// ([`note_title`], obf-1364), capture time and where it is filed,
+/// without its text.
+fn found_json(note: &Note) -> Value {
     json!({
         "captured": dart_iso(note.captured),
         "id": note.id,
         "place": note.place,
-        "title": cut_to(&title, TITLE_CHARS),
+        "title": cut_to(&note_title(note), TITLE_CHARS),
         "unsorted": note.is_unsorted(),
     })
 }

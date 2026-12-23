@@ -2068,6 +2068,73 @@ fn a_note_is_titled_by_its_name_past_the_extracted_text_header() -> TestResult {
 }
 
 #[test]
+fn a_note_without_words_is_titled_by_the_english_word_the_app_shows() -> TestResult {
+    use crate::notes::NewFile;
+    use crate::relations::{Relations, kinds};
+    let store = store();
+    let notes = Notes::new(&store);
+    let file = |name: &'static str, byte: &'static [u8]| NewFile {
+        name,
+        media_type: "",
+        bytes: byte,
+        pages: None,
+    };
+    let photo = notes
+        .capture_with("", None, None, &[vec![0xFF, 0xD8, 0xFF, 0xD9, 1]], &[])?
+        .id;
+    let memo = notes
+        .capture_with("", None, None, &[], &[vec![0x52, 0x49, 0x46, 0x46, 1]])?
+        .id;
+    let lease = notes
+        .capture_with_files("", None, None, &[], &[], &[file("Lease.pdf", &[1])])?
+        .id;
+    let nameless = notes
+        .capture_with_files("", None, None, &[], &[], &[file("", &[2])])?
+        .id;
+    let socks = notes.capture("Socks\nTent", None, None)?.id;
+    Checklists::new(&store).make_from_text(&socks)?;
+    let milk = notes.capture("Milk", None, None)?.id;
+    ShoppingLists::new(&store).make_from_text(&milk)?;
+    let bank = notes.capture("user: x\npass: y", None, None)?.id;
+    Logins::new(&store).make(&bank)?;
+    let anna = notes.capture("", None, None)?.id;
+    PersonNotes::new(&store).make(&anna)?;
+    let giro = notes.capture("", None, None)?.id;
+    AccountNotes::new(&store).make(&giro, "EUR")?;
+    // Ask's own list: the AI port's gives the text, not a title.
+    let utc = |t: DateTime<Utc>| t.naive_utc();
+    let mut task = None;
+    let out = json_of(&store.ask_tool("list_notes", &json!({}), &utc, &mut task)?)?;
+    let titles: BTreeMap<String, Value> = out["notes"]
+        .as_array()
+        .ok_or("notes")?
+        .iter()
+        .filter_map(|n| Some((n["id"].as_str()?.to_string(), n["title"].clone())))
+        .collect();
+    let expected: BTreeMap<String, Value> = [
+        (photo.clone(), "Photo"),
+        (memo, "Voice recording"),
+        (lease, "Lease.pdf"),
+        (nameless, "Attachment"),
+        (socks, "Checklist"),
+        (milk, "Shopping List"),
+        (bank, "Login"),
+        (anna, "Person"),
+        (giro, "Account"),
+    ]
+    .into_iter()
+    .map(|(id, title)| (id, json!(title)))
+    .collect();
+    assert_eq!(titles, expected);
+    // As a relation's other Note too.
+    let trip = notes.capture("Trip to Rome", None, None)?.id;
+    Relations::new(&store).relate(&trip, &photo, kinds::ABOUT, "")?;
+    let read = json_of(&call(&store, "t", "read_note", &json!({"id": trip}))?)?;
+    assert_eq!(read["relations"][0]["title"], "Photo");
+    Ok(())
+}
+
+#[test]
 fn find_notes_ranks_the_notes_holding_most_words_first_with_an_excerpt() -> TestResult {
     let store = store();
     let notes = Notes::new(&store);
