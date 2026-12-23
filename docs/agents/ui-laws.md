@@ -3226,11 +3226,13 @@ There are three kinds, and an action takes the first that fits.
   short date of the region's likely language: 12/15/2026 where it writes
   the month first (the US), 2026-12-15 where the year first (Canada,
   Sweden, Japan), 15.12.2026 where the day first with dots (Germany,
-  Switzerland, Poland); where the language writes the same order its own
-  form stays ("2.3.2026" in German in Germany); in any other region, or
-  without one, the language's form; then 15.12.2026; 2026-12-15;
-  12/15/2026. "As the language", the default before, reads as the
-  region's; a choice made stays.
+  Switzerland, Poland), 15/12/2026 where the day first with slashes
+  (Britain, France, India; ADR 0094); where the language writes the same
+  form its own stays ("2.3.2026" in German in Germany; German in France
+  writes 15/12/2026); in any other region, or without one, the
+  language's form; then 15.12.2026; 15/12/2026; 2026-12-15; 12/15/2026.
+  "As the language", the default before, reads as the region's; a choice
+  made stays.
 - **The First day of the week sits under Date format** (obf-1376), in
   Look, like it a setting of the person on all of their own Devices.
   Its choices: "As the phone's region: <day>", the default, naming the

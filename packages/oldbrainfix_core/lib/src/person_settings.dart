@@ -63,7 +63,7 @@ abstract final class PersonSettingKeys {
 }
 
 /// How the apps write a date in numbers (obf-1328): as the region of the
-/// Device does (obf-1377), or in one of three fixed orders.
+/// Device does (obf-1377), or in one of four fixed forms.
 enum DateStyle {
   /// As the region the Device reports writes it ([dateStyleOfRegion]),
   /// else as the app's language.
@@ -71,6 +71,9 @@ enum DateStyle {
 
   /// 15.12.2026
   dayMonthYear('dmy'),
+
+  /// 15/12/2026 (obf-1377)
+  dayMonthYearSlashed('d/m/y'),
 
   /// 2026-12-15
   yearMonthDay('ymd'),
@@ -169,21 +172,44 @@ final _dottedRegions = {
       .split(' '),
 };
 
+/// The regions writing a date day first with slashes, 15/12/2026
+/// (obf-1377).
+final _slashedRegions = {
+  ...('AD AE AG AI AO AR AU BB BD BE BH BJ BL BM BN BO BR BS BW BZ CC CD '
+          'CG CI CK CM CO CR CU CV CX CY DJ DM DO EC EG EH ES FJ FK FM FR GA '
+          'GB GD GF GG GI GM GN GP GQ GR GS GT GW GY HK HN HT ID IE IM IN IO '
+          'IT JE JM JO KE KH KI KM KN KW KY LA LB LC LR LU LY MC MF MM MO MQ '
+          'MR MS MU MV MW MX MY MZ NC NF NG NI NR NU NZ OM PE PF PG PK PM PN '
+          'PS PT PW PY QA RE SA SB SC SD SG SH SL SM SS ST SV SX SY SZ TC TD '
+          'TF TG TH TK TL TN TO TT TV TZ UG UY UZ VA VC VE VG VN VU WF WS YE '
+          'YT ZM')
+      .split(' '),
+};
+
 /// The fixed order [region], an ISO country code in any case, writes a
 /// date in numbers (obf-1377), as CLDR's short date pattern in the
 /// Gregorian calendar has it for the region's likely language (CLDR's
 /// likely subtags), else, without dates for that language, for its
-/// English or Norwegian: [DateStyle.monthDayYear] where that writes the
-/// month first with slashes, [DateStyle.yearMonthDay] where it writes the
-/// year first, [DateStyle.dayMonthYear] where it writes the day first
-/// with dots. Null where it writes another form (15/12/2026 in Britain
-/// or France), where CLDR's locale of another official language there
-/// writes another order (Afghanistan, the Central African Republic,
-/// Eritrea, Ghana, Lesotho, Madagascar, Malta, Namibia, Niger, Somalia,
-/// Sri Lanka, Zimbabwe; South Africa keeps the year first its English and
-/// Afrikaans write), and when [region] is no two ASCII letters: the app's
-/// language decides there. Never [DateStyle.region]. As the Rust core's
-/// `date_style_of_region`.
+/// English or Norwegian, or Haiti's French and Paraguay's Spanish:
+/// [DateStyle.monthDayYear] where that writes the month first with
+/// slashes, [DateStyle.yearMonthDay] where it writes the year first,
+/// [DateStyle.dayMonthYear] where it writes the day first with dots,
+/// [DateStyle.dayMonthYearSlashed] where it writes the day first with
+/// slashes (Britain, France, India; Arabic's marks of direction left
+/// aside). Null where it writes another form (15-12-2026 in the
+/// Netherlands or Chile), where CLDR's locale of another official
+/// language there writes another order (Afghanistan, Algeria, Burkina
+/// Faso, Burundi, the Central African Republic, Eritrea, Ethiopia, Ghana,
+/// Iraq, Lesotho, Madagascar, Mali, Malta, Morocco, Namibia, Niger,
+/// Somalia, Sri Lanka, Zimbabwe; South Africa keeps the year first its
+/// English and Afrikaans write, Singapore the day first of its English,
+/// Malay and Tamil, the Isle of Man that of its English, not Manx's year
+/// first, Hong Kong and Macao that of their Chinese in traditional
+/// characters and their English or Portuguese, not Cantonese's year
+/// first), in the codes ISO 3166 withdrew or only
+/// reserved (`UK`, `ZR`), and when [region] is no two ASCII letters: the
+/// app's language decides there. Never [DateStyle.region]. As the Rust
+/// core's `date_style_of_region`.
 DateStyle? dateStyleOfRegion(String? region) {
   if (region == null || !RegExp(r'^[A-Za-z]{2}$').hasMatch(region)) {
     return null;
@@ -192,6 +218,7 @@ DateStyle? dateStyleOfRegion(String? region) {
   if (_monthFirstRegions.contains(code)) return DateStyle.monthDayYear;
   if (_yearFirstRegions.contains(code)) return DateStyle.yearMonthDay;
   if (_dottedRegions.contains(code)) return DateStyle.dayMonthYear;
+  if (_slashedRegions.contains(code)) return DateStyle.dayMonthYearSlashed;
   return null;
 }
 

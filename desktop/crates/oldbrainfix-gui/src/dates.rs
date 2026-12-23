@@ -68,6 +68,7 @@ pub fn numeric_in(
 ) -> String {
     match fixed {
         Some(DateStyle::DayMonthYear) => format!("{day:02}.{month:02}.{year:04}"),
+        Some(DateStyle::DayMonthYearSlashed) => format!("{day:02}/{month:02}/{year:04}"),
         Some(DateStyle::YearMonthDay) => format!("{year:04}-{month:02}-{day:02}"),
         Some(DateStyle::MonthDayYear) => format!("{month:02}/{day:02}/{year:04}"),
         Some(DateStyle::Region) | None => match t.locale() {

@@ -10,7 +10,7 @@ Persönlich austauschen ist eine Seite, aus deinem Profil und von der Seite eine
 
 Gekoppelte Geräte synchronisieren etwa einmal pro Minute, während die App offen ist, und nur mit einem Gerät, das das Netz findet; über mobile Daten synchronisiert nur der geteilte Ordner. Die Seite Im Hintergrund zeigt jede Synchronisierung in einer eigenen Zeile, solange Daten fließen, benannt nach dem Gegenüber. Pausieren hält eine Synchronisierung, einen Import, das Lesen oder den Download des Sprachmodells an, und Fortsetzen macht dort weiter; Abbrechen stoppt nur diese Synchronisierung. Solange etwas läuft, dreht sich ein kleiner Ring am rechten Ende der Leiste, und ein Tippen darauf öffnet Im Hintergrund.
 
-Ein Datumsformat unter Einstellungen, Aussehen, schreibt Daten in Ziffern so, wie deine Sprache es tut, oder in einer gewählten Form, auf allen deinen Geräten.
+Ein Datumsformat unter Einstellungen, Aussehen, schreibt Daten in Ziffern so, wie deine Region es tut, oder in einer gewählten Form, auf allen deinen Geräten.
 
 Das „+“ der Agenda ist zurück für eine neue Erinnerung, Routine oder Einheit, und ihre Tage klappen mit einem Tippen auf die Überschrift ein.
 

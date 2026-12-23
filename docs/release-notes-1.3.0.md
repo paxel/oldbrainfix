@@ -81,7 +81,7 @@ Exchange in person is one page, from your Profile and from a Person's page: your
 
 Paired Devices sync about once a minute while the app is open, and only with a Device found on the network; on mobile data only the shared folder syncs. The page Running shows each sync on its own row while data moves, named by whom it is with. Pause holds a sync, an Import, the reading or the speech model's download, and Resume goes on where it stopped; Abort stops only that sync. While something runs, a small ring turns at the right end of the bar, and a tap on it opens Running.
 
-A Date format under Settings, Look, writes dates in numbers as your language does or in a form you pick, on all your Devices.
+A Date format under Settings, Look, writes dates in numbers as your region does or in a form you pick, on all your Devices.
 
 The Agenda's "+" is back for a new Reminder, Routine or Session, and its days fold with a tap on their heading.
 
@@ -114,7 +114,7 @@ Persönlich austauschen ist eine Seite, aus deinem Profil und von der Seite eine
 
 Gekoppelte Geräte synchronisieren etwa einmal pro Minute, während die App offen ist, und nur mit einem Gerät, das das Netz findet; über mobile Daten synchronisiert nur der geteilte Ordner. Die Seite Im Hintergrund zeigt jede Synchronisierung in einer eigenen Zeile, solange Daten fließen, benannt nach dem Gegenüber. Pausieren hält eine Synchronisierung, einen Import, das Lesen oder den Download des Sprachmodells an, und Fortsetzen macht dort weiter; Abbrechen stoppt nur diese Synchronisierung. Solange etwas läuft, dreht sich ein kleiner Ring am rechten Ende der Leiste, und ein Tippen darauf öffnet Im Hintergrund.
 
-Ein Datumsformat unter Einstellungen, Aussehen, schreibt Daten in Ziffern so, wie deine Sprache es tut, oder in einer gewählten Form, auf allen deinen Geräten.
+Ein Datumsformat unter Einstellungen, Aussehen, schreibt Daten in Ziffern so, wie deine Region es tut, oder in einer gewählten Form, auf allen deinen Geräten.
 
 Das „+“ der Agenda ist zurück für eine neue Erinnerung, Routine oder Einheit, und ihre Tage klappen mit einem Tippen auf die Überschrift ein.
 
@@ -144,7 +144,7 @@ What to test
 • Snooze: Settings, Agenda and alarms, Snooze choices, Depression. When a Routine rings, tap Snooze: the choices are 2 h, 4 h and 8 h, and 8 h rings again 8 hours later.
 • Profiles: on two phones on one network, open Exchange in person from the Profile on one and from a Person's page on the other; scan either QR. Both get the other's Profile with its picture.
 • Running: start the speech model download, tap Pause on Running, then Resume: it goes on where it stopped. The ring at the bar's right end turns meanwhile; a tap opens Running.
-• Settings, Look, Date format: pick 15.12.2026, 2026-12-15 or 12/15/2026; dates in numbers follow, on the other Devices after a sync too.
+• Settings, Look, Date format: pick 15.12.2026, 15/12/2026, 2026-12-15 or 12/15/2026; dates in numbers follow, on the other Devices after a sync too.
 • Ask: on the Ask page, tap the model badge above the question, pick a model or type one into Other model…; tap the Changes badge: On lets Ask draft changes for review, Off only reads. The ⚙ page has no switch any more.
 • In a Note, tap Favourite, Hidden from AI or Show ticks: each switches at once, without a dialog.
 • Search: in All Notes type + and pick a filter from the list, then a name; -area:Work leaves that Area out.

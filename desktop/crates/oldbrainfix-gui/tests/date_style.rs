@@ -64,6 +64,15 @@ fn settings_look_chooses_the_date_format_for_the_person() -> TestResult {
         DateStyle::YearMonthDay
     );
     assert_eq!(dates::style(), DateStyle::YearMonthDay);
+    // The day first with slashes is a choice of its own (obf-1377).
+    harness.get_by_label("15/12/2026").click();
+    harness.run();
+    assert_eq!(
+        PersonSettings::new(&store).date_style()?,
+        DateStyle::DayMonthYearSlashed
+    );
+    assert_eq!(dates::style(), DateStyle::DayMonthYearSlashed);
+    assert_eq!(dates::numeric(&L10n::new("en"), 2026, 3, 2), "02/03/2026");
     Ok(())
 }
 
@@ -80,8 +89,17 @@ fn english_in_germany_writes_dates_as_germany_does_until_another_format_is_chose
     assert_eq!(PersonSettings::new(&store).date_style()?, DateStyle::Region);
     assert_eq!(dates::numeric(&L10n::new("en"), 2026, 12, 21), "21.12.2026");
     drop(harness);
-    // Without a region of an order of the app's, the language decides.
+    // English in Britain writes the day first with slashes (obf-1377).
     let harness = look(&store, Some("GB"));
+    assert!(
+        harness
+            .query_by_label("As this computer's region: 15/12/2026")
+            .is_some()
+    );
+    assert_eq!(dates::numeric(&L10n::new("en"), 2026, 3, 2), "02/03/2026");
+    drop(harness);
+    // Without a region of a form of the app's, the language decides.
+    let harness = look(&store, Some("NL"));
     assert!(
         harness
             .query_by_label("As this computer's region: 12/15/2026")

@@ -25,8 +25,8 @@ use crate::store::{Store, utf16_cmp};
 use crate::{Error, Result};
 
 /// How the apps write a date in numbers (obf-1328): as the region of the
-/// Device does (obf-1377), or in one of three fixed orders, as
-/// `DateStyle` in person_settings.dart.
+/// Device does (obf-1377), or in one of four fixed forms, as `DateStyle`
+/// in person_settings.dart.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum DateStyle {
     /// As the region the Device reports writes it
@@ -35,6 +35,8 @@ pub enum DateStyle {
     Region,
     /// 15.12.2026
     DayMonthYear,
+    /// 15/12/2026 (obf-1377)
+    DayMonthYearSlashed,
     /// 2026-12-15
     YearMonthDay,
     /// 12/15/2026
@@ -43,9 +45,10 @@ pub enum DateStyle {
 
 impl DateStyle {
     /// Every style, in the order offered.
-    pub const ALL: [DateStyle; 4] = [
+    pub const ALL: [DateStyle; 5] = [
         DateStyle::Region,
         DateStyle::DayMonthYear,
+        DateStyle::DayMonthYearSlashed,
         DateStyle::YearMonthDay,
         DateStyle::MonthDayYear,
     ];
@@ -55,6 +58,7 @@ impl DateStyle {
         match self {
             DateStyle::Region => "",
             DateStyle::DayMonthYear => "dmy",
+            DateStyle::DayMonthYearSlashed => "d/m/y",
             DateStyle::YearMonthDay => "ymd",
             DateStyle::MonthDayYear => "mdy",
         }
@@ -75,6 +79,7 @@ impl DateStyle {
         match self {
             DateStyle::Region => None,
             DateStyle::DayMonthYear => Some("%d.%m.%Y"),
+            DateStyle::DayMonthYearSlashed => Some("%d/%m/%Y"),
             DateStyle::YearMonthDay => Some("%Y-%m-%d"),
             DateStyle::MonthDayYear => Some("%m/%d/%Y"),
         }
@@ -93,21 +98,41 @@ const YEAR_FIRST_REGIONS: &str = "AX BT CA CN GL HU IR JP KP KR LT MN NP SE TW Z
 const DOTTED_REGIONS: &str = "AL AM AT AZ BA BG BV BY CH CZ DE DK EE FI FO GE HR IL IS KZ LI LV \
      MD ME MK NO PL RO RS RU SI SJ SK TJ TM TR UA XK";
 
+/// The regions writing a date day first with slashes, 15/12/2026
+/// (obf-1377).
+const SLASHED_REGIONS: &str = "AD AE AG AI AO AR AU BB BD BE BH BJ BL BM BN BO BR BS BW BZ CC CD \
+     CG CI CK CM CO CR CU CV CX CY DJ DM DO EC EG EH ES FJ FK FM FR GA \
+     GB GD GF GG GI GM GN GP GQ GR GS GT GW GY HK HN HT ID IE IM IN IO \
+     IT JE JM JO KE KH KI KM KN KW KY LA LB LC LR LU LY MC MF MM MO MQ \
+     MR MS MU MV MW MX MY MZ NC NF NG NI NR NU NZ OM PE PF PG PK PM PN \
+     PS PT PW PY QA RE SA SB SC SD SG SH SL SM SS ST SV SX SY SZ TC TD \
+     TF TG TH TK TL TN TO TT TV TZ UG UY UZ VA VC VE VG VN VU WF WS YE \
+     YT ZM";
+
 /// The fixed order `region`, an ISO country code in any case, writes a
 /// date in numbers (obf-1377), as CLDR's short date pattern in the
 /// Gregorian calendar has it for the region's likely language (CLDR's
 /// likely subtags), else, without dates for that language, for its
-/// English or Norwegian: [`DateStyle::MonthDayYear`] where that writes
-/// the month first with slashes, [`DateStyle::YearMonthDay`] where it
-/// writes the year first, [`DateStyle::DayMonthYear`] where it writes the
-/// day first with dots. `None` where it writes another form (15/12/2026
-/// in Britain or France), where CLDR's locale of another official
-/// language there writes another order (Afghanistan, the Central African
-/// Republic, Eritrea, Ghana, Lesotho, Madagascar, Malta, Namibia, Niger,
+/// English or Norwegian, or Haiti's French and Paraguay's Spanish:
+/// [`DateStyle::MonthDayYear`] where that writes the month first with
+/// slashes, [`DateStyle::YearMonthDay`] where it writes the year first,
+/// [`DateStyle::DayMonthYear`] where it writes the day first with dots,
+/// [`DateStyle::DayMonthYearSlashed`] where it writes the day first with
+/// slashes (Britain, France, India; Arabic's marks of direction left
+/// aside). `None` where it writes another form (15-12-2026 in the
+/// Netherlands or Chile), where CLDR's locale of another official
+/// language there writes another order (Afghanistan, Algeria, Burkina
+/// Faso, Burundi, the Central African Republic, Eritrea, Ethiopia, Ghana,
+/// Iraq, Lesotho, Madagascar, Mali, Malta, Morocco, Namibia, Niger,
 /// Somalia, Sri Lanka, Zimbabwe; South Africa keeps the year first its
-/// English and Afrikaans write), and when `region` is no two ASCII
-/// letters: the app's language decides there. Never
-/// [`DateStyle::Region`]. As the Dart core's `dateStyleOfRegion`.
+/// English and Afrikaans write, Singapore the day first of its English,
+/// Malay and Tamil, the Isle of Man that of its English, not Manx's year
+/// first, Hong Kong and Macao that of their Chinese in traditional
+/// characters and their English or Portuguese, not Cantonese's year
+/// first), in the codes ISO 3166 withdrew or only
+/// reserved (`UK`, `ZR`), and when `region` is no two ASCII letters: the
+/// app's language decides there. Never [`DateStyle::Region`]. As the
+/// Dart core's `dateStyleOfRegion`.
 pub fn date_style_of_region(region: Option<&str>) -> Option<DateStyle> {
     let region = region?;
     if region.len() != 2 || !region.chars().all(|c| c.is_ascii_alphabetic()) {
@@ -121,6 +146,8 @@ pub fn date_style_of_region(region: Option<&str>) -> Option<DateStyle> {
         Some(DateStyle::YearMonthDay)
     } else if listed(DOTTED_REGIONS) {
         Some(DateStyle::DayMonthYear)
+    } else if listed(SLASHED_REGIONS) {
+        Some(DateStyle::DayMonthYearSlashed)
     } else {
         None
     }

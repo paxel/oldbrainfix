@@ -6,7 +6,7 @@ Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `
 
 ### Hinzugefügt
 
-- Ein Datumsformat unter Einstellungen ▸ Aussehen schreibt Daten in Zahlen wie die Region oder als 15.12.2026, 2026-12-15 oder 12/15/2026, auf allen deinen Geräten. ([obf-1328](https://github.com/paxel/oldbrainfix/issues/659), [obf-1377](https://github.com/paxel/oldbrainfix/issues/713))
+- Ein Datumsformat unter Einstellungen ▸ Aussehen schreibt Daten in Zahlen wie die Region oder als 15.12.2026, 15/12/2026, 2026-12-15 oder 12/15/2026, auf allen deinen Geräten. ([obf-1328](https://github.com/paxel/oldbrainfix/issues/659), [obf-1377](https://github.com/paxel/oldbrainfix/issues/713))
 - Pausieren und Fortsetzen auf der Seite „Im Hintergrund“ halten eine Synchronisierung, einen Import, das Lesen oder den Download des Sprachmodells an und machen dort weiter. ([obf-1325](https://github.com/paxel/oldbrainfix/issues/656))
 - Ein Widget auf dem Startbildschirm öffnet einen Bereich, ein Thema oder eine Notiz mit einem Tipp; aus einem gesperrten Bereich zeigt es nur „Gesperrt“. ([obf-1329](https://github.com/paxel/oldbrainfix/issues/660))
 - Ein Widget „Fragen“ öffnet Fragen mit einem Tipp, unter Android und auf dem iPhone als Wahl im Widget „Erfassen“ und im Kontrollzentrum. ([obf-1337](https://github.com/paxel/oldbrainfix/issues/673))

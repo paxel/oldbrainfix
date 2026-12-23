@@ -17859,6 +17859,61 @@ Map<String, Object?> _textPages() {
   };
 }
 
+/// How dates are written in numbers (obf-1328, obf-1377): each date
+/// style's value in the log in the order the Settings offer them, the
+/// style values read as, as stored or as no app writes them, and the
+/// fixed form of every two letters as a region, in capitals and in other
+/// cases, null where the language decides.
+Map<String, Object?> _dateStyles() {
+  final letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+  return {
+    'styles': [for (final style in DateStyle.values) style.wire],
+    'reads': [
+      for (final value in [
+        null,
+        '',
+        'dmy',
+        'd/m/y',
+        'ymd',
+        'mdy',
+        'dym',
+        'dmy/',
+        'D/M/Y',
+        'd/m/y ',
+        'd.m.y',
+        'language',
+        'region',
+      ])
+        {'value': value, 'style': DateStyle.of(value).wire},
+    ],
+    'regions': {
+      for (final first in letters)
+        for (final second in letters)
+          '$first$second': dateStyleOfRegion('$first$second')?.wire,
+    },
+    'cases': [
+      for (final region in [
+        'gb',
+        'Gb',
+        'fR',
+        'in',
+        'de',
+        'Us',
+        'se',
+        'nl',
+        '',
+        'G',
+        'GBR',
+        '419',
+        'G1',
+        'ÜS',
+        ' GB',
+      ])
+        {'region': region, 'style': dateStyleOfRegion(region)?.wire},
+    ],
+  };
+}
+
 /// Formatted Notes holding covered text (obf-1190, ADR 0062), captured
 /// in a fresh store, each with a Reminder and a Heads-up: their text as
 /// it reads and as it shows, their name, their calendar entry and the
@@ -22324,6 +22379,11 @@ Future<void> main(List<String> args) async {
     'Heads-up, covered text as dots.\n'
     '- `text_pages.json`: long Notes read in pages (obf-1240, ADR 0074): '
     'plain and formatted texts with the lines and the text of each page.\n'
+    '- `date_styles.json`: how dates are written in numbers (obf-1328, '
+    'obf-1377, ADR 0094): each date style\'s value in the log in the order '
+    'offered, the style values read as, and the fixed form of every two '
+    'letters as a region, in capitals and in other cases, null where the '
+    'language decides.\n'
     '- `month_marks.json`: the month calendar: schedules with whether '
     'each is due more than once a week (more than 52 Occurrences in the '
     '52 weeks from its start, COUNT and UNTIL left aside), daily, weekdays, '
@@ -22784,6 +22844,10 @@ Future<void> main(List<String> args) async {
   _write(
     File('${root.path}/text_pages.json'),
     '${_json.convert(_textPages())}\n',
+  );
+  _write(
+    File('${root.path}/date_styles.json'),
+    '${_json.convert(_dateStyles())}\n',
   );
   _sync(root);
   _conflictsFixture(root);

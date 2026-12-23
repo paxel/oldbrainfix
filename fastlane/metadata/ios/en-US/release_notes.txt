@@ -10,7 +10,7 @@ Exchange in person is one page, from your Profile and from a Person's page: your
 
 Paired Devices sync about once a minute while the app is open, and only with a Device found on the network; on mobile data only the shared folder syncs. The page Running shows each sync on its own row while data moves, named by whom it is with. Pause holds a sync, an Import, the reading or the speech model's download, and Resume goes on where it stopped; Abort stops only that sync. While something runs, a small ring turns at the right end of the bar, and a tap on it opens Running.
 
-A Date format under Settings, Look, writes dates in numbers as your language does or in a form you pick, on all your Devices.
+A Date format under Settings, Look, writes dates in numbers as your region does or in a form you pick, on all your Devices.
 
 The Agenda's "+" is back for a new Reminder, Routine or Session, and its days fold with a tap on their heading.
 

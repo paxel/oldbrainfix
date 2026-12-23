@@ -151,6 +151,34 @@ fn dates_are_written_as_the_region_until_a_style_is_chosen() -> TestResult {
 }
 
 #[test]
+fn the_day_first_with_slashes_is_kept_apart_from_the_one_with_dots() -> TestResult {
+    // 15/12/2026 (obf-1377) is a value of its own; "dmy" stays the dots.
+    let ann = device(1, "Ann")?;
+    let settings = PersonSettings::new(&ann);
+    settings.set_date_style(DateStyle::DayMonthYearSlashed)?;
+    assert_eq!(settings.date_style()?, DateStyle::DayMonthYearSlashed);
+    assert_eq!(
+        ann.current(keys::ENTITY, keys::DATE_STYLE)?.as_deref(),
+        Some("d/m/y")
+    );
+    let written = ann.all_entries()?.len();
+    settings.set_date_style(DateStyle::DayMonthYearSlashed)?;
+    assert_eq!(ann.all_entries()?.len(), written);
+    settings.set_date_style(DateStyle::DayMonthYear)?;
+    assert_eq!(
+        ann.current(keys::ENTITY, keys::DATE_STYLE)?.as_deref(),
+        Some("dmy")
+    );
+    for odd in ["dmy/", "D/M/Y", "d/m/y ", "d.m.y"] {
+        ann.append(keys::ENTITY, keys::DATE_STYLE, Some(odd), None)?;
+        assert_eq!(settings.date_style()?, DateStyle::Region, "{odd}");
+    }
+    assert_eq!(DateStyle::ALL.len(), 5);
+    assert_eq!(DateStyle::DayMonthYearSlashed.pattern(), Some("%d/%m/%Y"));
+    Ok(())
+}
+
+#[test]
 fn as_the_language_written_before_reads_as_the_region() -> TestResult {
     // "As the language" (obf-1328) was written as null, the default then;
     // a choice made before stays (obf-1377).
@@ -188,9 +216,22 @@ fn each_regions_date_style_is_cldrs() {
             "{region}"
         );
     }
-    // Day first with slashes or dashes, or CLDR at odds there: the
-    // language decides.
-    for region in ["GB", "FR", "IN", "AU", "BR", "NL", "BZ", "FM", "LU", "ZZ"] {
+    // Day first with slashes (obf-1377), Arabic's too.
+    for region in [
+        "GB", "FR", "IN", "AU", "BR", "IE", "ES", "IT", "PT", "MX", "AR", "NZ", "BE", "LU", "GR",
+        "CY", "SG", "HK", "TH", "VN", "EG", "SA", "AE", "BZ", "FM", "HT", "PY",
+    ] {
+        assert_eq!(
+            date_style_of_region(Some(region)),
+            Some(DateStyle::DayMonthYearSlashed),
+            "{region}"
+        );
+    }
+    // Day first with dashes, CLDR at odds there, or a code of no country
+    // today: the language decides.
+    for region in [
+        "NL", "CL", "LK", "MT", "ET", "BI", "IQ", "MA", "DZ", "ML", "BF", "UK", "ZR", "ZZ",
+    ] {
         assert_eq!(date_style_of_region(Some(region)), None, "{region}");
     }
     // In any case; no region, or none of two letters, leaves it open.
@@ -201,6 +242,10 @@ fn each_regions_date_style_is_cldrs() {
     assert_eq!(
         date_style_of_region(Some("Us")),
         Some(DateStyle::MonthDayYear)
+    );
+    assert_eq!(
+        date_style_of_region(Some("gB")),
+        Some(DateStyle::DayMonthYearSlashed)
     );
     for region in [
         None,

@@ -40,7 +40,7 @@ DateFormat _numeric(String? pattern, String locale) =>
 
 /// The pattern of the fixed order [style] writes dates in: its own, or
 /// for [DateStyle.region] [region]'s where [locale]'s language writes
-/// another order (obf-1377); null for the language's own, as before, so
+/// another form (obf-1377); null for the language's own, as before, so
 /// "3/2/2026" stays so in the US and "2.3.2026" in Germany.
 String? _pattern(DateStyle style, DateStyle? region, String locale) {
   final fixed = style == DateStyle.region
@@ -48,6 +48,7 @@ String? _pattern(DateStyle style, DateStyle? region, String locale) {
       : style;
   return switch (fixed) {
     DateStyle.dayMonthYear => 'dd.MM.yyyy',
+    DateStyle.dayMonthYearSlashed => 'dd/MM/yyyy',
     DateStyle.yearMonthDay => 'yyyy-MM-dd',
     DateStyle.monthDayYear => 'MM/dd/yyyy',
     DateStyle.region || null => null,

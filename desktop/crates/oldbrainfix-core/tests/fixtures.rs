@@ -13736,6 +13736,48 @@ fn texts_are_paged_as_the_dart_core_pages_them() -> TestResult {
     Ok(())
 }
 
+/// The generator's `date_styles.json` (obf-1328, obf-1377, ADR 0094):
+/// each date style's value in the log in the order offered, what values
+/// read as, and the fixed form of every two letters as a region, as the
+/// Dart core has them, so both region tables are compared whole.
+#[test]
+fn dates_are_written_in_the_forms_the_dart_core_writes_them() -> TestResult {
+    use oldbrainfix_core::{DateStyle, date_style_of_region};
+    let fixture = read_json(&fixtures().join("date_styles.json"))?;
+    let styles: Vec<&str> = DateStyle::ALL.iter().map(|style| style.wire()).collect();
+    assert_eq!(fixture["styles"], json!(styles));
+    let reads = fixture["reads"].as_array().ok_or("reads")?;
+    assert!(reads.len() >= 10);
+    for read in reads {
+        let value = read["value"].as_str();
+        assert_eq!(
+            json!(DateStyle::of(value).wire()),
+            read["style"],
+            "{value:?}"
+        );
+    }
+    let regions = fixture["regions"].as_object().ok_or("regions")?;
+    assert_eq!(regions.len(), 26 * 26);
+    for (region, style) in regions {
+        assert_eq!(
+            &json!(date_style_of_region(Some(region.as_str())).map(DateStyle::wire)),
+            style,
+            "{region}"
+        );
+    }
+    let cases = fixture["cases"].as_array().ok_or("cases")?;
+    assert!(!cases.is_empty());
+    for case in cases {
+        let region = case["region"].as_str().ok_or("region")?;
+        assert_eq!(
+            json!(date_style_of_region(Some(region)).map(DateStyle::wire)),
+            case["style"],
+            "{region:?}"
+        );
+    }
+    Ok(())
+}
+
 /// The generator's `logins.json` (obf-1195, ADR 0064): texts read as
 /// Logins and written back, Logins given field by field written back,
 /// and the characters a password is made of, as the Dart core has them.

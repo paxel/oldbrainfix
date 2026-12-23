@@ -535,6 +535,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               title: Text(switch (style) {
                                 DateStyle.region => regionDate,
                                 DateStyle.dayMonthYear => '15.12.2026',
+                                DateStyle.dayMonthYearSlashed => '15/12/2026',
                                 DateStyle.yearMonthDay => '2026-12-15',
                                 DateStyle.monthDayYear => '12/15/2026',
                               }),

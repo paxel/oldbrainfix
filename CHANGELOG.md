@@ -7,7 +7,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 
 ### Added
 
-- A Date format under Settings ▸ Look writes dates in numbers as the region does, or as 15.12.2026, 2026-12-15 or 12/15/2026, on all your Devices. ([obf-1328](https://github.com/paxel/oldbrainfix/issues/659), [obf-1377](https://github.com/paxel/oldbrainfix/issues/713))
+- A Date format under Settings ▸ Look writes dates as the region does or as 15.12.2026, 15/12/2026, 2026-12-15 or 12/15/2026 on all your Devices. ([obf-1328](https://github.com/paxel/oldbrainfix/issues/659), [obf-1377](https://github.com/paxel/oldbrainfix/issues/713))
 - Pause and Resume on the page Running hold a sync, an Import, the reading or the speech model's download and go on where it stopped. ([obf-1325](https://github.com/paxel/oldbrainfix/issues/656))
 - A home screen widget opens an Area, Topic or Note with one tap; one in a locked Area shows only "Locked". ([obf-1329](https://github.com/paxel/oldbrainfix/issues/660))
 - An Ask widget opens Ask with one tap, on Android and as a Capture widget choice and control on the iPhone. ([obf-1337](https://github.com/paxel/oldbrainfix/issues/673))

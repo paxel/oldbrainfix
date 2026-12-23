@@ -614,6 +614,7 @@ fn a_change_waits_and_a_read_shows_it_as_the_user_sees_it() -> TestResult {
         ))))
     );
     PersonSettings::new(&store).set_advanced(false)?;
+    PersonSettings::new(&store).set_date_style(crate::DateStyle::DayMonthYearSlashed)?;
     store.set_ai_on(true)?;
     store.set_ask_thinks(true)?;
     store.set_ask_key("sk-or-never-read")?;
@@ -633,6 +634,12 @@ fn a_change_waits_and_a_read_shows_it_as_the_user_sees_it() -> TestResult {
     assert_eq!(
         json_of(&settings)?.pointer("/features"),
         Some(&json!("simple"))
+    );
+    // A fixed form reads as its value in the log, day first with slashes
+    // too (obf-1377).
+    assert_eq!(
+        json_of(&settings)?.pointer("/dateStyle"),
+        Some(&json!("d/m/y"))
     );
     assert_eq!(json_of(&settings)?.pointer("/aiOn"), Some(&json!(true)));
     assert_eq!(

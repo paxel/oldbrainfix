@@ -29208,6 +29208,7 @@ impl App {
                         let name = match style {
                             DateStyle::Region => region_date.as_str(),
                             DateStyle::DayMonthYear => "15.12.2026",
+                            DateStyle::DayMonthYearSlashed => "15/12/2026",
                             DateStyle::YearMonthDay => "2026-12-15",
                             DateStyle::MonthDayYear => "12/15/2026",
                         };

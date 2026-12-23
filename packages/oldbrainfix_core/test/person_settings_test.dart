@@ -79,6 +79,29 @@ void main() {
       expect(ann.dateStyle, DateStyle.region);
     });
 
+    test('the day first with slashes is kept apart from the one with dots', () {
+      // 15/12/2026 (obf-1377) is a value of its own; "dmy" stays the dots.
+      ann.dateStyle = DateStyle.dayMonthYearSlashed;
+      expect(ann.dateStyle, DateStyle.dayMonthYearSlashed);
+      expect(
+        ann.current(PersonSettingKeys.entity, PersonSettingKeys.dateStyle),
+        'd/m/y',
+      );
+      final written = ann.allEntries().length;
+      ann.dateStyle = DateStyle.dayMonthYearSlashed;
+      expect(ann.allEntries().length, written);
+      ann.dateStyle = DateStyle.dayMonthYear;
+      expect(
+        ann.current(PersonSettingKeys.entity, PersonSettingKeys.dateStyle),
+        'dmy',
+      );
+      for (final odd in ['dmy/', 'D/M/Y', 'd/m/y ', 'd.m.y']) {
+        ann.append(PersonSettingKeys.entity, PersonSettingKeys.dateStyle, odd);
+        expect(ann.dateStyle, DateStyle.region, reason: odd);
+      }
+      expect(DateStyle.values, hasLength(5));
+    });
+
     test('"As the language" written before reads as the region', () {
       // It was written as null, the default then; a choice made before
       // stays (obf-1377).
@@ -137,18 +160,58 @@ void main() {
           reason: region,
         );
       }
-      // Day first with slashes or dashes, or CLDR at odds there: the
-      // language decides.
+      // Day first with slashes (obf-1377), Arabic's too.
       for (final region in [
         'GB',
         'FR',
         'IN',
         'AU',
         'BR',
-        'NL',
+        'IE',
+        'ES',
+        'IT',
+        'PT',
+        'MX',
+        'AR',
+        'NZ',
+        'BE',
+        'LU',
+        'GR',
+        'CY',
+        'SG',
+        'HK',
+        'TH',
+        'VN',
+        'EG',
+        'SA',
+        'AE',
         'BZ',
         'FM',
-        'LU',
+        'HT',
+        'PY',
+      ]) {
+        expect(
+          dateStyleOfRegion(region),
+          DateStyle.dayMonthYearSlashed,
+          reason: region,
+        );
+      }
+      // Day first with dashes, CLDR at odds there, or a code of no country
+      // today: the language decides.
+      for (final region in [
+        'NL',
+        'CL',
+        'LK',
+        'MT',
+        'ET',
+        'BI',
+        'IQ',
+        'MA',
+        'DZ',
+        'ML',
+        'BF',
+        'UK',
+        'ZR',
         'ZZ',
       ]) {
         expect(dateStyleOfRegion(region), isNull, reason: region);
@@ -156,6 +219,7 @@ void main() {
       // In any case; no region, or none of two letters, leaves it open.
       expect(dateStyleOfRegion('de'), DateStyle.dayMonthYear);
       expect(dateStyleOfRegion('Us'), DateStyle.monthDayYear);
+      expect(dateStyleOfRegion('gB'), DateStyle.dayMonthYearSlashed);
       for (final region in [null, '', 'D', 'DEU', '419', 'D1', 'ÜS']) {
         expect(dateStyleOfRegion(region), isNull, reason: region);
       }
