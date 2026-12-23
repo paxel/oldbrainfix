@@ -46,7 +46,11 @@
     <string name="autofill_service" translatable="false">Old Brain Fix</string>
     <string name="autofill_unlock">Old Brain Fix: unlock to fill</string>
     <string name="autofill_prompt">Fill a Login</string>
+    <string name="autofill_prompt_card">Fill a card</string>
+    <string name="autofill_prompt_both">Fill a Login or a card</string>
     <string name="autofill_no_match">No Login for this app</string>
+    <string name="autofill_no_card">No card to fill</string>
+    <string name="autofill_no_match_both">No Login for this app and no card</string>
     <string name="autofill_save_prompt">Save a Login</string>
     <string name="autofill_saved_made">Saved as a new Login in Unsorted</string>
     <string name="autofill_saved_updated">Password of the Login updated</string>

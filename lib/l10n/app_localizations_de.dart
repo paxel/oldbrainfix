@@ -2217,7 +2217,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get passwordsAndPasskeysDetail =>
-      'Deine Zugänge füllen Passwörter in anderen Apps und im Browser aus, und Websites speichern ihre Passkeys darin, nach Fingerabdruck oder Displaysperre.';
+      'Deine Zugänge füllen Passwörter in anderen Apps und im Browser aus, deine Karten füllen Zahlungsformulare aus, und Websites speichern ihre Passkeys in Zugängen, nach Fingerabdruck oder Displaysperre.';
 
   @override
   String get passwordsOn => 'Passwörter an';

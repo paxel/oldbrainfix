@@ -2203,7 +2203,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get passwordsAndPasskeysDetail =>
-      'Your Logins fill passwords in other apps and the browser, and sites save their passkeys in them, after the fingerprint or screen lock.';
+      'Your Logins fill passwords in other apps and the browser, your cards fill payment forms, and sites save their passkeys in Logins, after the fingerprint or screen lock.';
 
   @override
   String get passwordsOn => 'Passwords on';

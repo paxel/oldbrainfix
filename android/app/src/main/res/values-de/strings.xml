@@ -27,7 +27,11 @@
     <string name="print_failed">Old Brain Fix konnte die gedruckten Seiten nicht aufbewahren.</string>
     <string name="autofill_unlock">Old Brain Fix: entsperren zum Ausfüllen</string>
     <string name="autofill_prompt">Zugang ausfüllen</string>
+    <string name="autofill_prompt_card">Karte ausfüllen</string>
+    <string name="autofill_prompt_both">Zugang oder Karte ausfüllen</string>
     <string name="autofill_no_match">Kein Zugang für diese App</string>
+    <string name="autofill_no_card">Keine Karte zum Ausfüllen</string>
+    <string name="autofill_no_match_both">Kein Zugang für diese App und keine Karte</string>
     <string name="autofill_save_prompt">Zugang speichern</string>
     <string name="autofill_saved_made">Als neuer Zugang in Unsortiert gespeichert</string>
     <string name="autofill_saved_updated">Passwort des Zugangs geändert</string>

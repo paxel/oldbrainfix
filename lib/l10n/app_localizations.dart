@@ -3488,10 +3488,10 @@ abstract class AppLocalizations {
   /// **'Passwords and passkeys'**
   String get passwordsAndPasskeys;
 
-  /// Under the row 'passwordsAndPasskeys' in Settings, after what is on (obf-1215).
+  /// Under the row 'passwordsAndPasskeys' in Settings, after what is on (obf-1215); payment cards are filled by the same service (obf-1379).
   ///
   /// In en, this message translates to:
-  /// **'Your Logins fill passwords in other apps and the browser, and sites save their passkeys in them, after the fingerprint or screen lock.'**
+  /// **'Your Logins fill passwords in other apps and the browser, your cards fill payment forms, and sites save their passkeys in Logins, after the fingerprint or screen lock.'**
   String get passwordsAndPasskeysDetail;
 
   /// What the row 'passwordsAndPasskeys' says while the app is Android's Autofill service (obf-1215).

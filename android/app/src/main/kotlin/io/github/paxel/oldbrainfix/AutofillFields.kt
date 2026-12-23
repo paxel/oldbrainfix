@@ -99,6 +99,98 @@ object AutofillFields {
         return hints.firstOrNull()
     }
 
+    /** The parts of a card's expiry, which a form may ask for as a list or a date (obf-1379). */
+    val expiryParts = setOf(Card.EXPIRY, Card.EXPIRY_MONTH, Card.EXPIRY_YEAR)
+
+    /**
+     * How a field of a card's expiry takes its value (obf-1379): as typed
+     * text, as a web page's month input (`2027-08`), as one of a list's
+     * options or as a date.
+     */
+    enum class Shape { TEXT, MONTH, LIST, DATE }
+
+    /** What goes into a field: a text, the option of a list by its place, or a date in milliseconds. */
+    sealed interface Filled {
+        data class Text(val text: String) : Filled
+        data class Pick(val index: Int) : Filled
+        data class Date(val millis: Long) : Filled
+    }
+
+    /**
+     * What a card that expires in [month] of [year] puts into the field
+     * of its expiry's [part] that takes its value as [shape], [text]
+     * being what it types into a plain text field and [options] a list's
+     * options in their order. Null where the card has nothing for it or
+     * the list has no option for it, so the field is left alone.
+     */
+    fun expiryFill(part: Card, shape: Shape, month: Int?, year: Int?, text: String?, options: List<String>): Filled? {
+        val typed = text?.takeIf(String::isNotEmpty)?.let(Filled::Text)
+        if (shape == Shape.TEXT) return typed
+        if (month == null || year == null || month !in 1..12) return null
+        return when (shape) {
+            Shape.MONTH -> if (part == Card.EXPIRY) Filled.Text("%04d-%02d".format(year, month)) else typed
+            Shape.LIST -> expiryOption(part, month, year, options)?.let(Filled::Pick)
+            Shape.DATE -> Filled.Date(expiryMillis(month, year))
+            Shape.TEXT -> typed
+        }
+    }
+
+    /** The first three letters of each month's name, English and German, lower case. */
+    private val monthNames = listOf(
+        listOf("jan"), listOf("feb"), listOf("mar", "mär", "mrz"), listOf("apr"), listOf("may", "mai"),
+        listOf("jun"), listOf("jul"), listOf("aug"), listOf("sep"), listOf("oct", "okt"), listOf("nov"),
+        listOf("dec", "dez"),
+    )
+
+    private val digits = Regex("\\d+")
+
+    private fun numbers(option: String): List<Int> = digits.findAll(option).mapNotNull { it.value.toIntOrNull() }.toList()
+
+    /** Whether [written] is [year], in four digits or in two. */
+    private fun isYear(written: Int, year: Int) = written == year || written == year % 100
+
+    /**
+     * The place of the option among [options] that says [month], [year]
+     * or both, as [part] asks: a month by its number (`8`, `08`,
+     * `08 - August`), else by its name in English or German; a year in
+     * four digits, else in two; a whole expiry by both numbers, the month
+     * first (`08/27`, `08 / 2027`). Null when no option says it.
+     */
+    fun expiryOption(part: Card, month: Int, year: Int, options: List<String>): Int? {
+        fun first(test: (String) -> Boolean) = options.indexOfFirst(test).takeIf { it >= 0 }
+        return when (part) {
+            Card.EXPIRY_MONTH -> first { numbers(it).firstOrNull() == month }
+                ?: first { option ->
+                    val words = option.trim().lowercase()
+                    numbers(option).isEmpty() && monthNames.getOrNull(month - 1).orEmpty().any(words::startsWith)
+                }
+            Card.EXPIRY_YEAR -> first { numbers(it).singleOrNull() == year }
+                ?: first { numbers(it).singleOrNull() == year % 100 }
+            Card.EXPIRY -> first { option ->
+                val found = numbers(option)
+                found.size == 2 && found[0] == month && isYear(found[1], year)
+            }
+            else -> null
+        }
+    }
+
+    /** Noon, in UTC, of the first day of [month] in [year]: a day of that month in every time zone. */
+    fun expiryMillis(month: Int, year: Int): Long =
+        java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone("UTC")).apply {
+            clear()
+            set(year, month - 1, 1, 12, 0, 0)
+        }.timeInMillis
+
+    /** What a form asks for: a Login alone, a card alone or both (obf-1379). */
+    enum class Offer { LOGIN, CARD, BOTH }
+
+    /** What the fill offers a form that has fields of a Login ([login]) and of a card ([card]). */
+    fun offerOf(login: Boolean, card: Boolean): Offer = when {
+        card && login -> Offer.BOTH
+        card -> Offer.CARD
+        else -> Offer.LOGIN
+    }
+
     /** The [Role] of [field]; null for a field no Login fills. */
     fun roleOf(field: Field): Role? {
         val html = field.html.entries.associate { it.key.trim().lowercase() to it.value }

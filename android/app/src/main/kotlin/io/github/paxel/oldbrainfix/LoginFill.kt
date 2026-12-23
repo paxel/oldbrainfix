@@ -64,6 +64,22 @@ object LoginFill {
     /** The extra holding the fields a card's [part] goes into. */
     fun cardExtra(part: AutofillFields.Card) = EXTRA_CARD + part.name
 
+    /**
+     * The extra holding how each field of [cardExtra] takes its value,
+     * the names of its [AutofillFields.Shape] in the fields' order.
+     */
+    fun shapeExtra(part: AutofillFields.Card) = EXTRA_CARD + "SHAPE_" + part.name
+
+    /**
+     * The extra holding the options of each field of [cardExtra] that is
+     * a list, in the fields' order, a field's options joined by
+     * [OPTION_BREAK]; empty for a field that is none.
+     */
+    fun optionsExtra(part: AutofillFields.Card) = EXTRA_CARD + "OPTIONS_" + part.name
+
+    /** Between the options of one list in [optionsExtra]: the unit separator, which no option holds. */
+    const val OPTION_BREAK = "\u001f"
+
     /** The parts of a card a form's fields take, each with the key of its value from `autofillMain`. */
     val cardValues = listOf(
         AutofillFields.Card.NUMBER to "number",
@@ -196,7 +212,15 @@ class LoginFillService : AutofillService() {
             .putExtra(LoginFill.EXTRA_PACKAGE, app)
             .putExtra(LoginFill.EXTRA_WEB_DOMAIN, form.webDomain)
         for ((part, _) in LoginFill.cardValues) {
-            intent.putParcelableArrayListExtra(LoginFill.cardExtra(part), form.cardIds(part))
+            val fields = form.cardIds(part)
+            intent.putParcelableArrayListExtra(LoginFill.cardExtra(part), fields)
+            if (part in AutofillFields.expiryParts) {
+                intent.putStringArrayListExtra(LoginFill.shapeExtra(part), ArrayList(fields.map { form.shape(it).name }))
+                intent.putStringArrayListExtra(
+                    LoginFill.optionsExtra(part),
+                    ArrayList(fields.map { form.options(it).joinToString(LoginFill.OPTION_BREAK) }),
+                )
+            }
         }
         // Mutable: Android adds the form's structure to it before the Activity starts.
         val flags = PendingIntent.FLAG_CANCEL_CURRENT or
@@ -252,6 +276,14 @@ class LoginFillService : AutofillService() {
 
         /** Fields asking for a person's name: the card's while the form has a card number. */
         private val maybeName = arrayListOf<AutofillId>()
+
+        /** How a field of a card's expiry takes its value, where not as typed text, and a list's options. */
+        private val shapes = hashMapOf<AutofillId, AutofillFields.Shape>()
+        private val lists = hashMapOf<AutofillId, List<String>>()
+
+        fun shape(id: AutofillId) = shapes[id] ?: AutofillFields.Shape.TEXT
+
+        fun options(id: AutofillId) = lists[id].orEmpty()
         private val texts = LoginSave.Texts()
         var webDomain: String? = null
             private set
@@ -293,7 +325,28 @@ class LoginFillService : AutofillService() {
         fun walk(node: AssistStructure.ViewNode) {
             if (webDomain == null) webDomain = node.webDomain?.takeIf(String::isNotBlank)
             val id = node.autofillId
-            if (id != null && node.autofillType == View.AUTOFILL_TYPE_TEXT) {
+            val type = node.autofillType
+            if (id != null && (type == View.AUTOFILL_TYPE_LIST || type == View.AUTOFILL_TYPE_DATE)) {
+                // A list to pick from or a date is filled only as a card's expiry (obf-1379).
+                val field = AutofillFields.Field(
+                    hints = node.autofillHints?.toList().orEmpty(),
+                    html = node.htmlInfo?.takeIf { it.tag.equals("select", ignoreCase = true) }
+                        ?.attributes.orEmpty()
+                        .mapNotNull { pair -> pair.first?.let { it to pair.second.orEmpty() } }
+                        .toMap(),
+                )
+                val card = AutofillFields.cardOf(field)
+                if (card != null && card in AutofillFields.expiryParts) {
+                    byCard.getOrPut(card) { arrayListOf() }.add(id)
+                    if (type == View.AUTOFILL_TYPE_LIST) {
+                        shapes[id] = AutofillFields.Shape.LIST
+                        lists[id] = node.autofillOptions?.map(CharSequence::toString).orEmpty()
+                    } else {
+                        shapes[id] = AutofillFields.Shape.DATE
+                    }
+                }
+            }
+            if (id != null && type == View.AUTOFILL_TYPE_TEXT) {
                 val field = AutofillFields.Field(
                     hints = node.autofillHints?.toList().orEmpty(),
                     inputType = node.inputType,
@@ -309,6 +362,10 @@ class LoginFillService : AutofillService() {
                 if (card != null && card != AutofillFields.Card.NAME_MAYBE) {
                     // A card's field, never a Login's, nor saved (obf-1379).
                     byCard.getOrPut(card) { arrayListOf() }.add(id)
+                    // A web page's month input takes the year first.
+                    if (field.html.any { it.key.trim().equals("type", true) && it.value.trim().equals("month", true) }) {
+                        shapes[id] = AutofillFields.Shape.MONTH
+                    }
                 } else {
                     AutofillFields.roleOf(field)?.let { role ->
                         byRole.getOrPut(role) { arrayListOf() }.add(id)
@@ -345,7 +402,12 @@ class LoginFillActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (!LoginFill.usable(Build.VERSION.SDK_INT)) return cancel()
-        Biometrics.authenticate(this, getString(R.string.autofill_prompt)) { granted ->
+        val prompt = when (offer()) {
+            AutofillFields.Offer.LOGIN -> R.string.autofill_prompt
+            AutofillFields.Offer.CARD -> R.string.autofill_prompt_card
+            AutofillFields.Offer.BOTH -> R.string.autofill_prompt_both
+        }
+        Biometrics.authenticate(this, getString(prompt)) { granted ->
             if (granted) start() else cancel()
         }
     }
@@ -424,18 +486,32 @@ class LoginFillActivity : Activity() {
         }
         // Each card a row of its name and its number masked, filling the
         // card's fields of the form (obf-1379); those not expired first.
-        val cardFields = LoginFill.cardValues.map { (part, key) -> ids(LoginFill.cardExtra(part)) to key }
+        val cardFields = LoginFill.cardValues.map { (part, key) -> Triple(part, ids(LoginFill.cardExtra(part)), key) }
         for (card in cards) {
             val title = (card["title"] as? String).orEmpty()
             val row = LoginFill.row(this, title, (card["detail"] as? String)?.takeIf { it != title })
             @Suppress("DEPRECATION")
             val dataset = Dataset.Builder(row)
             var values = 0
-            for ((fields, key) in cardFields) {
-                val text = (card[key] as? String)?.takeIf(String::isNotEmpty) ?: continue
-                for (field in fields) {
+            val month = (card["month"] as? String)?.toIntOrNull()
+            val year = (card["year"] as? String)?.toIntOrNull()
+            for ((part, fields, key) in cardFields) {
+                val text = card[key] as? String
+                val shapes = intent.getStringArrayListExtra(LoginFill.shapeExtra(part)).orEmpty()
+                val lists = intent.getStringArrayListExtra(LoginFill.optionsExtra(part)).orEmpty()
+                for ((at, field) in fields.withIndex()) {
+                    val shape = shapes.getOrNull(at)
+                        ?.let { name -> AutofillFields.Shape.entries.firstOrNull { it.name == name } }
+                        ?: AutofillFields.Shape.TEXT
+                    val options = lists.getOrNull(at)?.takeIf(String::isNotEmpty)?.split(LoginFill.OPTION_BREAK).orEmpty()
+                    val value = when (val filled = AutofillFields.expiryFill(part, shape, month, year, text, options)) {
+                        is AutofillFields.Filled.Text -> AutofillValue.forText(filled.text)
+                        is AutofillFields.Filled.Pick -> AutofillValue.forList(filled.index)
+                        is AutofillFields.Filled.Date -> AutofillValue.forDate(filled.millis)
+                        null -> continue
+                    }
                     @Suppress("DEPRECATION")
-                    dataset.setValue(field, AutofillValue.forText(text))
+                    dataset.setValue(field, value)
                     values++
                 }
             }
@@ -450,11 +526,22 @@ class LoginFillActivity : Activity() {
         if (any) LoginFill.saveInfo(username, password)?.let(builder::setSaveInfo)
         val response = if (any) runCatching { builder.build() }.getOrNull() else null
         if (response == null) {
-            Toast.makeText(applicationContext, R.string.autofill_no_match, Toast.LENGTH_SHORT).show()
+            val none = when (offer()) {
+                AutofillFields.Offer.LOGIN -> R.string.autofill_no_match
+                AutofillFields.Offer.CARD -> R.string.autofill_no_card
+                AutofillFields.Offer.BOTH -> R.string.autofill_no_match_both
+            }
+            Toast.makeText(applicationContext, none, Toast.LENGTH_SHORT).show()
             return cancel()
         }
         finish(RESULT_OK, Intent().putExtra(AutofillManager.EXTRA_AUTHENTICATION_RESULT, response))
     }
+
+    /** What the form asks for, by the fields the service found in it (obf-1379). */
+    private fun offer() = AutofillFields.offerOf(
+        login = listOf(LoginFill.EXTRA_USERNAME, LoginFill.EXTRA_PASSWORD, LoginFill.EXTRA_CODE).any { ids(it).isNotEmpty() },
+        card = LoginFill.cardValues.any { ids(LoginFill.cardExtra(it.first)).isNotEmpty() },
+    )
 
     @Suppress("DEPRECATION")
     private fun ids(extra: String): List<AutofillId> = intent.getParcelableArrayListExtra<AutofillId>(extra).orEmpty()

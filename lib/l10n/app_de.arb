@@ -574,7 +574,7 @@
   "printServiceOpen": "Druckeinstellungen öffnen",
   "autofillServiceTurnOn": "Einschalten",
   "passwordsAndPasskeys": "Passwörter und Passkeys",
-  "passwordsAndPasskeysDetail": "Deine Zugänge füllen Passwörter in anderen Apps und im Browser aus, und Websites speichern ihre Passkeys darin, nach Fingerabdruck oder Displaysperre.",
+  "passwordsAndPasskeysDetail": "Deine Zugänge füllen Passwörter in anderen Apps und im Browser aus, deine Karten füllen Zahlungsformulare aus, und Websites speichern ihre Passkeys in Zugängen, nach Fingerabdruck oder Displaysperre.",
   "passwordsOn": "Passwörter an",
   "passwordsOff": "Passwörter aus",
   "passkeysOn": "Passkeys an",
