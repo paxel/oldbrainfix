@@ -716,12 +716,12 @@ iPhone 6.9″ 1320 × 2868 and iPad 13″ 2064 × 2752 per locale. Frames 4 and 
 2. Release notes: en-US and de-DE from above, inside the language tags the console shows.
 3. Next, then review, then Start rollout to Internal testing, then promote.
 4. Store listing: paste the full descriptions en-US and de-DE from above where the console still shows an older text, with the accepted edits; nothing uploads them.
-5. Store listing: replace phone screenshots 1, 3, 4, 5, 7, 8 and replace tablet screenshots 1, 3, 4, 5, 8 with the ones above.
+5. Store listing: replace phone screenshots 4 and replace tablet screenshots 4 for 1.3.0; where the console still shows frames older than 1.2.1, replace 1, 3, 5, 7 and 8 too, with the ones above.
 
 ## App Store Connect, in order
 
 1. The tag pipeline uploads the build to TestFlight; try it on an iPhone and an iPad, and the tester notes above go into Test Information.
 2. The What's New above is in `fastlane/metadata/ios/en-US/release_notes.txt` and `fastlane/metadata/ios/de-DE/release_notes.txt` (written by `tool/store_release.py appstore`).
-3. Replace frames 1, 3, 4, 5, 7, 8 (iPhone 6.9″) and Replace iPad frames 1, 3, 4, 5, 8 (iPad 13″) with the ones above, as `deliver` skips the screenshots.
+3. Replace frames 4 and 5 (iPhone 6.9″) and Replace iPad frames 4 and 5 (iPad 13″) for 1.3.0; where App Store Connect still shows frames older than 1.2.1, replace 1, 3, 7 and 8 too, with the ones above, as `deliver` skips the screenshots.
 4. Submit with Actions, Release, Run workflow: the tag, publish on, submit_app_store on. `fastlane deliver` uploads the listing and What's New from `fastlane/metadata/ios/`, and submits the build that run uploads.
 5. After approval, release the version by hand.
