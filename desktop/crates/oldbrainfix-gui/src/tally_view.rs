@@ -509,9 +509,10 @@ fn values_lines(t: &L10n, tally: &Tally, entry: &TallyEntry, system: UnitSystem)
 /// reads it (obf-1375), and its number of sets (obf-1159); then a row
 /// per field, its name and its settings as badges as on the New Tally
 /// page (#161), how several sets or entries in a bar
-/// count, its unit and its target with ` ×N` for N sets, a Check field its kind and its
-/// target, a field that counted sets as a multiplier did (#200) that it
-/// counts the sets of older entries, "Hidden" while it is hidden, a
+/// count, its unit and its target with ` ×N` for N sets, a Check field
+/// its kind alone, as nothing reads its target (obf-1381), a field that
+/// counted sets as a multiplier did (#200) that it counts the sets of
+/// older entries, "Hidden" while it is hidden, a
 /// Check field shown when it was last ticked and its counts (obf-1203);
 /// a click on the name or a badge opens the field's
 /// page for who may change the Note, and "Add field" the page of a new
@@ -610,7 +611,9 @@ pub fn setup(
             if !field.check {
                 badges.push((icons::TALLY_UNIT, t.tally_unit(), Text(&unit_value)));
             }
-            if !counts_sets {
+            // A Check field shows ticked days, never against a target
+            // (obf-1381); one stored before stays unread.
+            if !counts_sets && !field.check {
                 let target = Text(&target_value);
                 badges.push((icons::TALLY_TARGET, t.tally_target_badge(), target));
             }
@@ -1117,17 +1120,19 @@ pub(crate) fn field_error(ui: &mut Ui, error: &str) {
 }
 
 /// One field of a Tally: its name; a new one's kind (#264), a number or a
-/// Check field, which has no unit and no rule, so they leave the page
-/// while it is picked; its unit, typed into one field under which the
-/// known units it may mean show as small buttons in this Device's system
-/// (#159), a known one or one as typed, only of its kind once entries
-/// hold values for it; its target, optional, per bar; and how several
-/// sets or entries in a bar count, which follows the kind of unit until
-/// it is picked. A field that counted sets as a multiplier did (#200) has
-/// no target and no rule. A field that exists has "Hide field", or "Show field again", at the
-/// bottom. Leaving without Save changes nothing. For the
-/// Note being captured (#113) Save hands the field back instead
-/// ([`FieldForm::choice`]), as the phone's `chooseTallyField`.
+/// Check field, which has no unit, no rule and no target, as nothing
+/// reads it (obf-1381), so they leave the page while it is picked, a
+/// target stored before staying as it was; its unit, typed into one
+/// field under which the known units it may mean show as small buttons
+/// in this Device's system (#159), a known one or one as typed, only of
+/// its kind once entries hold values for it; its target, optional, per
+/// bar; and how several sets or entries in a bar count, which follows
+/// the kind of unit until it is picked. A field that counted sets as a
+/// multiplier did (#200) has no target and no rule. A field that exists
+/// has "Hide field", or "Show field again", at the bottom. Leaving
+/// without Save changes nothing. For the Note being captured (#113) Save
+/// hands the field back instead ([`FieldForm::choice`]), as the phone's
+/// `chooseTallyField`.
 #[derive(Debug, Clone)]
 pub struct FieldForm {
     pub note_id: String,
@@ -1294,10 +1299,12 @@ impl FieldForm {
                 if unit_changed {
                     tallies.set_unit(note, &field.id, &unit)?;
                 }
-                // A field counting sets keeps its target and rule.
+                // A field counting sets keeps its target and rule, a
+                // Check field its target (obf-1381).
                 if !self.counts_sets {
                     // Read again in the unit now shown next to it.
-                    if unit_changed || target_text != self.target_as_opened {
+                    let retyped = unit_changed || target_text != self.target_as_opened;
+                    if !field.check && retyped {
                         tallies.set_target(note, &field.id, target)?;
                     }
                     if !field.check && self.rule != field.rule {
@@ -1319,7 +1326,8 @@ impl FieldForm {
         } else {
             self.chosen_unit()
         };
-        let target_text = if self.counts_sets {
+        // Neither takes a target: one typed before Check was picked goes.
+        let target_text = if self.counts_sets || self.check {
             String::new()
         } else {
             self.target.trim().to_string()
@@ -1482,15 +1490,12 @@ impl FieldForm {
                         }
                     });
                 }
-                if !self.counts_sets {
+                // A Check field's grid shows no target (obf-1381).
+                if !self.counts_sets && !self.check {
                     embossed(ui, tones, false, None, |ui| {
                         let label = ui.label(RichText::new(t.tally_target()).strong());
                         ui.horizontal(|ui| {
-                            let unit = if self.check {
-                                String::new()
-                            } else {
-                                tally_units::shown_unit(&self.chosen_unit(), self.system)
-                            };
+                            let unit = tally_units::shown_unit(&self.chosen_unit(), self.system);
                             let field = ui
                                 .add(
                                     crate::theme::field(ui, &mut self.target)

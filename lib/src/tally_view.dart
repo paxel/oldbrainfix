@@ -330,7 +330,7 @@ class TallyCheckDay extends StatelessWidget {
 /// whether it counts in sets; then a row per
 /// field, its name and its settings as badges as on the New Tally page
 /// (#161), how several sets or entries in a bar count, its unit and its
-/// target, a Check field its kind and its target, a field that counted
+/// target, a Check field its kind only (obf-1381), a field that counted
 /// sets as a multiplier did (#200) that it counts the sets of older
 /// entries, "Hidden" while it is hidden; a tap on the
 /// name or a badge opens the field's page for who may change the Note,
@@ -505,7 +505,9 @@ class _TallySetupState extends State<TallySetup> with ReloadsOnLogChange {
                   value: unit.isEmpty ? t.tallyNoUnit : unit,
                   onTap: open == null ? null : (_) => open(),
                 ),
-              if (!countsSets)
+              // A Check field shows its ticked days, never a target
+              // (obf-1381).
+              if (!countsSets && !field.check)
                 SettingBadge(
                   key: ValueKey('tally-setup-target-${field.id}'),
                   setting: t.tallyTargetBadge,

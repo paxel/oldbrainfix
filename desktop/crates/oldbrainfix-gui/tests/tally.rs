@@ -908,6 +908,47 @@ fn a_check_field_is_a_box_per_entry_and_shows_its_ticks_in_a_grid() -> TestResul
 }
 
 #[test]
+fn a_check_fields_page_offers_no_target_and_keeps_one_stored_before() -> TestResult {
+    let (store, note) = with_note()?;
+    let mut harness = window(&store, Some(&note));
+    click_button(&mut harness, "Make it a Tally");
+    type_into(&mut harness, "Name", "Wiped");
+    // A target typed before Check is picked leaves with its field.
+    type_into(&mut harness, "Target (optional)", "3");
+    click_radio(&mut harness, "Check field");
+    assert!(
+        harness
+            .query_all_by_role_and_label(Role::TextInput, "Target (optional)")
+            .next()
+            .is_none()
+    );
+    click_button(&mut harness, "Save");
+    let tallies = Tallies::new(&store);
+    let field = tallies.by_note(&note)?.ok_or("a Tally")?.fields[0].clone();
+    assert!(field.check);
+    assert_eq!(field.target, None);
+    // One an older version stored: no badge, no field, kept on Save.
+    tallies.set_target(&note, &field.id, Some(5.0))?;
+    let mut dialog = window(&store, Some(&note));
+    assert!(shows(&dialog, "Kind of field: Check field"));
+    assert!(!shows_part(&dialog, "Target:"));
+    click_button(&mut dialog, "Kind of field: Check field");
+    assert!(shows(&dialog, "Field"));
+    assert!(
+        dialog
+            .query_all_by_role_and_label(Role::TextInput, "Target (optional)")
+            .next()
+            .is_none()
+    );
+    type_into(&mut dialog, "Name", "Tidied");
+    click_button(&mut dialog, "Save");
+    let kept = tallies.by_note(&note)?.ok_or("a Tally")?.fields[0].clone();
+    assert_eq!(kept.name, "Tidied");
+    assert_eq!(kept.target, Some(5.0));
+    Ok(())
+}
+
+#[test]
 fn a_tally_a_multiplier_made_shows_its_entries_as_sets() -> TestResult {
     let (store, note) = with_note()?;
     let tallies = Tallies::new(&store);

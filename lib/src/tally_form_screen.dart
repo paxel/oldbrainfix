@@ -42,9 +42,13 @@ class _FieldDraft {
   String unit(UnitSystem system) =>
       check ? '' : picked ?? unitOfTyped(unitText, system);
 
+  /// The target as typed; none for a Check field, which no page shows
+  /// a target of (obf-1381).
+  String get typedTarget => check ? '' : targetText.trim();
+
   /// The target in the base unit; null for none or no number.
   double? target(UnitSystem system) {
-    final text = targetText.trim();
+    final text = typedTarget;
     return text.isEmpty
         ? null
         : TallyUnits.parseShown(text, unit(system), system);
@@ -70,7 +74,8 @@ class _FieldDraft {
 /// and "Add field" for the next. A field's row is its name and its
 /// settings as badges, its kind (#264), a number or a Check field, how
 /// several sets or entries in a bar count ("Σ Sum") and its unit, which a
-/// Check field has not, and its target, each opening its small editor; the unit is
+/// Check field has not, and its target, which a Check field has not
+/// either (obf-1381), each opening its small editor; the unit is
 /// typed with the known units it may mean as suggestions (#159), and the
 /// rule follows its kind until it is picked. Save files the Tally into
 /// [place], Unsorted for none, with every row that has a name; rows left
@@ -151,8 +156,7 @@ class _TallyFormScreenState extends State<TallyFormScreen> {
         kept.isNotEmpty &&
         !kept.any(
           (field) =>
-              field.targetText.trim().isNotEmpty &&
-              field.target(_system) == null,
+              field.typedTarget.isNotEmpty && field.target(_system) == null,
         );
   }
 
@@ -168,7 +172,7 @@ class _TallyFormScreenState extends State<TallyFormScreen> {
       for (final field in _fields) {
         field.targetInvalid =
             kept.contains(field) &&
-            field.targetText.trim().isNotEmpty &&
+            field.typedTarget.isNotEmpty &&
             field.target(_system) == null;
       }
     });
@@ -418,20 +422,23 @@ class _TallyFormScreenState extends State<TallyFormScreen> {
                 value: unit.isEmpty ? t.tallyNoUnit : unit,
                 onTap: (_) => _editUnit(field),
               ),
-            SettingBadge(
-              key: ValueKey('tally-form-target-$index'),
-              setting: t.tallyTargetBadge,
-              icon: Icons.flag_outlined,
-              value: target.isEmpty
-                  ? t.tallyNoTarget
-                  : unit.isEmpty
-                  ? target
-                  : '$target $unit',
-              onTap: (_) => _editTarget(field),
-            ),
+            // A Check field shows its ticked days, never a target
+            // (obf-1381).
+            if (!field.check)
+              SettingBadge(
+                key: ValueKey('tally-form-target-$index'),
+                setting: t.tallyTargetBadge,
+                icon: Icons.flag_outlined,
+                value: target.isEmpty
+                    ? t.tallyNoTarget
+                    : unit.isEmpty
+                    ? target
+                    : '$target $unit',
+                onTap: (_) => _editTarget(field),
+              ),
           ],
         ),
-        if (field.targetInvalid)
+        if (field.targetInvalid && !field.check)
           Padding(
             padding: const EdgeInsets.only(top: 8),
             child: Text(

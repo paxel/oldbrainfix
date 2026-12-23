@@ -320,7 +320,8 @@ pub fn pick_text(t: &L10n, pick: &SessionPick, system: UnitSystem) -> String {
         .map(|tally| tally.shown())
         .unwrap_or_default()
         .into_iter()
-        .filter(|field| field.target.is_some())
+        // A Check field has no target to show (obf-1381).
+        .filter(|field| field.target.is_some() && !field.check)
         .collect();
     let targets: Vec<String> = aimed
         .iter()

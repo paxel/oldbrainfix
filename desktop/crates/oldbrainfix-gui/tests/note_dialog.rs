@@ -972,8 +972,10 @@ fn a_tally_with_its_fields_takes_one_page_and_one_save_in_their_order() -> TestR
         &harness,
         "Several sets or entries in a bar count: Largest"
     ));
-    // A row's kind (#264): a Check field has no unit and no rule.
+    // A row's kind (#264): a Check field has no unit, no rule and no
+    // target (obf-1381).
     let units = harness.query_all_by_label("Unit: No unit").count();
+    let targets = harness.query_all_by_label("Target: No target").count();
     harness
         .get_all_by_label("Kind of field: Number")
         .last()
@@ -985,6 +987,8 @@ fn a_tally_with_its_fields_takes_one_page_and_one_save_in_their_order() -> TestR
     assert!(shows(&harness, "Kind of field: Check field"));
     let left = harness.query_all_by_label("Unit: No unit").count();
     assert_eq!(left, units - 1);
+    let aimed = harness.query_all_by_label("Target: No target").count();
+    assert_eq!(aimed, targets - 1);
     click(&mut harness, "Save");
     let morning = Notes::new(&store)
         .all()?

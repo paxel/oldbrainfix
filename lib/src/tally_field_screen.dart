@@ -51,8 +51,9 @@ Future<bool> openTallyField(
 /// optional, prefilled in each new entry; and how a day with several
 /// entries counts, their sum or the largest, which follows the kind of
 /// unit until it is picked. A new field first asks its kind (#264): a
-/// number, or a Check field, a box per entry, which has no unit and no
-/// rule, so they leave the page while it is picked; the kind stays once
+/// number, or a Check field, a box per entry, which has no unit, no
+/// rule and no target, so they leave the page while it is picked; a
+/// target stored before stays as it was (obf-1381); the kind stays once
 /// the field is added. A field that counted sets as a multiplier did
 /// (#200) has no target and no rule. A field that exists has "Hide field"
 /// at the
@@ -119,7 +120,8 @@ class _TallyFieldScreenState extends State<TallyFieldScreen> {
   final _unitFocus = FocusNode();
   late TallyRule _rule = _field?.rule ?? TallyRule.sum;
 
-  /// Whether it is a Check field (#264): chosen for a new field only.
+  /// Whether it is a Check field (#264): chosen for a new field only. It
+  /// has no target (obf-1381).
   late bool _check = _field?.check ?? false;
 
   /// Whether it counts the sets of older entries (#264): no target, no
@@ -211,7 +213,7 @@ class _TallyFieldScreenState extends State<TallyFieldScreen> {
   void _save() {
     final name = _name.text.trim();
     final unit = _check ? '' : _chosenUnit;
-    final targetText = _countsSets ? '' : _target.text.trim();
+    final targetText = _countsSets || _check ? '' : _target.text.trim();
     final target = targetText.isEmpty
         ? null
         : TallyUnits.parseShown(targetText, unit, _system);
@@ -262,13 +264,14 @@ class _TallyFieldScreenState extends State<TallyFieldScreen> {
       if (name != field.name) _tallies.renameField(noteId, field.id, name);
       final unitChanged = !field.check && unit != field.unit;
       if (unitChanged) _tallies.setUnit(noteId, field.id, unit);
-      // A field counting sets keeps its target and rule as they were.
-      if (!_countsSets) {
+      // A field counting sets keeps its target and rule as they were, a
+      // Check field the target it may have from before (obf-1381).
+      if (!_countsSets && !field.check) {
         // Read again in the unit now shown next to it.
         if (unitChanged || targetText != _targetAsOpened) {
           _tallies.setTarget(noteId, field.id, target);
         }
-        if (!field.check && _rule != field.rule) {
+        if (_rule != field.rule) {
           _tallies.setRule(noteId, field.id, _rule);
         }
       }
@@ -395,7 +398,7 @@ class _TallyFieldScreenState extends State<TallyFieldScreen> {
                   ],
                 ),
               ),
-            if (!_countsSets) ...[
+            if (!_countsSets && !_check) ...[
               EditorPanel(
                 child: TextField(
                   key: const ValueKey('tally-field-target'),
@@ -408,32 +411,31 @@ class _TallyFieldScreenState extends State<TallyFieldScreen> {
                   decoration: InputDecoration(
                     labelText: t.tallyTarget,
                     helperText: t.tallyTargetHint,
-                    suffixText: _check ? null : shownUnit(_chosenUnit, _system),
+                    suffixText: shownUnit(_chosenUnit, _system),
                     errorText: _targetInvalid ? t.tallyNotANumber : null,
                   ),
                 ),
               ),
-              if (!_check)
-                EditorPanel(
-                  heading: t.tallyRule,
-                  child: ChoiceChips<TallyRule>(
-                    key: const ValueKey('tally-rule'),
-                    value: _rule,
-                    onChanged: _pickRule,
-                    options: [
-                      RadioOption(
-                        key: const ValueKey('tally-rule-sum'),
-                        value: TallyRule.sum,
-                        title: Text(t.tallyRuleSum),
-                      ),
-                      RadioOption(
-                        key: const ValueKey('tally-rule-max'),
-                        value: TallyRule.max,
-                        title: Text(t.tallyRuleMax),
-                      ),
-                    ],
-                  ),
+              EditorPanel(
+                heading: t.tallyRule,
+                child: ChoiceChips<TallyRule>(
+                  key: const ValueKey('tally-rule'),
+                  value: _rule,
+                  onChanged: _pickRule,
+                  options: [
+                    RadioOption(
+                      key: const ValueKey('tally-rule-sum'),
+                      value: TallyRule.sum,
+                      title: Text(t.tallyRuleSum),
+                    ),
+                    RadioOption(
+                      key: const ValueKey('tally-rule-max'),
+                      value: TallyRule.max,
+                      title: Text(t.tallyRuleMax),
+                    ),
+                  ],
                 ),
+              ),
             ],
             // A secondary state change: a row at the bottom.
             if (field != null)
