@@ -863,6 +863,106 @@ pub struct HeldAccount {
     pub account: AccountNote,
 }
 
+/// The bank details of an Account as a Pack carries them (obf-1363, ADR
+/// 0092), as the Dart core's `AccountFields`: its IBAN, BIC, holder and
+/// currency, each `None` for none. Never whether it is Mine, its card,
+/// its Transactions or its balance: a Pack is anybody's file.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct AccountFields {
+    /// Its IBAN and its bank's BIC, [`ibans::compact`].
+    pub iban: Option<String>,
+    pub bic: Option<String>,
+    /// The name of its holder, trimmed.
+    pub holder: Option<String>,
+    /// Its ISO 4217 code ([`account_currencies::is_code`]).
+    pub currency: Option<String>,
+}
+
+impl AccountFields {
+    /// The fields of `account` a Pack carries.
+    pub fn of(account: &AccountNote) -> AccountFields {
+        AccountFields {
+            iban: account.iban.clone(),
+            bic: account.bic.clone(),
+            holder: account.holder.clone(),
+            currency: account.currency.clone(),
+        }
+    }
+
+    /// The fields as a Pack holds them, keys sorted, those it lacks left
+    /// out: `bic`, `currency`, `holder` and `iban` texts. With none of
+    /// them it is `{}`, so the Note still arrives as an Account.
+    pub fn to_json(&self) -> serde_json::Value {
+        let pairs: Vec<(&str, serde_json::Value)> = [
+            ("bic", &self.bic),
+            ("currency", &self.currency),
+            ("holder", &self.holder),
+            ("iban", &self.iban),
+        ]
+        .into_iter()
+        .filter_map(|(key, value)| Some((key, serde_json::Value::String(value.clone()?))))
+        .collect();
+        crate::sent::object(pairs)
+    }
+
+    /// The fields `json` holds; `None` when it is no object, or when
+    /// `bic`, `currency`, `holder` or `iban` is there, not null, and no
+    /// text. Each reads as an Account's field reads: the IBAN and the BIC
+    /// [`ibans::compact`], the holder trimmed, each none when empty, a
+    /// currency that is no code none. An IBAN whose check fails is kept.
+    /// Other keys are left for a later version.
+    pub fn from_json(json: &serde_json::Value) -> Option<AccountFields> {
+        let object = json.as_object()?;
+        // Absent or null is none; anything else must be a text.
+        let text = |key: &str| -> Option<Option<String>> {
+            match object.get(key) {
+                None | Some(serde_json::Value::Null) => Some(None),
+                Some(value) => value.as_str().map(|v| Some(v.to_string())),
+            }
+        };
+        let compacted =
+            |value: Option<String>| value.map(|v| ibans::compact(&v)).filter(|v| !v.is_empty());
+        let (bic, currency, holder, iban) = (
+            text("bic")?,
+            text("currency")?,
+            text("holder")?,
+            text("iban")?,
+        );
+        Some(AccountFields {
+            iban: compacted(iban),
+            bic: compacted(bic),
+            holder: holder
+                .map(|h| h.trim().to_string())
+                .filter(|h| !h.is_empty()),
+            currency: currency.filter(|c| account_currencies::is_code(Some(c.as_str()))),
+        })
+    }
+
+    /// Makes the new Note `note_id` an Account of these fields, as
+    /// [`AccountNotes::make_held`] writes one: its kind, its currency
+    /// when it has one, not Mine, then its IBAN, BIC and holder where it
+    /// has them. Not spawned, as a Login a Pack brings: the Note is filed
+    /// already.
+    pub fn write_to(&self, store: &Store, note_id: &str) -> Result<()> {
+        let kind = keys::kind_of(&store.new_id()?);
+        store.append(note_id, checklist_keys::KIND, Some(&kind), None)?;
+        if let Some(currency) = &self.currency {
+            store.append(note_id, keys::CURRENCY, Some(currency), None)?;
+        }
+        store.append(note_id, keys::MINE, Some(keys::NOT_MINE), None)?;
+        for (field, value) in [
+            (keys::IBAN, &self.iban),
+            (keys::BIC, &self.bic),
+            (keys::HOLDER, &self.holder),
+        ] {
+            if let Some(value) = value {
+                store.append(note_id, field, Some(value), None)?;
+            }
+        }
+        Ok(())
+    }
+}
+
 /// The name a holder goes by ([`AccountHolder::name`]): the first line
 /// with words of what `person` shows ([`Note::shown_name`]), trimmed;
 /// empty for none.

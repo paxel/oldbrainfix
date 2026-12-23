@@ -15864,6 +15864,169 @@ fn rings_go_in_packs_as_the_dart_core_makes_and_opens_them() -> TestResult {
     Ok(())
 }
 
+/// The newest Note of `store` whose text is `text`, by id, as the
+/// generator's `_newestNote`.
+fn newest_note(store: &Store, text: &str) -> Result<Option<String>, Box<dyn std::error::Error>> {
+    Ok(Notes::new(store)
+        .all()?
+        .into_iter()
+        .filter(|n| n.text == text)
+        .map(|n| n.id)
+        .max())
+}
+
+/// What the generator's `pack-accounts` fixture reads of the Note `id`
+/// of `store` (`_packAccountOf`).
+fn pack_account_of(store: &Store, id: &str) -> Result<Value, Box<dyn std::error::Error>> {
+    use oldbrainfix_core::account_notes::AccountNotes;
+    use oldbrainfix_core::relations::Relations;
+    let accounts = AccountNotes::new(store);
+    let relations = Relations::new(store);
+    let account = accounts.by_note(id)?.map(|a| {
+        json!({
+            "iban": a.iban,
+            "ibanValid": a.iban_valid(),
+            "bic": a.bic,
+            "holder": a.holder,
+            "currency": a.currency,
+            "mine": a.is_mine,
+            "card": a.card.is_some(),
+        })
+    });
+    let holds: Vec<Value> = relations
+        .held_by(id)?
+        .into_iter()
+        .map(|r| json!([r.kind, r.target]))
+        .collect();
+    let held_by: Vec<Value> = relations
+        .pointing_at(id)?
+        .into_iter()
+        .map(|r| json!([r.kind, r.holder]))
+        .collect();
+    Ok(json!({
+        "id": id,
+        "account": account,
+        "transactions": accounts.transactions(id)?.len(),
+        "holds": holds,
+        "heldBy": held_by,
+    }))
+}
+
+#[test]
+fn accounts_go_in_packs_as_the_dart_core_makes_and_opens_them() -> TestResult {
+    use oldbrainfix_core::account_notes::AccountNotes;
+    use oldbrainfix_core::packs::{EXTENSION, item_keys};
+    let dir = fixtures().join("pack-accounts");
+    let expected = read_json(&dir.join("expected.json"))?;
+    let clock = held_clock("2026-01-10T12:00:00.000Z")?;
+    let held = clock.clone();
+    let ada = Store::in_memory(Box::new(move || *held.lock()), || Ok(writer_key()))?;
+    ada.set_local_setting("author", "Ada")?;
+    insert_lines(&ada, &dir.join("sender.jsonl"))?;
+    let held = clock.clone();
+    let mut ben = Store::in_memory(Box::new(move || *held.lock()), || Ok(joiner_key()))?;
+    ben.set_local_setting("author", "Ben")?;
+
+    let people = Places::new(&ada)
+        .areas()?
+        .into_iter()
+        .find(|a| a.name == "People")
+        .ok_or("People")?;
+    let pack = ada.pack_of(&people.id, &HashSet::new())?;
+    let items: Vec<Value> = pack.tree().iter().map(pack_item_json).collect();
+    assert_eq!(json!(items), expected["items"]);
+    assert_eq!(json!(pack.size(&pack.all_keys())), expected["allSize"]);
+    assert_eq!(
+        json!(pack.size(&pack.export_ticks())),
+        expected["startSize"]
+    );
+    let file = ada.write_pack(&pack, &pack.all_keys(), false)?;
+    assert!(file == std::fs::read(dir.join(format!("pack.{EXTENSION}")))?);
+    let text = String::from_utf8(file.clone())?;
+    for (leak, found) in expected["leaks"].as_object().ok_or("leaks")? {
+        assert_eq!(json!(text.contains(leak.as_str())), *found, "{leak}");
+    }
+
+    // Ben adds it as the Dart core does: the Accounts not Mine, the
+    // Relation between his copies.
+    *clock.lock() = parse_time("2026-01-11T18:00:00.000Z")?;
+    let wall = |at: DateTime<Utc>| at.naive_utc();
+    counted_ids(&mut ben, 0x1100);
+    let opened = ben.open_pack(&file)?.map_err(|e| e.name())?;
+    let accounts: Vec<Value> = opened
+        .pack
+        .notes
+        .iter()
+        .map(|n| n.account.as_ref().map_or(Value::Null, |a| a.to_json()))
+        .collect();
+    assert_eq!(json!(accounts), expected["accounts"]);
+    let relations: Vec<Value> = opened
+        .pack
+        .relations
+        .iter()
+        .map(|r| json!([r.from, r.to]))
+        .collect();
+    assert_eq!(json!(relations), expected["relations"]);
+    let mark = ben.current_seq()?;
+    let all = opened.pack.all_keys();
+    ben.add_pack(&opened, &all, true, &wall, "Pack", "From a Pack")?;
+    assert_eq!(
+        lines_after(&ben, mark)?,
+        lines_of(&dir.join("added.jsonl"))?
+    );
+    let texts = [
+        "Anna Weber",
+        "Sparkasse",
+        "DE88 3704 0044 0532 0130 00",
+        "Visa",
+    ];
+    let read = |ben: &Store| -> Result<Value, Box<dyn std::error::Error>> {
+        let mut out = serde_json::Map::new();
+        for text in texts {
+            if let Some(id) = newest_note(ben, text)? {
+                out.insert(text.to_string(), pack_account_of(ben, &id)?);
+            }
+        }
+        Ok(Value::Object(out))
+    };
+    assert_eq!(read(&ben)?, expected["added"]);
+    let held = newest_note(&ben, "Sparkasse")?.unwrap_or_default();
+    let holders: Vec<String> = AccountNotes::new(&ben)
+        .holders_of(&held, &HashSet::new())?
+        .into_iter()
+        .map(|h| h.name)
+        .collect();
+    assert_eq!(json!(holders), expected["holders"]);
+    for (query, found) in expected["search"].as_object().ok_or("search")? {
+        let got: Vec<String> = Search::new(&ben)
+            .notes(query, None)?
+            .into_iter()
+            .map(|n| n.id)
+            .collect();
+        assert_eq!(json!(got), *found, "{query}");
+    }
+
+    // Again without the Person: the Relation stays out.
+    counted_ids(&mut ben, 0x1200);
+    let mark = ben.current_seq()?;
+    let person = opened
+        .pack
+        .notes
+        .iter()
+        .position(|n| n.text == "Anna Weber")
+        .ok_or("Anna Weber")?;
+    let ticks = opened
+        .pack
+        .tick(&opened.pack.all_keys(), &item_keys::note(person), false);
+    ben.add_pack(&opened, &ticks, true, &wall, "Pack", "From a Pack")?;
+    assert_eq!(
+        lines_after(&ben, mark)?,
+        lines_of(&dir.join("unticked.jsonl"))?
+    );
+    assert_eq!(read(&ben)?, expected["unticked"]);
+    Ok(())
+}
+
 /// What the generator's `sent-shopping` fixture reads of the Note `id`.
 fn read_shopping_of(store: &Store, id: &str) -> Result<Value, Box<dyn std::error::Error>> {
     let note = Notes::new(store).by_id(id)?.ok_or("the Note")?;

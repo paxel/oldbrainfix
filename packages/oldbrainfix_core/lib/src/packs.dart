@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'account_notes.dart';
 import 'blobs.dart';
 import 'checklists.dart';
 import 'file_text.dart';
@@ -12,6 +13,7 @@ import 'notes.dart';
 import 'person_settings.dart';
 import 'places.dart';
 import 'profiles.dart';
+import 'relations.dart';
 import 'routines.dart';
 import 'schedule.dart';
 import 'sessions.dart';
@@ -32,12 +34,14 @@ import 'text_format.dart';
 ///
 /// What a Note brings is what it is: its text and Sections, its kind
 /// (the Lines of a Checklist unticked, a Shopping List's open with their
-/// reappear times, a Tally's fields, a Session's pool, counts and rule),
-/// its Routines and Reminders with their schedules, an open Frog, and
-/// those of its photos, recordings, attached files (ADR 0047), Photo
-/// Texts, Transcripts and Attachment Texts that are
-/// ticked. Never a Tally's entries, ticks, check-offs, its Capture
-/// Context or its history.
+/// reappear times, a Tally's fields, a Session's pool, counts and rule,
+/// an Account's IBAN, BIC, holder and currency), its Routines and
+/// Reminders with their schedules, an open Frog, and those of its photos,
+/// recordings, attached files (ADR 0047), Photo Texts, Transcripts and
+/// Attachment Texts that are ticked; and the Relations "holds" between
+/// two of the Pack's Notes (obf-1363). Never a Tally's entries, ticks,
+/// check-offs, an Account's Transactions, card or Mine, its Capture
+/// Context, its other Relations or its history.
 ///
 /// The file is one JSON object, keys sorted and no spaces, the same
 /// bytes from both cores:
@@ -348,6 +352,11 @@ class PackNote {
   /// null for no Login.
   final LoginFields? login;
 
+  /// The bank details of its Account (obf-1363, ADR 0092): the IBAN,
+  /// BIC, holder and currency, never Mine, its card or its Transactions;
+  /// null for no Account.
+  final AccountFields? account;
+
   const PackNote({
     this.area,
     this.topic,
@@ -369,6 +378,7 @@ class PackNote {
     this.recordings = const [],
     this.attachments = const [],
     this.login,
+    this.account,
   });
 
   /// The kind it is.
@@ -378,6 +388,8 @@ class PackNote {
       ? NoteKind.session
       : login != null
       ? NoteKind.login
+      : account != null
+      ? NoteKind.account
       : lines == null
       ? NoteKind.plain
       : shopping
@@ -385,16 +397,36 @@ class PackNote {
       : NoteKind.checklist;
 }
 
-/// What a Pack holds: Areas, Notes, and the sender's Profile card when
-/// it says who it is from.
+/// A Relation [RelationKinds.holds] between two Notes of a Pack
+/// (obf-1363, ADR 0092): the Person [from] holds the bank account [to],
+/// each the index of its Note among the Pack's. No other kind goes along
+/// (ADR 0072).
+class PackRelation {
+  final int from;
+  final int to;
+
+  const PackRelation(this.from, this.to);
+}
+
+/// What a Pack holds: Areas, Notes, the Relations "holds" between them,
+/// and the sender's Profile card when it says who it is from.
 class Pack {
   final List<PackArea> areas;
   final List<PackNote> notes;
 
+  /// The Relations [RelationKinds.holds] between its Notes, by
+  /// [PackRelation.from] then [PackRelation.to], each once (obf-1363).
+  final List<PackRelation> relations;
+
   /// The sender's Profile card, `<payload>.<signature>`, or null.
   final String? card;
 
-  const Pack({this.areas = const [], this.notes = const [], this.card});
+  const Pack({
+    this.areas = const [],
+    this.notes = const [],
+    this.relations = const [],
+    this.card,
+  });
 }
 
 /// What an item of a Pack's tree is.
@@ -711,7 +743,8 @@ extension PackTree on Pack {
   /// ticked items, a file without its text or a text without its file as
   /// ticked; a Session's pool only its ticked Tallies, and a Session with
   /// none left out (the core needs at least one); the Areas and Topics
-  /// the Notes kept are filed into, in their order.
+  /// the Notes kept are filed into, in their order; a Relation "holds"
+  /// only when both of its Notes are kept (obf-1363).
   Pack picked(Set<String> ticks) {
     final kept = <int>[
       for (final (i, _) in notes.indexed)
@@ -761,6 +794,11 @@ extension PackTree on Pack {
     );
     return Pack(
       card: card,
+      relations: [
+        for (final r in relations)
+          if ((newIndex[r.from], newIndex[r.to]) case (final f?, final t?))
+            PackRelation(f, t),
+      ],
       areas: [for (final a in areasOut) PackArea(a.name, a.topics)],
       notes: [
         for (final i in kept)
@@ -826,6 +864,7 @@ extension PackTree on Pack {
                   f,
             ],
             login: notes[i].login,
+            account: notes[i].account,
           ),
       ],
     );
@@ -880,6 +919,7 @@ Map<String, Object?> _noteJson(
       },
   ];
   return {
+    if (n.account case final account?) 'account': account.toJson(),
     'area': ?n.area,
     if (files && n.attachments.isNotEmpty)
       'attachments': filesJson(n.attachments, 'file'),
@@ -948,7 +988,9 @@ Map<String, Object?> _noteJson(
   };
 }
 
-/// The payload of [pack], keys sorted and no spaces.
+/// The payload of [pack], keys sorted and no spaces; its Relations
+/// "holds" as `{"from":<i>,"kind":"oldbrainfix.holds","to":<j>}`, none
+/// written while it has none (obf-1363).
 String _payload(
   Pack pack,
   Uint8List? Function(String kind, String hash)? bytesOf,
@@ -960,6 +1002,11 @@ String _payload(
     for (final n in pack.notes) _noteJson(n, files: true, bytesOf: bytesOf),
   ],
   'profile': ?pack.card,
+  if (pack.relations.isNotEmpty)
+    'relations': [
+      for (final r in pack.relations)
+        {'from': r.from, 'kind': RelationKinds.holds, 'to': r.to},
+    ],
 });
 
 /// The file of [pack], as it is: signed by [key] when it carries a
@@ -1040,6 +1087,7 @@ Pack _packOf(Map<String, Object?> json) {
     final out = Pack(
       areas: [for (final a in areas) _area(a)],
       notes: [for (final n in notes) _note(n)],
+      relations: _relations(json, notes.length),
       card: _cardOf(json),
     );
     _check(out);
@@ -1048,14 +1096,44 @@ Pack _packOf(Map<String, Object?> json) {
   throw const NotAPack();
 }
 
+/// The Relations "holds" of the payload [json] between its [count] Notes
+/// (obf-1363), by `from` then `to`, each once; an entry of another kind
+/// is left for a later version. Throws [NotAPack] when `relations` is no
+/// list, an entry no object, or one of the kind "holds" names no Note of
+/// the Pack by `from` or `to`, or the same by both.
+List<PackRelation> _relations(Map<String, Object?> json, int count) {
+  final pairs = <(int, int)>{};
+  for (final r in _optional<List<Object?>>(json, 'relations') ?? const []) {
+    if (r is! Map<Object?, Object?>) throw const NotAPack();
+    if (r['kind'] != RelationKinds.holds) continue;
+    final (from, to) = (r['from'], r['to']);
+    if (from is! int || to is! int) throw const NotAPack();
+    if (from < 0 || from >= count || to < 0 || to >= count || from == to) {
+      throw const NotAPack();
+    }
+    pairs.add((from, to));
+  }
+  return _sortedRelations(pairs);
+}
+
+/// [pairs] of the indices of two Notes as the Relations "holds" of a
+/// Pack, by `from` then `to`.
+List<PackRelation> _sortedRelations(Iterable<(int, int)> pairs) {
+  final sorted = pairs.toList()
+    ..sort((a, b) => a.$1 != b.$1 ? a.$1 - b.$1 : a.$2 - b.$2);
+  return [for (final (from, to) in sorted) PackRelation(from, to)];
+}
+
 /// Refuses a Pack whose indices point at nothing, and a Note that is a
-/// Login and a list, a Tally or a Session at once.
+/// Login or an Account and a list, a Tally, a Session or the other at
+/// once.
 void _check(Pack pack) {
   for (final n in pack.notes) {
-    if (n.login != null &&
+    if ((n.login != null || n.account != null) &&
         (n.lines != null || n.fields.isNotEmpty || n.session != null)) {
       throw const NotAPack();
     }
+    if (n.login != null && n.account != null) throw const NotAPack();
     final a = n.area;
     if (a != null && a >= pack.areas.length) throw const NotAPack();
     final t = n.topic;
@@ -1191,6 +1269,11 @@ PackNote _note(Object? json) {
     login: switch (json['login']) {
       null => null,
       final login => LoginFields.fromJson(login) ?? (throw const NotAPack()),
+    },
+    account: switch (json['account']) {
+      null => null,
+      final account =>
+        AccountFields.fromJson(account) ?? (throw const NotAPack()),
     },
   );
 }
@@ -1500,7 +1583,10 @@ extension PackExport on Store {
   /// into an Area of [closed]; the files' sizes from [sizeOf] when given.
   /// [seen] gets the Notes in the order the Pack holds them. What is
   /// Hidden from AI goes as [hidden] says; a Login's password and
-  /// one-time code only with [secrets].
+  /// one-time code only with [secrets]. An Account goes with its bank
+  /// details, and a Relation "holds" one Note of it holds to another of
+  /// it goes along, each once (obf-1363); a Note left out takes both with
+  /// it.
   Pack _packOfNotes(
     List<Note> picked,
     Set<String> closed, {
@@ -1579,13 +1665,24 @@ extension PackExport on Store {
           index,
           sizeOf,
           secrets: secrets,
+          // Feedback goes to the makers: an Account's bank details stay
+          // home, as a Login's secrets do (obf-1363).
+          bank: hidden != _Hidden.leftOut,
         ),
       );
     }
+    final relations = Relations(this);
+    final held = <(int, int)>{
+      for (final (i, n) in order.indexed)
+        for (final r in relations.heldBy(n.id))
+          if (r.kind == RelationKinds.holds)
+            if (index[r.target] case final to? when to != i) (i, to),
+    };
     seen?.addAll(order);
     return Pack(
       areas: [for (final a in areaNames) PackArea(a.name, a.topics)],
       notes: out,
+      relations: _sortedRelations(held),
     );
   }
 
@@ -1601,6 +1698,7 @@ extension PackExport on Store {
     Map<String, int> index,
     int? Function(String kind, String hash)? sizeOf, {
     required bool secrets,
+    required bool bank,
   }) {
     final id = note.id;
     final kind = NoteKinds(this).of(id);
@@ -1617,6 +1715,9 @@ extension PackExport on Store {
 
     final routines = Routines(this).ofNote(id)
       ..sort((a, b) => a.id.compareTo(b.id));
+    final account = bank && kind == NoteKind.account
+        ? AccountNotes(this).byNote(id)
+        : null;
     return PackNote(
       area: area,
       topic: topic,
@@ -1712,6 +1813,7 @@ extension PackExport on Store {
         final login? => LoginFields.of(login, secrets: secrets),
         null => null,
       },
+      account: account == null ? null : AccountFields.of(account),
     );
   }
 
@@ -1733,7 +1835,12 @@ extension PackExport on Store {
         ? (profileCardText() ?? (throw StateError('no own Profile card')))
         : null;
     return PackWrite._(
-      Pack(areas: picked.areas, notes: picked.notes, card: card),
+      Pack(
+        areas: picked.areas,
+        notes: picked.notes,
+        relations: picked.relations,
+        card: card,
+      ),
       card == null ? null : signingKey,
       blobs,
     );
@@ -1905,9 +2012,11 @@ extension PackImport on Store {
   /// Area lands in a new Area named [noArea] by the same rule. Routines
   /// start today by [wallClock], their times and rules as they are
   /// (Q464); a Reminder keeps its day and time, and one already past is
-  /// left out (Q465). An open Frog is a new Frog. Without [claim], each
-  /// Note keeps a "From …" badge ([PackKeys.from], Q463), when the
-  /// Pack says who it is from. All of it is written in one batch.
+  /// left out (Q465). An open Frog is a new Frog. An Account arrives with
+  /// its bank details and not Mine, and each Relation "holds" between two
+  /// of the Notes made (obf-1363). Without [claim], each Note keeps a
+  /// "From …" badge ([PackKeys.from], Q463), when the Pack says who it is
+  /// from. All of it is written in one batch.
   PackAdded addPack(
     OpenedPack opened,
     Set<String> ticks, {
@@ -2029,6 +2138,14 @@ extension PackImport on Store {
         }
         append(id, SessionKeys.rule, s.rule.name);
       }
+      // So do the Relations "holds" (obf-1363), each between the two
+      // Notes made; one past a Note's most is left out.
+      final relations = Relations(this);
+      for (final r in pack.relations) {
+        final (from, to) = (noteIds[r.from], noteIds[r.to]);
+        if (!relations.mayRelate(from, to)) continue;
+        relations.relate(from, to, RelationKinds.holds);
+      }
       return PackAdded(made, pack.notes.length);
     });
   }
@@ -2100,6 +2217,7 @@ extension PackImport on Store {
       if (d.text case final text?) append(id, NoteKeys.fileText(hash), text);
     }
     n.login?.writeTo(this, id);
+    n.account?.writeTo(this, id);
     if (n.lines case final lines?) {
       final making = Store.newId();
       append(

@@ -315,7 +315,7 @@ void main() {
     });
   });
 
-  test('a card goes into a Pack as a Plain Note, its secrets home', () {
+  test('a card stays home when its Account goes into a Pack', () {
     final area = Places(store).addArea('Money').id;
     final visa = accounts.addCard(
       'Visa',
@@ -330,9 +330,12 @@ void main() {
     expect(pack.notes.single.text, 'Visa');
     final file = jsonDecode(utf8.decode(store.writePack(pack, pack.allKeys())));
     final payload = (file as Map<String, Object?>)['pack']! as String;
+    expect(pack.notes.single.account?.currency, 'EUR');
     for (final leak in [
       valid,
       'ADA LOVELACE',
+      '737',
+      '2027-05',
       AccountKeys.cardNumber,
       AccountKeys.cardCode,
     ]) {

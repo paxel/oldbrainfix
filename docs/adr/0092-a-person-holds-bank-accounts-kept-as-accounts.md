@@ -1,6 +1,6 @@
 # A Person holds bank accounts kept as Accounts
 
-Amends ADR 0072 and ADR 0078. A Person held only AXT's Person fields (ADR 0075), so an IBAN ended up in its Description as free text, unchecked. The case that brought it up: a Note asking for a refund "to my account" with an IBAN and no name; the IBAN belonged to a Person in the People Area, and nothing in the app tied the two together (obf-1363, #699). Both cores read and write alike (`account_notes.dart`, `account_notes.rs`, `relations.dart`, `relations.rs`, the fixtures `accounts`, `relations`, `ask-tools` and `ask-changes`).
+Amends ADR 0072 and ADR 0078. A Person held only AXT's Person fields (ADR 0075), so an IBAN ended up in its Description as free text, unchecked. The case that brought it up: a Note asking for a refund "to my account" with an IBAN and no name; the IBAN belonged to a Person in the People Area, and nothing in the app tied the two together (obf-1363, #699). Both cores read and write alike (`account_notes.dart`, `account_notes.rs`, `relations.dart`, `relations.rs`, `packs.dart`, `packs.rs`, the fixtures `accounts`, `relations`, `ask-tools`, `ask-changes` and `pack-accounts`).
 
 ## A bank account is an Account
 
@@ -38,7 +38,17 @@ Search reads an Account's IBAN beside its text, compact and in groups of four, a
 
 ## Packs, vCard and Joins
 
-A vCard stays as ADR 0077 has it: no bank account goes in or out. A Pack, a Sent Item and the other exports carry an Account as a Plain Note of its Name and Description (ADR 0078), so its IBAN, BIC, holder and Mine stay home with its currency, and a Pack carries no Relations (ADR 0072). An Account travels whole only in a sync and a Backup. Joining two Persons (ADR 0087) moves the Relations of the one joined, `oldbrainfix.holds` among them; where both hold the same Account, the kept Person holds it once.
+A vCard stays as ADR 0077 has it: no bank account goes in or out. Accounts travel with Packs and syncs (#699, point 7); a Sent Item, Share to an app, AXT export and the other exports still carry an Account as a Plain Note of its Name and Description (ADR 0078), its details home. Joining two Persons (ADR 0087) moves the Relations of the one joined, `oldbrainfix.holds` among them; where both hold the same Account, the kept Person holds it once.
+
+**A Pack** (ADR 0043, obf-1363) carries an Account as an Account: its Note says `account`, before `area`, an object of the texts `bic`, `currency`, `holder` and `iban`, keys sorted, each left out where the Account has none, and `{}` with none of them, so the Note still arrives as an Account (`AccountFields`, beside `LoginFields` of ADR 0064). Mine, the card (ADR 0093), the Transactions, the balance, the payee rules and the categories never go along: a Pack is anybody's file, and a bank account handed over is someone's to be paid on, not the receiver's money. The details go whenever their Account goes, without a question as a Login's secrets have (ADR 0064): an IBAN is what one hands out to be paid. What keeps a Note out of a Pack keeps its details out with it: a Note Hidden from AI refuses the export and stays out of the feedback's Pack, a closed locked Area keeps its Notes home.
+
+The payload says `relations`, after `profile`, a list of `{"from":<i>,"kind":"oldbrainfix.holds","to":<j>}`: the indices of the holder and of the Account among the Pack's `notes`, by `from` then `to`, each once, left out while there is none. Only `oldbrainfix.holds` goes, and only between two Notes of the Pack (ADR 0072); its note stays home. Ticks keep a Relation only while both of its Notes are ticked and renumber it as they renumber a Session's pool, on export and on import.
+
+Reading: an `account` that is no object, or whose `bic`, `currency`, `holder` or `iban` is there, not null and no text, is no Pack, and so is an Account that is a Login, a list, a Tally or a Session too; other keys in it are left for a later version. The IBAN and the BIC read compacted and the holder trimmed, as the fields read, each none when empty; an IBAN whose check fails is kept and marked; a currency that is no ISO 4217 code reads as none. An entry of `relations` of another kind is skipped, for a later version; one of `oldbrainfix.holds` whose `from` or `to` is no whole number naming a Note of the Pack, or names the same Note twice, makes the file no Pack, as does `relations` that is no list or an entry that is no object. The same pair twice reads once.
+
+"Add" makes each Account an Account as "Add bank account…" does, after the Note's files and a Login's fields: its kind of a new making, its currency when it has one, `account:mine` `false`, then its IBAN, BIC and holder, not spawned, as the Note is filed already. After the Sessions' pools come the Relations, each made between the two new Notes; one past the 256 a Note may hold is left out. A Person still travels as a Plain Note, so the receiver's copy of the holder is a Plain Note holding the Account: the Relation shows as Holds / Held by, and the card line "Held by Anna Weber", which only a Person gives, does not show. Search finds the Account by its IBAN at once, as the index reads the fields written.
+
+The Pack's `format` stays 1, as for the Ring and `login`: a version before (1.2.x) leaves the keys it does not know, `account` on a Note and `relations` beside `notes`, and adds the Notes as Plain Notes, as it did with an Account before. A Backup carries the whole log; a Backup's Notes taken back (ADR 0043, #285) and a Legacy space's Area taken over (ADR 0066) go through a Pack's "Add", so an Account comes back with its details, not Mine, without its card and its Transactions. The fixture `pack-accounts` holds a Pack of a Person holding an Account and of an Account with a card, written and added by both cores alike, the Relation, the Accounts not Mine, Search by IBAN, and the same Pack added without the Person.
 
 ## Ask and the AI port
 
@@ -56,16 +66,21 @@ A vCard stays as ADR 0077 has it: no bank account goes in or out. A Pack, a Sent
 - Refusing an IBAN whose check fails (rejected: a typo the person fixes later is better kept than lost).
 - A search that drops every space of the query (rejected: search is by phrase, and dropping spaces would find other Notes by accident; the two forms the index holds cover what a person types).
 - Leaving an Account without a currency out of every total (rejected: ADR 0078 counts it under the empty code, and a person who switched it to Mine should see its money).
+- A Pack carrying an Account as a Plain Note, as first built (rejected, #699 point 7: the receiver would type the IBAN again, and a typo there costs money).
+- Asking before a Pack carries the bank details, as for a Login's secrets (rejected: an IBAN is handed out to be paid; the card, the one secret of an Account, never goes).
+- Pack format 2 for the two keys (rejected: a version before leaves keys it does not know, so its readers still open the file, as with `login` and the Ring).
 
 ## Consequences
 
 - The log gains the Note fields `account:iban`, `account:bic`, `account:holder` and `account:mine` and the Relation kind `oldbrainfix.holds`.
 - The search index is built anew once.
 - An older Device lists and totals an Account not Mine and shows a held Account as an Account without the new fields; the Relation `oldbrainfix.holds` shows there by its name.
+- A Pack's Note may say `account` and the payload `relations`; an older version adds such a Pack's Notes as Plain Notes without the Relations.
 
 ## Changes to earlier decisions
 
-- ADR 0072: the kinds the app makes are six, `oldbrainfix.holds` the sixth.
+- ADR 0072: the kinds the app makes are six, `oldbrainfix.holds` the sixth; a Pack carries `oldbrainfix.holds` between two of its Notes and no other kind.
+- ADR 0043: a Pack's Note carries an Account's bank details under `account`, and the payload its Relations `oldbrainfix.holds` under `relations`.
 - ADR 0078: an Account keeps an IBAN, a BIC, a holder and Mine; only Accounts that are Mine are listed and added up on the Finances page and in "All accounts"; an Account made without a currency may be given one once.
 
 ## A payment card (obf-1379)

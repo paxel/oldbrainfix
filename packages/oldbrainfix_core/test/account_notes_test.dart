@@ -442,7 +442,8 @@ void main() {
     });
   });
 
-  test('goes into a Pack as a Plain Note of its Name and Description', () {
+  test('goes into a Pack with its currency, its Transactions staying home '
+      '(obf-1363)', () {
     final area = Places(store).addArea('Money').id;
     final giro = account('Giro\nAt the bank', 'EUR', place: area);
     accounts.add(
@@ -452,16 +453,18 @@ void main() {
       payee: 'Secret payee',
     );
     final pack = store.packOf(area);
-    expect(pack.notes.single.kind, NoteKind.plain);
+    expect(pack.notes.single.kind, NoteKind.account);
+    expect(pack.notes.single.account?.currency, 'EUR');
     expect(pack.notes.single.text, 'Giro\nAt the bank');
     final file = jsonDecode(utf8.decode(store.writePack(pack, pack.allKeys())));
     final payload = (file as Map<String, Object?>)['pack']! as String;
+    expect(payload, contains('"account":{"currency":"EUR"}'));
     for (final leak in [
       '7777',
       'Secret payee',
       AccountKeys.currency,
+      AccountKeys.mine,
       TransactionKeys.prefix,
-      '"${AccountKeys.account}',
     ]) {
       expect(payload, isNot(contains(leak)), reason: leak);
     }

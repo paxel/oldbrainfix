@@ -732,6 +732,93 @@ class HeldAccount {
   const HeldAccount(this.note, this.account);
 }
 
+/// The bank details of an Account as a Pack carries them (obf-1363, ADR
+/// 0092): its IBAN, BIC, holder and currency, each null for none. Never
+/// whether it is Mine, its card, its Transactions or its balance: a Pack
+/// is anybody's file. The desktop core's `AccountFields` is the same.
+class AccountFields {
+  /// Its IBAN and its bank's BIC, [AccountIbans.compact].
+  final String? iban;
+  final String? bic;
+
+  /// The name of its holder, trimmed.
+  final String? holder;
+
+  /// Its ISO 4217 code ([AccountCurrencies.isCode]).
+  final String? currency;
+
+  const AccountFields({this.iban, this.bic, this.holder, this.currency});
+
+  /// The fields of [account] a Pack carries.
+  factory AccountFields.of(AccountNote account) => AccountFields(
+    iban: account.iban,
+    bic: account.bic,
+    holder: account.holder,
+    currency: account.currency,
+  );
+
+  /// The fields as a Pack holds them, keys sorted, those it lacks left
+  /// out: `bic`, `currency`, `holder` and `iban` texts. With none of them
+  /// it is `{}`, so the Note still arrives as an Account.
+  Map<String, Object?> toJson() => {
+    'bic': ?bic,
+    'currency': ?currency,
+    'holder': ?holder,
+    'iban': ?iban,
+  };
+
+  /// The fields [json] holds; null when it is no object, or when `bic`,
+  /// `currency`, `holder` or `iban` is there, not null, and no text. Each
+  /// reads as an Account's field reads: the IBAN and the BIC
+  /// [AccountIbans.compact], the holder trimmed, each none when empty, a
+  /// currency that is no code none. An IBAN whose check fails is kept.
+  /// Other keys are left for a later version.
+  static AccountFields? fromJson(Object? json) {
+    if (json is! Map<Object?, Object?>) return null;
+    for (final key in const ['bic', 'currency', 'holder', 'iban']) {
+      final value = json[key];
+      if (value != null && value is! String) return null;
+    }
+    String? compacted(Object? value) => switch (value) {
+      final String v when AccountIbans.compact(v).isNotEmpty =>
+        AccountIbans.compact(v),
+      _ => null,
+    };
+    return AccountFields(
+      iban: compacted(json['iban']),
+      bic: compacted(json['bic']),
+      holder: switch (json['holder']) {
+        final String h when PersonNotes.trimmed(h).isNotEmpty =>
+          PersonNotes.trimmed(h),
+        _ => null,
+      },
+      currency: switch (json['currency']) {
+        final String c when AccountCurrencies.isCode(c) => c,
+        _ => null,
+      },
+    );
+  }
+
+  /// Makes the new Note [noteId] an Account of these fields, as
+  /// [AccountNotes.makeHeld] writes one: its kind, its currency when it
+  /// has one, not Mine, then its IBAN, BIC and holder where it has them.
+  /// Not spawned, as a Login a Pack brings: the Note is filed already.
+  void writeTo(Store store, String noteId) {
+    store.append(noteId, ChecklistKeys.kind, AccountKeys.kindOf(Store.newId()));
+    if (currency case final currency?) {
+      store.append(noteId, AccountKeys.currency, currency);
+    }
+    store.append(noteId, AccountKeys.mine, AccountKeys.notMine);
+    for (final (field, value) in [
+      (AccountKeys.iban, iban),
+      (AccountKeys.bic, bic),
+      (AccountKeys.holder, holder),
+    ]) {
+      if (value != null) store.append(noteId, field, value);
+    }
+  }
+}
+
 /// One Transaction of an Account (obf-1245, ADR 0078).
 class AccountTransaction {
   /// Entity id, `transaction:<id>`.

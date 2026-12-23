@@ -354,6 +354,8 @@ fn icon(pack: &Pack, item: &PackItem) -> char {
                 Some(oldbrainfix_core::note_kinds::NoteKind::ShoppingList) => icons::SHOPPING_CART,
                 Some(oldbrainfix_core::note_kinds::NoteKind::Tally) => icons::TALLY,
                 Some(oldbrainfix_core::note_kinds::NoteKind::Session) => icons::SESSION,
+                // An Account arrives as one since obf-1363.
+                Some(oldbrainfix_core::note_kinds::NoteKind::Account) => icons::ACCOUNT,
                 _ => icons::ALL_NOTES,
             }
         }

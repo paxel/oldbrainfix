@@ -21,7 +21,7 @@ Notes could point at each other only through App links in their text (ADR 0046).
 ## Consequences
 
 - The log gains the Note field `relation:<id>`; the cross-core fixtures (`relations`, and `ask-tools` for `read_note`) hold it, kinds unknown and values no app writes included.
-- A Sent Item, a Pack and Share to an app carry no Relations. AXT import carries a record's relations to records of the same sender as Relations (obf-1033, ADR 0085); AXT export does not carry them yet.
+- A Sent Item and Share to an app carry no Relations; a Pack carries only `oldbrainfix.holds` between two of its Notes (obf-1363, below). AXT import carries a record's relations to records of the same sender as Relations (obf-1033, ADR 0085); AXT export does not carry them yet.
 - A Note's History does not list Relations yet.
 
 ## Parts as one document (obf-1238)
@@ -31,3 +31,5 @@ Amended by obf-1238 (ADR 0073): a Note with parts, the Notes holding `oldbrainfi
 ## Holds (obf-1363)
 
 Amended by obf-1363 (ADR 0092): the app makes a sixth kind, `oldbrainfix.holds` (Holds / Held by), from a Person to an Account that is a bank account the Person holds. "Add bank account…" of a Person makes the Account and the Relation in one go; `relate_notes` takes the kind.
+
+A Pack (ADR 0043) carries a Relation `oldbrainfix.holds` when both of its Notes go along, as the payload's `relations` by the Notes' indices, without its note, and "Add" makes it between the two new Notes. Every other kind stays home, as before: a Pack is a file of copies, and a Relation to a Note the receiver never gets would point at nothing.

@@ -666,7 +666,7 @@ fn an_ai_task_adds_no_transaction_to_an_account_of_an_area_left() -> TestResult 
 }
 
 #[test]
-fn an_account_goes_into_a_pack_as_a_plain_note_of_its_name_and_description() -> TestResult {
+fn an_account_goes_into_a_pack_with_its_currency_its_transactions_home() -> TestResult {
     let store = device(1, "Ann")?;
     let area = Places::new(&store).add_area("Money")?.id;
     let giro = account(&store, "Giro\nAt the bank", "EUR", Some(&area))?;
@@ -682,17 +682,21 @@ fn an_account_goes_into_a_pack_as_a_plain_note_of_its_name_and_description() -> 
     let [note] = &pack.notes[..] else {
         return Err("one Note".into());
     };
-    assert_eq!(note.kind(), NoteKind::Plain);
+    assert_eq!(note.kind(), NoteKind::Account);
+    assert_eq!(
+        note.account.as_ref().and_then(|a| a.currency.as_deref()),
+        Some("EUR")
+    );
     assert_eq!(note.text, "Giro\nAt the bank");
     let file: Value = serde_json::from_slice(&store.write_pack(&pack, &pack.all_keys(), false)?)?;
     let payload = file["pack"].as_str().ok_or("a payload")?;
-    let kind = format!("\"{}", keys::ACCOUNT);
+    assert!(payload.contains(r#""account":{"currency":"EUR"}"#));
     for leak in [
         "7777",
         "Secret payee",
         keys::CURRENCY,
+        keys::MINE,
         transaction_keys::PREFIX,
-        kind.as_str(),
     ] {
         assert!(!payload.contains(leak), "{leak}");
     }
@@ -1476,7 +1480,7 @@ fn an_ai_task_never_writes_a_card() -> TestResult {
 }
 
 #[test]
-fn a_card_goes_into_a_pack_as_a_plain_note_its_secrets_home() -> TestResult {
+fn a_card_stays_home_when_its_account_goes_into_a_pack() -> TestResult {
     let store = device(1, "Ann")?;
     let area = Places::new(&store).add_area("Money")?.id;
     let visa = AccountNotes::new(&store).add_card(
@@ -1492,7 +1496,14 @@ fn a_card_goes_into_a_pack_as_a_plain_note_its_secrets_home() -> TestResult {
     assert_eq!(note.text, "Visa");
     let file: Value = serde_json::from_slice(&store.write_pack(&pack, &pack.all_keys(), false)?)?;
     let payload = file["pack"].as_str().ok_or("a payload")?;
-    for leak in [CARD, "ADA LOVELACE", keys::CARD_NUMBER, keys::CARD_CODE] {
+    for leak in [
+        CARD,
+        "ADA LOVELACE",
+        "737",
+        "2027-05",
+        keys::CARD_NUMBER,
+        keys::CARD_CODE,
+    ] {
         assert!(!payload.contains(leak), "{leak}");
     }
     Ok(())

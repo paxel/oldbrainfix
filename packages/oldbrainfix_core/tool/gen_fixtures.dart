@@ -13252,6 +13252,183 @@ void _packRingFixture(Directory root) {
   }
 }
 
+/// Ada exports her People as a Pack (obf-1363, ADR 0092): Anna Weber
+/// holding her Sparkasse with IBAN, BIC, holder and currency and a second
+/// bank account whose IBAN fails its check, and Ada's own card Account
+/// with an IBAN, a card and a Transaction, which stay home with Mine. Ben
+/// adds it, then again without the Person, whose Relation stays out.
+void _packAccountsFixture(Directory root) {
+  final out = Directory('${root.path}/pack-accounts')
+    ..createSync(recursive: true);
+  final ada = _store();
+  final ben = Store.inMemory(
+    clock: _clock,
+    newKey: () => SigningKey.fromSeed(_joinerSeed),
+  )..setLocalSetting('author', 'Ben');
+  DateTime wall(DateTime utc) => utc;
+  try {
+    final accounts = AccountNotes(ada);
+    final people = Places(ada).addArea('People').id;
+    final anna = PersonNotes(ada).add('Anna Weber', place: people);
+    final sparkasse = accounts.addBankAccount(
+      anna,
+      name: 'Sparkasse',
+      iban: 'de89 3704 0044 0532 0130 00',
+      bic: 'cobadeffxxx',
+      holder: ' Anna M. Weber ',
+    );
+    accounts.setCurrency(sparkasse, 'EUR');
+    accounts.addBankAccount(anna, iban: 'DE88 3704 0044 0532 0130 00');
+    final visa = Notes(ada).capture('Visa', place: people).id;
+    accounts
+      ..make(visa, 'EUR')
+      ..setDetails(
+        visa,
+        iban: 'GB82 WEST 1234 5698 7654 32',
+        bic: null,
+        holder: 'A. Lovelace',
+      )
+      ..setCard(
+        visa,
+        number: '4111 1111 1111 1111',
+        expiry: '05/27',
+        nameOnCard: 'ADA LOVELACE',
+        code: '737',
+      )
+      ..add(visa, date: Day(2026, 1, 1), amount: -7777, payee: 'Secret payee');
+    _write(File('${out.path}/sender.jsonl'), _log(ada));
+
+    _held = DateTime.utc(2026, 1, 10, 12);
+    final pack = ada.packOf(people);
+    Object? item(PackItem i) => {
+      'key': i.key,
+      'kind': i.kind.name,
+      'note': i.note,
+      'index': i.index,
+      'size': i.size,
+      'children': [for (final c in i.children) item(c)],
+    };
+    final file = ada.writePack(pack, pack.allKeys());
+    File('${out.path}/pack.$packExtension').writeAsBytesSync(file);
+    final text = utf8.decode(file);
+
+    _held = DateTime.utc(2026, 1, 11, 18);
+    var ids = 0x1100;
+    Store.idMaker = () => (++ids).toRadixString(16).padLeft(32, '0');
+    final opened = ben.openPack(file);
+    var mark = ben.currentSeq();
+    ben.addPack(
+      opened,
+      opened.pack.allKeys(),
+      claim: true,
+      wallClock: wall,
+      suffix: 'Pack',
+      noArea: 'From a Pack',
+    );
+    _writeAfter(ben, mark, File('${out.path}/added.jsonl'));
+    const texts = [
+      'Anna Weber',
+      'Sparkasse',
+      'DE88 3704 0044 0532 0130 00',
+      'Visa',
+    ];
+    Map<String, Object?> read() => {
+      for (final t in texts)
+        if (_newestNote(ben, t) case final id?) t: _packAccountOf(ben, id),
+    };
+    final added = read();
+    final held = _newestNote(ben, 'Sparkasse') ?? '';
+    final holders = [for (final h in AccountNotes(ben).holdersOf(held)) h.name];
+    final found = {
+      for (final query in [
+        'DE89370400440532013000',
+        'de89 3704 0044',
+        '05320130',
+        'DE88 3704',
+      ])
+        query: [for (final n in Search(ben).notes(query)) n.id],
+    };
+
+    // Again without the Person: the Relation stays out.
+    ids = 0x1200;
+    mark = ben.currentSeq();
+    final person = opened.pack.notes.indexWhere((n) => n.text == 'Anna Weber');
+    ben.addPack(
+      opened,
+      opened.pack.tick(opened.pack.allKeys(), PackItemKeys.note(person), false),
+      claim: true,
+      wallClock: wall,
+      suffix: 'Pack',
+      noArea: 'From a Pack',
+    );
+    _writeAfter(ben, mark, File('${out.path}/unticked.jsonl'));
+
+    _write(
+      File('${out.path}/expected.json'),
+      '${_json.convert({
+        'items': [for (final i in pack.tree()) item(i)],
+        'allSize': pack.size(pack.allKeys()),
+        'startSize': pack.size(pack.exportTicks()),
+        'leaks': {
+          for (final leak in ['4111', 'ADA LOVELACE', '737', '2027-05', '7777', 'Secret payee', 'mine', 'card_']) leak: text.contains(leak),
+        },
+        'accounts': [for (final n in opened.pack.notes) n.account?.toJson()],
+        'relations': [
+          for (final r in opened.pack.relations) [r.from, r.to],
+        ],
+        'added': added,
+        'holders': holders,
+        'search': found,
+        'unticked': read(),
+      })}\n',
+    );
+  } finally {
+    ada.close();
+    ben.close();
+  }
+}
+
+/// The newest Note of [store] whose text is [text], by id; null for
+/// none.
+String? _newestNote(Store store, String text) {
+  String? newest;
+  for (final n in Notes(store).all()) {
+    if (n.text != text) continue;
+    if (newest == null || n.id.compareTo(newest) > 0) newest = n.id;
+  }
+  return newest;
+}
+
+/// What the `pack-accounts` fixture reads of the Note [id] of [store]:
+/// its Account, how many Transactions it has, and the Relations it
+/// holds and those pointing at it, each as its kind and the other Note.
+Map<String, Object?> _packAccountOf(Store store, String id) {
+  final accounts = AccountNotes(store);
+  final a = accounts.byNote(id);
+  final relations = Relations(store);
+  return {
+    'id': id,
+    'account': a == null
+        ? null
+        : {
+            'iban': a.iban,
+            'ibanValid': a.ibanValid,
+            'bic': a.bic,
+            'holder': a.holder,
+            'currency': a.currency,
+            'mine': a.isMine,
+            'card': a.card != null,
+          },
+    'transactions': accounts.transactions(id).length,
+    'holds': [
+      for (final r in relations.heldBy(id)) [r.kind, r.target],
+    ],
+    'heldBy': [
+      for (final r in relations.pointingAt(id)) [r.kind, r.holder],
+    ],
+  };
+}
+
 /// The Profiles of other people [store] keeps, as its `person:`
 /// settings.
 List<List<String>> _personSettings(Store store) => [
@@ -22672,6 +22849,19 @@ Future<void> main(List<String> args) async {
     'Ring of a later version (`later.obfpack`), added without that Ring '
     '(`later.jsonl`, from 0x1201), and with a Re-nag of -1, no Pack '
     '(`damaged.obfpack`).\n'
+    '- `pack-accounts/`: Accounts in a Pack (obf-1363, ADR 0092): Ada\'s '
+    'log (`sender.jsonl`) with her People: the Person Anna Weber holding '
+    'her Sparkasse, IBAN, BIC, holder and currency set, and a second bank '
+    'account whose IBAN fails its check, and Ada\'s own card Account Visa '
+    'with an IBAN, a card and a Transaction. At a held clock the tree with '
+    'its sizes, the Pack of everything (`pack.obfpack`) with its `account` '
+    'objects and its Relation `holds`, and none of the card, Mine or the '
+    'Transaction in it (`leaks`); Ben adding it (`added.jsonl`, ids from '
+    '0x1101), what each Note he made holds of its Account and Relations, '
+    'the holders his Sparkasse shows and what Search finds by IBAN; then '
+    'adding it again without the Person (`unticked.jsonl`, from 0x1201), '
+    'the Relation left out. A version before obf-1363 skips both keys and '
+    'reads the Notes as Plain Notes.\n'
     '- `login-exports/`: Logins going out (obf-1200, ADR 0064): Ada\'s '
     'log (`sender.jsonl`) and her Profile settings (`settings.json`): her '
     'Area Passwords with a plain Login holding a password and a one-time '
@@ -22899,6 +23089,7 @@ Future<void> main(List<String> args) async {
   await _offerFixture(root);
   _packFixture(root);
   _packRingFixture(root);
+  _packAccountsFixture(root);
   _loginExportsFixture(root);
   await _backupNotesFixture(root);
   await _axtFixture(root);

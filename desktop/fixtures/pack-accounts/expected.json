@@ -1,0 +1,236 @@
+{
+  "items": [
+    {
+      "key": "a0",
+      "kind": "area",
+      "note": null,
+      "index": null,
+      "size": 0,
+      "children": [
+        {
+          "key": "n0",
+          "kind": "note",
+          "note": 0,
+          "index": null,
+          "size": 125,
+          "children": []
+        },
+        {
+          "key": "n1",
+          "kind": "note",
+          "note": 1,
+          "index": null,
+          "size": 108,
+          "children": []
+        },
+        {
+          "key": "n2",
+          "kind": "note",
+          "note": 2,
+          "index": null,
+          "size": 152,
+          "children": []
+        },
+        {
+          "key": "n3",
+          "kind": "note",
+          "note": 3,
+          "index": null,
+          "size": 47,
+          "children": []
+        }
+      ]
+    }
+  ],
+  "allSize": 432,
+  "startSize": 432,
+  "leaks": {
+    "4111": false,
+    "ADA LOVELACE": false,
+    "737": false,
+    "2027-05": false,
+    "7777": false,
+    "Secret payee": false,
+    "mine": false,
+    "card_": false
+  },
+  "accounts": [
+    {
+      "currency": "EUR",
+      "holder": "A. Lovelace",
+      "iban": "GB82WEST12345698765432"
+    },
+    {
+      "iban": "DE88370400440532013000"
+    },
+    {
+      "bic": "COBADEFFXXX",
+      "currency": "EUR",
+      "holder": "Anna M. Weber",
+      "iban": "DE89370400440532013000"
+    },
+    null
+  ],
+  "relations": [
+    [
+      3,
+      1
+    ],
+    [
+      3,
+      2
+    ]
+  ],
+  "added": {
+    "Anna Weber": {
+      "id": "note:00000000000000000000000000001108",
+      "account": null,
+      "transactions": 0,
+      "holds": [
+        [
+          "oldbrainfix.holds",
+          "note:00000000000000000000000000001104"
+        ],
+        [
+          "oldbrainfix.holds",
+          "note:00000000000000000000000000001106"
+        ]
+      ],
+      "heldBy": []
+    },
+    "Sparkasse": {
+      "id": "note:00000000000000000000000000001106",
+      "account": {
+        "iban": "DE89370400440532013000",
+        "ibanValid": true,
+        "bic": "COBADEFFXXX",
+        "holder": "Anna M. Weber",
+        "currency": "EUR",
+        "mine": false,
+        "card": false
+      },
+      "transactions": 0,
+      "holds": [],
+      "heldBy": [
+        [
+          "oldbrainfix.holds",
+          "note:00000000000000000000000000001108"
+        ]
+      ]
+    },
+    "DE88 3704 0044 0532 0130 00": {
+      "id": "note:00000000000000000000000000001104",
+      "account": {
+        "iban": "DE88370400440532013000",
+        "ibanValid": false,
+        "bic": null,
+        "holder": null,
+        "currency": null,
+        "mine": false,
+        "card": false
+      },
+      "transactions": 0,
+      "holds": [],
+      "heldBy": [
+        [
+          "oldbrainfix.holds",
+          "note:00000000000000000000000000001108"
+        ]
+      ]
+    },
+    "Visa": {
+      "id": "note:00000000000000000000000000001102",
+      "account": {
+        "iban": "GB82WEST12345698765432",
+        "ibanValid": true,
+        "bic": null,
+        "holder": "A. Lovelace",
+        "currency": "EUR",
+        "mine": false,
+        "card": false
+      },
+      "transactions": 0,
+      "holds": [],
+      "heldBy": []
+    }
+  },
+  "holders": [],
+  "search": {
+    "DE89370400440532013000": [
+      "note:00000000000000000000000000001106"
+    ],
+    "de89 3704 0044": [
+      "note:00000000000000000000000000001106"
+    ],
+    "05320130": [
+      "note:00000000000000000000000000001104",
+      "note:00000000000000000000000000001106"
+    ],
+    "DE88 3704": [
+      "note:00000000000000000000000000001104"
+    ]
+  },
+  "unticked": {
+    "Anna Weber": {
+      "id": "note:00000000000000000000000000001108",
+      "account": null,
+      "transactions": 0,
+      "holds": [
+        [
+          "oldbrainfix.holds",
+          "note:00000000000000000000000000001104"
+        ],
+        [
+          "oldbrainfix.holds",
+          "note:00000000000000000000000000001106"
+        ]
+      ],
+      "heldBy": []
+    },
+    "Sparkasse": {
+      "id": "note:00000000000000000000000000001206",
+      "account": {
+        "iban": "DE89370400440532013000",
+        "ibanValid": true,
+        "bic": "COBADEFFXXX",
+        "holder": "Anna M. Weber",
+        "currency": "EUR",
+        "mine": false,
+        "card": false
+      },
+      "transactions": 0,
+      "holds": [],
+      "heldBy": []
+    },
+    "DE88 3704 0044 0532 0130 00": {
+      "id": "note:00000000000000000000000000001204",
+      "account": {
+        "iban": "DE88370400440532013000",
+        "ibanValid": false,
+        "bic": null,
+        "holder": null,
+        "currency": null,
+        "mine": false,
+        "card": false
+      },
+      "transactions": 0,
+      "holds": [],
+      "heldBy": []
+    },
+    "Visa": {
+      "id": "note:00000000000000000000000000001202",
+      "account": {
+        "iban": "GB82WEST12345698765432",
+        "ibanValid": true,
+        "bic": null,
+        "holder": "A. Lovelace",
+        "currency": "EUR",
+        "mine": false,
+        "card": false
+      },
+      "transactions": 0,
+      "holds": [],
+      "heldBy": []
+    }
+  }
+}

@@ -7,11 +7,14 @@
 //!
 //! What a Note brings is what it is: its text and Sections, its kind
 //! (the Lines of a Checklist unticked, a Shopping List's open with their
-//! reappear times, a Tally's fields, a Session's pool, counts and rule),
-//! its Routines and Reminders with their schedules, an open Frog, and
-//! those of its photos, recordings, attached files (ADR 0047), Photo
-//! Texts, Transcripts and Attachment Texts that are ticked. Never a Tally's entries, ticks, check-offs, its Capture
-//! Context or its history.
+//! reappear times, a Tally's fields, a Session's pool, counts and rule,
+//! an Account's IBAN, BIC, holder and currency), its Routines and
+//! Reminders with their schedules, an open Frog, and those of its photos,
+//! recordings, attached files (ADR 0047), Photo Texts, Transcripts and
+//! Attachment Texts that are ticked; and the Relations "holds" between
+//! two of the Pack's Notes (obf-1363). Never a Tally's entries, ticks,
+//! check-offs, an Account's Transactions, card or Mine, its Capture
+//! Context, its other Relations or its history.
 //!
 //! The file is one JSON object, keys sorted and no spaces, the same
 //! bytes from both cores:
@@ -30,6 +33,7 @@ use base64::engine::general_purpose::STANDARD as BASE64;
 use chrono::{DateTime, Datelike, NaiveDateTime, Timelike, Utc};
 use serde_json::{Map, Value, json};
 
+use crate::account_notes::{AccountFields, AccountNotes};
 use crate::cards::check_profile_card;
 use crate::checklists::{
     Checklists, NewLine, keys as checklist_keys, order as line_order, write_line,
@@ -43,6 +47,7 @@ use crate::notes::{Attachment, Note, Notes, keys as note_keys};
 use crate::person_settings::PersonSettings;
 use crate::places::{Area, Places, keys as place_keys};
 use crate::profile::Profile;
+use crate::relations::{Relations, kinds as relation_kinds};
 use crate::routines::{OWN_SOUND_KIND, RingCopy, Routines, keys as routine_keys, write_ring_copy};
 use crate::saturating::SaturatingAdd;
 use crate::schedule::{Day, Schedule, WallClock};
@@ -325,6 +330,10 @@ pub struct PackNote {
     /// the password and one-time code only when the person said they go
     /// along; none for no Login.
     pub login: Option<LoginFields>,
+    /// The bank details of its Account (obf-1363, ADR 0092): the IBAN,
+    /// BIC, holder and currency, never Mine, its card or its
+    /// Transactions; none for no Account.
+    pub account: Option<AccountFields>,
 }
 
 impl PackNote {
@@ -336,6 +345,8 @@ impl PackNote {
             NoteKind::Session
         } else if self.login.is_some() {
             NoteKind::Login
+        } else if self.account.is_some() {
+            NoteKind::Account
         } else if self.lines.is_none() {
             NoteKind::Plain
         } else if self.shopping {
@@ -346,12 +357,25 @@ impl PackNote {
     }
 }
 
-/// What a Pack holds: Areas, Notes, and the sender's Profile card when
-/// it says who it is from.
+/// A Relation [`relation_kinds::HOLDS`] between two Notes of a Pack
+/// (obf-1363, ADR 0092): the Person `from` holds the bank account `to`,
+/// each the index of its Note among the Pack's. No other kind goes along
+/// (ADR 0072). Ordered by `from`, then `to`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct PackRelation {
+    pub from: usize,
+    pub to: usize,
+}
+
+/// What a Pack holds: Areas, Notes, the Relations "holds" between them,
+/// and the sender's Profile card when it says who it is from.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Pack {
     pub areas: Vec<PackArea>,
     pub notes: Vec<PackNote>,
+    /// The Relations [`relation_kinds::HOLDS`] between its Notes, by
+    /// `from` then `to`, each once (obf-1363).
+    pub relations: Vec<PackRelation>,
     /// The sender's Profile card, `<payload>.<signature>`, or none.
     pub card: Option<String>,
 }
@@ -832,7 +856,8 @@ impl Pack {
     /// ticked items, a file without its text or a text without its file
     /// as ticked; a Session's pool only its ticked Tallies, and a Session
     /// with none left out (the core needs at least one); the Areas and
-    /// Topics the Notes kept are filed into, in their order.
+    /// Topics the Notes kept are filed into, in their order; a Relation
+    /// "holds" only when both of its Notes are kept (obf-1363).
     pub fn picked(&self, ticks: &PackTicks) -> Pack {
         let ticked = |i: usize| ticks.contains(&item_keys::note(i));
         // A Session with none of its pool ticked goes neither.
@@ -969,11 +994,23 @@ impl Pack {
                     })
                     .collect(),
                 login: n.login.clone(),
+                account: n.account.clone(),
+            })
+            .collect();
+        let relations = self
+            .relations
+            .iter()
+            .filter_map(|r| {
+                Some(PackRelation {
+                    from: *new_index.get(&r.from)?,
+                    to: *new_index.get(&r.to)?,
+                })
             })
             .collect();
         Pack {
             areas,
             notes,
+            relations,
             card: self.card.clone(),
         }
     }
@@ -1057,6 +1094,9 @@ fn note_json(n: &PackNote, files: Option<&BytesOf>) -> Result<Value> {
         Ok(Value::Array(out))
     };
     let mut pairs = Vec::new();
+    if let Some(account) = &n.account {
+        pairs.push(("account", account.to_json()));
+    }
     if let Some(area) = n.area {
         pairs.push(("area", json!(area)));
     }
@@ -1188,7 +1228,9 @@ fn note_json(n: &PackNote, files: Option<&BytesOf>) -> Result<Value> {
     Ok(object(pairs))
 }
 
-/// The payload of `pack`, keys sorted and no spaces.
+/// The payload of `pack`, keys sorted and no spaces; its Relations
+/// "holds" as `{"from":<i>,"kind":"oldbrainfix.holds","to":<j>}`, none
+/// written while it has none (obf-1363).
 fn payload(pack: &Pack, bytes_of: &BytesOf) -> Result<String> {
     let areas = pack
         .areas
@@ -1206,6 +1248,20 @@ fn payload(pack: &Pack, bytes_of: &BytesOf) -> Result<String> {
     ];
     if let Some(card) = &pack.card {
         pairs.push(("profile", json!(card)));
+    }
+    if !pack.relations.is_empty() {
+        let relations = pack
+            .relations
+            .iter()
+            .map(|r| {
+                object(vec![
+                    ("from", json!(r.from)),
+                    ("kind", json!(relation_kinds::HOLDS)),
+                    ("to", json!(r.to)),
+                ])
+            })
+            .collect();
+        pairs.push(("relations", Value::Array(relations)));
     }
     Ok(object(pairs).to_string())
 }
@@ -1375,9 +1431,37 @@ fn pack_of(json: &Map<String, Value>, card: Option<&str>) -> Option<Pack> {
     let out = Pack {
         areas: areas.iter().map(area).collect::<Option<_>>()?,
         notes: notes.iter().map(note).collect::<Option<_>>()?,
+        relations: relations(json, notes.len())?,
         card: card.map(str::to_string),
     };
     check(&out).then_some(out)
+}
+
+/// The Relations "holds" of the payload `json` between its `count` Notes
+/// (obf-1363), by `from` then `to`, each once; an entry of another kind
+/// is left for a later version. None when `relations` is no list, an
+/// entry no object, or one of the kind "holds" names no Note of the Pack
+/// by `from` or `to`, or the same by both.
+fn relations(json: &Map<String, Value>, count: usize) -> Option<Vec<PackRelation>> {
+    let mut out = BTreeSet::new();
+    for r in optional_list(json, "relations")? {
+        let r = r.as_object()?;
+        if r.get("kind").and_then(Value::as_str) != Some(relation_kinds::HOLDS) {
+            continue;
+        }
+        let at = |key: &str| {
+            r.get(key)
+                .and_then(Value::as_i64)
+                .and_then(|i| usize::try_from(i).ok())
+                .filter(|i| *i < count)
+        };
+        let (from, to) = (at("from")?, at("to")?);
+        if from == to {
+            return None;
+        }
+        out.insert(PackRelation { from, to });
+    }
+    Some(out.into_iter().collect())
 }
 
 /// Whether every index of `pack` points at something.
@@ -1401,10 +1485,12 @@ fn check(pack: &Pack) -> bool {
             .fields
             .iter()
             .all(|f| f.multiplies.is_none_or(|m| m < n.fields.len()));
-        // A Login is no list, Tally or Session.
-        let login_ok =
-            n.login.is_none() || (n.lines.is_none() && n.fields.is_empty() && n.session.is_none());
-        area_ok && topic_ok && pool_ok && fields_ok && login_ok
+        // A Login is no list, Tally or Session, and an Account none of
+        // them nor a Login (obf-1363).
+        let other = n.lines.is_some() || !n.fields.is_empty() || n.session.is_some();
+        let login_ok = n.login.is_none() || !other;
+        let account_ok = n.account.is_none() || (!other && n.login.is_none());
+        area_ok && topic_ok && pool_ok && fields_ok && login_ok && account_ok
     })
 }
 
@@ -1521,6 +1607,10 @@ fn note(json: &Value) -> Option<PackNote> {
         None => None,
         Some(login) => Some(LoginFields::from_json(login)?),
     };
+    let account = match present(json, "account") {
+        None => None,
+        Some(account) => Some(AccountFields::from_json(account)?),
+    };
     Some(PackNote {
         area,
         topic,
@@ -1542,6 +1632,7 @@ fn note(json: &Value) -> Option<PackNote> {
         recordings,
         attachments,
         login,
+        account,
     })
 }
 
@@ -1890,7 +1981,10 @@ impl Store {
     }
 
     /// [`Store::pack_of_notes`] with the files' sizes from `size_of`, and
-    /// the ids of the Notes in the order the Pack holds them.
+    /// the ids of the Notes in the order the Pack holds them. An Account
+    /// goes with its bank details, and a Relation "holds" one Note of it
+    /// holds to another of it goes along, each once (obf-1363); a Note
+    /// left out takes both with it.
     fn pack_of_notes_by(
         &self,
         picked: &[Note],
@@ -1988,11 +2082,33 @@ impl Store {
                 }
             }
             let outside = i >= picked.len();
-            out.push(self.pack_note(&note, (area, topic), outside, &index, size_of, secrets)?);
+            let mut made =
+                self.pack_note(&note, (area, topic), outside, &index, size_of, secrets)?;
+            // Feedback goes to the makers: an Account's bank details stay
+            // home, as a Login's secrets do (obf-1363).
+            if hidden == Hidden::LeftOut {
+                made.account = None;
+            }
+            out.push(made);
+        }
+        let relations = Relations::new(self);
+        let mut held = BTreeSet::new();
+        for (from, id) in order.iter().enumerate() {
+            for r in relations.held_by(id)? {
+                if r.kind != relation_kinds::HOLDS {
+                    continue;
+                }
+                if let Some(&to) = index.get(&r.target)
+                    && to != from
+                {
+                    held.insert(PackRelation { from, to });
+                }
+            }
         }
         let pack = Pack {
             areas: area_names,
             notes: out,
+            relations: held.into_iter().collect(),
             card: None,
         };
         Ok((pack, order))
@@ -2097,6 +2213,12 @@ impl Store {
                 .map(|login| LoginFields::of(&login, secrets)),
             _ => None,
         };
+        let account = match kind {
+            NoteKind::Account => AccountNotes::new(self)
+                .by_note(id)?
+                .map(|account| AccountFields::of(&account)),
+            _ => None,
+        };
         Ok(PackNote {
             area,
             topic,
@@ -2173,6 +2295,7 @@ impl Store {
                 })
                 .collect(),
             login,
+            account,
         })
     }
 
@@ -2197,6 +2320,7 @@ impl Store {
         let out = Pack {
             areas: picked.areas,
             notes: picked.notes,
+            relations: picked.relations,
             card,
         };
         encode_pack(&out, key.as_ref(), &|kind, hash| self.blob(kind, hash))
@@ -2334,7 +2458,9 @@ impl Store {
     /// `no_area` by the same rule. Routines start today by `wall_clock`,
     /// their times and rules as they are (Q464); a Reminder keeps its day
     /// and time, and one already past is left out (Q465). An open Frog is
-    /// a new Frog. Without `claim`, each Note keeps a "From `<name>`"
+    /// a new Frog. An Account arrives with its bank details and not Mine,
+    /// and each Relation "holds" between two of the Notes made
+    /// (obf-1363). Without `claim`, each Note keeps a "From `<name>`"
     /// badge ([`keys::FROM`], Q463), when the Pack says who it is from.
     /// All of it is written in one batch.
     pub fn add_pack(
@@ -2479,6 +2605,18 @@ impl Store {
                 }
                 self.append(id, session_keys::RULE, Some(s.rule.name()), None)?;
             }
+            // So do the Relations "holds" (obf-1363), each between the two
+            // Notes made; one past a Note's most is left out.
+            let relations = Relations::new(self);
+            for r in &pack.relations {
+                let (Some(from), Some(to)) = (note_ids.get(r.from), note_ids.get(r.to)) else {
+                    return Err(unplaced());
+                };
+                if !relations.may_relate(from, to)? {
+                    continue;
+                }
+                relations.relate(from, to, relation_kinds::HOLDS, "")?;
+            }
             Ok(PackAdded {
                 areas: made,
                 notes: pack.notes.len(),
@@ -2562,6 +2700,9 @@ impl Store {
         }
         if let Some(login) = &n.login {
             login.write_to(self, id)?;
+        }
+        if let Some(account) = &n.account {
+            account.write_to(self, id)?;
         }
         if let Some(lines) = &n.lines {
             let making = self.new_id()?;

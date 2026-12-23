@@ -922,6 +922,7 @@ fn named(area: Option<usize>, topic: Option<usize>, text: &str) -> PackNote {
         recordings: Vec::new(),
         attachments: Vec::new(),
         login: None,
+        account: None,
     }
 }
 
@@ -944,6 +945,7 @@ fn a_pack_is_named_for_what_it_was_made_from_and_when() -> TestResult {
                     },
                 ],
                 notes,
+                relations: Vec::new(),
                 card: None,
             },
             at,
@@ -1000,4 +1002,534 @@ fn a_pack_is_named_for_what_it_was_made_from_and_when() -> TestResult {
         format!("{} 2026-12-21 14-05.obfpack", "x".repeat(60))
     );
     Ok(())
+}
+
+// ------------------------------------------- Accounts in Packs (obf-1363)
+
+const IBAN: &str = "DE89370400440532013000";
+const OWN_IBAN: &str = "GB82WEST12345698765432";
+
+/// Ann's People: the Person Anna Weber holding her Sparkasse, an Account
+/// in EUR with IBAN, BIC and holder, and Ann's own card Account Visa with
+/// an IBAN, a card and a Transaction, as the Dart core's
+/// `pack_accounts_test.dart` sets them up.
+struct People {
+    area: String,
+    anna: String,
+    sparkasse: String,
+    visa: String,
+}
+
+fn people(ann: &Store) -> Made<People> {
+    use crate::account_notes::{AccountDetails, CardDetails};
+    let accounts = AccountNotes::new(ann);
+    let area = Places::new(ann).add_area("People")?.id;
+    let anna = crate::person_notes::PersonNotes::new(ann).add("Anna Weber", Some(&area))?;
+    let sparkasse = accounts.add_bank_account(
+        &anna,
+        "Sparkasse",
+        &AccountDetails {
+            iban: Some("de89 3704 0044 0532 0130 00".into()),
+            bic: Some("cobadeffxxx".into()),
+            holder: Some("Anna M. Weber".into()),
+        },
+    )?;
+    accounts.set_currency(&sparkasse, "EUR")?;
+    // Ann's own card Account: its card, Mine and a Transaction stay home.
+    let visa = Notes::new(ann).capture("Visa", Some(&area), None)?.id;
+    accounts.make(&visa, "EUR")?;
+    accounts.set_details(
+        &visa,
+        &AccountDetails {
+            iban: Some(OWN_IBAN.into()),
+            bic: None,
+            holder: Some("Ann Own".into()),
+        },
+    )?;
+    accounts.set_card(
+        &visa,
+        &CardDetails {
+            number: Some("4111 1111 1111 1111".into()),
+            expiry: Some("05/27".into()),
+            name_on_card: Some("ADA LOVELACE".into()),
+            code: Some("737".into()),
+        },
+    )?;
+    accounts.add(
+        &visa,
+        Day::new(2026, 1, 1),
+        -7777,
+        Some("Secret payee"),
+        None,
+        None,
+    )?;
+    Ok(People {
+        area,
+        anna,
+        sparkasse,
+        visa,
+    })
+}
+
+/// The pairs of `pack`'s Relations.
+fn pairs(pack: &Pack) -> Vec<(usize, usize)> {
+    pack.relations.iter().map(|r| (r.from, r.to)).collect()
+}
+
+/// The newest Note of `store` whose text is `text`.
+fn note_of(store: &Store, text: &str) -> Made<String> {
+    Ok(texts(store)?
+        .into_iter()
+        .filter(|n| n.text == text)
+        .map(|n| n.id)
+        .max()
+        .ok_or("the Note")?)
+}
+
+/// The Pack file of the payload `json`, unsigned, keys sorted.
+fn file_of(json: &Value) -> Vec<u8> {
+    let mut json = json.clone();
+    json.sort_all_objects();
+    object(vec![
+        ("pack", json!(json.to_string())),
+        ("type", json!(PACK_TYPE)),
+    ])
+    .to_string()
+    .into_bytes()
+}
+
+#[test]
+fn an_account_carries_its_bank_details_and_the_holds_relation_never_mine_card_or_transactions()
+-> TestResult {
+    let ann = device(1, "Ann")?;
+    let p = people(&ann)?;
+    let pack = ann.pack_of(&p.area, &HashSet::new())?;
+    let (a, s, v) = (
+        index_of(&pack, "Anna Weber")?,
+        index_of(&pack, "Sparkasse")?,
+        index_of(&pack, "Visa")?,
+    );
+    assert_eq!(pack.notes[a].kind(), NoteKind::Plain);
+    assert_eq!(pack.notes[s].kind(), NoteKind::Account);
+    assert_eq!(pack.notes[v].kind(), NoteKind::Account);
+    assert_eq!(pairs(&pack), [(a, s)]);
+    let payload = payload_of(&ann.write_pack(&pack, &pack.export_ticks(), false)?)?;
+    assert!(payload.contains(&format!(
+        r#"{{"account":{{"bic":"COBADEFFXXX","currency":"EUR","holder":"Anna M. Weber","iban":"{IBAN}"}},"area":0,"#
+    )));
+    assert!(payload.contains(&format!(
+        r#"{{"account":{{"currency":"EUR","holder":"Ann Own","iban":"{OWN_IBAN}"}},"area":0,"#
+    )));
+    assert!(payload.ends_with(&format!(
+        r#""relations":[{{"from":{a},"kind":"oldbrainfix.holds","to":{s}}}]}}"#
+    )));
+    for leak in [
+        "4111",
+        "1111",
+        "ADA LOVELACE",
+        "737",
+        "2027-05",
+        "7777",
+        "Secret payee",
+        "\"mine\"",
+        "card",
+        crate::account_notes::keys::MINE,
+        crate::account_notes::transaction_keys::PREFIX,
+    ] {
+        assert!(!payload.contains(leak), "{leak}");
+    }
+    Ok(())
+}
+
+#[test]
+fn the_size_counts_the_bank_details() -> TestResult {
+    let ann = device(1, "Ann")?;
+    let p = people(&ann)?;
+    let pack = ann.pack_of(&p.sparkasse, &HashSet::new())?;
+    let plain = Pack {
+        areas: pack.areas.clone(),
+        notes: pack
+            .notes
+            .iter()
+            .map(|n| PackNote {
+                format: n.format.clone(),
+                version: n.version,
+                ..named(n.area, n.topic, &n.text)
+            })
+            .collect(),
+        ..Pack::default()
+    };
+    let account = format!(
+        r#""account":{{"bic":"COBADEFFXXX","currency":"EUR","holder":"Anna M. Weber","iban":"{IBAN}"}},"#
+    );
+    assert_eq!(
+        pack.size(&pack.all_keys()) - plain.size(&plain.all_keys()),
+        account.len()
+    );
+    Ok(())
+}
+
+#[test]
+fn a_relation_goes_only_with_both_of_its_notes_renumbered() -> TestResult {
+    let ann = device(1, "Ann")?;
+    let p = people(&ann)?;
+    let pack = ann.pack_of(&p.area, &HashSet::new())?;
+    let (a, s, v) = (
+        index_of(&pack, "Anna Weber")?,
+        index_of(&pack, "Sparkasse")?,
+        index_of(&pack, "Visa")?,
+    );
+    let all = pack.all_keys();
+    let without_visa = pack.picked(&pack.tick(&all, &item_keys::note(v), false));
+    let (a2, s2) = (
+        index_of(&without_visa, "Anna Weber")?,
+        index_of(&without_visa, "Sparkasse")?,
+    );
+    assert_eq!(pairs(&without_visa), [(a2, s2)]);
+    for left in [a, s] {
+        let picked = pack.picked(&pack.tick(&all, &item_keys::note(left), false));
+        assert!(picked.relations.is_empty());
+        let payload = payload_of(&ann.write_pack(&picked, &picked.all_keys(), false)?)?;
+        assert!(!payload.contains("\"relations\""));
+    }
+    // A Pack of one of the two carries no Relation at all.
+    assert!(ann.pack_of(&p.anna, &HashSet::new())?.relations.is_empty());
+    let alone = ann.pack_of(&p.sparkasse, &HashSet::new())?;
+    assert!(alone.relations.is_empty());
+    assert_eq!(
+        alone.notes[0]
+            .account
+            .as_ref()
+            .and_then(|a| a.iban.as_deref()),
+        Some(IBAN)
+    );
+    Ok(())
+}
+
+#[test]
+fn no_other_kind_of_relation_goes_along() -> TestResult {
+    let ann = device(1, "Ann")?;
+    let p = people(&ann)?;
+    let relations = Relations::new(&ann);
+    relations.relate(&p.anna, &p.visa, relation_kinds::RELATED, "")?;
+    relations.relate(&p.sparkasse, &p.anna, relation_kinds::ABOUT, "")?;
+    let pack = ann.pack_of(&p.area, &HashSet::new())?;
+    assert_eq!(
+        pairs(&pack),
+        [(
+            index_of(&pack, "Anna Weber")?,
+            index_of(&pack, "Sparkasse")?
+        )]
+    );
+    Ok(())
+}
+
+#[test]
+fn an_account_hidden_from_ai_is_refused_and_left_out_of_feedback_with_its_relation() -> TestResult {
+    let ann = device(1, "Ann")?;
+    let p = people(&ann)?;
+    ann.set_hidden_from_ai(&p.sparkasse, true)?;
+    assert!(matches!(
+        ann.pack_of(&p.area, &HashSet::new()),
+        Err(Error::HiddenFromAi(_))
+    ));
+    let feedback = ann.pack_of_all(&HashSet::new())?;
+    assert!(feedback.notes.iter().all(|n| n.text != "Sparkasse"));
+    assert!(
+        feedback
+            .notes
+            .iter()
+            .all(|n| n.account.as_ref().and_then(|a| a.iban.as_deref()) != Some(IBAN))
+    );
+    assert!(feedback.relations.is_empty());
+    let payload = payload_of(&ann.write_pack(&feedback, &feedback.all_keys(), false)?)?;
+    assert!(!payload.contains(IBAN));
+    assert!(!payload.contains("\"relations\""));
+    Ok(())
+}
+
+#[test]
+fn feedback_carries_an_account_as_a_plain_note_its_bank_details_staying_home() -> TestResult {
+    let ann = device(1, "Ann")?;
+    people(&ann)?;
+    let feedback = ann.pack_of_all(&HashSet::new())?;
+    assert!(feedback.notes.iter().any(|n| n.text == "Sparkasse"));
+    assert!(feedback.notes.iter().all(|n| n.account.is_none()));
+    let payload = payload_of(&ann.write_pack(&feedback, &feedback.all_keys(), false)?)?;
+    assert!(!payload.contains(IBAN));
+    assert!(!payload.contains("\"account\""));
+    Ok(())
+}
+
+#[test]
+fn a_sent_item_still_carries_an_account_as_a_plain_note() -> TestResult {
+    let ann = device(1, "Ann")?;
+    let p = people(&ann)?;
+    let item = ann.sent_item_of(&p.sparkasse, false)?.encode()?;
+    for leak in [IBAN, "COBADEFFXXX", "Anna M. Weber"] {
+        assert!(!item.contains(leak), "{leak}");
+    }
+    Ok(())
+}
+
+#[test]
+fn an_account_lands_not_mine_with_its_bank_details_held_by_the_persons_copy() -> TestResult {
+    use crate::search::Search;
+    let ann = device(1, "Ann")?;
+    let ben = device(2, "Ben")?;
+    let p = people(&ann)?;
+    let pack = ann.pack_of(&p.area, &HashSet::new())?;
+    let opened = opened(&ben, &ann.write_pack(&pack, &pack.all_keys(), false)?)?;
+    add(&ben, &opened, true)?;
+    let accounts = AccountNotes::new(&ben);
+    let (person, held, own) = (
+        note_of(&ben, "Anna Weber")?,
+        note_of(&ben, "Sparkasse")?,
+        note_of(&ben, "Visa")?,
+    );
+    assert_eq!(NoteKind::of(&ben, &person)?, NoteKind::Plain);
+    let got = accounts.by_note(&held)?.ok_or("the Account")?;
+    assert_eq!(got.iban.as_deref(), Some(IBAN));
+    assert!(got.iban_valid());
+    assert_eq!(got.bic.as_deref(), Some("COBADEFFXXX"));
+    assert_eq!(got.holder.as_deref(), Some("Anna M. Weber"));
+    assert_eq!(got.currency.as_deref(), Some("EUR"));
+    assert!(!got.is_mine);
+    assert!(got.card.is_none());
+    let card = accounts.by_note(&own)?.ok_or("the card Account")?;
+    assert_eq!(card.iban.as_deref(), Some(OWN_IBAN));
+    assert!(!card.is_mine);
+    assert!(card.card.is_none());
+    assert!(accounts.transactions(&own)?.is_empty());
+    assert!(accounts.accounts()?.is_empty());
+    let holds: Vec<(String, String)> = Relations::new(&ben)
+        .held_by(&person)?
+        .into_iter()
+        .map(|r| (r.kind, r.target))
+        .collect();
+    assert_eq!(holds, [(relation_kinds::HOLDS.to_string(), held.clone())]);
+    for search in [Search::new(&ben), Search::scanning(&ben)] {
+        for query in [IBAN, "de89 3704 0044", "05320130"] {
+            let found: Vec<String> = search
+                .notes(query, None)?
+                .into_iter()
+                .map(|n| n.id)
+                .collect();
+            assert_eq!(found, std::slice::from_ref(&held), "{query}");
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn a_wrong_iban_is_kept_and_a_currency_that_is_no_code_and_empty_fields_read_as_none() -> TestResult
+{
+    let ben = device(2, "Ben")?;
+    let file = file_of(&json!({
+        "areas": [],
+        "notes": [
+            {
+                "account": {
+                    "bic": " ",
+                    "currency": "eur",
+                    "holder": "  Bo  ",
+                    "iban": "de88 3704 0044 0532 0130 00",
+                    "later": 1
+                },
+                "format": "plain",
+                "text": "Old"
+            },
+            {"account": {}, "format": "plain", "text": "Bare"}
+        ]
+    }));
+    let opened = opened(&ben, &file)?;
+    let [old, bare] = &opened.pack.notes[..] else {
+        return Err("two Notes".into());
+    };
+    let read = old.account.clone().ok_or("an Account")?;
+    assert_eq!(read.iban.as_deref(), Some("DE88370400440532013000"));
+    assert_eq!(read.bic, None);
+    assert_eq!(read.currency, None);
+    assert_eq!(read.holder.as_deref(), Some("Bo"));
+    assert_eq!(bare.kind(), NoteKind::Account);
+    add(&ben, &opened, true)?;
+    let accounts = AccountNotes::new(&ben);
+    let got = accounts
+        .by_note(&note_of(&ben, "Old")?)?
+        .ok_or("the Account")?;
+    assert_eq!(got.iban.as_deref(), Some("DE88370400440532013000"));
+    assert!(!got.iban_valid());
+    assert_eq!(got.currency, None);
+    assert!(!got.is_mine);
+    let none = note_of(&ben, "Bare")?;
+    assert!(accounts.is_account(&none)?);
+    assert_eq!(accounts.by_note(&none)?.and_then(|a| a.iban), None);
+    assert!(accounts.may_set_currency(&none, Some("EUR"))?);
+    Ok(())
+}
+
+#[test]
+fn an_account_that_is_no_object_of_texts_or_another_kind_too_is_no_pack() {
+    let note =
+        |extra: &str| format!(r#"{{"areas":[],"notes":[{{"format":"plain","text":"x"{extra}}}]}}"#);
+    assert!(parse(&note("")).is_some());
+    let kind = |extra: &str| parse(&note(extra)).map(|p| p.notes[0].kind());
+    assert_eq!(kind(r#","account":null"#), Some(NoteKind::Plain));
+    assert_eq!(kind(r#","account":{"iban":null}"#), Some(NoteKind::Account));
+    for bad in [
+        r#","account":"DE89""#,
+        r#","account":[]"#,
+        r#","account":5"#,
+        r#","account":{"iban":5}"#,
+        r#","account":{"bic":true}"#,
+        r#","account":{"holder":["Bo"]}"#,
+        r#","account":{"currency":1}"#,
+        r#","account":{},"login":{"username":"bo"}"#,
+        r#","account":{},"lines":[],"list":"checklist""#,
+        r#","account":{},"fields":[{"name":"Laps","rule":"sum"}]"#,
+    ] {
+        assert!(parse(&note(bad)).is_none(), "{bad}");
+    }
+}
+
+#[test]
+fn a_holds_relation_naming_no_note_of_the_pack_is_no_pack_and_another_kind_is_left() {
+    let pack = |relations: &str| {
+        format!(
+            r#"{{"areas":[],"notes":[{{"format":"plain","text":"Anna"}},{{"account":{{}},"format":"plain","text":"Giro"}}],"relations":{relations}}}"#
+        )
+    };
+    let read = |relations: &str| parse(&pack(relations)).map(|p| pairs(&p));
+    let holds = r#""kind":"oldbrainfix.holds""#;
+    assert_eq!(read("[]"), Some(vec![]));
+    assert_eq!(read("null"), Some(vec![]));
+    assert_eq!(
+        read(&format!(r#"[{{"from":0,{holds},"to":1}}]"#)),
+        Some(vec![(0, 1)])
+    );
+    assert_eq!(
+        read(&format!(
+            r#"[{{"from":1,{holds},"to":0}},{{"from":0,{holds},"to":1}}]"#
+        )),
+        Some(vec![(0, 1), (1, 0)])
+    );
+    assert_eq!(
+        read(&format!(
+            r#"[{{"from":0,{holds},"to":1}},{{"from":0,{holds},"to":1}}]"#
+        )),
+        Some(vec![(0, 1)])
+    );
+    assert_eq!(
+        read(&format!(r#"[{{"from":0,{holds},"later":true,"to":1}}]"#)),
+        Some(vec![(0, 1)])
+    );
+    for other in [
+        r#"[{"from":0,"kind":"axt.related","to":1}]"#,
+        r#"[{"from":0,"to":1}]"#,
+        r#"[{"from":"x","kind":5,"to":9}]"#,
+    ] {
+        assert_eq!(read(other), Some(vec![]), "{other}");
+    }
+    for bad in [
+        "{}".to_string(),
+        r#""holds""#.to_string(),
+        "[5]".to_string(),
+        "[null]".to_string(),
+        format!(r#"[{{"from":0,{holds}}}]"#),
+        format!(r#"[{{"from":0,{holds},"to":"1"}}]"#),
+        format!(r#"[{{"from":0,{holds},"to":1.0}}]"#),
+        format!(r#"[{{"from":0,{holds},"to":2}}]"#),
+        format!(r#"[{{"from":-1,{holds},"to":1}}]"#),
+        format!(r#"[{{"from":1,{holds},"to":1}}]"#),
+    ] {
+        assert_eq!(read(&bad), None, "{bad}");
+    }
+}
+
+#[test]
+fn ticks_on_the_way_in_drop_a_relation_with_either_note() -> TestResult {
+    let ann = device(1, "Ann")?;
+    let ben = device(2, "Ben")?;
+    let p = people(&ann)?;
+    let pack = ann.pack_of(&p.area, &HashSet::new())?;
+    let opened = opened(&ben, &ann.write_pack(&pack, &pack.all_keys(), false)?)?;
+    let o = &opened.pack;
+    let person = item_keys::note(index_of(o, "Anna Weber")?);
+    let ticks = o.tick(&o.all_keys(), &person, false);
+    ben.add_pack(&opened, &ticks, true, &wall, "Pack", "From a Pack")?;
+    let held = note_of(&ben, "Sparkasse")?;
+    assert_eq!(
+        AccountNotes::new(&ben)
+            .by_note(&held)?
+            .and_then(|a| a.iban)
+            .as_deref(),
+        Some(IBAN)
+    );
+    assert!(Relations::new(&ben).pointing_at(&held)?.is_empty());
+    Ok(())
+}
+
+#[test]
+fn a_pack_with_accounts_and_relations_still_reads_without_the_two_keys_as_plain_notes() -> TestResult
+{
+    let ann = device(1, "Ann")?;
+    let ben = device(2, "Ben")?;
+    let p = people(&ann)?;
+    let pack = ann.pack_of(&p.area, &HashSet::new())?;
+    let payload = payload_of(&ann.write_pack(&pack, &pack.all_keys(), false)?)?;
+    let mut json: Value = serde_json::from_str(&payload)?;
+    let body = json.as_object_mut().ok_or("a payload")?;
+    assert!(body.remove("relations").is_some());
+    for n in body
+        .get_mut("notes")
+        .and_then(Value::as_array_mut)
+        .ok_or("the Notes")?
+    {
+        n.as_object_mut().ok_or("a Note")?.remove("account");
+    }
+    let opened = opened(&ben, &file_of(&json))?;
+    assert!(opened.pack.relations.is_empty());
+    assert_eq!(opened.pack.notes.len(), 3);
+    assert!(
+        opened
+            .pack
+            .notes
+            .iter()
+            .all(|n| n.kind() == NoteKind::Plain)
+    );
+    Ok(())
+}
+
+#[test]
+fn a_pack_read_here_keeps_a_relation_through_ticks_renumbered_and_only_with_both_notes() {
+    let pack = Pack {
+        notes: vec![
+            named(None, None, "Milk"),
+            named(None, None, "Anna"),
+            PackNote {
+                account: Some(AccountFields {
+                    iban: Some(IBAN.into()),
+                    ..AccountFields::default()
+                }),
+                ..named(None, None, "Giro")
+            },
+        ],
+        relations: vec![PackRelation { from: 1, to: 2 }],
+        ..Pack::default()
+    };
+    let all = pack.all_keys();
+    let kept = |ticks: &PackTicks| pairs(&pack.picked(ticks));
+    assert_eq!(kept(&all), [(1, 2)]);
+    assert_eq!(kept(&pack.tick(&all, &item_keys::note(0), false)), [(0, 1)]);
+    assert!(kept(&pack.tick(&all, &item_keys::note(1), false)).is_empty());
+    assert!(kept(&pack.tick(&all, &item_keys::note(2), false)).is_empty());
+    let picked = pack.picked(&pack.tick(&all, &item_keys::note(0), false));
+    assert_eq!(
+        picked
+            .notes
+            .last()
+            .and_then(|n| n.account.as_ref())
+            .and_then(|a| a.iban.as_deref()),
+        Some(IBAN)
+    );
 }
