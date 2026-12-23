@@ -7,7 +7,8 @@
 //! "Claim as mine", and "Add" puts the copies into new Areas. A Pack the
 //! Dart core made opens, unclaimed Notes say "From Ada" on their card and
 //! as a badge in the Note dialog until removed, and a changed Pack, one
-//! of a later format and one from a blocked person do not open.
+//! of a later format and one from a blocked person do not open. A Login
+//! shows the Login icon in the tree (obf-1386).
 
 // A test may unwrap, expect, panic and index, its helpers too (#229).
 #![allow(
@@ -26,11 +27,13 @@ use std::sync::{Arc, Mutex};
 use egui::accesskit::{Role, Toggled};
 use egui_kittest::kittest::{NodeT, Queryable};
 use egui_kittest::{Harness, Node};
+use oldbrainfix_core::logins::Logins;
 use oldbrainfix_core::packs::{self, EXTENSION};
 use oldbrainfix_core::schedule::{Recurrence, Schedule};
 use oldbrainfix_core::{
     Checklists, ClockTime, Day, Notes, OwnProfile, Places, Routines, SigningKey, Store,
 };
+use oldbrainfix_gui::icons;
 use oldbrainfix_gui::{App, Selection};
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
@@ -256,6 +259,56 @@ fn a_list_without_a_name_shows_its_kind_in_the_tree() -> TestResult {
     place_menu(&mut harness, "Health", "Export as Pack…");
     assert!(ticked(&harness, "Checklist"));
     Ok(())
+}
+
+#[test]
+fn a_login_shows_the_login_icon_in_the_tree() -> TestResult {
+    let desk = store(4, "Desk")?;
+    let (health, _, _) = health(&desk)?;
+    let bank = Notes::new(&desk).capture(
+        "Bank\nuser: ada\npass: x\nhttps://bank.example",
+        Some(&health),
+        None,
+    )?;
+    Logins::new(&desk).make(&bank.id)?;
+    let mut harness = window(App::new(desk, "en"));
+    place_menu(&mut harness, "Health", "Export as Pack…");
+    // Whether its password goes along is asked before the tree (obf-1200).
+    click(&mut harness, "No");
+    // The icon at the end of its row is the Login's (obf-1386), and the
+    // Plain Note's row has its own: the last icon painted level with the
+    // row, as the dialog lies over the window.
+    let icon_of = |label: &str| {
+        let row = tick(&harness, label).rect();
+        let mut icons = Vec::new();
+        for clipped in &harness.output().shapes {
+            glyphs(&clipped.shape, row, &mut icons);
+        }
+        icons.pop()
+    };
+    assert_eq!(icon_of("Bank"), Some(icons::LOGIN));
+    assert_eq!(icon_of("Water"), Some(icons::ALL_NOTES));
+    Ok(())
+}
+
+/// The icons, glyphs of the Private Use Area, painted in `shape` level
+/// with `row` and right of its start, in the order they are painted.
+fn glyphs(shape: &egui::Shape, row: egui::Rect, into: &mut Vec<char>) {
+    match shape {
+        egui::Shape::Vec(shapes) => shapes.iter().for_each(|s| glyphs(s, row, into)),
+        egui::Shape::Text(text) => {
+            let at = text.visual_bounding_rect().center();
+            let mut chars = text.galley.job.text.chars();
+            if let (Some(glyph), None) = (chars.next(), chars.next())
+                && ('\u{e000}'..='\u{f8ff}').contains(&glyph)
+                && (row.top()..=row.bottom()).contains(&at.y)
+                && at.x > row.left()
+            {
+                into.push(glyph);
+            }
+        }
+        _ => {}
+    }
 }
 
 #[test]

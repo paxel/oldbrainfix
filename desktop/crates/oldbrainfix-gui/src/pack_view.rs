@@ -356,6 +356,8 @@ fn icon(pack: &Pack, item: &PackItem) -> char {
                 Some(oldbrainfix_core::note_kinds::NoteKind::Session) => icons::SESSION,
                 // An Account arrives as one since obf-1363.
                 Some(oldbrainfix_core::note_kinds::NoteKind::Account) => icons::ACCOUNT,
+                // A Login, with its username and addresses (obf-1386).
+                Some(oldbrainfix_core::note_kinds::NoteKind::Login) => icons::LOGIN,
                 _ => icons::ALL_NOTES,
             }
         }
