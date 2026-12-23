@@ -3,7 +3,9 @@
 //! bank detail, a category's name and an amount, with either decimal
 //! sign, each keep only the Transactions holding them, none folded; ✕
 //! shows them all again, the older folded as before; what finds nothing
-//! says so; the balance and the months stay the whole Account's.
+//! says so; the balance and the months stay the whole Account's. The
+//! field stands on a band of its own under the heading, the Transactions
+//! under its line (obf-1387).
 
 // Tests may compute and slice freely; rust.yml of paxel/gates lints
 // them with these lints allowed (obf-1252).
@@ -13,8 +15,8 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicI64, Ordering};
 
 use chrono::{DateTime, Duration, Utc};
-use egui::Modifiers;
 use egui::accesskit::Role;
+use egui::{Modifiers, Rect, Shape};
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
 use oldbrainfix_core::account_categories::keys as category_keys;
@@ -24,6 +26,7 @@ use oldbrainfix_core::account_statements::{
 };
 use oldbrainfix_core::{Day, Notes, OwnProfile, Places, SigningKey, Store};
 use oldbrainfix_gui::app::open_note_groups;
+use oldbrainfix_gui::theme::{self, DARK, LIGHT};
 use oldbrainfix_gui::{App, Selection};
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
@@ -235,6 +238,101 @@ fn the_search_keeps_only_the_transactions_holding_what_is_typed() -> TestResult 
     assert!(!shows(&harness, "No transaction found"));
     assert_eq!(rows(&harness), latest);
     assert!(shows(&harness, "3 older transactions"));
+    Ok(())
+}
+
+/// Every shape drawn in the last frame, out of its lists, in the order
+/// drawn.
+fn drawn(harness: &Harness<'_, App>) -> Vec<Shape> {
+    fn flat(shape: &Shape, into: &mut Vec<Shape>) {
+        match shape {
+            Shape::Vec(shapes) => shapes.iter().for_each(|s| flat(s, into)),
+            other => into.push(other.clone()),
+        }
+    }
+    let mut shapes = Vec::new();
+    for clipped in &harness.output().shapes {
+        flat(&clipped.shape, &mut shapes);
+    }
+    shapes
+}
+
+/// The band the search stands on: the last drawn of the band's fill
+/// around the field, over the list's band behind the dialog.
+fn band(harness: &Harness<'_, App>) -> Result<Rect, Box<dyn std::error::Error>> {
+    let field = harness
+        .query_all_by_role_and_label(Role::TextInput, FIELD)
+        .last()
+        .ok_or(FIELD)?
+        .rect();
+    let fills = [theme::band_fill(LIGHT), theme::band_fill(DARK)];
+    let band = drawn(harness)
+        .into_iter()
+        .rev()
+        .find_map(|shape| match shape {
+            Shape::Rect(r) if fills.contains(&r.fill) && r.rect.contains_rect(field) => {
+                Some(r.rect)
+            }
+            _ => None,
+        });
+    Ok(band.ok_or("no band under the search")?)
+}
+
+#[test]
+fn the_search_stands_on_a_band_under_the_heading_the_transactions_under_its_line() -> TestResult {
+    let (store, elsewhere) = store()?;
+    let id = giro(&store)?;
+    let mut harness = dialog(&store, &elsewhere, &id);
+    for typed in ["", "kern"] {
+        if !typed.is_empty() {
+            search(&mut harness, typed)?;
+        }
+        let band = band(&harness)?;
+        // A separator's line along its bottom, across it.
+        let lined = drawn(&harness).iter().any(|shape| match shape {
+            Shape::LineSegment { points, stroke } => {
+                stroke.width > 0.0
+                    && (points[0].y - band.bottom()).abs() <= 1.0
+                    && (points[1].y - band.bottom()).abs() <= 1.0
+                    && (points[0].x - band.left()).abs() <= 1.0
+                    && (points[1].x - band.right()).abs() <= 1.0
+            }
+            _ => false,
+        });
+        assert!(lined, "no line along the band's bottom");
+        // Under the heading, the first row under the line.
+        let heading = harness
+            .query_all_by_label("Transactions")
+            .last()
+            .ok_or("the heading")?
+            .rect();
+        assert!(heading.bottom() <= band.top(), "{heading:?} over {band:?}");
+        // The topmost Transaction's row, whichever it is.
+        let payees = [
+            "City Power",
+            "Corner Shop",
+            "Bookshop",
+            "Cinema",
+            "Pharmacy",
+            "Kern Lettings",
+        ];
+        let row = harness
+            .query_all_by(|n| {
+                n.role() == Role::Button
+                    && n.label()
+                        .is_some_and(|l| payees.iter().any(|p| l.starts_with(p)))
+            })
+            .map(|n| n.rect())
+            .filter(|r| r.top() >= band.top())
+            .min_by(|a, b| a.top().total_cmp(&b.top()))
+            .ok_or("a Transaction's row")?;
+        let first = "the first Transaction";
+        let gap = row.top() - band.bottom();
+        assert!(
+            (0.0..=8.0).contains(&gap),
+            "{first} is {gap} under the line"
+        );
+    }
     Ok(())
 }
 

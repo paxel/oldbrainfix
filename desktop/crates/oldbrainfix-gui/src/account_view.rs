@@ -7,8 +7,9 @@
 //! (obf-1247, [`crate::statement_view`]); its Transactions, newest first, the latest
 //! [`SHOWN_TRANSACTIONS`] and the older folded under how many they are,
 //! each opening its form for who may change it, in the Note dialog under
-//! the search of its Transactions (obf-1362), which shows only those
-//! holding every word typed, unfolded; then its months, the
+//! the search of its Transactions on its band (obf-1362, obf-1387),
+//! which shows only those holding every word typed, unfolded; then its
+//! months, the
 //! latest with its income, spending and categories, the older folded
 //! under "Older months". The folds are kept per Note on this Device, by
 //! the phone's settings. A compact card says its balance under its name.
@@ -375,7 +376,8 @@ fn sum_row(ui: &mut Ui, label: &str, amount: &str, indent: f32) {
 /// under its balance on both, and on the card the card's masked number. The card leaves
 /// its own click out of where this lies, so its buttons take theirs.
 /// With `search`, what is typed into it, the search of its Transactions
-/// stands under their heading while it has any (obf-1362).
+/// stands on its band under their heading while it has any (obf-1362,
+/// obf-1387).
 pub fn card(
     ui: &mut Ui,
     t: &L10n,
@@ -464,18 +466,24 @@ pub fn card(
             ui.label(RichText::new(t.account_no_transactions()).color(weak));
         }
         // Their search (obf-1362): the list band's field, its magnifier
-        // and ✕, inside the card under their heading, so it scrolls with
-        // the Note; no band of its own, as the Note dialog's search is its
-        // find bar (Ctrl+F). The balance and the months stay the whole
-        // Account's, as the Finances page's This month does whatever its
-        // search.
+        // and ✕, under their heading on a band of its own as every search
+        // over what it lists (obf-1387, UI laws, "The header band"), the
+        // Transactions 4 under its line, as on the phone; inside the
+        // card, so it scrolls with the Note, and nothing scrolls under
+        // it. Ctrl+F stays the Note's find bar. The balance and the
+        // months stay the whole Account's, as the Finances page's This
+        // month does whatever its search.
         let found = shown.found.as_ref().filter(|_| search.is_some());
         if let Some(query) = search.filter(|_| !shown.transactions.is_empty()) {
             let hint = t.transactions_search_hint();
             let id = Id::unique(("transactions search", ui.layer_id(), note));
             let sizes = BandSizes::of(ui);
-            let width = ui.available_width();
-            let (field, cleared) = band_search(ui, t, query, (id, hint), width, sizes, None);
+            let (field, cleared) = theme::search_band(ui, |ui| {
+                // Inside the band's margins.
+                let width = ui.available_width();
+                band_search(ui, t, query, (id, hint), width, sizes, None)
+            });
+            ui.add_space(4.0);
             name_field(ui, &field, hint);
             if field.changed() || cleared {
                 actions.push(AccountAction::Search(note.clone()));

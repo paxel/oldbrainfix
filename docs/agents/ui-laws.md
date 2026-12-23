@@ -4219,6 +4219,10 @@ There are three kinds, and an action takes the first that fits.
   separator's line along its bottom (`theme::search_band`), and the
   list starts right at the line, so what scrolls goes under the line
   and no edge in the page's or the dialog's colour cuts it.
+- **An Account's Transactions search sits on a band** (obf-1387), in
+  the Note dialog as on the phone's Account page: under the Transactions
+  heading while it has any, across the card, scrolling with the Note,
+  the Transactions 4 under its line; Ctrl+F stays the Note's find bar.
 - **The Note dialog's buttons stand in four named groups** (obf-1073,
   C16), as in the phone's Note editor, in a Note's own window too, the
   same in both, **on a bar along the bottom, not in the Note**
