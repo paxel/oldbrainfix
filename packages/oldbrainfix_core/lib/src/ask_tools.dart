@@ -465,8 +465,8 @@ String _iso(DateTime at) => at.toUtc().toIso8601String();
 /// cores name built-in things by their English word (ADR 0079): "Photo",
 /// "Voice recording", a file by its name ([Note.wordlessName]) or
 /// "Attachment" when it has none, "Checklist", "Shopping List", "Login",
-/// "Person", and "Account" for an Account with no photo, as its card
-/// names one without a name (obf-1245). As the desktop core's
+/// "Person", and "Account" for an Account, as its card names one without
+/// a name (obf-1245). As the desktop core's
 /// `note_title`.
 String _noteTitle(Note note) {
   for (final line in _lines(note.shownName)) {
@@ -474,11 +474,6 @@ String _noteTitle(Note note) {
     if (trimmed.isNotEmpty) return trimmed;
   }
   return switch (note.wordless) {
-    Wordless.photo
-        when note.listKind == AccountKeys.account &&
-            note.photos.isEmpty &&
-            note.removedPhotos.isEmpty =>
-      'Account',
     Wordless.photo => 'Photo',
     Wordless.voiceRecording => 'Voice recording',
     Wordless.file => switch (note.wordlessName) {
@@ -489,6 +484,7 @@ String _noteTitle(Note note) {
     Wordless.shoppingList => 'Shopping List',
     Wordless.login => 'Login',
     Wordless.person => 'Person',
+    Wordless.account => 'Account',
   };
 }
 

@@ -10,7 +10,7 @@ use oldbrainfix_core::{Note, Wordless};
 /// in a row or an alarm ([`oldbrainfix_core::Note::wordless`]): a file by
 /// its `name` ([`oldbrainfix_core::Note::wordless_name`]), the word for
 /// an Attachment when it has none; a list without a Name by its kind
-/// (#309).
+/// (#309), a Login, a Person and an Account by theirs (obf-1384).
 pub fn wordless(t: &L10n, wordless: Wordless, name: &str) -> String {
     match wordless {
         Wordless::Photo => t.photo().to_string(),
@@ -21,6 +21,7 @@ pub fn wordless(t: &L10n, wordless: Wordless, name: &str) -> String {
         Wordless::ShoppingList => t.shopping_heading().to_string(),
         Wordless::Login => t.kind_login().to_string(),
         Wordless::Person => t.kind_person().to_string(),
+        Wordless::Account => t.kind_account().to_string(),
     }
 }
 

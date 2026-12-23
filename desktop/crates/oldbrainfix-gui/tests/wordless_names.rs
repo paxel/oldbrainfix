@@ -4,7 +4,8 @@
 //! (obf-1049, obf-1234), driven headless by egui_kittest: on the Agenda,
 //! on All Routines and Reminders, in the calendar file, whose entry is
 //! described by the text from there, and on its compact card. Never by
-//! the scissors line.
+//! the scissors line. An Account without a name is called "Account"
+//! there, as its card calls it, not "Photo" (obf-1384).
 
 // A test may unwrap, expect, panic and index, its helpers too (#229).
 #![allow(
@@ -21,6 +22,7 @@ use chrono::{DateTime, NaiveDateTime, Utc};
 use egui::accesskit::Role;
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
+use oldbrainfix_core::account_notes::AccountNotes;
 use oldbrainfix_core::extracted_text::{HEADER, SCISSORS};
 use oldbrainfix_core::{ClockTime, Day, Notes, Routines, Schedule, SigningKey, Store, parse_time};
 use oldbrainfix_gui::media;
@@ -205,6 +207,38 @@ fn a_photo_note_read_out_is_named_on_its_compact_card_after_the_header() -> Test
     assert!(
         named(&harness, SCISSORS).is_none(),
         "never the scissors line"
+    );
+    Ok(())
+}
+
+#[test]
+fn an_account_without_a_name_is_called_account_on_the_agenda_and_all_routines() -> TestResult {
+    let store = store()?;
+    let giro = Notes::new(&store).capture("", None, None)?.id;
+    AccountNotes::new(&store).make(&giro, "EUR")?;
+    remind(&store, &giro, 18)?;
+    let harness = window(App::new(store.clone(), "en"), Selection::Agenda);
+    // Its Agenda row, whatever widget carries it.
+    let exactly = |text: &str| {
+        harness
+            .query_all_by(|n| {
+                n.label().as_deref() == Some(text) || n.value().as_deref() == Some(text)
+            })
+            .next()
+            .is_some()
+    };
+    assert!(exactly("Account"), "its Agenda row");
+    assert!(named(&harness, "Photo").is_none());
+    let harness = window(App::new(store, "en"), Selection::AllRoutines);
+    assert!(
+        harness
+            .query_by_role_and_label(Role::Button, "Account")
+            .is_some()
+    );
+    assert!(
+        harness
+            .query_by_role_and_label(Role::Button, "Photo")
+            .is_none()
     );
     Ok(())
 }

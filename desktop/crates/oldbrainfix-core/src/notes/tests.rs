@@ -53,6 +53,25 @@ fn a_note_without_words_is_titled_by_what_it_holds() -> Result<()> {
 }
 
 #[test]
+fn an_account_without_words_is_titled_an_account_unless_it_holds_a_photo() -> Result<()> {
+    let store = crate::store::tests::store();
+    let notes = Notes::new(&store);
+    let accounts = crate::account_notes::AccountNotes::new(&store);
+    let wordless =
+        |id: &str| -> Result<Option<Wordless>> { Ok(notes.by_id(id)?.map(|n| n.wordless())) };
+    // Not a photo (obf-1384), as its card and the AI tools name it.
+    let giro = notes.capture("", None, None)?;
+    accounts.make(&giro.id, "EUR")?;
+    assert_eq!(wordless(&giro.id)?, Some(Wordless::Account));
+    assert_eq!(Wordless::Account.name(), "account");
+    // What it holds comes first, as for a list.
+    let card = notes.capture_with("", None, None, &[photo(5)], &[])?;
+    accounts.make(&card.id, "EUR")?;
+    assert_eq!(wordless(&card.id)?, Some(Wordless::Photo));
+    Ok(())
+}
+
+#[test]
 fn a_note_without_typed_text_is_named_by_the_text_read_out_of_its_files() -> Result<()> {
     let store = crate::store::tests::store();
     let notes = Notes::new(&store);

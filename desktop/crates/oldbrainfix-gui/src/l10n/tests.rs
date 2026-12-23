@@ -46,6 +46,9 @@ fn a_note_without_words_is_titled_by_what_it_holds() {
     );
     assert_eq!(wordless(&de, Wordless::File, "Lease.pdf"), "Lease.pdf");
     assert_eq!(wordless(&en, Wordless::File, ""), "Attachment");
+    // A blank Account by its kind, as its card (obf-1384).
+    assert_eq!(wordless(&en, Wordless::Account, ""), "Account");
+    assert_eq!(wordless(&de, Wordless::Account, ""), "Konto");
 }
 
 #[test]

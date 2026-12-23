@@ -1523,22 +1523,15 @@ fn cut_to(text: &str, most: usize) -> String {
 /// [`Note::wordless`], since the cores name built-in things by their
 /// English word (ADR 0079): "Photo", "Voice recording", a file by its name
 /// ([`Note::wordless_name`]) or "Attachment" when it has none,
-/// "Checklist", "Shopping List", "Login", "Person", and "Account" for an
-/// Account with no photo, as its card names one without a name
-/// (obf-1245). As the Dart core's `_noteTitle`.
+/// "Checklist", "Shopping List", "Login", "Person" and "Account", as its
+/// card names one without a name (obf-1245, obf-1384). As the Dart core's
+/// `_noteTitle`.
 fn note_title(note: &Note) -> String {
     let name = note.shown_name();
     if let Some(line) = name.lines().map(str::trim).find(|l| !l.is_empty()) {
         return line.to_string();
     }
     match note.wordless() {
-        Wordless::Photo
-            if note.list_kind.as_deref() == Some(account_keys::ACCOUNT)
-                && note.photos.is_empty()
-                && note.removed_photos.is_empty() =>
-        {
-            "Account".into()
-        }
         Wordless::Photo => "Photo".into(),
         Wordless::VoiceRecording => "Voice recording".into(),
         Wordless::File => match note.wordless_name() {
@@ -1549,6 +1542,7 @@ fn note_title(note: &Note) -> String {
         Wordless::ShoppingList => "Shopping List".into(),
         Wordless::Login => "Login".into(),
         Wordless::Person => "Person".into(),
+        Wordless::Account => "Account".into(),
     }
 }
 

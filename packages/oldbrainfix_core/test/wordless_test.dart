@@ -123,6 +123,23 @@ void main() {
       expect(wordless(milk), Wordless.photo);
     });
 
+    test('as its kind when a Login, a Person or an Account has no words '
+        '(obf-1384), by what it holds first', () {
+      final bank = notes.capture('').id;
+      Logins(store).make(bank);
+      expect(wordless(bank), Wordless.login);
+      final anna = notes.capture('').id;
+      PersonNotes(store).make(anna);
+      expect(wordless(anna), Wordless.person);
+      final giro = notes.capture('').id;
+      AccountNotes(store).make(giro, 'EUR');
+      expect(wordless(giro), Wordless.account);
+      // What it holds wins.
+      final receipt = notes.capture('', photos: [photo(1)]).id;
+      AccountNotes(store).make(receipt, 'EUR');
+      expect(wordless(receipt), Wordless.photo);
+    });
+
     test('in its alarms as in its rows', () {
       final routines = Routines(store);
       final memo = notes.capture('', recordings: [voice(1)]);

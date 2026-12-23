@@ -185,8 +185,8 @@ enum Importance { unimportant, normal, important }
 /// What a Note without words is titled as where only its words fit, as
 /// in a row or an alarm: a photo, a voice recording, or a file, which
 /// goes by its name ([Note.wordlessName]); a list without a Name and
-/// any of them by the list it is (#309), and a Login by its kind
-/// (obf-1195).
+/// any of them by the list it is (#309), and a Login, a Person and an
+/// Account by its kind (obf-1195, obf-1241, obf-1384).
 enum Wordless {
   photo,
   voiceRecording,
@@ -195,6 +195,7 @@ enum Wordless {
   shoppingList,
   login,
   person,
+  account,
 }
 
 /// The largest file that can be attached: the most a bundle, a Backup and
@@ -696,7 +697,8 @@ class Note {
   /// recordings and files whose texts stay included: a photo when it has
   /// one; else a voice recording when it has one; else a file when it has
   /// one, by [wordlessName]; else a Checklist or a Shopping List by the
-  /// list it is (#309); a photo otherwise.
+  /// list it is (#309), a Login, a Person or an Account by its kind, as
+  /// its card names it (obf-1384); a photo otherwise.
   Wordless get wordless {
     if (photos.isNotEmpty || removedPhotos.isNotEmpty) return Wordless.photo;
     if (recordings.isNotEmpty || removedRecordings.isNotEmpty) {
@@ -710,6 +712,7 @@ class Note {
       ShoppingKeys.shopping => Wordless.shoppingList,
       LoginKeys.login => Wordless.login,
       PersonKeys.person => Wordless.person,
+      AccountKeys.account => Wordless.account,
       _ => Wordless.photo,
     };
   }

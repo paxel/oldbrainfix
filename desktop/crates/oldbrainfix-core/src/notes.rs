@@ -160,8 +160,8 @@ impl Importance {
 /// What a Note without words is titled as where only its words fit, as
 /// in a row or an alarm: a photo, a voice recording, or a file, which
 /// goes by its name ([`Note::wordless_name`]); a list without a Name and
-/// any of them by the list it is (#309), and a Login by its kind
-/// (obf-1195).
+/// any of them by the list it is (#309), and a Login, a Person and an
+/// Account by its kind (obf-1195, obf-1384).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 pub enum Wordless {
     #[default]
@@ -172,6 +172,8 @@ pub enum Wordless {
     ShoppingList,
     Login,
     Person,
+    /// An Account without a name (obf-1384), as its card names it.
+    Account,
 }
 
 impl Wordless {
@@ -185,6 +187,7 @@ impl Wordless {
             Wordless::ShoppingList => "shoppingList",
             Wordless::Login => "login",
             Wordless::Person => "person",
+            Wordless::Account => "account",
         }
     }
 }
@@ -467,7 +470,8 @@ impl Note {
     /// photos, recordings and files whose texts stay included: a photo
     /// when it has one; else a voice recording when it has one; else a
     /// file when it has one, by [`Note::wordless_name`]; else a Checklist
-    /// or a Shopping List by the list it is (#309); a photo otherwise.
+    /// or a Shopping List by the list it is (#309), a Login, a Person or
+    /// an Account by its kind (obf-1384); a photo otherwise.
     pub fn wordless(&self) -> Wordless {
         if !(self.photos.is_empty() && self.removed_photos.is_empty()) {
             Wordless::Photo
@@ -481,6 +485,7 @@ impl Note {
                 Some(crate::shopping_lists::keys::SHOPPING) => Wordless::ShoppingList,
                 Some(crate::logins::keys::LOGIN) => Wordless::Login,
                 Some(crate::person_notes::keys::PERSON) => Wordless::Person,
+                Some(crate::account_notes::keys::ACCOUNT) => Wordless::Account,
                 _ => Wordless::Photo,
             }
         }
