@@ -155,12 +155,11 @@ What to test
 • Agenda: in a Session, tap Another one under its pick: the new pick shows at once.
 • Ask with Changes on: "Make a Login of my Wifi at home Note." Ask reads the Note first, then drafts the change for review.
 • Routine: open a repeating Routine, tap Pause…, pick a day: it leaves the Agenda and rings no alarm until then; Unpause brings it back. All Routines shows "Back on …".
-• Bank account: open a Person, tap Add bank account…, enter an IBAN: search finds it. Open the Account and switch Mine on: it shows on Finances; off, it leaves.
+• Bank account: open a Person, tap Add bank account…, enter an IBAN: search finds it. Open the Account and switch Mine on: it shows on Finances; off, it leaves. With Transactions imported, the field under Transactions searches them, and the search finds the Account by a payee.
 • Card: Finances, Add card…: the number shows masked, the eye shows it, the copy buttons copy. On Android, turn on Passwords and passkeys in the Settings and open a payment form in a browser: the card is offered to fill in.
 • Settings, Look, First day of the week: pick Sunday; This week and the Month calendar start on Sunday.
 • Tally with a Check field: its page shows three weeks as a grid with an X on each ticked day.
 Known
-• Card autofill fills text fields only; an expiry picked from a list stays empty.
 • The iPhone has no background fetch of Mail: it fetches when the app opens and by Fetch now.
 • On Android the background fetch runs on Wi-Fi only, unless a sync folder is set.
 • A Mail over 25 MB stays in the mailbox.
