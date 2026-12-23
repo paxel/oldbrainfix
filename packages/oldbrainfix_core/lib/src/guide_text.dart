@@ -1541,6 +1541,8 @@ const guideJson = r'''
       "### An Account",
       "An Account is your household book for one account, such as your current account or your cash. Making it asks for its Currency, a code such as EUR, filled in from your region, and the Account keeps that currency. Its card shows the balance. The detailed card and the editor also show Add transaction, the transactions, newest first, and each month's income, spending and sums per category, the latest month open. The latest five transactions show; the older ones are folded under them.",
       "- A transaction holds its date, Spent or Received, the amount, the payee, a category and a line of text. A tap opens it to change or delete it.",
+      "- In the editor, Search transactions lists only the transactions that hold every word you type. It reads the payee, the text, the bank reference, the bank details, the category and the amount, written as 42,50 or 42.50. The balance and the months stay those of the whole Account. ✕ lists every transaction again.",
+      "- The app's search also finds an Account by its transactions: by their payee, text, bank reference and bank details.",
       "- Moving money between two of your own Accounts is two transactions, one in each, both in the category Transfer. Income and spending leave Transfers out.",
       "- With more than one Account, the editor shows All accounts under the balance: the balances added up per currency, side by side, never converted.",
       "- Accounts in a locked Area count only while the Area is open.",
@@ -1931,7 +1933,7 @@ const guideJson = r'''
       "In, Out, Left and what you spent the most on.",
       "Transfers between your own Accounts count in neither. Under the three figures, Most spent on names the 3 categories you spent the most on. Accounts in different currencies are added up per currency, never converted.",
       "### The rest of the page",
-      "- The search finds Accounts only, and it does not change the This month card. All lists every Account again.",
+      "- The search finds Accounts only, also by the payee, text, bank reference and bank details of their transactions. It does not change the This month card. All lists every Account again.",
       "- Import statement asks which Account first when you have more than one (see Import a bank statement).",
       "- Categories and Payee rules open their pages (see Sort your spending into categories).",
       "- New Account asks for a name and a currency and makes the Account, Unsorted.",
@@ -1948,10 +1950,12 @@ const guideJson = r'''
       "1. Tap Finances on the Dashboard.",
       "2. Read This month: In, Out and Left.",
       "3. Tap an Account to see its transactions.",
+      "4. Search its transactions by payee, amount or category.",
       "Desktop:",
       "1. Click Finances on the Dashboard.",
       "2. Read This month: In, Out and Left.",
-      "3. Click an Account to see its transactions."
+      "3. Click an Account to see its transactions.",
+      "4. Search its transactions by payee, amount or category."
      ],
      "name": "finances"
     },
@@ -6496,6 +6500,8 @@ const guideJson = r'''
       "### Ein Konto",
       "Ein Konto ist dein Haushaltsbuch für ein Konto, etwa dein Girokonto oder dein Bargeld. Beim Anlegen fragt es nach seiner Währung, einem Code wie EUR, vorbelegt aus deiner Region, und das Konto behält diese Währung. Seine Karte zeigt den Kontostand. Die Detailansicht und der Editor zeigen auch Buchung hinzufügen, die Buchungen, neueste zuerst, und für jeden Monat Einnahmen, Ausgaben und die Summen je Kategorie, den letzten Monat offen. Die letzten fünf Buchungen stehen da; die älteren sind darunter eingeklappt.",
       "- Eine Buchung hält ihr Datum, Ausgegeben oder Erhalten, den Betrag, den Zahlungspartner, eine Kategorie und eine Zeile Text. Ein Tippen öffnet sie zum Ändern oder Löschen.",
+      "- Im Editor listet Buchungen suchen nur die Buchungen, die jedes getippte Wort enthalten. Es liest den Zahlungspartner, den Text, die Bankreferenz, die Bankdetails, die Kategorie und den Betrag, geschrieben als 42,50 oder 42.50. Der Kontostand und die Monate bleiben die des ganzen Kontos. ✕ listet wieder alle Buchungen.",
+      "- Die Suche der App findet ein Konto auch über seine Buchungen: über deren Zahlungspartner, Text, Bankreferenz und Bankdetails.",
       "- Geld zwischen zwei deiner eigenen Konten zu verschieben, sind zwei Buchungen, eine in jedem, beide in der Kategorie Umbuchung. Einnahmen und Ausgaben lassen Umbuchungen aus.",
       "- Mit mehr als einem Konto zeigt der Editor unter dem Kontostand Alle Konten: die Kontostände je Währung addiert, nebeneinander, nie umgerechnet.",
       "- Konten in einem gesperrten Bereich zählen nur, solange der Bereich offen ist.",
@@ -6886,7 +6892,7 @@ const guideJson = r'''
       "Ein, Aus, Übrig und wofür du am meisten ausgegeben hast.",
       "Umbuchungen zwischen deinen eigenen Konten zählen bei keinem. Unter den drei Zahlen nennt Am meisten ausgegeben für die 3 Kategorien, für die du am meisten ausgegeben hast. Konten in verschiedenen Währungen werden je Währung addiert, nie umgerechnet.",
       "### Der Rest der Seite",
-      "- Die Suche findet nur Konten, und sie ändert die Karte Dieser Monat nicht. Alle listet wieder alle Konten.",
+      "- Die Suche findet nur Konten, auch über Zahlungspartner, Text, Bankreferenz und Bankdetails ihrer Buchungen. Sie ändert die Karte Dieser Monat nicht. Alle listet wieder alle Konten.",
       "- Kontoauszug importieren fragt zuerst, in welches Konto, wenn du mehr als eines hast (siehe Einen Kontoauszug importieren).",
       "- Kategorien und Zahlungspartnerregeln öffnen ihre Seiten (siehe Deine Ausgaben in Kategorien sortieren).",
       "- Neues Konto fragt nach einem Namen und einer Währung und legt das Konto an, unsortiert.",
@@ -6903,10 +6909,12 @@ const guideJson = r'''
       "1. Tippe auf der Startseite auf Finanzen.",
       "2. Lies Dieser Monat: Rein, Raus und Übrig.",
       "3. Tippe ein Konto an, um seine Buchungen zu sehen.",
+      "4. Durchsuche seine Buchungen nach Zahlungspartner, Betrag oder Kategorie.",
       "Desktop:",
       "1. Klicke auf der Startseite auf Finanzen.",
       "2. Lies Dieser Monat: Rein, Raus und Übrig.",
-      "3. Klicke ein Konto an, um seine Buchungen zu sehen."
+      "3. Klicke ein Konto an, um seine Buchungen zu sehen.",
+      "4. Durchsuche seine Buchungen nach Zahlungspartner, Betrag oder Kategorie."
      ],
      "name": "finances"
     },

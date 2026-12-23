@@ -47,7 +47,7 @@ Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `
 - Mehrere in eine Checkliste oder Einkaufsliste eingefügte Zeilen werden je eine Zeile, auch auf dem Desktop, ohne Listenzeichen; „[x]“ hakt eine ab. ([obf-1369](https://github.com/paxel/oldbrainfix/issues/705))
 - Ablegen in … und Zusammenführen mit … klappen Bereiche in beiden Apps mit + oder − davor ein; Letzteres ordnet Notizen nach Bereich und Thema. ([obf-1371](https://github.com/paxel/oldbrainfix/issues/707))
 - Eine Liste öffnet sich von ihrer Überschrift in der Agenda ohne Tastatur und ohne neue Zeile; ein Tippen unter die Zeilen ersetzt Zeile hinzufügen. ([obf-1374](https://github.com/paxel/oldbrainfix/issues/710))
-- Ein Kontoauszug-Import behält jede Spalte als Bankdetails, wählt den Zahlungspartner nach dem Vorzeichen und lässt vorgemerkte Zeilen weg. ([obf-1362](https://github.com/paxel/oldbrainfix/issues/698))
+- Ein Kontoauszug-Import behält jede Spalte als Bankdetails, die die Suche findet, wählt den Zahlungspartner nach dem Vorzeichen und lässt vorgemerkte Zeilen weg. ([obf-1362](https://github.com/paxel/oldbrainfix/issues/698))
 - Ein Abhakfeld einer Strichliste zeigt seine letzten drei Wochen als Raster mit einem X an jedem abgehakten Tag, statt seines Diagramms. ([obf-1375](https://github.com/paxel/oldbrainfix/issues/711))
 
 ### Behoben

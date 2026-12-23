@@ -6467,6 +6467,12 @@ class AppLocalizationsDe extends AppLocalizations {
   String get accountNoTransactions => 'Noch keine Buchungen.';
 
   @override
+  String get transactionsSearchHint => 'Buchungen suchen';
+
+  @override
+  String get transactionsSearchNone => 'Keine Buchung gefunden';
+
+  @override
   String accountOlderTransactions(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

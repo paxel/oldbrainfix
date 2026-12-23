@@ -99,6 +99,31 @@
           "mayUse": false
         }
       ]
+    },
+    {
+      "id": "note:0000000000000000000000000000002b",
+      "history": [
+        {
+          "at": "2026-01-01T10:05:06.000Z",
+          "entity": "note:0000000000000000000000000000002b",
+          "kind": "kind",
+          "before": null,
+          "after": "account",
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-01T10:05:02.000Z",
+          "entity": "note:0000000000000000000000000000002b",
+          "kind": "captured",
+          "before": null,
+          "after": "Anna savings",
+          "format": "plain",
+          "by": null,
+          "mayUse": false
+        }
+      ]
     }
   ]
 }

@@ -12,8 +12,10 @@ use std::collections::{BTreeSet, HashMap, HashSet};
 
 use chrono::{DateTime, Utc};
 
+use crate::account_categories::{self, AccountCategories, ShownWords};
 use crate::checklists::{keys as checklist_keys, parse_list_kind, split_lines};
 use crate::entry::{Entry, dart_iso};
+use crate::findings::fold;
 use crate::note_kinds::NoteKind;
 use crate::notes::{Note, Notes, keys as note_keys};
 use crate::person_notes::one_line;
@@ -1190,6 +1192,35 @@ pub fn encode_details(details: &[(String, String)]) -> Option<String> {
     serde_json::to_string(&pairs).ok()
 }
 
+/// What search reads of a Transaction (obf-1362, ADR 0090), as
+/// [`crate::search::Search`] finds its Account by it and
+/// [`AccountNotes::transactions_matching`] finds it: its `payee`, its
+/// `text` and its `reference`, and the values of its bank `details` while
+/// `bank_details`, never their names. The AI's searches leave the details
+/// out while the person does not let it read them
+/// (`AccountStatements::ai_reads_details`), as the Dart core's
+/// `searchTextsOfTransaction`.
+pub fn search_texts_of_transaction(
+    payee: Option<&str>,
+    text: Option<&str>,
+    reference: Option<&str>,
+    details: &[(String, String)],
+    bank_details: bool,
+) -> Vec<String> {
+    let mut texts: Vec<String> = [payee, text]
+        .into_iter()
+        .flatten()
+        .map(str::to_string)
+        .collect();
+    // The AI is never handed the reference, so it searches it only with
+    // the details.
+    if bank_details {
+        texts.extend(reference.map(str::to_string));
+        texts.extend(details.iter().map(|(_, value)| value.clone()));
+    }
+    texts
+}
+
 /// The amount a stored `value` holds: `0`, or a whole number without a
 /// plus or a leading zero, at most [`MAX_AMOUNT`] either way; `None` for
 /// anything else.
@@ -1884,6 +1915,68 @@ impl<'a> AccountNotes<'a> {
             .get(note_id)
             .map(|list| list.iter().filter(|t| !t.is_trashed).cloned().collect())
             .unwrap_or_default())
+    }
+
+    /// The Transactions of the Account `note_id` not removed that hold
+    /// every word of `query`, in the order of [`AccountNotes::transactions`]
+    /// (obf-1362, ADR 0090): what the search of an Account's list of
+    /// Transactions finds, as the Dart core's `transactionsMatching`. The
+    /// query is cut into words at its white space and each word folded as
+    /// search folds it ([`fold`]); each may be found in another of the
+    /// Transaction's texts: what search reads of it
+    /// ([`search_texts_of_transaction`], the values of its bank details
+    /// while `bank_details`), its category by the name shown
+    /// ([`AccountCategories::name_of`] with `shown`) and its amount as
+    /// written with either decimal sign, so "42.50" and "42,50" both find
+    /// -42.50 ([`format_amount`]). A blank query gives them all; one whose
+    /// words fold to nothing, such as an accent alone, none.
+    pub fn transactions_matching(
+        &self,
+        note_id: &str,
+        query: &str,
+        shown: &ShownWords,
+        bank_details: bool,
+    ) -> Result<Vec<AccountTransaction>> {
+        let all = self.transactions(note_id)?;
+        let typed: Vec<&str> = query
+            .split(char::is_whitespace)
+            .filter(|w| !w.is_empty())
+            .collect();
+        if typed.is_empty() {
+            return Ok(all);
+        }
+        let words: Vec<String> = typed
+            .into_iter()
+            .map(fold)
+            .filter(|w| !w.is_empty())
+            .collect();
+        if words.is_empty() {
+            return Ok(Vec::new());
+        }
+        let list = AccountCategories::new(self.store).categories()?;
+        let currency = self.by_note(note_id)?.and_then(|a| a.currency);
+        let currency = currency.as_deref();
+        Ok(all
+            .into_iter()
+            .filter(|t| {
+                let mut texts = search_texts_of_transaction(
+                    t.payee.as_deref(),
+                    t.text.as_deref(),
+                    t.reference.as_deref(),
+                    &t.details,
+                    bank_details,
+                );
+                if let Some(category) = t.category.as_deref().filter(|c| !c.is_empty()) {
+                    texts.push(account_categories::name_in(&list, category, shown));
+                }
+                texts.push(format_amount(t.amount, currency, "."));
+                texts.push(format_amount(t.amount, currency, ","));
+                let folded: Vec<String> = texts.iter().map(|text| fold(text)).collect();
+                words
+                    .iter()
+                    .all(|w| folded.iter().any(|text| text.contains(w.as_str())))
+            })
+            .collect())
     }
 
     /// The balance of the Account `note_id`: the sum of all its amounts

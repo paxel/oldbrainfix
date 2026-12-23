@@ -1764,5 +1764,443 @@
     "{\"amount\":\"Betrag\",\"date\":\"Tag\",\"text\":[\"Zweck\",1]}": null,
     "{\"amount\":\"Betrag\",\"date\":\"Tag\",\"text\":{}}": null,
     "{\"amount\":\"Betrag\",\"date\":\"Tag\",\"status\":true}": null
+  },
+  "search": {
+    "before": {
+      "notes": {
+        "": [
+          "note:0000000000000000000000000000001d",
+          "note:00000000000000000000000000000005",
+          "note:00000000000000000000000000000003",
+          "note:00000000000000000000000000000001"
+        ],
+        "Stadtwerke": [
+          "note:0000000000000000000000000000001d",
+          "note:00000000000000000000000000000001"
+        ],
+        "müller": [
+          "note:0000000000000000000000000000001d",
+          "note:00000000000000000000000000000001"
+        ],
+        "REWE": [
+          "note:0000000000000000000000000000001d",
+          "note:00000000000000000000000000000001"
+        ],
+        "Gehalt": [
+          "note:0000000000000000000000000000001d",
+          "note:00000000000000000000000000000001"
+        ],
+        "SAL-2026-03": [
+          "note:0000000000000000000000000000001d"
+        ],
+        "e2e-strom": [
+          "note:0000000000000000000000000000001d",
+          "note:00000000000000000000000000000001"
+        ],
+        "M-4711": [
+          "note:0000000000000000000000000000001d"
+        ],
+        "DE98ZZZ": [
+          "note:0000000000000000000000000000001d"
+        ],
+        "MOBIL-0815": [
+          "note:0000000000000000000000000000001d"
+        ],
+        "Ausgang": [
+          "note:0000000000000000000000000000001d"
+        ],
+        "Mandatsreferenz": [],
+        "Wertstellung": [],
+        "54,99": [],
+        "-54.99": [],
+        "kranz kaffee": [],
+        "parkplatz 40,00": [],
+        "Buchhandlung": [],
+        "Oma": []
+      },
+      "withoutDetails": {
+        "": [
+          "note:0000000000000000000000000000001d",
+          "note:00000000000000000000000000000005",
+          "note:00000000000000000000000000000003",
+          "note:00000000000000000000000000000001"
+        ],
+        "Stadtwerke": [
+          "note:0000000000000000000000000000001d",
+          "note:00000000000000000000000000000001"
+        ],
+        "müller": [
+          "note:0000000000000000000000000000001d",
+          "note:00000000000000000000000000000001"
+        ],
+        "REWE": [
+          "note:0000000000000000000000000000001d",
+          "note:00000000000000000000000000000001"
+        ],
+        "Gehalt": [
+          "note:0000000000000000000000000000001d",
+          "note:00000000000000000000000000000001"
+        ],
+        "SAL-2026-03": [],
+        "e2e-strom": [],
+        "M-4711": [],
+        "DE98ZZZ": [],
+        "MOBIL-0815": [],
+        "Ausgang": [],
+        "Mandatsreferenz": [],
+        "Wertstellung": [],
+        "54,99": [],
+        "-54.99": [],
+        "kranz kaffee": [],
+        "parkplatz 40,00": [],
+        "Buchhandlung": [],
+        "Oma": []
+      },
+      "matching": {
+        "": [
+          "transaction:0000000000000000000000000000002a",
+          "transaction:00000000000000000000000000000029",
+          "transaction:00000000000000000000000000000028",
+          "transaction:00000000000000000000000000000027",
+          "transaction:00000000000000000000000000000025",
+          "transaction:00000000000000000000000000000026",
+          "transaction:00000000000000000000000000000021",
+          "transaction:00000000000000000000000000000022",
+          "transaction:0000000000000000000000000000001f",
+          "transaction:00000000000000000000000000000023",
+          "transaction:00000000000000000000000000000024",
+          "transaction:00000000000000000000000000000020"
+        ],
+        "Stadtwerke": [
+          "transaction:00000000000000000000000000000023"
+        ],
+        "müller": [
+          "transaction:00000000000000000000000000000026"
+        ],
+        "REWE": [
+          "transaction:00000000000000000000000000000020"
+        ],
+        "Gehalt": [
+          "transaction:00000000000000000000000000000021"
+        ],
+        "SAL-2026-03": [
+          "transaction:00000000000000000000000000000021"
+        ],
+        "e2e-strom": [
+          "transaction:00000000000000000000000000000023"
+        ],
+        "M-4711": [
+          "transaction:00000000000000000000000000000023"
+        ],
+        "DE98ZZZ": [
+          "transaction:00000000000000000000000000000023"
+        ],
+        "MOBIL-0815": [
+          "transaction:00000000000000000000000000000027"
+        ],
+        "Ausgang": [
+          "transaction:00000000000000000000000000000025",
+          "transaction:00000000000000000000000000000026",
+          "transaction:00000000000000000000000000000022",
+          "transaction:00000000000000000000000000000023"
+        ],
+        "Mandatsreferenz": [],
+        "Wertstellung": [],
+        "54,99": [
+          "transaction:00000000000000000000000000000023"
+        ],
+        "-54.99": [
+          "transaction:00000000000000000000000000000023"
+        ],
+        "kranz kaffee": [
+          "transaction:00000000000000000000000000000022"
+        ],
+        "parkplatz 40,00": [
+          "transaction:00000000000000000000000000000024"
+        ],
+        "Buchhandlung": [],
+        "Oma": []
+      },
+      "matchingWithoutDetails": {
+        "": [
+          "transaction:0000000000000000000000000000002a",
+          "transaction:00000000000000000000000000000029",
+          "transaction:00000000000000000000000000000028",
+          "transaction:00000000000000000000000000000027",
+          "transaction:00000000000000000000000000000025",
+          "transaction:00000000000000000000000000000026",
+          "transaction:00000000000000000000000000000021",
+          "transaction:00000000000000000000000000000022",
+          "transaction:0000000000000000000000000000001f",
+          "transaction:00000000000000000000000000000023",
+          "transaction:00000000000000000000000000000024",
+          "transaction:00000000000000000000000000000020"
+        ],
+        "Stadtwerke": [
+          "transaction:00000000000000000000000000000023"
+        ],
+        "müller": [
+          "transaction:00000000000000000000000000000026"
+        ],
+        "REWE": [
+          "transaction:00000000000000000000000000000020"
+        ],
+        "Gehalt": [
+          "transaction:00000000000000000000000000000021"
+        ],
+        "SAL-2026-03": [],
+        "e2e-strom": [],
+        "M-4711": [],
+        "DE98ZZZ": [],
+        "MOBIL-0815": [],
+        "Ausgang": [],
+        "Mandatsreferenz": [],
+        "Wertstellung": [],
+        "54,99": [
+          "transaction:00000000000000000000000000000023"
+        ],
+        "-54.99": [
+          "transaction:00000000000000000000000000000023"
+        ],
+        "kranz kaffee": [
+          "transaction:00000000000000000000000000000022"
+        ],
+        "parkplatz 40,00": [
+          "transaction:00000000000000000000000000000024"
+        ],
+        "Buchhandlung": [],
+        "Oma": []
+      }
+    },
+    "aiOn": {
+      "aiReadsDetails": true,
+      "findNotes": "{\"found\":2,\"notes\":[{\"captured\":\"2026-01-01T10:03:19.000Z\",\"excerpt\":\"DKB\",\"id\":\"note:0000000000000000000000000000001d\",\"place\":null,\"title\":\"DKB\",\"unsorted\":false,\"words\":[\"MOBIL-0815\",\"Stadtwerke\",\"SAL-2026-03\"]},{\"captured\":\"2026-01-01T10:00:01.000Z\",\"excerpt\":\"Giro\",\"id\":\"note:00000000000000000000000000000001\",\"place\":null,\"title\":\"Giro\",\"unsorted\":false,\"words\":[\"Stadtwerke\"]}]}",
+      "readTransactions": {
+        "mobil": "{\"balance\":\"2452.02\",\"currency\":\"EUR\",\"found\":1,\"months\":[{\"categories\":[{\"category\":null,\"sum\":\"-29.99\",\"transfer\":false}],\"income\":\"0.00\",\"month\":\"2026-04\",\"spending\":\"-29.99\"}],\"transactions\":[{\"amount\":\"-29.99\",\"category\":null,\"date\":\"2026-04-03\",\"details\":[{\"name\":\"Wertstellung\",\"value\":\"2026-04-04\"},{\"name\":\"Umsatztyp\",\"value\":\"NDDT+105+9248\"},{\"name\":\"IBAN\",\"value\":\"DE44500105175407324931\"},{\"name\":\"Gläubiger-ID\",\"value\":\"DE12ZZZ00000012345\"},{\"name\":\"Mandatsreferenz\",\"value\":\"MOBIL-0815\"}],\"id\":\"transaction:00000000000000000000000000000027\",\"payee\":\"Mobilfunk AG\",\"text\":\"Rechnung April\",\"transfer\":false}]}",
+        "ausgang": "{\"balance\":\"2452.02\",\"currency\":\"EUR\",\"found\":4,\"months\":[{\"categories\":[{\"category\":null,\"sum\":\"-5.80\",\"transfer\":false}],\"income\":\"0.00\",\"month\":\"2026-04\",\"spending\":\"-5.80\"},{\"categories\":[{\"category\":null,\"sum\":\"-57.49\",\"transfer\":false}],\"income\":\"0.00\",\"month\":\"2026-03\",\"spending\":\"-57.49\"}],\"transactions\":[{\"amount\":\"-2.00\",\"category\":null,\"date\":\"2026-04-02\",\"details\":[{\"name\":\"Wertstellung\",\"value\":\"02.04.26\"},{\"name\":\"Umsatztyp\",\"value\":\"Ausgang\"}],\"id\":\"transaction:00000000000000000000000000000025\",\"payee\":\"Kiosk\",\"text\":\"Zeitung\",\"transfer\":false},{\"amount\":\"-3.80\",\"category\":null,\"date\":\"2026-04-01\",\"details\":[{\"name\":\"Wertstellung\",\"value\":\"01.04.26\"},{\"name\":\"Umsatztyp\",\"value\":\"Ausgang\"},{\"name\":\"IBAN\",\"value\":\"DE89370400440532013000\"}],\"id\":\"transaction:00000000000000000000000000000026\",\"payee\":\"Bäckerei Müller\",\"text\":\"Brötchen\",\"transfer\":false},{\"amount\":\"-2.50\",\"category\":null,\"date\":\"2026-03-29\",\"details\":[{\"name\":\"Wertstellung\",\"value\":\"29.03.26\"},{\"name\":\"Umsatztyp\",\"value\":\"Ausgang\"}],\"id\":\"transaction:00000000000000000000000000000022\",\"payee\":\"Café Kranz\",\"text\":\"Kaffee\",\"transfer\":false},{\"amount\":\"-54.99\",\"category\":null,\"date\":\"2026-03-28\",\"details\":[{\"name\":\"Wertstellung\",\"value\":\"28.03.26\"},{\"name\":\"Umsatztyp\",\"value\":\"Ausgang\"},{\"name\":\"IBAN\",\"value\":\"DE02100500000054540402\"},{\"name\":\"Gläubiger-ID\",\"value\":\"DE98ZZZ09999999999\"},{\"name\":\"Mandatsreferenz\",\"value\":\"M-4711\"}],\"id\":\"transaction:00000000000000000000000000000023\",\"payee\":\"Stadtwerke\",\"text\":\"Abschlag Strom\",\"transfer\":false}]}",
+        "parkplatz": "{\"balance\":\"2452.02\",\"currency\":\"EUR\",\"found\":2,\"months\":[{\"categories\":[{\"category\":null,\"sum\":\"80.00\",\"transfer\":false}],\"income\":\"80.00\",\"month\":\"2026-04\",\"spending\":\"0.00\"},{\"categories\":[{\"category\":null,\"sum\":\"40.00\",\"transfer\":false}],\"income\":\"40.00\",\"month\":\"2026-03\",\"spending\":\"0.00\"}],\"transactions\":[{\"amount\":\"80.00\",\"category\":null,\"date\":\"2026-04-07\",\"details\":[{\"name\":\"Wertstellung\",\"value\":\"2026-04-07\"},{\"name\":\"Umsatztyp\",\"value\":\"PMNT/RCDT/ESCT\"},{\"name\":\"IBAN\",\"value\":\"DE22100100500123456789\"}],\"id\":\"transaction:00000000000000000000000000000028\",\"payee\":\"Bea Example\",\"text\":\"Parkplatz Mai\",\"transfer\":false},{\"amount\":\"40.00\",\"category\":null,\"date\":\"2026-03-27\",\"details\":[{\"name\":\"Wertstellung\",\"value\":\"28.03.26\"},{\"name\":\"Umsatztyp\",\"value\":\"Eingang\"},{\"name\":\"IBAN\",\"value\":\"DE22100100500123456789\"}],\"id\":\"transaction:00000000000000000000000000000024\",\"payee\":\"Bea Example\",\"text\":\"Parkplatz April\",\"transfer\":false}]}",
+        "": "{\"balance\":\"2452.02\",\"currency\":\"EUR\",\"found\":12,\"months\":[{\"categories\":[{\"category\":null,\"sum\":\"13.21\",\"transfer\":false}],\"income\":\"80.00\",\"month\":\"2026-04\",\"spending\":\"-66.79\"},{\"categories\":[{\"category\":null,\"sum\":\"2438.81\",\"transfer\":false}],\"income\":\"2540.00\",\"month\":\"2026-03\",\"spending\":\"-101.19\"}],\"transactions\":[{\"amount\":\"-1.00\",\"category\":null,\"date\":\"2026-04-11\",\"details\":[],\"id\":\"transaction:0000000000000000000000000000002a\",\"payee\":null,\"text\":\"Gebühr\",\"transfer\":false},{\"amount\":\"-30.00\",\"category\":null,\"date\":\"2026-04-09\",\"details\":[{\"name\":\"Wertstellung\",\"value\":\"2026-04-10\"}],\"id\":\"transaction:00000000000000000000000000000029\",\"payee\":null,\"text\":\"SAMMLER\",\"transfer\":false},{\"amount\":\"80.00\",\"category\":null,\"date\":\"2026-04-07\",\"details\":[{\"name\":\"Wertstellung\",\"value\":\"2026-04-07\"},{\"name\":\"Umsatztyp\",\"value\":\"PMNT/RCDT/ESCT\"},{\"name\":\"IBAN\",\"value\":\"DE22100100500123456789\"}],\"id\":\"transaction:00000000000000000000000000000028\",\"payee\":\"Bea Example\",\"text\":\"Parkplatz Mai\",\"transfer\":false},{\"amount\":\"-29.99\",\"category\":null,\"date\":\"2026-04-03\",\"details\":[{\"name\":\"Wertstellung\",\"value\":\"2026-04-04\"},{\"name\":\"Umsatztyp\",\"value\":\"NDDT+105+9248\"},{\"name\":\"IBAN\",\"value\":\"DE44500105175407324931\"},{\"name\":\"Gläubiger-ID\",\"value\":\"DE12ZZZ00000012345\"},{\"name\":\"Mandatsreferenz\",\"value\":\"MOBIL-0815\"}],\"id\":\"transaction:00000000000000000000000000000027\",\"payee\":\"Mobilfunk AG\",\"text\":\"Rechnung April\",\"transfer\":false},{\"amount\":\"-2.00\",\"category\":null,\"date\":\"2026-04-02\",\"details\":[{\"name\":\"Wertstellung\",\"value\":\"02.04.26\"},{\"name\":\"Umsatztyp\",\"value\":\"Ausgang\"}],\"id\":\"transaction:00000000000000000000000000000025\",\"payee\":\"Kiosk\",\"text\":\"Zeitung\",\"transfer\":false},{\"amount\":\"-3.80\",\"category\":null,\"date\":\"2026-04-01\",\"details\":[{\"name\":\"Wertstellung\",\"value\":\"01.04.26\"},{\"name\":\"Umsatztyp\",\"value\":\"Ausgang\"},{\"name\":\"IBAN\",\"value\":\"DE89370400440532013000\"}],\"id\":\"transaction:00000000000000000000000000000026\",\"payee\":\"Bäckerei Müller\",\"text\":\"Brötchen\",\"transfer\":false},{\"amount\":\"2500.00\",\"category\":null,\"date\":\"2026-03-30\",\"details\":[{\"name\":\"Wertstellung\",\"value\":\"30.03.26\"},{\"name\":\"Umsatztyp\",\"value\":\"Eingang\"},{\"name\":\"IBAN\",\"value\":\"DE11520513735120710131\"}],\"id\":\"transaction:00000000000000000000000000000021\",\"payee\":\"Example & Sons GmbH\",\"text\":\"Gehalt März\",\"transfer\":false},{\"amount\":\"-2.50\",\"category\":null,\"date\":\"2026-03-29\",\"details\":[{\"name\":\"Wertstellung\",\"value\":\"29.03.26\"},{\"name\":\"Umsatztyp\",\"value\":\"Ausgang\"}],\"id\":\"transaction:00000000000000000000000000000022\",\"payee\":\"Café Kranz\",\"text\":\"Kaffee\",\"transfer\":false},{\"amount\":\"-2.50\",\"category\":null,\"date\":\"2026-03-29\",\"details\":[],\"id\":\"transaction:0000000000000000000000000000001f\",\"payee\":\"Café Kranz\",\"text\":null,\"transfer\":false},{\"amount\":\"-54.99\",\"category\":null,\"date\":\"2026-03-28\",\"details\":[{\"name\":\"Wertstellung\",\"value\":\"28.03.26\"},{\"name\":\"Umsatztyp\",\"value\":\"Ausgang\"},{\"name\":\"IBAN\",\"value\":\"DE02100500000054540402\"},{\"name\":\"Gläubiger-ID\",\"value\":\"DE98ZZZ09999999999\"},{\"name\":\"Mandatsreferenz\",\"value\":\"M-4711\"}],\"id\":\"transaction:00000000000000000000000000000023\",\"payee\":\"Stadtwerke\",\"text\":\"Abschlag Strom\",\"transfer\":false},{\"amount\":\"40.00\",\"category\":null,\"date\":\"2026-03-27\",\"details\":[{\"name\":\"Wertstellung\",\"value\":\"28.03.26\"},{\"name\":\"Umsatztyp\",\"value\":\"Eingang\"},{\"name\":\"IBAN\",\"value\":\"DE22100100500123456789\"}],\"id\":\"transaction:00000000000000000000000000000024\",\"payee\":\"Bea Example\",\"text\":\"Parkplatz April\",\"transfer\":false},{\"amount\":\"-41.20\",\"category\":null,\"date\":\"2026-03-26\",\"details\":[],\"id\":\"transaction:00000000000000000000000000000020\",\"payee\":\"Rewe\",\"text\":null,\"transfer\":false}]}"
+      }
+    },
+    "aiOff": {
+      "aiReadsDetails": false,
+      "findNotes": "{\"found\":2,\"notes\":[{\"captured\":\"2026-01-01T10:03:19.000Z\",\"excerpt\":\"DKB\",\"id\":\"note:0000000000000000000000000000001d\",\"place\":null,\"title\":\"DKB\",\"unsorted\":false,\"words\":[\"Stadtwerke\"]},{\"captured\":\"2026-01-01T10:00:01.000Z\",\"excerpt\":\"Giro\",\"id\":\"note:00000000000000000000000000000001\",\"place\":null,\"title\":\"Giro\",\"unsorted\":false,\"words\":[\"Stadtwerke\"]}]}",
+      "readTransactions": {
+        "mobil": "{\"balance\":\"2452.02\",\"currency\":\"EUR\",\"found\":1,\"months\":[{\"categories\":[{\"category\":null,\"sum\":\"-29.99\",\"transfer\":false}],\"income\":\"0.00\",\"month\":\"2026-04\",\"spending\":\"-29.99\"}],\"transactions\":[{\"amount\":\"-29.99\",\"category\":null,\"date\":\"2026-04-03\",\"id\":\"transaction:00000000000000000000000000000027\",\"payee\":\"Mobilfunk AG\",\"text\":\"Rechnung April\",\"transfer\":false}]}",
+        "ausgang": "{\"balance\":\"2452.02\",\"currency\":\"EUR\",\"found\":0,\"months\":[],\"transactions\":[]}",
+        "parkplatz": "{\"balance\":\"2452.02\",\"currency\":\"EUR\",\"found\":2,\"months\":[{\"categories\":[{\"category\":null,\"sum\":\"80.00\",\"transfer\":false}],\"income\":\"80.00\",\"month\":\"2026-04\",\"spending\":\"0.00\"},{\"categories\":[{\"category\":null,\"sum\":\"40.00\",\"transfer\":false}],\"income\":\"40.00\",\"month\":\"2026-03\",\"spending\":\"0.00\"}],\"transactions\":[{\"amount\":\"80.00\",\"category\":null,\"date\":\"2026-04-07\",\"id\":\"transaction:00000000000000000000000000000028\",\"payee\":\"Bea Example\",\"text\":\"Parkplatz Mai\",\"transfer\":false},{\"amount\":\"40.00\",\"category\":null,\"date\":\"2026-03-27\",\"id\":\"transaction:00000000000000000000000000000024\",\"payee\":\"Bea Example\",\"text\":\"Parkplatz April\",\"transfer\":false}]}",
+        "": "{\"balance\":\"2452.02\",\"currency\":\"EUR\",\"found\":12,\"months\":[{\"categories\":[{\"category\":null,\"sum\":\"13.21\",\"transfer\":false}],\"income\":\"80.00\",\"month\":\"2026-04\",\"spending\":\"-66.79\"},{\"categories\":[{\"category\":null,\"sum\":\"2438.81\",\"transfer\":false}],\"income\":\"2540.00\",\"month\":\"2026-03\",\"spending\":\"-101.19\"}],\"transactions\":[{\"amount\":\"-1.00\",\"category\":null,\"date\":\"2026-04-11\",\"id\":\"transaction:0000000000000000000000000000002a\",\"payee\":null,\"text\":\"Gebühr\",\"transfer\":false},{\"amount\":\"-30.00\",\"category\":null,\"date\":\"2026-04-09\",\"id\":\"transaction:00000000000000000000000000000029\",\"payee\":null,\"text\":\"SAMMLER\",\"transfer\":false},{\"amount\":\"80.00\",\"category\":null,\"date\":\"2026-04-07\",\"id\":\"transaction:00000000000000000000000000000028\",\"payee\":\"Bea Example\",\"text\":\"Parkplatz Mai\",\"transfer\":false},{\"amount\":\"-29.99\",\"category\":null,\"date\":\"2026-04-03\",\"id\":\"transaction:00000000000000000000000000000027\",\"payee\":\"Mobilfunk AG\",\"text\":\"Rechnung April\",\"transfer\":false},{\"amount\":\"-2.00\",\"category\":null,\"date\":\"2026-04-02\",\"id\":\"transaction:00000000000000000000000000000025\",\"payee\":\"Kiosk\",\"text\":\"Zeitung\",\"transfer\":false},{\"amount\":\"-3.80\",\"category\":null,\"date\":\"2026-04-01\",\"id\":\"transaction:00000000000000000000000000000026\",\"payee\":\"Bäckerei Müller\",\"text\":\"Brötchen\",\"transfer\":false},{\"amount\":\"2500.00\",\"category\":null,\"date\":\"2026-03-30\",\"id\":\"transaction:00000000000000000000000000000021\",\"payee\":\"Example & Sons GmbH\",\"text\":\"Gehalt März\",\"transfer\":false},{\"amount\":\"-2.50\",\"category\":null,\"date\":\"2026-03-29\",\"id\":\"transaction:00000000000000000000000000000022\",\"payee\":\"Café Kranz\",\"text\":\"Kaffee\",\"transfer\":false},{\"amount\":\"-2.50\",\"category\":null,\"date\":\"2026-03-29\",\"id\":\"transaction:0000000000000000000000000000001f\",\"payee\":\"Café Kranz\",\"text\":null,\"transfer\":false},{\"amount\":\"-54.99\",\"category\":null,\"date\":\"2026-03-28\",\"id\":\"transaction:00000000000000000000000000000023\",\"payee\":\"Stadtwerke\",\"text\":\"Abschlag Strom\",\"transfer\":false},{\"amount\":\"40.00\",\"category\":null,\"date\":\"2026-03-27\",\"id\":\"transaction:00000000000000000000000000000024\",\"payee\":\"Bea Example\",\"text\":\"Parkplatz April\",\"transfer\":false},{\"amount\":\"-41.20\",\"category\":null,\"date\":\"2026-03-26\",\"id\":\"transaction:00000000000000000000000000000020\",\"payee\":\"Rewe\",\"text\":null,\"transfer\":false}]}"
+      }
+    },
+    "after": {
+      "notes": {
+        "": [
+          "note:0000000000000000000000000000002b",
+          "note:0000000000000000000000000000001d",
+          "note:00000000000000000000000000000005",
+          "note:00000000000000000000000000000003",
+          "note:00000000000000000000000000000001"
+        ],
+        "Stadtwerke": [
+          "note:00000000000000000000000000000001"
+        ],
+        "müller": [
+          "note:0000000000000000000000000000001d",
+          "note:00000000000000000000000000000001"
+        ],
+        "REWE": [
+          "note:0000000000000000000000000000001d",
+          "note:00000000000000000000000000000001"
+        ],
+        "Gehalt": [
+          "note:0000000000000000000000000000001d",
+          "note:00000000000000000000000000000001"
+        ],
+        "SAL-2026-03": [
+          "note:0000000000000000000000000000001d"
+        ],
+        "e2e-strom": [
+          "note:00000000000000000000000000000001"
+        ],
+        "M-4711": [],
+        "DE98ZZZ": [],
+        "MOBIL-0815": [
+          "note:0000000000000000000000000000001d"
+        ],
+        "Ausgang": [
+          "note:0000000000000000000000000000001d"
+        ],
+        "Mandatsreferenz": [],
+        "Wertstellung": [],
+        "54,99": [],
+        "-54.99": [],
+        "kranz kaffee": [],
+        "parkplatz 40,00": [],
+        "Buchhandlung": [
+          "note:0000000000000000000000000000001d"
+        ],
+        "Oma": [
+          "note:0000000000000000000000000000002b",
+          "note:0000000000000000000000000000001d"
+        ]
+      },
+      "withoutDetails": {
+        "": [
+          "note:0000000000000000000000000000002b",
+          "note:0000000000000000000000000000001d",
+          "note:00000000000000000000000000000005",
+          "note:00000000000000000000000000000003",
+          "note:00000000000000000000000000000001"
+        ],
+        "Stadtwerke": [
+          "note:00000000000000000000000000000001"
+        ],
+        "müller": [
+          "note:0000000000000000000000000000001d",
+          "note:00000000000000000000000000000001"
+        ],
+        "REWE": [
+          "note:0000000000000000000000000000001d",
+          "note:00000000000000000000000000000001"
+        ],
+        "Gehalt": [
+          "note:0000000000000000000000000000001d",
+          "note:00000000000000000000000000000001"
+        ],
+        "SAL-2026-03": [],
+        "e2e-strom": [],
+        "M-4711": [],
+        "DE98ZZZ": [],
+        "MOBIL-0815": [],
+        "Ausgang": [],
+        "Mandatsreferenz": [],
+        "Wertstellung": [],
+        "54,99": [],
+        "-54.99": [],
+        "kranz kaffee": [],
+        "parkplatz 40,00": [],
+        "Buchhandlung": [
+          "note:0000000000000000000000000000001d"
+        ],
+        "Oma": [
+          "note:0000000000000000000000000000002b",
+          "note:0000000000000000000000000000001d"
+        ]
+      },
+      "matching": {
+        "": [
+          "transaction:0000000000000000000000000000002e",
+          "transaction:0000000000000000000000000000002a",
+          "transaction:00000000000000000000000000000029",
+          "transaction:00000000000000000000000000000028",
+          "transaction:00000000000000000000000000000027",
+          "transaction:00000000000000000000000000000025",
+          "transaction:00000000000000000000000000000026",
+          "transaction:00000000000000000000000000000021",
+          "transaction:00000000000000000000000000000022",
+          "transaction:0000000000000000000000000000001f",
+          "transaction:00000000000000000000000000000024",
+          "transaction:00000000000000000000000000000020"
+        ],
+        "Stadtwerke": [],
+        "müller": [
+          "transaction:00000000000000000000000000000026"
+        ],
+        "REWE": [
+          "transaction:00000000000000000000000000000020"
+        ],
+        "Gehalt": [
+          "transaction:00000000000000000000000000000021"
+        ],
+        "SAL-2026-03": [
+          "transaction:00000000000000000000000000000021"
+        ],
+        "e2e-strom": [],
+        "M-4711": [],
+        "DE98ZZZ": [],
+        "MOBIL-0815": [
+          "transaction:00000000000000000000000000000027"
+        ],
+        "Ausgang": [
+          "transaction:00000000000000000000000000000025",
+          "transaction:00000000000000000000000000000026",
+          "transaction:00000000000000000000000000000022"
+        ],
+        "Mandatsreferenz": [],
+        "Wertstellung": [],
+        "54,99": [],
+        "-54.99": [],
+        "kranz kaffee": [
+          "transaction:00000000000000000000000000000022"
+        ],
+        "parkplatz 40,00": [
+          "transaction:00000000000000000000000000000024"
+        ],
+        "Buchhandlung": [
+          "transaction:0000000000000000000000000000002e"
+        ],
+        "Oma": [
+          "transaction:0000000000000000000000000000002e"
+        ]
+      },
+      "matchingWithoutDetails": {
+        "": [
+          "transaction:0000000000000000000000000000002e",
+          "transaction:0000000000000000000000000000002a",
+          "transaction:00000000000000000000000000000029",
+          "transaction:00000000000000000000000000000028",
+          "transaction:00000000000000000000000000000027",
+          "transaction:00000000000000000000000000000025",
+          "transaction:00000000000000000000000000000026",
+          "transaction:00000000000000000000000000000021",
+          "transaction:00000000000000000000000000000022",
+          "transaction:0000000000000000000000000000001f",
+          "transaction:00000000000000000000000000000024",
+          "transaction:00000000000000000000000000000020"
+        ],
+        "Stadtwerke": [],
+        "müller": [
+          "transaction:00000000000000000000000000000026"
+        ],
+        "REWE": [
+          "transaction:00000000000000000000000000000020"
+        ],
+        "Gehalt": [
+          "transaction:00000000000000000000000000000021"
+        ],
+        "SAL-2026-03": [],
+        "e2e-strom": [],
+        "M-4711": [],
+        "DE98ZZZ": [],
+        "MOBIL-0815": [],
+        "Ausgang": [],
+        "Mandatsreferenz": [],
+        "Wertstellung": [],
+        "54,99": [],
+        "-54.99": [],
+        "kranz kaffee": [
+          "transaction:00000000000000000000000000000022"
+        ],
+        "parkplatz 40,00": [
+          "transaction:00000000000000000000000000000024"
+        ],
+        "Buchhandlung": [
+          "transaction:0000000000000000000000000000002e"
+        ],
+        "Oma": [
+          "transaction:0000000000000000000000000000002e"
+        ]
+      }
+    },
+    "hidden": {
+      "aiReadsDetails": false,
+      "findNotes": "{\"found\":1,\"notes\":[{\"captured\":\"2026-01-01T10:00:01.000Z\",\"excerpt\":\"Giro\",\"id\":\"note:00000000000000000000000000000001\",\"place\":null,\"title\":\"Giro\",\"unsorted\":false,\"words\":[\"Stadtwerke\"]}]}",
+      "readTransactions": {
+        "mobil": "not an Account: note:0000000000000000000000000000001d",
+        "ausgang": "not an Account: note:0000000000000000000000000000001d",
+        "parkplatz": "not an Account: note:0000000000000000000000000000001d",
+        "": "not an Account: note:0000000000000000000000000000001d"
+      }
+    }
   }
 }

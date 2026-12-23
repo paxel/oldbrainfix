@@ -1044,6 +1044,9 @@ impl Reads {
             Action::WholeStep { .. } | Action::AskRevert => Reads::Nothing,
             // Only the find bar or the cursor of the Note open (obf-1180).
             Action::FindReplace | Action::GoToHeading(_) => Reads::Nothing,
+            // A letter in the search of an Account's Transactions changes
+            // only its list (obf-1362).
+            Action::Account(AccountAction::Search(_)) => Reads::Nothing,
             // Only a question, with the counts read beside (obf-1095).
             Action::AskEmptyTrash => Reads::Nothing,
             // Only hides a group of Grooming's (obf-1209), swaps its two
@@ -3190,6 +3193,9 @@ pub struct App {
     login_typed: login_view::Typed,
     /// What is typed into the fields of the Person open (obf-1241).
     person_typed: person_note_view::Typed,
+    /// What is typed into the search of the Transactions of the Account
+    /// open (obf-1362).
+    transaction_search: account_view::TransactionSearch,
     /// The region the system reports, an ISO country code, which picks
     /// the units Tallies show unless this Device chose them.
     region: Option<String>,
@@ -4088,6 +4094,7 @@ impl App {
             lines: TypedLines::default(),
             login_typed: login_view::Typed::default(),
             person_typed: person_note_view::Typed::default(),
+            transaction_search: account_view::TransactionSearch::default(),
             card_menu: None,
             card_spawns: None,
             region: region_of(sys_locale::get_locale().as_deref()),
@@ -11202,10 +11209,16 @@ impl App {
             _ => false,
         };
         // Its balance, Transactions and months only while it is an
-        // Account, in the trash too, to read (obf-1245).
+        // Account, in the trash too, to read (obf-1245), and those its
+        // search finds (obf-1362).
         let account = match &detail {
             Some((p, _)) if kind == Some(NoteKind::Account) => {
-                account_view::read(store, &t, (&p.note.id, today), true)?
+                let mut shown = account_view::read(store, &t, (&p.note.id, today), true)?;
+                if let Some(shown) = shown.as_mut() {
+                    let query = self.transaction_search.of(&p.note.id);
+                    shown.found = account_view::found(store, &t, &p.note.id, query)?;
+                }
+                shown
             }
             _ => None,
         };
@@ -15883,6 +15896,18 @@ impl App {
             false => store.remove_local_setting(&setting),
         };
         match asked {
+            AccountAction::Search(note) => {
+                let query = self.transaction_search.of(&note).to_string();
+                let found = account_view::found(&self.store, &self.t, &note, &query)?;
+                if let Some(shown) = self
+                    .view
+                    .account
+                    .as_mut()
+                    .filter(|shown| shown.account.note_id == note)
+                {
+                    shown.found = found;
+                }
+            }
             AccountAction::Add(note) => self.open_transaction(&note, None)?,
             AccountAction::ImportStatement(note) => {
                 let picked = (self.statement_picker)(self.t.account_import_statement());
@@ -16310,8 +16335,10 @@ impl App {
         self.selected_note = None;
         self.badge = None;
         self.start_lines = false;
-        // Leaving the Note closes its find bar (obf-1047).
+        // Leaving the Note closes its find bar (obf-1047) and empties the
+        // search of its Transactions (obf-1362).
         self.find = None;
+        self.transaction_search = account_view::TransactionSearch::default();
         // A Note "+" made goes when nothing came of it; kept, the top
         // says so where the person filter hides it (obf-1070).
         if let Some((blank, mark)) = self.blank.take()
@@ -24694,6 +24721,10 @@ impl App {
         // And those of the Person open (obf-1241).
         self.person_typed
             .follow(self.view.person_note.as_ref().map(|shown| &shown.person));
+        // And the search of the Account open's Transactions (obf-1362).
+        let shown_account = self.view.account.as_ref();
+        self.transaction_search
+            .follow(shown_account.map(|shown| shown.account.note_id.as_str()));
         // Save at the end of the row of tabs while a save would write
         // what is typed (obf-1300); Ctrl+S (Cmd on macOS) saves too, while
         // no dialog lies over the Note.
@@ -24732,6 +24763,7 @@ impl App {
         let person = self.view.person_note.as_ref();
         let person_typed = &mut self.person_typed;
         let account = self.view.account.as_ref();
+        let transaction_search = &mut self.transaction_search.query;
         let note_frog = self.view.note_frog.as_ref();
         let may = self.view.may;
         let t = self.t;
@@ -25534,7 +25566,8 @@ impl App {
                     // (obf-1245).
                     if let Some(shown) = account {
                         let mut asked = Vec::new();
-                        account_view::card(ui, &t, shown, true, &mut asked);
+                        let page = (true, Some(&mut *transaction_search));
+                        account_view::card(ui, &t, shown, page, &mut asked);
                         actions.extend(asked.into_iter().map(Action::Account));
                     }
                 });
@@ -35219,7 +35252,7 @@ const BAND_FIELD_TEXT: f32 = 16.0;
 /// size of this Device (#326): its second row's height, the arrows'
 /// side, the icons' size and the path's and title's words.
 #[derive(Clone, Copy, Debug)]
-struct BandSizes {
+pub(crate) struct BandSizes {
     row: f32,
     arrow: f32,
     glyph: f32,
@@ -35228,7 +35261,7 @@ struct BandSizes {
 }
 
 impl BandSizes {
-    fn of(ui: &Ui) -> Self {
+    pub(crate) fn of(ui: &Ui) -> Self {
         let factor = theme::text_factor(ui.ctx());
         Self {
             row: 36.0 * factor,
@@ -35272,8 +35305,9 @@ fn section_menu(ui: &mut Ui, t: &L10n, id: &str, first: bool, colour: Color32) -
 /// whether ✕ emptied it. With `filters`, the choices and the app's
 /// language, typing `+` or `-` opens the popup under it that completes a
 /// search filter ([`filter_popup`], obf-1361); a row taken marks the field
-/// changed.
-fn band_search(
+/// changed. The search of an Account's Transactions takes it too
+/// (obf-1362).
+pub(crate) fn band_search(
     ui: &mut Ui,
     t: &L10n,
     query: &mut String,
@@ -38324,7 +38358,8 @@ fn note_card(
                                 // clicks (obf-1245).
                                 if let Some(shown) = look.account {
                                     let drawn = ui.scope(|ui| {
-                                        account_view::card(ui, t, shown, false, &mut account_asked)
+                                        let page = (false, None);
+                                        account_view::card(ui, t, shown, page, &mut account_asked)
                                     });
                                     tally_rect = Some(drawn.response.rect);
                                 }

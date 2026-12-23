@@ -1,7 +1,9 @@
 import 'dart:convert';
 
+import 'account_categories.dart';
 import 'checklists.dart';
 import 'entry.dart';
+import 'findings.dart';
 import 'note_kinds.dart';
 import 'notes.dart';
 import 'person_notes.dart';
@@ -1561,6 +1563,77 @@ class AccountNotes {
       if (!t.isTrashed) t,
   ];
 
+  /// The Transactions of the Account [noteId] not removed that hold every
+  /// word of [query], in the order of [transactions] (obf-1362, ADR 0090):
+  /// what the search of an Account's list of Transactions finds. The
+  /// query is cut into words at its white space and each word folded as
+  /// search folds it ([Findings.fold]); each may be found in another of
+  /// the Transaction's texts: what search reads of it
+  /// ([searchTextsOfTransaction], the values of its bank details while
+  /// [bankDetails]), its category by the name shown
+  /// ([AccountCategories.nameOf] with [shown]) and its amount as written
+  /// with either decimal sign, so "42.50" and "42,50" both find -42.50
+  /// ([formatAmount]). A blank query gives them all; one whose words fold
+  /// to nothing, such as an accent alone, none.
+  List<AccountTransaction> transactionsMatching(
+    String noteId,
+    String query, {
+    Map<String, String> shown = const {},
+    bool bankDetails = true,
+  }) {
+    final all = transactions(noteId);
+    final typed = _words(query);
+    if (typed.isEmpty) return all;
+    final words = [
+      for (final word in typed)
+        if (Findings.fold(word) case final folded when folded.isNotEmpty)
+          folded,
+    ];
+    if (words.isEmpty) return const [];
+    final categories = AccountCategories(store);
+    final currency = byNote(noteId)?.currency;
+    return [
+      for (final t in all)
+        if (_holdsAll(words, [
+          ...searchTextsOfTransaction(
+            payee: t.payee,
+            text: t.text,
+            reference: t.reference,
+            details: t.details,
+            bankDetails: bankDetails,
+          ),
+          if (t.category case final category? when category.isNotEmpty)
+            categories.nameOf(category, shown: shown),
+          formatAmount(t.amount, currency),
+          formatAmount(t.amount, currency, decimalSign: ','),
+        ]))
+          t,
+    ];
+  }
+
+  /// Whether each of [words], folded, is found in one of [texts] folded.
+  static bool _holdsAll(List<String> words, List<String> texts) {
+    final folded = [for (final text in texts) Findings.fold(text)];
+    return words.every((w) => folded.any((text) => text.contains(w)));
+  }
+
+  /// The words of [text]: its runs between white space as Rust's
+  /// `char::is_whitespace` takes it ([_isSpace]), none empty.
+  static List<String> _words(String text) {
+    final words = <String>[];
+    final word = StringBuffer();
+    for (final c in text.runes) {
+      if (!_isSpace(c)) {
+        word.writeCharCode(c);
+      } else if (word.isNotEmpty) {
+        words.add('$word');
+        word.clear();
+      }
+    }
+    if (word.isNotEmpty) words.add('$word');
+    return words;
+  }
+
   /// The balance of the Account [noteId]: the sum of all its amounts not
   /// removed, transfers included, held at the 64-bit limits.
   int balance(String noteId) =>
@@ -1822,6 +1895,28 @@ class AccountNotes {
       : jsonEncode([
           for (final (name, value) in details) [name, value],
         ]);
+
+  /// What search reads of a Transaction (obf-1362, ADR 0090), as `Search`
+  /// finds its Account by it and [transactionsMatching] finds it: its
+  /// [payee], its [text] and its [reference], and the values of its bank
+  /// [details] while [bankDetails], never their names. The AI's searches
+  /// leave the details out while the person does not let it read them
+  /// (`AccountStatements.aiReadsDetails`).
+  static List<String> searchTextsOfTransaction({
+    String? payee,
+    String? text,
+    String? reference,
+    List<(String, String)> details = const [],
+    required bool bankDetails,
+  }) => [
+    ?payee,
+    ?text,
+    // The AI is never handed the reference, so it searches it only with
+    // the details.
+    if (bankDetails) ?reference,
+    if (bankDetails)
+      for (final (_, value) in details) value,
+  ];
 
   /// `YYYY-MM` of [day].
   static String _monthOf(Day day) => '$day'.substring(0, 7);

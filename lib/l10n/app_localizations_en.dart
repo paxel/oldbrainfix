@@ -6393,6 +6393,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get accountNoTransactions => 'No transactions yet.';
 
   @override
+  String get transactionsSearchHint => 'Search transactions';
+
+  @override
+  String get transactionsSearchNone => 'No transaction found';
+
+  @override
   String accountOlderTransactions(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

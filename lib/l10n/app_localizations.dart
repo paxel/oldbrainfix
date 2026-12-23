@@ -10184,6 +10184,18 @@ abstract class AppLocalizations {
   /// **'No transactions yet.'**
   String get accountNoTransactions;
 
+  /// Hint of the search field over an Account's Transactions on its page (obf-1362): it finds them by payee, text, reference, bank details, category and amount.
+  ///
+  /// In en, this message translates to:
+  /// **'Search transactions'**
+  String get transactionsSearchHint;
+
+  /// Said in place of an Account's Transactions while its search finds none of them (obf-1362).
+  ///
+  /// In en, this message translates to:
+  /// **'No transaction found'**
+  String get transactionsSearchNone;
+
   /// An Account's older Transactions folded under the latest five, how many (obf-1245); a tap shows or hides them.
   ///
   /// In en, this message translates to:

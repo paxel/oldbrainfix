@@ -1,10 +1,12 @@
 import 'package:meta/meta.dart';
 
+import 'account_notes.dart';
 import 'checklists.dart';
 import 'findings.dart';
 import 'kind_filter.dart';
 import 'notes.dart';
 import 'places.dart';
+import 'schedule.dart';
 import 'search_index.dart';
 import 'shopping_lists.dart';
 import 'store.dart';
@@ -20,7 +22,10 @@ import 'text_format.dart';
 /// its password or one-time code (ADR 0064), and the IBAN of an Account,
 /// so one typed with or without its spaces finds it (obf-1363), and the
 /// last four digits of its card's number, never the whole number nor its
-/// code (obf-1379). Capture Context joins later.
+/// code (obf-1379), and the payee, text, reference and the values of the
+/// bank details of each of an Account's Transactions but those removed,
+/// which find the Account, never the details' names (obf-1362, ADR 0090).
+/// Capture Context joins later.
 /// A query may carry filters ([SearchFilters], obf-1299, obf-1360),
 /// `+kind:login -area:Work bank`: then only the Notes they keep count,
 /// and the rest of the query is what their text is searched for.
@@ -45,12 +50,21 @@ class Search {
   /// (obf-1360). Asked only for a query that may hold a filter.
   final Map<String, String> Function()? shownNames;
 
-  Search(this.store, {this.shownNames}) : _withIndex = true;
+  /// Whether the values of a Transaction's bank details are read
+  /// (obf-1362, ADR 0090): the AI's searches leave them out while the
+  /// person does not let it read them (`AccountStatements.aiReadsDetails`);
+  /// its payee, text and reference are read either way.
+  final bool bankDetails;
+
+  Search(this.store, {this.shownNames, this.bankDetails = true})
+    : _withIndex = true;
 
   /// A search that reads every Note, as before the index: what tests and
   /// measurements compare the index with.
   @visibleForTesting
-  Search.scanning(this.store) : _withIndex = false, shownNames = null;
+  Search.scanning(this.store, {this.bankDetails = true})
+    : _withIndex = false,
+      shownNames = null;
 
   /// [query] read into its filters and words, with the names of the
   /// store when it may hold a filter.
@@ -69,7 +83,8 @@ class Search {
   /// The Notes whose text, Transcripts, Photo Texts, file names or
   /// Attachment Texts, or those of one of
   /// their Sections, or the text line of an entry of their Tally, or a
-  /// Line of their Checklist or Shopping List, hold
+  /// Line of their Checklist or Shopping List, or what is read of a
+  /// Transaction of their Account ([bankDetails]), hold
   /// [query], ignoring case, accents and umlauts, newest capture first.
   /// The query counts as typed, inner spaces included; only its ends are
   /// trimmed, and a blank one finds everything, one that folds to
@@ -188,6 +203,7 @@ class Search {
             SectionKeys.typeSection => fields[SectionKeys.note],
             TallyKeys.typeEntry => fields[TallyKeys.note],
             ChecklistKeys.typeLine => fields[ChecklistKeys.note],
+            TransactionKeys.typeTransaction => fields[TransactionKeys.note],
             _ => null,
           },
       }.nonNulls,
@@ -218,6 +234,11 @@ class Search {
             continue;
           }
           if (holds(line)) found.add(shownUnder(owner));
+        case TransactionKeys.typeTransaction:
+          final owner = fields[TransactionKeys.note];
+          final texts = _transactionTexts(fields);
+          if (owner == null || texts == null) continue;
+          if (texts.any(holds)) found.add(shownUnder(owner));
         case ChecklistKeys.typeLine:
           final owner = fields[ChecklistKeys.note];
           if (owner == null || fields[ChecklistKeys.trashed] != null) continue;
@@ -268,6 +289,27 @@ class Search {
       note.personTexts.any(holds) ||
       note.accountTexts.any(holds);
 
+  /// What search reads of the Transaction of the current [fields]
+  /// (obf-1362, ADR 0090), as [AccountNotes.searchTextsOfTransaction]
+  /// gives it with [bankDetails]; null for one removed and for one the
+  /// Account's list leaves out, without its Account, a readable day or a
+  /// readable amount.
+  List<String>? _transactionTexts(Map<String, String?> fields) {
+    if (fields[TransactionKeys.note] == null ||
+        fields[TransactionKeys.trashed] != null ||
+        Day.tryParse(fields[TransactionKeys.date] ?? '') == null ||
+        AccountNotes.amountOf(fields[TransactionKeys.amount]) == null) {
+      return null;
+    }
+    return AccountNotes.searchTextsOfTransaction(
+      payee: fields[TransactionKeys.payee],
+      text: fields[TransactionKeys.text],
+      reference: fields[TransactionKeys.reference],
+      details: AccountNotes.detailsOf(fields[TransactionKeys.details]),
+      bankDetails: bankDetails,
+    );
+  }
+
   /// The making of the Checklist or Shopping List of each Note of
   /// [owners] whose Lines count now, and whether it is a Shopping List:
   /// read for all of them at once, not once per Note (obf-1068).
@@ -308,11 +350,13 @@ class Search {
     ];
   }
 
-  /// The texts of every Section, Tally entry and Line, by the Note they
-  /// show under, read in one pass: a merged Note's text, Transcripts and
-  /// Photo Texts under the end of its Merge chain, an Amend, the text
-  /// line of an entry not removed or a Line not deleted of the Checklist
-  /// its Note is now under its Note, or where that Note was merged into.
+  /// The texts of every Section, Tally entry, Line and Transaction, by
+  /// the Note they show under, read in one pass: a merged Note's text,
+  /// Transcripts and Photo Texts under the end of its Merge chain, an
+  /// Amend, the text line of an entry not removed, a Line not deleted of
+  /// the Checklist its Note is now under or what is read of a Transaction
+  /// not removed ([_transactionTexts]) under its Note, or where that Note
+  /// was merged into.
   Map<String, List<String>> _sectionTexts(Notes notes) {
     final texts = <String, List<String>>{};
     // Every Note, read in one pass (obf-1069): what [Notes.byId] gives
@@ -349,6 +393,15 @@ class Search {
         continue;
       }
       (texts[shownUnder(owner)] ??= []).add(line);
+    }
+    // Every Transaction's fields, read at once: an Account may hold
+    // thousands (obf-1362).
+    for (final fields
+        in store.currentFieldsOfType(TransactionKeys.typeTransaction).values) {
+      final owner = fields[TransactionKeys.note];
+      final read = _transactionTexts(fields);
+      if (owner == null || read == null) continue;
+      (texts[shownUnder(owner)] ??= []).addAll(read);
     }
     // Every Line's fields, then the lists of their Notes, read at once.
     final lines = [

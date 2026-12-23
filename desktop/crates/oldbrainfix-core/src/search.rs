@@ -3,7 +3,10 @@
 //! Texts of their photos, the names and Attachment Texts of their
 //! attached files (ADR 0047) and the same of their Sections (Amends and
 //! merged Notes), the text lines of the entries of a Tally and the Lines
-//! of a Checklist or a Shopping List, but those gone. A formatted text
+//! of a Checklist or a Shopping List, but those gone, and the payee, text,
+//! reference and the values of the bank details of each of an Account's
+//! Transactions but those removed, which find the Account, never the
+//! details' names (obf-1362, ADR 0090). A formatted text
 //! counts as it reads without its marks (ADR 0033), a text in a format
 //! not known here as its source text. A text and a query are matched
 //! folded ([`crate::findings::fold`], obf-1047): in lower case, without
@@ -22,11 +25,13 @@
 use std::collections::{HashMap, HashSet};
 
 use crate::Result;
+use crate::account_notes::{amount_of, details_of, search_texts_of_transaction, transaction_keys};
 use crate::checklists::{Checklists, keys as checklist_keys};
 use crate::findings::fold;
 use crate::kind_filter::{self, FilterNames, SearchFilters};
 use crate::notes::{Note, Notes, keys};
 use crate::places::Places;
+use crate::schedule::Day;
 use crate::search_index;
 use crate::shopping_lists::ShoppingLists;
 use crate::store::{Fields, Store};
@@ -49,6 +54,12 @@ pub struct Search<'a> {
     /// language): what `+area:` and `+topic:` know them by besides their
     /// stored names (obf-1360).
     shown_names: HashMap<String, String>,
+    /// Whether the values of a Transaction's bank details are read
+    /// (obf-1362, ADR 0090): the AI's searches leave them out while the
+    /// person does not let it read them
+    /// ([`crate::account_statements::AccountStatements::ai_reads_details`]);
+    /// its payee, text and reference are read either way.
+    bank_details: bool,
 }
 
 impl<'a> Search<'a> {
@@ -57,6 +68,7 @@ impl<'a> Search<'a> {
             store,
             with_index: true,
             shown_names: HashMap::new(),
+            bank_details: true,
         }
     }
 
@@ -68,7 +80,15 @@ impl<'a> Search<'a> {
             store,
             with_index: false,
             shown_names: HashMap::new(),
+            bank_details: true,
         }
+    }
+
+    /// This search reading the values of a Transaction's bank details
+    /// while `on`, as the Dart core's `bankDetails` (obf-1362).
+    pub fn reading_bank_details(mut self, on: bool) -> Search<'a> {
+        self.bank_details = on;
+        self
     }
 
     /// This search with the names the app shows for Areas and Topics
@@ -99,7 +119,9 @@ impl<'a> Search<'a> {
     /// The Notes whose text, Transcripts, Photo Texts, file names or
     /// Attachment Texts, or those of one
     /// of their Sections, or the text line of an entry of their Tally, or
-    /// a Line of their Checklist or Shopping List, hold `query`, ignoring
+    /// a Line of their Checklist or Shopping List, or what is read of a
+    /// Transaction of their Account ([`Search::reading_bank_details`]),
+    /// hold `query`, ignoring
     /// case, accents and umlauts, newest capture first. The query counts
     /// as typed, inner spaces included; only its ends are trimmed, and a
     /// blank one finds everything, one that folds to nothing, such as an
@@ -260,6 +282,7 @@ impl<'a> Search<'a> {
                 Some(keys::TYPE_SECTION) => fields.get(keys::NOTE),
                 Some(tally_keys::TYPE_ENTRY) => fields.get(tally_keys::NOTE),
                 Some(checklist_keys::TYPE_LINE) => fields.get(checklist_keys::NOTE),
+                Some(transaction_keys::TYPE_TRANSACTION) => fields.get(transaction_keys::NOTE),
                 _ => None,
             })
             .collect();
@@ -301,6 +324,17 @@ impl<'a> Search<'a> {
                         found.insert(shown_under(&notes, read, owner)?);
                     }
                 }
+                Some(transaction_keys::TYPE_TRANSACTION) => {
+                    let (Some(owner), Some(texts)) = (
+                        fields.get(transaction_keys::NOTE),
+                        self.transaction_texts(fields),
+                    ) else {
+                        continue;
+                    };
+                    if texts.iter().any(|t| holds(t)) {
+                        found.insert(shown_under(&notes, read, owner)?);
+                    }
+                }
                 Some(checklist_keys::TYPE_LINE) => {
                     let Some(owner) = fields.get(checklist_keys::NOTE) else {
                         continue;
@@ -323,6 +357,32 @@ impl<'a> Search<'a> {
             }
         }
         Ok(Some(found))
+    }
+
+    /// What search reads of the Transaction of the current `fields`
+    /// (obf-1362, ADR 0090), as [`search_texts_of_transaction`] gives it
+    /// with [`Search::reading_bank_details`]; `None` for one removed and
+    /// for one the Account's list leaves out, without its Account, a
+    /// readable day or a readable amount, as the Dart core's
+    /// `_transactionTexts`.
+    fn transaction_texts(&self, fields: &Fields) -> Option<Vec<String>> {
+        let counts = fields.get(transaction_keys::NOTE).is_some()
+            && fields.get(transaction_keys::TRASHED).is_none()
+            && fields
+                .get(transaction_keys::DATE)
+                .and_then(Day::parse)
+                .is_some()
+            && amount_of(fields.get(transaction_keys::AMOUNT)).is_some();
+        if !counts {
+            return None;
+        }
+        Some(search_texts_of_transaction(
+            fields.get(transaction_keys::PAYEE),
+            fields.get(transaction_keys::TEXT),
+            fields.get(transaction_keys::REFERENCE),
+            &details_of(fields.get(transaction_keys::DETAILS)),
+            self.bank_details,
+        ))
     }
 
     /// The making of the Checklist or Shopping List of each Note of
@@ -368,11 +428,13 @@ impl<'a> Search<'a> {
             .collect())
     }
 
-    /// The texts of every Section and Tally entry, by the Note they show
-    /// under, read in one pass: a merged Note's text, Transcripts and
-    /// Photo Texts under the end of its Merge chain, an Amend or the text
-    /// line of an entry not removed under its Note, or where that Note
-    /// was merged into.
+    /// The texts of every Section, Tally entry, Line and Transaction, by
+    /// the Note they show under, read in one pass: a merged Note's text,
+    /// Transcripts and Photo Texts under the end of its Merge chain, an
+    /// Amend, the text line of an entry not removed, a Line not deleted
+    /// of the Checklist its Note is now under or what is read of a
+    /// Transaction not removed ([`Search::transaction_texts`]) under its
+    /// Note, or where that Note was merged into.
     fn section_texts(&self, notes: &Notes) -> Result<HashMap<String, Vec<String>>> {
         let mut texts: HashMap<String, Vec<String>> = HashMap::new();
         // Every Note, read in one pass (obf-1069): what [`Notes::by_id`]
@@ -424,6 +486,21 @@ impl<'a> Search<'a> {
                 .entry(under(owner))
                 .or_default()
                 .push(line.to_string());
+        }
+        // Every Transaction's fields, read at once: an Account may hold
+        // thousands (obf-1362).
+        for fields in self
+            .store
+            .current_fields_of_type(transaction_keys::TYPE_TRANSACTION)?
+            .values()
+        {
+            let (Some(owner), Some(read)) = (
+                fields.get(transaction_keys::NOTE),
+                self.transaction_texts(fields),
+            ) else {
+                continue;
+            };
+            texts.entry(under(owner)).or_default().extend(read);
         }
         // Every Line's fields, then the lists of their Notes, read at once.
         let lines = self
@@ -534,3 +611,6 @@ pub(crate) fn lower_case(text: &str) -> String {
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+mod transaction_tests;

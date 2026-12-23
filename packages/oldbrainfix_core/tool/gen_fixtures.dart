@@ -293,10 +293,16 @@ final _scenarios = <Scenario>[
         'pending rows, Kundenreferenz and further columns (its text of two '
         'columns previewed), the next file overlapping it and a CAMT '
         'statement of details, and `read_transactions` reads it before and '
-        'after "AI reads the bank details" is switched on. '
+        'after "AI reads the bank details" is switched on. Then (obf-1362) '
+        'search finds the Accounts by their Transactions\' payees, texts, '
+        'references and bank details, with and without the details, DKB\'s '
+        'own search finds its Transactions by every word, and `find_notes` '
+        'and `read_transactions` with a search read the details only while '
+        'the AI may; once more after an Account not Mine is added and a '
+        'Transaction added, edited and removed, and with DKB Hidden from AI. '
         '`account_statements.json` holds each reading and import, the '
-        'Accounts after, every input decoded (`inputs/`), and amounts, days '
-        'and stored columns as read.',
+        'Accounts after, every input decoded (`inputs/`), amounts, days '
+        'and stored columns as read, and what was searched (`search`).',
     build: _accountStatements,
   ),
   (
@@ -8790,6 +8796,125 @@ void _accountStatements(Store store) {
   };
   _statementReads['storedColumns'] = {
     for (final p in _columnProbes) p: ImportColumns.read(p)?.encode(),
+  };
+  _transactionSearch(store, dkb);
+}
+
+/// What the `account-statements` scenario searches for once its
+/// statements are in (obf-1362): payees, texts, references, the values
+/// of bank details and their names, an amount either way, words of two
+/// Transactions' texts, and one written only later.
+const _transactionQueries = [
+  '',
+  'Stadtwerke',
+  'müller',
+  'REWE',
+  'Gehalt',
+  'SAL-2026-03',
+  'e2e-strom',
+  'M-4711',
+  'DE98ZZZ',
+  'MOBIL-0815',
+  'Ausgang',
+  'Mandatsreferenz',
+  'Wertstellung',
+  '54,99',
+  '-54.99',
+  'kranz kaffee',
+  'parkplatz 40,00',
+  'Buchhandlung',
+  'Oma',
+];
+
+/// The searches of the `account-statements` scenario (obf-1362, ADR
+/// 0090), kept under `search`: what [Search] finds with and without the
+/// bank details and what [AccountNotes.transactionsMatching] finds in
+/// DKB, before and after an Account not Mine is added and a Transaction
+/// added, edited and removed; what `find_notes` and `read_transactions`
+/// with a search hand out while the AI reads the bank details and once
+/// it does not, and with DKB Hidden from AI.
+void _transactionSearch(Store store, String dkb) {
+  final notes = Notes(store);
+  final accounts = AccountNotes(store);
+  final statements = AccountStatements(store);
+  Map<String, Object?> searched() {
+    final search = Search(store);
+    final quiet = Search(store, bankDetails: false);
+    return {
+      'notes': {
+        for (final q in _transactionQueries)
+          q: [for (final n in search.notes(q)) n.id],
+      },
+      'withoutDetails': {
+        for (final q in _transactionQueries)
+          q: [for (final n in quiet.notes(q)) n.id],
+      },
+      'matching': {
+        for (final q in _transactionQueries)
+          q: [for (final t in accounts.transactionsMatching(dkb, q)) t.id],
+      },
+      'matchingWithoutDetails': {
+        for (final q in _transactionQueries)
+          q: [
+            for (final t in accounts.transactionsMatching(
+              dkb,
+              q,
+              bankDetails: false,
+            ))
+              t.id,
+          ],
+      },
+    };
+  }
+
+  Map<String, Object?> asked() => {
+    'aiReadsDetails': statements.aiReadsDetails,
+    'findNotes': store.askTool('find_notes', {
+      'words': ['MOBIL-0815', 'Stadtwerke', 'SAL-2026-03', 'Wertstellung'],
+    }, _europe).text,
+    'readTransactions': {
+      for (final q in ['mobil', 'ausgang', 'parkplatz', ''])
+        q: store.askTool('read_transactions', {
+          'note': dkb,
+          'search': q,
+        }, _europe).text,
+    },
+  };
+  final before = searched();
+  final on = asked();
+  statements.setAiReadsDetails(false);
+  final off = asked();
+  final held = notes.capture('Anna savings').id;
+  accounts.make(held, 'EUR');
+  accounts.setMine(held, false);
+  accounts.add(held, date: Day(2026, 4, 12), amount: 5000, payee: 'Oma Erna');
+  final late = accounts.add(
+    dkb,
+    date: Day(2026, 4, 12),
+    amount: -1990,
+    payee: 'Buchladen',
+    text: 'Roman',
+  );
+  accounts.editTransaction(
+    late.id,
+    date: Day(2026, 4, 12),
+    amount: -1990,
+    payee: 'Buchhandlung',
+    text: 'Roman',
+  );
+  accounts.trashTransaction(
+    accounts.transactions(dkb).firstWhere((t) => t.payee == 'Stadtwerke').id,
+  );
+  final after = searched();
+  store.setHiddenFromAi(dkb, true);
+  final hidden = asked();
+  store.setHiddenFromAi(dkb, false);
+  _statementReads['search'] = {
+    'before': before,
+    'aiOn': on,
+    'aiOff': off,
+    'after': after,
+    'hidden': hidden,
   };
 }
 

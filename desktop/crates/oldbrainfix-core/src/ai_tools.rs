@@ -265,7 +265,7 @@ pub fn tools() -> Vec<Value> {
         ),
         tool(
             "find_notes",
-            "Finds Notes by words, for asking about them (#267): each word is searched in the text, Sections, Transcripts, Photo Texts, attached files' names and Attachment Texts, Tally entries' lines, list Lines, a Login's username and addresses, never its password, and a Person's names, company, emails and phone numbers, and an Account's IBAN, with or without its spaces, and the last four digits of its card's number, never the whole number nor the card's code, ignoring case, and the Notes holding most of the words come first, then the newest. Each Note found names its id, title (its name as the app shows it), capture time, Area or Topic, the words it holds and a short excerpt of its text; read_note reads it in full. Search again with other words, synonyms and spellings when little is found. Neither the trash nor merged Notes count.",
+            "Finds Notes by words, for asking about them (#267): each word is searched in the text, Sections, Transcripts, Photo Texts, attached files' names and Attachment Texts, Tally entries' lines, list Lines, a Login's username and addresses, never its password, and a Person's names, company, emails and phone numbers, and an Account's IBAN, with or without its spaces, and the last four digits of its card's number, never the whole number nor the card's code, and its transactions' payees and texts, ignoring case, and the Notes holding most of the words come first, then the newest. Each Note found names its id, title (its name as the app shows it), capture time, Area or Topic, the words it holds and a short excerpt of its text; read_note reads it in full. Search again with other words, synonyms and spellings when little is found. Neither the trash nor merged Notes count.",
             true,
             json!({
                 "limit": {"description": "How many Notes at most, 20 when left out, at most 50", "type": "integer"},
@@ -1164,6 +1164,10 @@ fn login_tools() -> Vec<Value> {
 /// the Dart core's `_transactionsDescription` (obf-1245, ADR 0078).
 const READ_TRANSACTIONS: &str = "Reads the transactions of an Account (a household book), newest first, everyone's, the latest 200 at most (found counts them all), only those of a range of days when one is given: each with its day, amount in the Account's currency (money out negative), payee, category by its name (transfer: true for money moved between the user's own Accounts) and text. Beside them the Account's currency and balance, and for each month of the range its income, spending and the sum of each category, reckoned for you. The range goes by the transaction's day. When the user lets the AI read bank details, each also has its details: the further columns of the bank's statement, each with its name and value.";
 
+/// What `read_transactions`' `search` takes, the same in Ask and the AI
+/// port, as the Dart core's `_transactionsSearch` (obf-1362, ADR 0090).
+const TRANSACTIONS_SEARCH: &str = "Only the transactions holding every word of this in their payee, text, category, amount (such as 42.50) or, when the user lets the AI read bank details, reference and details, ignoring case";
+
 /// How many Transactions `read_transactions` gives at most, the latest
 /// (obf-1245).
 const TRANSACTIONS_MAX: usize = 200;
@@ -1185,7 +1189,10 @@ fn data_tools() -> Vec<Value> {
             "read_transactions",
             READ_TRANSACTIONS,
             true,
-            range_properties(json!({"note": id("Note of the Account")})),
+            range_properties(json!({
+                "note": id("Note of the Account"),
+                "search": string(TRANSACTIONS_SEARCH),
+            })),
             &["note"],
         ),
         tool(
@@ -2248,7 +2255,11 @@ impl Store {
             "list_notes" => {
                 let place = optional_text(args, "place");
                 let found = match (optional_text(args, "search"), optional_text(args, "which")) {
-                    (Some(query), _) => Search::new(self).notes(query, place)?,
+                    // A Transaction's bank details only while the person
+                    // lets the AI read them (obf-1362, ADR 0090).
+                    (Some(query), _) => Search::new(self)
+                        .reading_bank_details(AccountStatements::new(self).ai_reads_details()?)
+                        .notes(query, place)?,
                     (None, Some("trash")) => notes.trashed()?,
                     (None, Some("unsorted")) => notes.unsorted()?,
                     (None, _) => match place {
@@ -2684,7 +2695,10 @@ impl Store {
                 }
                 let place = optional_text(args, "place");
                 let limit = limit_arg(args, FIND_LIMIT, FIND_MAX);
-                let search = Search::new(self);
+                // A Transaction's bank details only while the person lets
+                // the AI read them (obf-1362, ADR 0090).
+                let search = Search::new(self)
+                    .reading_bank_details(AccountStatements::new(self).ai_reads_details()?);
                 // By id: the Note and the words it holds, in the order
                 // asked.
                 let mut found: BTreeMap<String, (Note, Vec<&str>)> = BTreeMap::new();
@@ -2875,7 +2889,11 @@ impl Store {
     /// with how many there are, the Account's currency and balance, and
     /// the months of the range reckoned here. Each category by the name
     /// shown, a built-in one by its English word (obf-1246, ADR 0079);
-    /// none for none and for "Transfer".
+    /// none for none and for "Transfer". With `search`, only those holding
+    /// every word of it ([`AccountNotes::transactions_matching`]), each
+    /// category by its English word as handed out, the details searched
+    /// only while the AI may read them; the months then reckon only those
+    /// (obf-1362).
     fn transactions_json(&self, args: &Value) -> Result<Value> {
         let range = Range::of(args)?;
         let note = text_arg(args, "note")?;
@@ -2885,14 +2903,19 @@ impl Store {
             .ok_or_else(|| Error::Invalid(format!("not an Account: {note}")))?;
         let currency = account.currency.as_deref();
         let amount = |minor: i64| account_notes::format_amount(minor, currency, ".");
+        // Each with its details while the user lets the AI read them, and
+        // with `search` only those holding every word of it, the details
+        // searched only then (obf-1362, ADR 0090).
+        let details = AccountStatements::new(self).ai_reads_details()?;
+        let english = ShownWords::new();
+        let search = optional_text(args, "search").unwrap_or_default();
         let found: Vec<_> = accounts
-            .transactions(note)?
+            .transactions_matching(note, search, &english, details)?
             .into_iter()
             .filter(|t| range.holds(t.date))
             .collect();
         let transfer = account_keys::TRANSFER_CATEGORY;
         let list = AccountCategories::new(self).categories()?;
-        let english = ShownWords::new();
         let named = |category: Option<&str>| match category {
             None | Some("") => None,
             Some(c) if c == transfer => None,
@@ -2920,9 +2943,6 @@ impl Store {
                 })
             })
             .collect();
-        // Each with its details while the user lets the AI read them
-        // (obf-1362, ADR 0090).
-        let details = AccountStatements::new(self).ai_reads_details()?;
         let transactions: Vec<Value> = found
             .iter()
             .take(TRANSACTIONS_MAX)

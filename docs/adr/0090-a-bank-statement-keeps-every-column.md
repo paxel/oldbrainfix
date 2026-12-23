@@ -61,6 +61,15 @@ A value written before reads still: when it holds neither `payeeOut` nor `payeeI
 - `read_import_columns` answers the columns in the new shape: `date`, `amount`, `payeeOut`, `payeeIn`, `status` and `reference`, null where none, and `text`, a list.
 - `set_import_columns` takes `payeeOut`, `payeeIn`, `status`, `reference` and `text`, a list of header names, instead of `payee` and one `text`; a Pending Change reviewed under "Accounts changed" as before. Ask's change tool of the same name says the same, word for word.
 
+## Found by search
+
+Amended by obf-1362, the "found by search" of its point 6, which the import was first built without.
+
+- **Search** (ADR 0048), with the index and without it, reads beside a Note's texts every Transaction not removed that names an Account and holds a readable day and amount: its payee, its text and its reference as they are, and the values of its details, never their names. A hit finds the Transaction's Account, whoever wrote the Transaction and whether the Account is Mine or not, as a Tally entry's line finds its Tally; the find bar shows no places for it. Its category and amount are not read there.
+- **An Account's own search** (`AccountNotes.transactionsMatching`, `transactions_matching`), which the Transactions lists of the phone and the desktop use, gives the Account's Transactions not removed, in the list's order, that hold every word of the query. The query is cut at white space (Unicode's White_Space, as Rust's `char::is_whitespace`), and each word is folded as search folds; a word may be found in another text than the next: the payee, the text, the reference, a detail's value, the category by the name shown (the app's words for the built-in ones) and the amount as written, without grouping, with "." and with "," as the decimal sign, "-" before money out, so "42,50" and "42.50" both find -42.50. A blank query gives them all; one whose words fold to nothing, such as an accent alone, none. It reads that Account's Transactions alone, without the index.
+- **The AI.** `find_notes` and the AI port's `list_notes` with `search` read a Transaction's reference and details only while "AI reads the bank details" is on, as the AI is never handed the reference otherwise; its payee and text always. `read_transactions` takes a `search`, in Ask and on the AI port alike: only the Transactions the Account's own search finds, the categories by their English words, as the tool names them, the details only while the switch is on; `found` and the months reckon only those, and the balance stays the Account's. What is Hidden from AI stays as it was: a hidden Account's Transactions do not exist for the AI and find nothing. The reference is searched though `read_transactions` does not hand it out, so a search tells the AI only whether a reference holds a word.
+- `find_notes`' description names the transactions' payees and texts; `read_transactions`' says what its `search` reads.
+
 ## Considered Options
 
 - Payees by the user's own name, read from the Profile (rejected: a name is written many ways, and the sign needs no knowledge of the person).
@@ -72,7 +81,7 @@ A value written before reads still: when it holds neither `payeeOut` nor `payeeI
 - The AI may switch the setting (rejected: a model would ask itself for more of the person's data).
 - A bare `referenz` as the reference's word (rejected: DKB's "Mandatsreferenz").
 - Counting CAMT's pending entries as well (left: ADR 0080 leaves them out uncounted, and a camt.053 is a booked statement).
-- Searching the details (left: no search reads Transactions yet; their payee and text are not searched either).
+- Searching the details (left at first: no search read Transactions, their payee and text neither; done since, see Found by search).
 
 ## Consequences
 
@@ -81,9 +90,11 @@ A value written before reads still: when it holds neither `payeeOut` nor `payeeI
 - An Account's remembered columns are rewritten in the new shape on the next import that uses other columns; a version before it reads the new shape as none and asks again.
 - A Transaction without a reference and without details now skips a row of the same date and amount, whatever its payee.
 - `read_transactions`' description grows by one sentence; its output changes only while the person lets the AI read the details.
+- Search finds an Account by its Transactions; the index is built anew once (version 7).
 
 ## Changes to earlier decisions
 
 - ADR 0080: the column step has a payee for money out and one for money in, a list of text columns, a status and a reference; pending rows are left out and counted; every column not picked is kept as the Transaction's details; a CAMT entry keeps five details; a Transaction with neither a reference nor details matches by date and amount; the remembered columns take the new shape and read the old.
 - ADR 0078: a Transaction gains `details`, written by an import only.
-- ADR 0026: `read_transactions` hands out the details while the person lets it; the import tools take the new columns.
+- ADR 0026: `read_transactions` hands out the details while the person lets it; the import tools take the new columns; it takes a `search`, and `find_notes` and the AI port's `list_notes` search the details only while the person lets the AI read them.
+- ADR 0048: the index reads a Transaction's payee, text, reference and the values of its details, and search finds its Account by them.

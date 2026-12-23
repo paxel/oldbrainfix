@@ -207,9 +207,12 @@ bool deleteTransaction(
 /// (obf-1247); the Transactions, newest first, the latest
 /// [shownTransactions] and the older folded under how many they are,
 /// each opening its form for who may change it, or read-only while it
-/// holds the bank's details (obf-1362); then the months, the
+/// holds the bank's details, on the page under a search that lists,
+/// none folded, only those holding every word typed, with "All" beside
+/// it, which empties it (obf-1362); then the months, the
 /// latest with its income, spending and categories, the older folded
-/// under "Older months". The folds are kept per Note on this Device. It
+/// under "Older months", which, as the balance, cover the whole Account
+/// whatever the search. The folds are kept per Note on this Device. It
 /// reads the Account when the card is built anew and after a change of
 /// its own, never while building.
 class CardAccount extends StatefulWidget {
@@ -238,7 +241,7 @@ class CardAccount extends StatefulWidget {
   State<CardAccount> createState() => _CardAccountState();
 }
 
-class _CardAccountState extends State<CardAccount> {
+class _CardAccountState extends State<CardAccount> with SearchesAfterPause {
   late final _accounts = AccountNotes(widget.notes.store);
   late final _categories = AccountCategories(widget.notes.store);
   AccountNote? _account;
@@ -252,6 +255,15 @@ class _CardAccountState extends State<CardAccount> {
   var _mayImport = false;
   var _balance = 0;
   List<AccountTransaction> _transactions = const [];
+
+  /// The search over the Transactions, on the page (obf-1362).
+  final _query = TextEditingController();
+
+  /// The text [_found] was searched for; the field's own may be newer.
+  var _searched = '';
+
+  /// Those of [_transactions] the search finds, all while none is typed.
+  List<AccountTransaction> _found = const [];
 
   /// Whether this Device may change each Transaction, by id; none of
   /// them is removed.
@@ -283,6 +295,7 @@ class _CardAccountState extends State<CardAccount> {
     if (_read && lock == _lock) {
       // The app's words for the built-in categories may have changed.
       _name();
+      _search();
       return;
     }
     _read = true;
@@ -296,6 +309,12 @@ class _CardAccountState extends State<CardAccount> {
     // A Transaction changes no Note, so this reads every time the card
     // is built anew.
     _load();
+  }
+
+  @override
+  void dispose() {
+    _query.dispose();
+    super.dispose();
   }
 
   void _load() {
@@ -319,6 +338,33 @@ class _CardAccountState extends State<CardAccount> {
     // (obf-1363).
     _totals = widget.page && account.isMine ? _allAccounts() : const [];
     _name();
+    _search();
+  }
+
+  /// Reads which of [_transactions] the search finds: by payee, text,
+  /// reference, a bank detail's value, the category's name shown or the
+  /// amount (obf-1362, ADR 0090).
+  void _search() {
+    _searched = _query.text;
+    _found = _searched.trim().isEmpty
+        ? _transactions
+        : _accounts.transactionsMatching(
+            widget.noteId,
+            _searched,
+            shown: categoryWords(context.t),
+          );
+  }
+
+  /// A letter typed: the search runs once typing pauses.
+  void _typed(String _) => searchAfterPause(() => setState(_search));
+
+  /// The search set as a whole, or cleared, runs now.
+  void _set(String _) => searchNow(() => setState(_search));
+
+  /// All: the search emptied, every Transaction listed.
+  void _showAll() {
+    _query.clear();
+    _set('');
   }
 
   /// Reads the name shown for each category of [_transactions].
@@ -543,8 +589,14 @@ class _CardAccountState extends State<CardAccount> {
     final locale = Localizations.localeOf(context).toString();
     final date = numericDate(locale);
     final monthName = DateFormat.yMMMM(locale);
-    final older = _transactions.length - CardAccount.shownTransactions;
-    final transactions = older > 0 && !_allShown
+    // A search lists all it finds, nothing folded (obf-1362).
+    final searching = _searched.trim().isNotEmpty;
+    final older = searching
+        ? 0
+        : _transactions.length - CardAccount.shownTransactions;
+    final transactions = searching
+        ? _found
+        : older > 0 && !_allShown
         ? _transactions.take(CardAccount.shownTransactions).toList()
         : _transactions;
     final balance = Text(
@@ -618,7 +670,43 @@ class _CardAccountState extends State<CardAccount> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               _heading(t.accountTransactions),
-              if (transactions.isEmpty) Text(t.accountNoTransactions),
+              // Over the list it searches, on a band as every list's
+              // search (UI laws, "The header band"), while there is one
+              // to search (obf-1362).
+              if (widget.page && (_transactions.isNotEmpty || searching))
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 4),
+                  child: SearchBand(
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: BrowserSearchField(
+                            key: const ValueKey('account-transactions-search'),
+                            controller: _query,
+                            hint: t.transactionsSearchHint,
+                            onChanged: _typed,
+                            onSet: _set,
+                          ),
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(0, 8, 16, 0),
+                          child: OutlinedButton(
+                            key: const ValueKey('account-transactions-all'),
+                            onPressed: _showAll,
+                            child: Text(t.peopleAll),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              if (_transactions.isEmpty)
+                Text(t.accountNoTransactions)
+              else if (transactions.isEmpty)
+                Text(
+                  t.transactionsSearchNone,
+                  key: const ValueKey('account-transactions-none'),
+                ),
               for (final transaction in transactions)
                 _row(transaction, account, date, decimal),
               // The older ones folded under the latest, as a Tally's

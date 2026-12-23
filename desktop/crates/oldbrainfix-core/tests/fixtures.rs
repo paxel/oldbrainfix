@@ -3730,6 +3730,153 @@ const STATEMENT_COLUMNS: [&str; 16] = [
     r#"{"amount":"Betrag","date":"Tag","status":true}"#,
 ];
 
+/// What the generator's `account-statements` scenario searches for once
+/// its statements are in (obf-1362), its `_transactionQueries`.
+const TRANSACTION_QUERIES: [&str; 19] = [
+    "",
+    "Stadtwerke",
+    "müller",
+    "REWE",
+    "Gehalt",
+    "SAL-2026-03",
+    "e2e-strom",
+    "M-4711",
+    "DE98ZZZ",
+    "MOBIL-0815",
+    "Ausgang",
+    "Mandatsreferenz",
+    "Wertstellung",
+    "54,99",
+    "-54.99",
+    "kranz kaffee",
+    "parkplatz 40,00",
+    "Buchhandlung",
+    "Oma",
+];
+
+/// The searches of the generator's `account-statements` scenario
+/// (obf-1362, ADR 0090), its `_transactionSearch`: what [`Search`] finds
+/// with and without the bank details, reading every Note finding the
+/// same, and what DKB's own search finds, before and after an Account not
+/// Mine is added and a Transaction added, edited and removed; what
+/// `find_notes` and `read_transactions` with a search hand out while the
+/// AI reads the bank details and once it does not, and with DKB Hidden
+/// from AI.
+fn transaction_search(store: &Store, dkb: &str) -> Result<Value, Box<dyn std::error::Error>> {
+    use oldbrainfix_core::account_categories::ShownWords;
+    use oldbrainfix_core::account_notes::AccountNotes;
+    use oldbrainfix_core::account_statements::AccountStatements;
+    use oldbrainfix_core::ai_tools::ToolContent;
+    let notes = Notes::new(store);
+    let accounts = AccountNotes::new(store);
+    let statements = AccountStatements::new(store);
+    let english = ShownWords::new();
+    let ids = |found: Vec<Note>| found.into_iter().map(|n| n.id).collect::<Vec<_>>();
+    let searched = || -> Result<Value, Box<dyn std::error::Error>> {
+        let mut out = serde_json::Map::new();
+        for (key, details) in [("notes", true), ("withoutDetails", false)] {
+            let mut by = serde_json::Map::new();
+            for q in TRANSACTION_QUERIES {
+                let indexed = ids(Search::new(store)
+                    .reading_bank_details(details)
+                    .notes(q, None)?);
+                let scanned = ids(Search::scanning(store)
+                    .reading_bank_details(details)
+                    .notes(q, None)?);
+                assert_eq!(indexed, scanned, "{key}: {q:?}");
+                by.insert(q.to_string(), json!(indexed));
+            }
+            out.insert(key.to_string(), Value::Object(by));
+        }
+        for (key, details) in [("matching", true), ("matchingWithoutDetails", false)] {
+            let mut by = serde_json::Map::new();
+            for q in TRANSACTION_QUERIES {
+                let found: Vec<String> = accounts
+                    .transactions_matching(dkb, q, &english, details)?
+                    .into_iter()
+                    .map(|t| t.id)
+                    .collect();
+                by.insert(q.to_string(), json!(found));
+            }
+            out.insert(key.to_string(), Value::Object(by));
+        }
+        Ok(Value::Object(out))
+    };
+    let text = |name: &str, args: &Value| {
+        store
+            .read_tool(name, args, &berlin)
+            .content
+            .iter()
+            .filter_map(|c| match c {
+                ToolContent::Text(t) => Some(t.as_str()),
+                ToolContent::Jpeg(_) => None,
+            })
+            .collect::<Vec<_>>()
+            .join("\n")
+    };
+    let asked = || -> Result<Value, Box<dyn std::error::Error>> {
+        let mut transactions = serde_json::Map::new();
+        for q in ["mobil", "ausgang", "parkplatz", ""] {
+            let args = json!({"note": dkb, "search": q});
+            transactions.insert(q.to_string(), json!(text("read_transactions", &args)));
+        }
+        let words = json!({"words": ["MOBIL-0815", "Stadtwerke", "SAL-2026-03", "Wertstellung"]});
+        Ok(json!({
+            "aiReadsDetails": statements.ai_reads_details()?,
+            "findNotes": text("find_notes", &words),
+            "readTransactions": transactions,
+        }))
+    };
+    let before = searched()?;
+    let on = asked()?;
+    statements.set_ai_reads_details(false)?;
+    let off = asked()?;
+    let held = notes.capture("Anna savings", None, None)?.id;
+    accounts.make(&held, "EUR")?;
+    accounts.set_mine(&held, false)?;
+    accounts.add(
+        &held,
+        Day::new(2026, 4, 12),
+        5000,
+        Some("Oma Erna"),
+        None,
+        None,
+    )?;
+    let late = accounts.add(
+        dkb,
+        Day::new(2026, 4, 12),
+        -1990,
+        Some("Buchladen"),
+        None,
+        Some("Roman"),
+    )?;
+    accounts.edit_transaction(
+        &late.id,
+        Day::new(2026, 4, 12),
+        -1990,
+        Some("Buchhandlung"),
+        None,
+        Some("Roman"),
+    )?;
+    let stadtwerke = accounts
+        .transactions(dkb)?
+        .into_iter()
+        .find(|t| t.payee.as_deref() == Some("Stadtwerke"))
+        .ok_or("no Stadtwerke")?;
+    accounts.trash_transaction(&stadtwerke.id)?;
+    let after = searched()?;
+    store.set_hidden_from_ai(dkb, true)?;
+    let hidden = asked()?;
+    store.set_hidden_from_ai(dkb, false)?;
+    Ok(json!({
+        "before": before,
+        "aiOn": on,
+        "aiOff": off,
+        "after": after,
+        "hidden": hidden,
+    }))
+}
+
 /// A statement's row as the generator's `_statementRow` writes it.
 fn statement_row(r: &oldbrainfix_core::account_statements::StatementRow) -> Value {
     json!({
@@ -4051,6 +4198,7 @@ fn account_statements_reads(store: &Store) -> Result<Value, Box<dyn std::error::
             (p.to_string(), json!(read))
         })
         .collect();
+    let search = transaction_search(store, &dkb)?;
     Ok(json!({
         "steps": steps,
         "accounts": held,
@@ -4059,6 +4207,7 @@ fn account_statements_reads(store: &Store) -> Result<Value, Box<dyn std::error::
         "dates": dates,
         "camtAmounts": camt_amounts,
         "storedColumns": stored,
+        "search": search,
     }))
 }
 

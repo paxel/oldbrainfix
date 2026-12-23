@@ -32,8 +32,10 @@ abstract final class SearchIndex {
   /// older version took in without them. 4: a Person's names, company,
   /// email addresses and phone numbers too (obf-1241). 5: an Account's
   /// IBAN too, compact and in groups of four (obf-1363). 6: the last four
-  /// digits of an Account's card number too (obf-1379).
-  static const version = 6;
+  /// digits of an Account's card number too (obf-1379). 7: a
+  /// Transaction's payee, text, reference and the values of its details
+  /// too, its text as it is (obf-1362).
+  static const version = 7;
 
   /// The entities whose texts, at some time, held [wanted], folded and
   /// not empty, and those the shown pending sets change: every
@@ -64,18 +66,25 @@ abstract final class SearchIndex {
     }
   }
 
-  /// What the index holds of the entry that wrote [value] to [field],
-  /// folded: every way search reads such a text, a line apart, or
-  /// null for a field search does not read. A `text` is read as a Note's
-  /// with its boxes as written, a Section's and a Line's. A Login's
+  /// What the index holds of the entry of [entity] that wrote [value] to
+  /// [field], folded: every way search reads such a text, a line apart,
+  /// or null for a field search does not read. A `text` is read as a
+  /// Note's with its boxes as written, a Section's and a Line's, and a
+  /// Transaction's as it is. A Transaction's payee and reference are read
+  /// as they are, and the values of its details a line each, never their
+  /// names (obf-1362, ADR 0090). A Login's
   /// username and addresses are read, never its password or one-time
   /// code (ADR 0064); a Person's names and company as they are, its email
   /// addresses and phone numbers a line each (ADR 0075); an Account's
   /// IBAN compact and in groups of four, a line each (ADR 0092); only the
   /// last four digits of its card's number, never the whole number nor
   /// its code (ADR 0093).
-  static String? textOf(String field, String? value) {
+  static String? textOf(String field, String? value, {String entity = ''}) {
     if (value == null) return null;
+    if (field == TransactionKeys.text &&
+        entity.startsWith(TransactionKeys.prefix)) {
+      return Findings.fold(value);
+    }
     if (field == NoteKeys.text) {
       final stored = StoredText.read(value);
       final shown = stored.editable
@@ -90,6 +99,8 @@ abstract final class SearchIndex {
       );
     }
     if (field == TallyKeys.line ||
+        field == TransactionKeys.payee ||
+        field == TransactionKeys.reference ||
         field == LoginKeys.username ||
         field == LoginKeys.addresses ||
         _personTexts.contains(field) ||
@@ -101,6 +112,11 @@ abstract final class SearchIndex {
     if (field == PersonKeys.emails) {
       return Findings.fold(
         [for (final e in PersonNotes.emailsOf(value)) e.address].join('\n'),
+      );
+    }
+    if (field == TransactionKeys.details) {
+      return Findings.fold(
+        [for (final (_, v) in AccountNotes.detailsOf(value)) v].join('\n'),
       );
     }
     if (field == AccountKeys.iban) {
@@ -166,7 +182,11 @@ abstract final class SearchIndex {
             [held, newest],
           );
           for (final r in rows) {
-            final text = textOf(r['field'] as String, r['value'] as String?);
+            final text = textOf(
+              r['field'] as String,
+              r['value'] as String?,
+              entity: r['entity'] as String,
+            );
             if (text != null && text.isNotEmpty) {
               add.execute([r['entity'] as String, text]);
             }
@@ -204,7 +224,9 @@ abstract final class SearchIndex {
       "'${PersonKeys.middleName}', '${PersonKeys.familyName}', "
       "'${PersonKeys.suffix}', '${PersonKeys.company}', "
       "'${PersonKeys.emails}', '${PersonKeys.phones}', "
-      "'${AccountKeys.iban}', '${AccountKeys.cardNumber}') "
+      "'${AccountKeys.iban}', '${AccountKeys.cardNumber}', "
+      "'${TransactionKeys.payee}', '${TransactionKeys.reference}', "
+      "'${TransactionKeys.details}') "
       "OR substr(field, 1, ${NoteKeys.transcriptPrefix.length}) = "
       "'${NoteKeys.transcriptPrefix}' "
       "OR substr(field, 1, ${NoteKeys.ocrPrefix.length}) = "

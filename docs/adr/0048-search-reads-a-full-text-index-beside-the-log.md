@@ -79,3 +79,7 @@ Amended by obf-1241 (ADR 0075): the index reads a Person's name parts and compan
 ## Payment cards (obf-1379)
 
 Amended by obf-1379 (ADR 0093): the index reads only the last four digits of an Account's card number (`account:card_number`), never the whole number nor the card's code, and search finds an Account by them. Its version goes to 6, so every Device builds it anew once. (Version 5, an Account's IBAN, came with ADR 0092.)
+
+## Transactions (obf-1362)
+
+Amended by obf-1362 (ADR 0090): the index reads a Transaction's payee and reference (`payee`, `reference`) as they are, the values of its details (`details`) a line each, never their names, and the `text` of an entity whose id is a Transaction's (`transaction:`) as it is, not as a Note's, so a Transaction's text that happens to read as a marked value is held whole. Search reads every Transaction not removed that names its Account and holds a readable day and amount, and finds the Account by it, as a Tally entry's line finds its Tally. A search that leaves the bank details out, as the AI's do while the person does not let it read them, takes a Transaction found only by its details' row as a candidate too many and reads it away. A Transaction an import writes adds up to four short rows, taken in by the mark as every entry is; an edit adds a row and a removal none. Its version goes to 7, so every Device builds it anew once.

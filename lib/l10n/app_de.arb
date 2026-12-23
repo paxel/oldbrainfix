@@ -1689,6 +1689,8 @@
   "accountAddTransaction": "Buchung hinzufügen",
   "accountTransactions": "Buchungen",
   "accountNoTransactions": "Noch keine Buchungen.",
+  "transactionsSearchHint": "Buchungen suchen",
+  "transactionsSearchNone": "Keine Buchung gefunden",
   "accountOlderTransactions": "{count, plural, =1{1 ältere Buchung} other{{count} ältere Buchungen}}",
   "accountOlderMonths": "Ältere Monate",
   "accountIncome": "Einnahmen",

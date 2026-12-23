@@ -201,7 +201,7 @@ List<Map<String, Object?>> askTools() {
     ),
     _tool(
       'find_notes',
-      "Finds Notes by words, for asking about them (#267): each word is searched in the text, Sections, Transcripts, Photo Texts, attached files' names and Attachment Texts, Tally entries' lines, list Lines, a Login's username and addresses, never its password, and a Person's names, company, emails and phone numbers, and an Account's IBAN, with or without its spaces, and the last four digits of its card's number, never the whole number nor the card's code, ignoring case, and the Notes holding most of the words come first, then the newest. Each Note found names its id, title (its name as the app shows it), capture time, Area or Topic, the words it holds and a short excerpt of its text; read_note reads it in full. Search again with other words, synonyms and spellings when little is found. Neither the trash nor merged Notes count.",
+      "Finds Notes by words, for asking about them (#267): each word is searched in the text, Sections, Transcripts, Photo Texts, attached files' names and Attachment Texts, Tally entries' lines, list Lines, a Login's username and addresses, never its password, and a Person's names, company, emails and phone numbers, and an Account's IBAN, with or without its spaces, and the last four digits of its card's number, never the whole number nor the card's code, and its transactions' payees and texts, ignoring case, and the Notes holding most of the words come first, then the newest. Each Note found names its id, title (its name as the app shows it), capture time, Area or Topic, the words it holds and a short excerpt of its text; read_note reads it in full. Search again with other words, synonyms and spellings when little is found. Neither the trash nor merged Notes count.",
       {
         'limit': _integer(
           "How many Notes at most, 20 when left out, at most 50",
@@ -281,7 +281,10 @@ List<Map<String, Object?>> askTools() {
     _tool(
       'read_transactions',
       _transactionsDescription,
-      _rangeProperties({'note': id('Note of the Account')}),
+      _rangeProperties({
+        'note': id('Note of the Account'),
+        'search': _string(_transactionsSearch),
+      }),
       ['note'],
     ),
     _tool(
@@ -329,6 +332,11 @@ const _transactionsMax = 200;
 /// too (obf-1245, ADR 0078).
 const _transactionsDescription =
     "Reads the transactions of an Account (a household book), newest first, everyone's, the latest 200 at most (found counts them all), only those of a range of days when one is given: each with its day, amount in the Account's currency (money out negative), payee, category by its name (transfer: true for money moved between the user's own Accounts) and text. Beside them the Account's currency and balance, and for each month of the range its income, spending and the sum of each category, reckoned for you. The range goes by the transaction's day. When the user lets the AI read bank details, each also has its details: the further columns of the bank's statement, each with its name and value.";
+
+/// What `read_transactions`' `search` takes, as the desktop core's AI
+/// port says it too (obf-1362, ADR 0090).
+const _transactionsSearch =
+    "Only the transactions holding every word of this in their payee, text, category, amount (such as 42.50) or, when the user lets the AI read bank details, reference and details, ignoring case";
 
 /// The characters of a title and an excerpt the asking tools give.
 const _titleChars = 100;
@@ -1025,7 +1033,12 @@ extension AskTools on Store {
         if (words.isEmpty) throw const _Invalid('words holds no word');
         final place = _optionalText(args, 'place');
         final limit = _limitArg(args, _findLimit, _findMax);
-        final search = Search(this);
+        // A Transaction's bank details only while the person lets the AI
+        // read them (obf-1362, ADR 0090).
+        final search = Search(
+          this,
+          bankDetails: AccountStatements(this).aiReadsDetails,
+        );
         // By id: the Note and the words it holds, in the order asked.
         final found = <String, (Note, List<String>)>{};
         for (final word in words) {
@@ -1411,7 +1424,10 @@ extension AskTools on Store {
   /// category by the name shown, a built-in one by its English word
   /// (obf-1246, ADR 0079); none for none and for "Transfer". Each with
   /// its details while the user lets the AI read them (obf-1362, ADR
-  /// 0090).
+  /// 0090). With `search`, only those holding every word of it
+  /// ([AccountNotes.transactionsMatching]), each category by its English
+  /// word as handed out, the details searched only while the AI may read
+  /// them; the months then reckon only those.
   Map<String, Object?> _transactions(Object? args) {
     final range = _Range.of(args);
     final note = _textArg(args, 'note');
@@ -1427,11 +1443,15 @@ extension AskTools on Store {
             category == AccountKeys.transferCategory
         ? null
         : categories.nameOf(category);
+    final details = AccountStatements(this).aiReadsDetails;
     final found = [
-      for (final t in accounts.transactions(note))
+      for (final t in accounts.transactionsMatching(
+        note,
+        _optionalText(args, 'search') ?? '',
+        bankDetails: details,
+      ))
         if (range.holds(t.date)) t,
     ];
-    final details = AccountStatements(this).aiReadsDetails;
     return {
       'balance': amount(accounts.balance(note)),
       'currency': currency,
