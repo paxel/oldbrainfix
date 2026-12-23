@@ -17500,12 +17500,17 @@ Map<String, Object?> _backlinks() {
   }
 }
 
+/// The UTC wall clock: a day as UTC has it.
+DateTime _utcWall(DateTime utc) => utc;
+
 /// The Heads-ups the Routine editor offers (obf-1087): its list per
 /// schedule, the units a custom one is given in and the most of each,
 /// and the minutes a number of a unit makes or none, at the edges; then
 /// offsets as stored, read and written back.
 /// The month calendar: which schedules are due more than once a week,
-/// and what lies on which day of November 2026.
+/// and what lies on which day of November 2026; then with pauses
+/// (obf-1378) what lies on which day, each Routine's next Occurrences
+/// and those of edits of them, on the UTC wall clock.
 Map<String, Object?> _monthMarks() {
   Map<String, Object?> shown(
     String name,
@@ -17611,10 +17616,128 @@ Map<String, Object?> _monthMarks() {
     marks.create(r['text'] as String, schedule(r));
   }
   final days = {
-    for (final MapEntry(:key, :value) in marks.monthMarks(2026, 11).entries)
+    for (final MapEntry(:key, :value)
+        in marks.monthMarks(2026, 11, _utcWall).entries)
       '$key': [for (final row in value) row.note?.text],
   };
   store.close();
+  // Bins paused on Monday the 2nd until the 17th, its run on the 10th
+  // Done ahead and the 3rd's moved to the 4th by Tomorrow, both in the
+  // pause; Choir paused after its run on the 11th until Unpause; Rent,
+  // never paused, moved from the 1st of December to the 2nd.
+  final pausedRoutines = [
+    {...shown('', '2026-10-06', [], 'FREQ=WEEKLY;BYDAY=TU'), 'text': 'Bins'},
+    {
+      ...shown('', '2026-11-04', ['19:00'], 'FREQ=WEEKLY'),
+      'text': 'Choir',
+    },
+    {
+      ...shown('', '2026-01-01', [], 'FREQ=MONTHLY;BYMONTHDAY=1'),
+      'text': 'Rent',
+    },
+  ];
+  const madeAt = '2026-11-02T09:00:00.000Z';
+  final steps = <Map<String, Object?>>[
+    {
+      'at': madeAt,
+      'do': 'tomorrow',
+      'text': 'Bins',
+      'occurrence': '2026-11-03',
+    },
+    {'at': madeAt, 'do': 'done', 'text': 'Bins', 'occurrence': '2026-11-10'},
+    {'at': madeAt, 'do': 'pause', 'text': 'Bins', 'backOn': '2026-11-17'},
+    {
+      'at': madeAt,
+      'do': 'tomorrow',
+      'text': 'Rent',
+      'occurrence': '2026-12-01',
+    },
+    {
+      'at': '2026-11-11T20:00:00.000Z',
+      'do': 'pause',
+      'text': 'Choir',
+      'backOn': null,
+    },
+  ];
+  const pausedNow = '2026-11-29T08:00:00.000Z';
+  const from = '2026-11-02';
+  // Edits the Routine editor previews: Bins on Thursdays and as a
+  // Reminder, Choir on Thursdays, Rent on the 15th.
+  final previews = [
+    {...shown('', '2026-10-01', [], 'FREQ=WEEKLY;BYDAY=TH'), 'text': 'Bins'},
+    {
+      ...shown('', '2026-11-05', ['10:00'], null),
+      'text': 'Bins',
+    },
+    {
+      ...shown('', '2026-11-05', ['18:00'], 'FREQ=WEEKLY'),
+      'text': 'Choir',
+    },
+    {
+      ...shown('', '2026-01-15', [], 'FREQ=MONTHLY;BYMONTHDAY=15'),
+      'text': 'Rent',
+    },
+  ];
+  var now = DateTime.parse(madeAt);
+  final pausedStore = Store.inMemory(clock: () => now);
+  final paused = Routines(pausedStore);
+  final ids = <String, String>{};
+  for (final r in pausedRoutines) {
+    final text = r['text'] as String;
+    ids[text] = paused.create(text, schedule(r)).id;
+  }
+  for (final step in steps) {
+    now = DateTime.parse(step['at'] as String);
+    final id = ids[step['text']] ?? '';
+    final key = step['occurrence'];
+    final occurrence = key is String ? Occurrence.tryParse(key) : null;
+    final backOn = step['backOn'];
+    switch ((step['do'], occurrence)) {
+      case ('tomorrow', final o?):
+        paused.tomorrow(id, o);
+      case ('done', final o?):
+        paused.markDone(id, o);
+      case ('pause', _):
+        paused.pause(
+          id,
+          _utcWall,
+          backOn: backOn is String ? Day.tryParse(backOn) : null,
+        );
+    }
+  }
+  now = DateTime.parse(pausedNow);
+  final start = Day.tryParse(from) ?? Day(2026, 11, 2);
+  List<String> keys(List<Occurrence> occurrences) => [
+    for (final o in occurrences) o.key,
+  ];
+  final pausedDays = {
+    for (final MapEntry(:key, :value)
+        in paused.monthMarks(2026, 11, _utcWall).entries)
+      '$key': [for (final row in value) row.note?.text],
+  };
+  final next = {
+    for (final MapEntry(key: text, value: id) in ids.entries)
+      if (paused.byId(id) case final routine?)
+        text: keys(paused.nextRunning(routine, start, 3, _utcWall)),
+  };
+  final previewed = [
+    for (final p in previews)
+      if (paused.byId(ids[p['text']] ?? '') case final routine?)
+        {
+          ...p,
+          'next': keys(
+            paused.pauses.nextOf(
+              routine,
+              schedule(p),
+              start,
+              3,
+              _utcWall,
+              pausedStore.allDayFrom,
+            ),
+          ),
+        },
+  ];
+  pausedStore.close();
   return {
     'moreThanWeekly': [
       for (final c in cases) {...c, 'more': schedule(c).moreThanWeekly},
@@ -17632,6 +17755,35 @@ Map<String, Object?> _monthMarks() {
           },
       ],
       'days': days,
+    },
+    'paused': {
+      'year': 2026,
+      'month': 11,
+      'madeAt': madeAt,
+      'routines': [
+        for (final r in pausedRoutines)
+          {
+            'text': r['text'],
+            'start': r['start'],
+            'times': r['times'],
+            'rule': r['rule'],
+          },
+      ],
+      'steps': steps,
+      'now': pausedNow,
+      'days': pausedDays,
+      'from': from,
+      'next': next,
+      'previews': [
+        for (final p in previewed)
+          {
+            'text': p['text'],
+            'start': p['start'],
+            'times': p['times'],
+            'rule': p['rule'],
+            'next': p['next'],
+          },
+      ],
     },
   };
 }
@@ -22178,7 +22330,12 @@ Future<void> main(List<String> args) async {
     'twice a day and every other day among them, weekly, every seventh '
     'day, the 1st and the 15th, monthly, yearly and a Reminder not; then '
     'Routines and Reminders and what lies on each day of November 2026, '
-    'in the Agenda\'s order, the daily one left out.\n'
+    'in the Agenda\'s order, the daily one left out; then under `paused` '
+    '(obf-1378) Routines paused until a day, with an Occurrence Done and '
+    'one moved by Tomorrow in the pause, and until Unpause, beside one '
+    'never paused, what lies on each day of that month, the next '
+    'Occurrences of each and those of edits of them, the pauses left '
+    'out.\n'
     '- `markdown.json`: formatted text: for each text its lines with their '
     'kind, level, number and parts, as read, what it reads as without its '
     'marks and as it shows with its covered text as dots, whether it uses '

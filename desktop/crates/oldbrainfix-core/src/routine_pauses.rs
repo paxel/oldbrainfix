@@ -11,7 +11,8 @@ use crate::alarms::{instant_of, start_of};
 use crate::entry::Entry;
 use crate::person_settings::keys::ENTITY;
 use crate::routines::{Routine, Routines};
-use crate::schedule::{ClockTime, Day, Occurrence, WallClock};
+use crate::schedule::{ClockTime, Day, Occurrence, Schedule, WallClock};
+use crate::settings::{DEFAULT_ALL_DAY_FROM, DeviceSettings};
 use crate::store::Store;
 use crate::{Error, Result};
 
@@ -133,6 +134,38 @@ impl RoutinePauses {
         let start = start_of(occurrence, all_day_from);
         self.holds(routine, instant_of(start.day, start.time, wall), wall)
     }
+
+    /// The first `count` Occurrences of `schedule` on `from` or after it,
+    /// within [`Schedule::LOOK_AHEAD_YEARS`], those that start in a pause
+    /// of `routine` on `wall` left out, Done or not, an all-day one's at
+    /// `all_day_from` (obf-1378): none after the start of a pause until
+    /// Unpause. `schedule` is the Routine's own or an edit of it, as the
+    /// Routine editor previews; one that happens once is a Reminder's,
+    /// which is never paused. As the Dart core's `RoutinePauses.nextOf`.
+    pub fn next_of(
+        &self,
+        routine: &Routine,
+        schedule: &Schedule,
+        from: Day,
+        count: usize,
+        wall: &WallClock,
+        all_day_from: ClockTime,
+    ) -> Vec<Occurrence> {
+        let pauses = self.of(routine);
+        if schedule.once() || pauses.is_empty() {
+            return schedule.next(from, count);
+        }
+        // A pause until Unpause holds all that starts after the day it
+        // began.
+        let to = pauses
+            .iter()
+            .filter(|p| p.until(wall).is_none())
+            .map(|p| Day::today(p.from, wall))
+            .min();
+        schedule.next_kept(from, count, to, |occurrence| {
+            !self.holds_occurrence(routine, occurrence, wall, all_day_from)
+        })
+    }
 }
 
 /// The start of the pause an entry of a Routine's field opens: `ON` or
@@ -197,6 +230,36 @@ impl Routines<'_> {
         self.store
             .append(ENTITY, &keys::pause(id), Some(&value), None)
             .map(drop)
+    }
+
+    /// The first `count` Occurrences of `routine` on `from` or after it,
+    /// those Tomorrow added among them, as [`RoutinePauses::next_of`]
+    /// leaves them with the person's pauses on `wall` at this Device's
+    /// all-day time (obf-1378): what a Session's card tells its next run
+    /// from. Done and skipped ones stay. As the Dart core's
+    /// `nextRunning`.
+    pub fn next_running(
+        &self,
+        routine: &Routine,
+        from: Day,
+        count: usize,
+        wall: &WallClock,
+    ) -> Result<Vec<Occurrence>> {
+        let pauses = self.pauses()?;
+        let all_day = if pauses.of(routine).is_empty() {
+            DEFAULT_ALL_DAY_FROM
+        } else {
+            DeviceSettings::new(self.store).all_day_from()?
+        };
+        let mut kept = pauses.next_of(routine, &routine.schedule, from, count, wall, all_day);
+        for o in &routine.moved {
+            if o.day >= from && !pauses.holds_occurrence(routine, o, wall, all_day) {
+                kept.push(*o);
+            }
+        }
+        kept.sort();
+        kept.truncate(count);
+        Ok(kept)
     }
 
     /// Unpause: the pause the Routine `id` is in ends now, on all of this

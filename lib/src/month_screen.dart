@@ -76,10 +76,12 @@ class _MonthScreenState extends State<MonthScreen> with TicksAtOnce {
     unawaited(_readCalendar());
   }
 
-  /// Reads the month's marks; where this Device hides what is checked,
-  /// what is Done or skipped leaves as on the Agenda (#217).
+  /// Reads the month's marks, with days as this Device shows them, what
+  /// lies in a pause left out (obf-1378); where this Device hides what
+  /// is checked, what is Done or skipped leaves as on the Agenda (#217).
   void _read() {
-    final marks = Routines(_store).monthMarks(_month.year, _month.month);
+    final marks = Routines(_store)
+        .monthMarks(_month.year, _month.month, deviceWallClock);
     if (!_store.agendaHidesChecked) {
       _marks = marks;
       return;

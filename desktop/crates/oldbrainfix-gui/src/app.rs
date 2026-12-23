@@ -223,7 +223,7 @@ use crate::read_text;
 use crate::relations_view::{self, KindAsk, PersonCard, RelationAsk};
 use crate::rich_paste;
 use crate::ring::{self, Rung};
-use crate::routine_editor::{Intent, OwnAsk, RENAG_CHOICES, RoutineEditor};
+use crate::routine_editor::{Intent, OwnAsk, PausedPreview, RENAG_CHOICES, RoutineEditor};
 use crate::running::{self, Abort, Ended, Job, JobId};
 use crate::schedule_text::{agenda_day_text, day_text, occurrence_time, pause_line, schedule_text};
 use crate::search_aside::{Searching, Work};
@@ -13094,6 +13094,8 @@ impl App {
                     let mut editor = RoutineEditor::edit(&routine, note, today, renag)
                         .with_heads_ups(&heads_ups);
                     editor.pause = routines.pause_of(&id, &*self.wall)?;
+                    // Its preview leaves out what lies in a pause (obf-1378).
+                    editor.set_paused(self.paused_preview(routine)?);
                     // What only a Manager may change is shown as it is,
                     // the person's own Heads-ups editable (obf-1046).
                     self.editor = Some(if self.store.may_change_routine(&id)? {
@@ -27133,14 +27135,36 @@ impl App {
     }
 
     /// Reads the pause of the Routine the editor shows again, after Pause
-    /// or Unpause wrote it (obf-1378).
+    /// or Unpause wrote it, and what its preview leaves out (obf-1378).
     fn read_editor_pause(&mut self) -> oldbrainfix_core::Result<()> {
-        if let Some(editor) = &mut self.editor
-            && let Some(id) = editor.routine.clone()
-        {
-            editor.pause = Routines::new(&self.store).pause_of(&id, &*self.wall)?;
+        let Some(id) = self.editor.as_ref().and_then(|e| e.routine.clone()) else {
+            return Ok(());
+        };
+        let routines = Routines::new(&self.store);
+        let pause = routines.pause_of(&id, &*self.wall)?;
+        let preview = match routines.by_id(&id)? {
+            Some(routine) => Some(self.paused_preview(routine)?),
+            None => None,
+        };
+        if let Some(editor) = &mut self.editor {
+            editor.pause = pause;
+            if let Some(preview) = preview {
+                editor.set_paused(preview);
+            }
         }
         Ok(())
+    }
+
+    /// What the preview of `routine`'s next Occurrences in its editor
+    /// leaves out (obf-1378): the person's pauses on this Device's wall
+    /// clock, at its all-day time.
+    fn paused_preview(&self, routine: Routine) -> oldbrainfix_core::Result<PausedPreview> {
+        Ok(PausedPreview {
+            routine,
+            pauses: Routines::new(&self.store).pauses()?,
+            wall: self.wall.clone(),
+            all_day: DeviceSettings::new(&self.store).all_day_from()?,
+        })
     }
 
     /// The month calendar as it shows: the month and day of
@@ -27154,7 +27178,8 @@ impl App {
             .unwrap_or((Day::new(today.year, i64::from(today.month), 1), today));
         let store = &self.store;
         let places = Places::new(store);
-        let marks = Routines::new(store).month_marks(first.year, i64::from(first.month))?;
+        // What lies in a pause is left out as on the Agenda (obf-1378).
+        let marks = Routines::new(store).month_marks(first.year, i64::from(first.month), wall)?;
         let hides_checked = DeviceSettings::new(store).agenda_hides_checked()?;
         // A Session's box only shows Done (#208); its picks are made on
         // the Agenda, so here it says how many it picks.

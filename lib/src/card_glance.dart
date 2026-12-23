@@ -29,7 +29,7 @@ typedef CardGlance = ({List<String> lines, Map<int, TallyCheckWeeks> grids});
 /// (obf-1203), then its last three weeks as a grid (obf-1375); else of a
 /// Session
 /// Note (#191) the next run of any of its Routines neither Done nor
-/// skipped and how many runs of all of them were Done and skipped this
+/// skipped nor in a pause (obf-1378) and how many runs of all of them were Done and skipped this
 /// week (#269), weeks from
 /// [weekStart], or without a Routine how many it picks; of a Login its
 /// username and first address, never a secret (obf-1195); of a Person its
@@ -182,12 +182,13 @@ class CardGlances {
       done += history.thisWeek.done;
       skipped += history.thisWeek.skipped;
       // The Routine's own Occurrences, those Tomorrow added among them
-      // (#269).
-      final upcoming = [
-        ...routine.schedule.next(history.today, 64),
-        for (final occurrence in routine.moved)
-          if (!(occurrence.day < history.today)) occurrence,
-      ]..sort();
+      // (#269), without those in a pause (obf-1378).
+      final upcoming = _routines.nextRunning(
+        routine,
+        history.today,
+        64,
+        deviceWallClock,
+      );
       for (final occurrence in upcoming) {
         if (routine.doneAt(occurrence) == null &&
             routine.skippedAt(occurrence) == null) {

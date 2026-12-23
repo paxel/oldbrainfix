@@ -9,6 +9,7 @@ import 'package:oldbrainfix/src/app.dart';
 import 'package:oldbrainfix/src/app_lock.dart';
 import 'package:oldbrainfix/src/dates.dart';
 import 'package:oldbrainfix/src/routine_editor_screen.dart';
+import 'package:oldbrainfix/src/schedule_text.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import 'fake_alarms.dart';
@@ -45,6 +46,13 @@ void main() {
 
   /// The line of a Routine paused until [day].
   String backOn(Day day) => en.routineBackOn(shortDayInWords('en', day, today));
+
+  /// The editor's preview line of the 08:00 Occurrence on [day] of
+  /// October 2026 (obf-1378).
+  String next(int day) {
+    final o = Occurrence(Day(2026, 10, day), ClockTime(8, 0));
+    return '${dayText('en', o.day)}  ${occurrenceTime(en, 'en', o)}';
+  }
 
   final panel = find.byKey(const ValueKey('routinePause'));
   final pauseButton = find.byKey(const ValueKey('routine-pause'));
@@ -225,6 +233,47 @@ void main() {
       routines.pause(pills.id, deviceWallClock);
       await tester.pumpAndSettle();
       expect(tester.widget<Text>(line).data, en.routinePaused);
+    });
+
+    testWidgets('the next Occurrences leave out what lies in the pause, and '
+        'follow Pause… and Unpause (obf-1378)', (tester) async {
+      final pills = routines.create('pills', daily());
+      await edit(tester, pills);
+      await scrollTo(tester, panel);
+      expect(find.text(next(25)), findsOneWidget);
+
+      await tap(tester, pauseButton);
+      await tap(tester, calendarDay(27));
+      await tap(tester, ok);
+      // This morning's began before the pause.
+      expect(find.text(next(24)), findsOneWidget);
+      expect(find.text(next(25)), findsNothing);
+      expect(find.text(next(27)), findsOneWidget);
+
+      now = now.add(const Duration(minutes: 1));
+      await scrollTo(tester, unpause);
+      await tap(tester, unpause);
+      expect(find.text(next(25)), findsOneWidget);
+      expect(find.text(next(27)), findsNothing);
+    });
+
+    testWidgets('paused until Unpause it previews none, and it still comes '
+        'up (obf-1378)', (tester) async {
+      final walk = routines.create(
+        'walk',
+        Schedule(
+          start: Day(2026, 10, 25),
+          times: [ClockTime(8, 0)],
+          rule: Recurrence.parse('FREQ=DAILY'),
+        ),
+      );
+      routines.pause(walk.id, deviceWallClock);
+      await edit(tester, walk);
+      await scrollTo(tester, panel);
+      for (final day in [25, 26, 27]) {
+        expect(find.text(next(day)), findsNothing, reason: 'day $day');
+      }
+      expect(find.text(en.neverDue), findsNothing);
     });
 
     testWidgets('a Reminder has no Pause…', (tester) async {

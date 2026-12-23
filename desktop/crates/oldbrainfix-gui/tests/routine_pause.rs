@@ -292,6 +292,34 @@ fn a_reminder_offers_no_pause() -> TestResult {
 }
 
 #[test]
+fn the_preview_leaves_out_the_pause_and_follows_pause_and_unpause() -> TestResult {
+    // obf-1378: the next Occurrences under the schedule.
+    let store = Arc::new(device()?);
+    let id = routine(&store, "Water the plants", &ten_am(true)?)?;
+    let mut harness = window(&store);
+    harness.state_mut().open_routine(&id);
+    harness.run();
+    let today = "Mon, 10/26/2026  10:00";
+    let back = "Fri, 10/30/2026  10:00";
+    assert!(shows(&harness, today));
+    assert!(!shows(&harness, back));
+    click(&mut harness, "Pause…")?;
+    click(&mut harness, "Friday, 30 Oct")?;
+    click(&mut harness, "OK")?;
+    assert!(!shows(&harness, today));
+    assert!(shows(&harness, back));
+    click(&mut harness, "Unpause")?;
+    assert!(shows(&harness, today));
+    // Until Unpause: none, and it still comes up.
+    click(&mut harness, "Pause…")?;
+    click(&mut harness, "OK")?;
+    assert_eq!(paused(&store, &id)?, Some(None));
+    assert!(!shows(&harness, "  10:00"));
+    assert!(!shows(&harness, "This never comes up."));
+    Ok(())
+}
+
+#[test]
 fn all_routines_and_the_notes_card_show_the_line() -> TestResult {
     let store = Arc::new(device()?);
     let water = routine(&store, "Water the plants", &ten_am(true)?)?;

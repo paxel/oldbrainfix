@@ -40,9 +40,9 @@ impl Glance {
 /// (obf-1375), of the user's own entries in a Shared
 /// Area as its detailed view counts unless another choice is picked
 /// (#190); else of a Session Note (#191) the next run of any of its
-/// Routines neither Done nor skipped and how many runs of all of them
-/// were Done and skipped this week (#269), or without a Routine how many
-/// it picks; weeks from `week_start`, 1 for Monday to 7 for Sunday
+/// Routines neither Done nor skipped nor in a pause (obf-1378) and how
+/// many runs of all of them were Done and skipped this week (#269), or
+/// without a Routine how many it picks; weeks from `week_start`, 1 for Monday to 7 for Sunday
 /// (obf-1376).
 pub fn read(
     store: &Store,
@@ -111,10 +111,8 @@ pub fn read(
                 done = done.saturating_add(history.this_week.done as i64);
                 skipped = skipped.saturating_add(history.this_week.skipped as i64);
                 // The Routine's own Occurrences, those Tomorrow added
-                // among them (#269).
-                let mut upcoming = routine.schedule.next(history.today, 64);
-                upcoming.extend(routine.moved.iter().filter(|o| o.day >= history.today));
-                upcoming.sort();
+                // among them (#269), without those in a pause (obf-1378).
+                let upcoming = routines.next_running(routine, history.today, 64, wall)?;
                 let first = upcoming
                     .into_iter()
                     .find(|o| routine.done_at(o).is_none() && routine.skipped_at(o).is_none());

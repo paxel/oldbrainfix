@@ -878,8 +878,21 @@ fn a_month_marks_the_days_of_what_is_due_once_a_week_or_rarer() -> Result<()> {
         routines.create(text, &fixture_schedule(routine)?)?;
     }
     let (year, of) = (month["year"].as_i64(), month["month"].as_i64());
-    let marks = routines.month_marks(year.unwrap_or_default(), of.unwrap_or_default())?;
-    let shown: serde_json::Map<String, serde_json::Value> = marks
+    let wall = |utc: DateTime<Utc>| utc.naive_utc();
+    let marks = routines.month_marks(year.unwrap_or_default(), of.unwrap_or_default(), &wall)?;
+    assert_eq!(
+        serde_json::Value::Object(month_texts(&marks)),
+        month["days"]
+    );
+    Ok(())
+}
+
+/// The texts of the Notes on each day of `marks`, by day, as the
+/// fixture keeps them.
+fn month_texts(
+    marks: &BTreeMap<Day, Vec<AgendaRow>>,
+) -> serde_json::Map<String, serde_json::Value> {
+    marks
         .iter()
         .map(|(day, rows)| {
             let texts = rows
@@ -888,8 +901,96 @@ fn a_month_marks_the_days_of_what_is_due_once_a_week_or_rarer() -> Result<()> {
                 .collect();
             (day.to_string(), serde_json::Value::Array(texts))
         })
-        .collect();
-    assert_eq!(serde_json::Value::Object(shown), month["days"]);
+        .collect()
+}
+
+/// The keys of `occurrences`, as the fixture keeps them.
+fn occurrence_keys(occurrences: &[Occurrence]) -> serde_json::Value {
+    serde_json::Value::Array(
+        occurrences
+            .iter()
+            .map(|o| serde_json::Value::from(o.key()))
+            .collect(),
+    )
+}
+
+#[test]
+fn a_paused_month_and_next_occurrences_are_as_the_fixture_says() -> Result<()> {
+    // obf-1378: written by the Dart core under `paused`.
+    let fixture = month_fixture()?;
+    let paused = &fixture["paused"];
+    let bad = |what: &str| Error::Invalid(format!("{what} in the paused month"));
+    let at = |key: &str| -> Result<DateTime<Utc>> {
+        parse_time(paused[key].as_str().ok_or_else(|| bad(key))?)
+    };
+    let now = std::sync::Arc::new(parking_lot::Mutex::new(at("madeAt")?));
+    let held = now.clone();
+    let store = Store::in_memory(Box::new(move || *held.lock()), || {
+        Ok(crate::signing::SigningKey::from_seed([1; 32]))
+    })?;
+    let routines = Routines::new(&store);
+    let wall = |utc: DateTime<Utc>| utc.naive_utc();
+    let mut ids: BTreeMap<String, String> = BTreeMap::new();
+    for routine in paused["routines"]
+        .as_array()
+        .ok_or_else(|| bad("routines"))?
+    {
+        let text = routine["text"].as_str().ok_or_else(|| bad("text"))?;
+        let made = routines.create(text, &fixture_schedule(routine)?)?;
+        ids.insert(text.to_string(), made.id);
+    }
+    let steps = paused["steps"].as_array().ok_or_else(|| bad("steps"))?;
+    assert_eq!(steps.len(), 5);
+    for step in steps {
+        *now.lock() = parse_time(step["at"].as_str().ok_or_else(|| bad("at"))?)?;
+        let text = step["text"].as_str().ok_or_else(|| bad("text"))?;
+        let id = ids.get(text).ok_or_else(|| bad(text))?;
+        let occurrence = step["occurrence"].as_str().and_then(Occurrence::parse);
+        match (step["do"].as_str(), occurrence) {
+            (Some("tomorrow"), Some(o)) => routines.tomorrow(id, &o, None)?,
+            (Some("done"), Some(o)) => routines.mark_done(id, &o, None)?,
+            (Some("pause"), _) => {
+                let back_on = step["backOn"].as_str().and_then(Day::parse);
+                routines.pause(id, back_on, &wall)?;
+            }
+            _ => return Err(bad("a step")),
+        }
+    }
+    *now.lock() = at("now")?;
+
+    let (year, of) = (paused["year"].as_i64(), paused["month"].as_i64());
+    let year = year.ok_or_else(|| bad("year"))?;
+    let marks = routines.month_marks(year, of.ok_or_else(|| bad("month"))?, &wall)?;
+    let days = paused["days"].as_object().ok_or_else(|| bad("days"))?;
+    assert!(!days.is_empty());
+    assert_eq!(&month_texts(&marks), days);
+
+    let from = paused["from"]
+        .as_str()
+        .and_then(Day::parse)
+        .ok_or_else(|| bad("from"))?;
+    let expected = paused["next"].as_object().ok_or_else(|| bad("next"))?;
+    assert_eq!(expected.len(), ids.len());
+    for (text, id) in &ids {
+        let routine = routines.by_id(id)?.ok_or_else(|| bad(text))?;
+        let next = routines.next_running(&routine, from, 3, &wall)?;
+        assert_eq!(Some(&occurrence_keys(&next)), expected.get(text), "{text}");
+    }
+
+    let previews = paused["previews"]
+        .as_array()
+        .ok_or_else(|| bad("previews"))?;
+    assert_eq!(previews.len(), 4);
+    let pauses = routines.pauses()?;
+    let all_day = DeviceSettings::new(&store).all_day_from()?;
+    for preview in previews {
+        let text = preview["text"].as_str().ok_or_else(|| bad("text"))?;
+        let id = ids.get(text).ok_or_else(|| bad(text))?;
+        let routine = routines.by_id(id)?.ok_or_else(|| bad(text))?;
+        let schedule = fixture_schedule(preview)?;
+        let next = pauses.next_of(&routine, &schedule, from, 3, &wall, all_day);
+        assert_eq!(occurrence_keys(&next), preview["next"], "{preview}");
+    }
     Ok(())
 }
 
@@ -909,7 +1010,7 @@ fn an_occurrence_tomorrow_added_lies_on_its_new_day_in_the_month() -> Result<()>
         &Occurrence::new(Day::new(2026, 11, 10), None),
         None,
     )?;
-    let marks = routines.month_marks(2026, 11)?;
+    let marks = routines.month_marks(2026, 11, &|utc: DateTime<Utc>| utc.naive_utc())?;
     let moved = marks
         .get(&Day::new(2026, 11, 11))
         .map(|rows| rows.iter().map(AgendaRow::moved).collect::<Vec<_>>());

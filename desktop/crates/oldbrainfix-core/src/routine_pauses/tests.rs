@@ -66,6 +66,24 @@ impl World {
         Ok(self.routines().spawn(&note.id, &schedule)?)
     }
 
+    /// A Routine of a new Note "bins" every Tuesday from 6 January 2026,
+    /// all day.
+    fn bins(&self) -> Made<Routine> {
+        let note = Notes::new(&self.store).capture("bins", None, None)?;
+        let rule = Recurrence::parse("FREQ=WEEKLY").map_err(|e| e.to_string())?;
+        let schedule = Schedule::new(Day::new(2026, 1, 6), &[], Some(rule)).ok_or("schedule")?;
+        Ok(self.routines().spawn(&note.id, &schedule)?)
+    }
+
+    /// The keys of the next three Occurrences of `id` from Monday 5
+    /// January, as a Session's card reads them.
+    fn next(&self, id: &str) -> Made<Vec<String>> {
+        let routines = self.routines();
+        let routine = routines.by_id(id)?.ok_or("the Routine")?;
+        let next = routines.next_running(&routine, Day::new(2026, 1, 5), 3, &europe)?;
+        Ok(next.iter().map(Occurrence::key).collect())
+    }
+
     /// The keys of the Occurrences of `id` the alarm plan rings.
     fn rung(&self, id: &str) -> Made<Vec<String>> {
         Ok(Alarms::new(&self.store)
@@ -294,6 +312,91 @@ fn unpause_and_a_later_pause_keep_what_an_earlier_pause_left_out() -> TestResult
     let pauses = routines.pauses()?;
     assert_eq!(pauses.by_routine.get(&pills.id).map(Vec::len), Some(2));
     assert_eq!(w.missed(&pills.id)?, missed);
+    Ok(())
+}
+
+#[test]
+fn the_month_calendar_leaves_out_what_starts_in_a_pause_unless_it_is_done() -> TestResult {
+    let w = World::new()?;
+    let bins = w.bins()?;
+    let routines = w.routines();
+    let thirteenth = Occurrence::new(Day::new(2026, 1, 13), None);
+    routines.mark_done(&bins.id, &thirteenth, None)?;
+    routines.pause(&bins.id, Some(Day::new(2026, 1, 20)), &europe)?;
+    let id = &bins.id;
+    let marked: Vec<String> = routines
+        .month_marks(2026, 1, &europe)?
+        .iter()
+        .flat_map(|(day, rows)| {
+            rows.iter()
+                .filter(move |r| r.routine.id == *id)
+                .map(move |_| day.to_string())
+        })
+        .collect();
+    assert_eq!(marked, ["2026-01-13", "2026-01-20", "2026-01-27"]);
+    Ok(())
+}
+
+#[test]
+fn the_next_occurrences_start_after_a_pause_and_none_follow_one_until_unpause() -> TestResult {
+    let w = World::new()?;
+    let pills = w.pills()?;
+    let routines = w.routines();
+    assert_eq!(
+        w.next(&pills.id)?,
+        ["2026-01-05T08:00", "2026-01-05T20:00", "2026-01-06T08:00"]
+    );
+    routines.pause(&pills.id, Some(Day::new(2026, 1, 9)), &europe)?;
+    // This morning's began before it.
+    assert_eq!(
+        w.next(&pills.id)?,
+        ["2026-01-05T08:00", "2026-01-09T08:00", "2026-01-09T20:00"]
+    );
+    routines.pause(&pills.id, None, &europe)?;
+    assert_eq!(w.next(&pills.id)?, ["2026-01-05T08:00"]);
+    Ok(())
+}
+
+#[test]
+fn what_tomorrow_added_counts_among_the_next_and_is_left_out_in_a_pause_too() -> TestResult {
+    let w = World::new()?;
+    let bins = w.bins()?;
+    let routines = w.routines();
+    for day in [6, 13] {
+        let skipped = Occurrence::new(Day::new(2026, 1, day), None);
+        routines.tomorrow(&bins.id, &skipped, None)?;
+    }
+    routines.pause(&bins.id, Some(Day::new(2026, 1, 8)), &europe)?;
+    assert_eq!(
+        w.next(&bins.id)?,
+        ["2026-01-13", "2026-01-14", "2026-01-20"]
+    );
+    Ok(())
+}
+
+#[test]
+fn an_edit_previews_without_a_pause_and_one_into_a_reminder_is_not_paused() -> TestResult {
+    let w = World::new()?;
+    let pills = w.pills()?;
+    let routines = w.routines();
+    routines.pause(&pills.id, Some(Day::new(2026, 1, 9)), &europe)?;
+    let pauses = routines.pauses()?;
+    let preview = |schedule: &Schedule| -> Vec<String> {
+        let from = Day::new(2026, 1, 6);
+        pauses
+            .next_of(&pills, schedule, from, 3, &europe, DEFAULT_ALL_DAY_FROM)
+            .iter()
+            .map(Occurrence::key)
+            .collect()
+    };
+    let rule = Recurrence::parse("FREQ=DAILY").map_err(|e| e.to_string())?;
+    let daily = Schedule::new(Day::new(2026, 1, 1), &[at(9)], Some(rule)).ok_or("schedule")?;
+    assert_eq!(
+        preview(&daily),
+        ["2026-01-09T09:00", "2026-01-10T09:00", "2026-01-11T09:00"]
+    );
+    let once = Schedule::new(Day::new(2026, 1, 7), &[at(9)], None).ok_or("schedule")?;
+    assert_eq!(preview(&once), ["2026-01-07T09:00"]);
     Ok(())
 }
 

@@ -1814,11 +1814,23 @@ impl<'a> Routines<'a> {
     /// the Occurrences of the Routines and Reminders not due more than
     /// once a week ([`Schedule::more_than_weekly`]), those Tomorrow added
     /// among them, by day, each day's in the Agenda's order. A day with
-    /// nothing on it is left out. Each Routine's Occurrences are read once
-    /// for the month.
-    pub fn month_marks(&self, year: i64, month: i64) -> Result<BTreeMap<Day, Vec<AgendaRow>>> {
+    /// nothing on it is left out, and as on the Agenda an Occurrence that
+    /// starts in a pause of its Routine on `wall` unless it is Done
+    /// (obf-1378). Each Routine's Occurrences are read once for the month.
+    pub fn month_marks(
+        &self,
+        year: i64,
+        month: i64,
+        wall: &WallClock,
+    ) -> Result<BTreeMap<Day, Vec<AgendaRow>>> {
         let first = Day::new(year, month, 1);
         let last = Day::new(year, month.saturating_add(1), 1).add_days(-1);
+        let pauses = self.pauses()?;
+        let all_day = if pauses.by_routine.is_empty() {
+            DEFAULT_ALL_DAY_FROM
+        } else {
+            DeviceSettings::new(self.store).all_day_from()?
+        };
         let mut by_day: BTreeMap<Day, Vec<AgendaRow>> = BTreeMap::new();
         for routine in self.all()? {
             if routine.schedule.more_than_weekly() {
@@ -1830,6 +1842,11 @@ impl<'a> Routines<'a> {
             }
             let note = self.note(&routine)?;
             for occurrence in occurrences {
+                if routine.done_at(&occurrence).is_none()
+                    && pauses.holds_occurrence(&routine, &occurrence, wall, all_day)
+                {
+                    continue;
+                }
                 by_day.entry(occurrence.day).or_default().push(AgendaRow {
                     routine: routine.clone(),
                     occurrence,

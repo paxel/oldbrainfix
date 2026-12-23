@@ -1505,10 +1505,20 @@ class Routines {
   /// the Occurrences of the Routines and Reminders not due more than once
   /// a week ([Schedule.moreThanWeekly]), those Tomorrow added among them,
   /// by day, each day's in the Agenda's order. A day with nothing on it
-  /// is left out. Each Routine's Occurrences are read once for the month.
-  Map<Day, List<AgendaRow>> monthMarks(int year, int month) {
+  /// is left out, and as on the Agenda an Occurrence that starts in a
+  /// pause of its Routine on [wallClock] unless it is Done (obf-1378).
+  /// Each Routine's Occurrences are read once for the month.
+  Map<Day, List<AgendaRow>> monthMarks(
+    int year,
+    int month,
+    WallClock wallClock,
+  ) {
     final first = Day(year, month, 1);
     final last = Day(year, month + 1, 1).addDays(-1);
+    final pauses = this.pauses;
+    final allDay = pauses.byRoutine.isEmpty
+        ? DeviceSettings.defaultAllDayFrom
+        : store.allDayFrom;
     final byDay = <Day, List<AgendaRow>>{};
     for (final routine in all()) {
       if (routine.schedule.moreThanWeekly) continue;
@@ -1516,6 +1526,10 @@ class Routines {
       if (occurrences.isEmpty) continue;
       final note = this.note(routine);
       for (final occurrence in occurrences) {
+        if (routine.doneAt(occurrence) == null &&
+            pauses.holdsOccurrence(routine, occurrence, wallClock, allDay)) {
+          continue;
+        }
         (byDay[occurrence.day] ??= []).add(
           AgendaRow(routine: routine, occurrence: occurrence, note: note),
         );

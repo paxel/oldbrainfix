@@ -318,6 +318,10 @@ class _RoutineEditorScreenState extends State<RoutineEditorScreen> {
   String? _ruleError;
   List<Occurrence> _next = const [];
 
+  /// [_next] as the preview shows it: of a saved Routine without what
+  /// starts in the person's pauses of it (obf-1378).
+  List<Occurrence> _shownNext = const [];
+
   /// The chips a new Reminder offers, at the last change (#271).
   List<QuickReminder> _quick = const [];
 
@@ -452,7 +456,10 @@ class _RoutineEditorScreenState extends State<RoutineEditorScreen> {
         pause?.ended == shown?.ended) {
       return;
     }
-    setState(() => _pause = pause);
+    setState(() {
+      _pause = pause;
+      _shownNext = _nextShown();
+    });
   }
 
   /// Pause… (obf-1378): asks for the first day it runs again, none to
@@ -471,13 +478,19 @@ class _RoutineEditorScreenState extends State<RoutineEditorScreen> {
       // Midnight passed while the dialog was open, or the Routine went
       // to the trash elsewhere: nothing is paused.
     }
-    setState(() => _pause = _pauseNow());
+    setState(() {
+      _pause = _pauseNow();
+      _shownNext = _nextShown();
+    });
   }
 
   /// Unpause (obf-1378): ends the pause at once.
   void _unpause(Routine routine) {
     _routines.unpause(routine.id, deviceWallClock);
-    setState(() => _pause = _pauseNow());
+    setState(() {
+      _pause = _pauseNow();
+      _shownNext = _nextShown();
+    });
   }
 
   /// Shows [schedule]: in the simple editor when it can, else advanced.
@@ -596,7 +609,27 @@ class _RoutineEditorScreenState extends State<RoutineEditorScreen> {
         ? null
         : Schedule(start: _start, times: _times, rule: rule);
     _next = _schedule?.next(_today, _preview) ?? const [];
+    _shownNext = _nextShown();
     _quick = _offersQuick ? quickReminders(_sentenceNow()) : const [];
+  }
+
+  /// The coming Occurrences of the edit as the preview shows them: of a
+  /// saved Routine, those that start in one of the person's pauses of it
+  /// left out, on this Device's wall clock (obf-1378); else [_next].
+  List<Occurrence> _nextShown() {
+    final routine = _routine;
+    final schedule = _schedule;
+    if (routine == null || schedule == null) return _next;
+    final pauses = _routines.pauses;
+    if (pauses.of(routine).isEmpty) return _next;
+    return pauses.nextOf(
+      routine,
+      schedule,
+      _today,
+      _preview,
+      deviceWallClock,
+      widget.notes.store.allDayFrom,
+    );
   }
 
   /// Now by the store's clock, with this Device's day start, for the
@@ -1133,7 +1166,7 @@ class _RoutineEditorScreenState extends State<RoutineEditorScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             if (_schedule != null && _next.isEmpty) Text(t.neverDue),
-            for (final o in _next)
+            for (final o in _shownNext)
               Text(
                 '${dayText(locale, o.day)}  '
                 '${occurrenceTime(t, locale, o)}',

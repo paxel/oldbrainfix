@@ -3,6 +3,7 @@
 library;
 
 import 'alarms.dart';
+import 'device_settings.dart';
 import 'entry.dart';
 import 'person_settings.dart';
 import 'profiles.dart';
@@ -123,6 +124,39 @@ class RoutinePauses {
       wallClock,
     );
   }
+
+  /// The first [count] Occurrences of [schedule] on [from] or after it,
+  /// within [Schedule.lookAheadYears], those that start in a pause of
+  /// [routine] on [wallClock] left out, Done or not, an all-day one's at
+  /// [allDayFrom] (obf-1378): none after the start of a pause until
+  /// Unpause. [schedule] is the Routine's own or an edit of it, as the
+  /// Routine editor previews; one that happens once is a Reminder's,
+  /// which is never paused.
+  List<Occurrence> nextOf(
+    Routine routine,
+    Schedule schedule,
+    Day from,
+    int count,
+    WallClock wallClock,
+    ClockTime allDayFrom,
+  ) {
+    final pauses = of(routine);
+    if (schedule.once || pauses.isEmpty) return schedule.next(from, count);
+    // A pause until Unpause holds all that starts after the day it began.
+    Day? to;
+    for (final pause in pauses) {
+      if (pause.until(wallClock) != null) continue;
+      final day = Day.today(pause.from, wallClock);
+      if (to == null || day < to) to = day;
+    }
+    return schedule.nextKept(
+      from,
+      count,
+      (occurrence) =>
+          !holdsOccurrence(routine, occurrence, wallClock, allDayFrom),
+      to: to,
+    );
+  }
 }
 
 /// Pausing and unpausing Routines for this person (obf-1378).
@@ -205,6 +239,38 @@ extension RoutinePausing on Routines {
       RoutinePauseKeys.pause(id),
       backOn == null ? RoutinePauseKeys.on : '$backOn',
     );
+  }
+
+  /// The first [count] Occurrences of [routine] on [from] or after it,
+  /// those Tomorrow added among them, as [RoutinePauses.nextOf] leaves
+  /// them with the person's pauses on [wallClock] at this Device's
+  /// all-day time (obf-1378): what a Session's card tells its next run
+  /// from. Done and skipped ones stay.
+  List<Occurrence> nextRunning(
+    Routine routine,
+    Day from,
+    int count,
+    WallClock wallClock,
+  ) {
+    final pauses = this.pauses;
+    final allDay = pauses.of(routine).isEmpty
+        ? DeviceSettings.defaultAllDayFrom
+        : store.allDayFrom;
+    final kept = [
+      ...pauses.nextOf(
+        routine,
+        routine.schedule,
+        from,
+        count,
+        wallClock,
+        allDay,
+      ),
+      for (final occurrence in routine.moved)
+        if (!(occurrence.day < from) &&
+            !pauses.holdsOccurrence(routine, occurrence, wallClock, allDay))
+          occurrence,
+    ]..sort();
+    return kept.take(count).toList();
   }
 
   /// Unpause: the pause the Routine [id] is in ends now, on all of this

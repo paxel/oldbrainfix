@@ -116,6 +116,28 @@ fn a_day_is_marked_for_a_weekly_routine_or_a_reminder_never_for_a_daily_one() ->
 }
 
 #[test]
+fn a_paused_routine_marks_no_day_of_its_pause() -> TestResult {
+    // obf-1378, as on the Agenda: Course paused this noon, before
+    // tonight's.
+    let store = store()?;
+    let routines = Routines::new(&store);
+    let mut course = None;
+    for r in routines.all()? {
+        if routines.note(&r)?.is_some_and(|n| n.text == "Course") {
+            course = Some(r.id);
+        }
+    }
+    routines.pause(&course.ok_or("Course")?, None, &berlin)?;
+    let mut app = App::new(store, "en");
+    app.select(Selection::Month);
+    let harness = window(app);
+    assert!(button(&harness, "Wednesday, 7 Oct, something planned").is_some());
+    assert!(button(&harness, "Wednesday, 28 Oct").is_some());
+    assert!(!shows(&harness, "Course"));
+    Ok(())
+}
+
+#[test]
 fn a_click_on_a_day_lists_it_as_the_agenda_does() -> TestResult {
     let mut harness = on_month()?;
     button(&harness, "Thursday, 29 Oct, something planned")

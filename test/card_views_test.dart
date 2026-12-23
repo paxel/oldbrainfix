@@ -190,6 +190,51 @@ void main() {
       expect(find.text('done 0 / skipped 0 this week'), findsOneWidget);
       expect(find.textContaining('morning moves'), findsNothing);
     });
+
+    testWidgets('of a paused Session Note shows its next run after the '
+        'pause, none while it is paused until Unpause (obf-1378)', (
+      tester,
+    ) async {
+      final pool = notes.capture('Push-ups').id;
+      Tallies(store).addField(pool, name: 'Done', unit: 'times', target: 20);
+      Session daily(String text) => Sessions(store).spawn(
+        notes.capture(text).id,
+        Schedule(
+          start: Day(2026, 10, 25),
+          times: [ClockTime(7, 0)],
+          rule: Recurrence(frequency: Frequency.daily),
+        ),
+        pool: [pool],
+        count: 1,
+        rule: SessionRule.rolling,
+      );
+      final sport = daily('Sport');
+      final swim = daily('Swim');
+      Routines(store)
+        ..pause(sport.id, deviceWallClock, backOn: Day(2026, 10, 27))
+        ..pause(swim.id, deviceWallClock);
+      await openCompact(tester);
+
+      expect(
+        find.descendant(
+          of: cardOf('Sport').first,
+          matching: find.text('Next: Tue, 10/27/2026 07:00'),
+        ),
+        findsOneWidget,
+      );
+      final swimCard = cardOf('Swim').first;
+      expect(
+        find.descendant(of: swimCard, matching: find.textContaining('Next:')),
+        findsNothing,
+      );
+      expect(
+        find.descendant(
+          of: swimCard,
+          matching: find.text('done 0 / skipped 0 this week'),
+        ),
+        findsOneWidget,
+      );
+    });
     testWidgets('of a Session Note counts the runs skipped, not those '
         'Missed, and its next run is one Tomorrow added (#269)', (
       tester,

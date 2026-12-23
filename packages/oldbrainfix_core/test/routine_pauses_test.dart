@@ -35,6 +35,12 @@ void main() {
       ),
     );
 
+    /// Every Tuesday from 6 January 2026, all day.
+    Routine bins() => routines.spawn(
+      notes.capture('bins').id,
+      Schedule(start: Day(2026, 1, 6), rule: Recurrence.parse('FREQ=WEEKLY')),
+    );
+
     List<String> rung(String id) => [
       for (final a in alarms.plan(europe))
         if (a.routineId == id) a.occurrence.key,
@@ -237,6 +243,102 @@ void main() {
         routines.pause(id, europe);
         expect(routines.pauses.byRoutine[id], hasLength(2));
         expect(missed(id), left);
+      });
+
+      test('the month calendar leaves out what starts in it unless it is '
+          'Done', () {
+        final id = bins().id;
+        routines.markDone(id, Occurrence(Day(2026, 1, 13)));
+        routines.pause(id, europe, backOn: Day(2026, 1, 20));
+        expect(
+          [
+            for (final MapEntry(:key, :value)
+                in routines.monthMarks(2026, 1, europe).entries)
+              for (final row in value)
+                if (row.routine.id == id) '$key',
+          ],
+          ['2026-01-13', '2026-01-20', '2026-01-27'],
+        );
+      });
+
+      test('the next Occurrences start after it, and none follow a pause '
+          'until Unpause', () {
+        final id = pills().id;
+        List<String> next() => [
+          for (final o in routines.nextRunning(
+            routines.byId(id)!,
+            Day(2026, 1, 5),
+            3,
+            europe,
+          ))
+            o.key,
+        ];
+        expect(next(), [
+          '2026-01-05T08:00',
+          '2026-01-05T20:00',
+          '2026-01-06T08:00',
+        ]);
+        routines.pause(id, europe, backOn: Day(2026, 1, 9));
+        // This morning's began before it.
+        expect(next(), [
+          '2026-01-05T08:00',
+          '2026-01-09T08:00',
+          '2026-01-09T20:00',
+        ]);
+        routines.pause(id, europe);
+        expect(next(), ['2026-01-05T08:00']);
+      });
+
+      test('what Tomorrow added counts among the next Occurrences, and is '
+          'left out in it too', () {
+        final id = bins().id;
+        routines
+          ..tomorrow(id, Occurrence(Day(2026, 1, 6)))
+          ..tomorrow(id, Occurrence(Day(2026, 1, 13)))
+          ..pause(id, europe, backOn: Day(2026, 1, 8));
+        expect(
+          [
+            for (final o in routines.nextRunning(
+              routines.byId(id)!,
+              Day(2026, 1, 5),
+              3,
+              europe,
+            ))
+              o.key,
+          ],
+          ['2026-01-13', '2026-01-14', '2026-01-20'],
+        );
+      });
+
+      test('an edit previews without what starts in it; one into a '
+          'Reminder is not paused', () {
+        final routine = pills();
+        routines.pause(routine.id, europe, backOn: Day(2026, 1, 9));
+        final pauses = routines.pauses;
+        List<String> preview(Schedule schedule) => [
+          for (final o in pauses.nextOf(
+            routine,
+            schedule,
+            Day(2026, 1, 6),
+            3,
+            europe,
+            store.allDayFrom,
+          ))
+            o.key,
+        ];
+        expect(
+          preview(
+            Schedule(
+              start: Day(2026, 1, 1),
+              times: [at(9)],
+              rule: Recurrence.parse('FREQ=DAILY'),
+            ),
+          ),
+          ['2026-01-09T09:00', '2026-01-10T09:00', '2026-01-11T09:00'],
+        );
+        expect(preview(Schedule(start: Day(2026, 1, 7), times: [at(9)])), [
+          '2026-01-07T09:00',
+        ]);
       });
     });
 

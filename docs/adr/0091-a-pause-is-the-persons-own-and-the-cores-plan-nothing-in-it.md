@@ -21,7 +21,8 @@ The pauses are a parameter of the pure plans as the quiet days are (`alarmPlan`,
 - An Occurrence whose start, an all-day one's at the Device's all-day time, lies in a pause of its Routine has no alarm, also not by a snooze, and no Heads-up. It is not due, never Missed, and not in the Missed Summary.
 - An Occurrence that began before the pause was set stays as it is: it Re-nags, and it becomes Missed as ever.
 - A Heads-up that falls in a pause and warns of an Occurrence after it fires: it says the Routine is back.
-- The Agenda (`Routines.agenda`, `agenda_over`), and with it what a card ticks today, leaves out an Occurrence that starts in a pause unless it is Done.
+- The Agenda (`Routines.agenda`, `agenda_over`), and with it what a card ticks today, leaves out an Occurrence that starts in a pause unless it is Done. So does the month calendar (`monthMarks`, `month_marks`), which takes the Device's wall clock for it.
+- A Session's card tells its next run, and the Routine editor previews the next Occurrences, without those that start in a pause, Done or not (`RoutinePauses.nextOf`, `nextRunning`, and their Rust twins): with a back-on day they begin with what starts after it, and a Routine paused until Unpause has none after the pause began. The editor previews an edit with the pauses of the Routine as saved; an edit into a Reminder is not paused.
 - The history leaves out an Occurrence that starts in a pause and is not Done: neither Missed nor skipped nor open, so the Adherence and the Streak pass over the time. Done stays Done.
 - The Occurrences starting in a pause are among those whose notifications may close (`recentlyDone`).
 
@@ -46,4 +47,4 @@ The platforms follow the plan as they always did. A Device that learns of a paus
 - Two of one's own Devices in different time zones end a pause at their own midnights.
 - A Member's pause of a Routine in a Shared Area keeps only their own Devices quiet; the other people of the Area are rung as ever.
 - A pause whose entry is dated by a Device whose clock is wrong starts when that clock said; it is one of the person's own Devices.
-- The month calendar still marks a paused Routine's days: it has no wall clock to place an Occurrence's start by.
+- The month calendar, a Session's next run and the editor's preview honour the pauses as the Agenda does (checked by the cross-core fixture `desktop/fixtures/month_marks.json`, under `paused`).

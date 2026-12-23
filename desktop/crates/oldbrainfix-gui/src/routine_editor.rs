@@ -50,11 +50,11 @@ use oldbrainfix_core::schedule_sentence::{
 use oldbrainfix_core::settings::{DEFAULT_DAY_START, DeviceSettings};
 use oldbrainfix_core::{
     ClockTime, Day, Note, Notes, Occurrence, Recurrence, RepeatEnd, RepeatKind, RepeatUnit,
-    Routine, RoutinePause, Routines, Schedule, SimpleRepeat, Store,
+    Routine, RoutinePause, RoutinePauses, Routines, Schedule, SimpleRepeat, Store,
 };
 
 use crate::all_routines_view::routine_name;
-use crate::app::{chip_row, embossed, icon_button};
+use crate::app::{Wall, chip_row, embossed, icon_button};
 use crate::capture_choices::{OwnSoundChoice, ScheduleChoice, SessionChoice};
 use crate::design;
 use crate::icons;
@@ -257,6 +257,33 @@ pub struct RoutineEditor {
     /// What its panel asked, Pause… or Unpause, for
     /// [`RoutineEditor::show`] to hand on.
     pause_asked: Option<Intent>,
+    /// What the preview leaves out of a saved Routine's next Occurrences,
+    /// as the app read it ([`RoutineEditor::set_paused`], obf-1378).
+    paused: Option<PausedPreview>,
+    /// `next` as the preview shows it: of a saved Routine without what
+    /// starts in the person's pauses of it (obf-1378).
+    shown_next: Vec<Occurrence>,
+}
+
+/// What the preview of a saved Routine's next Occurrences leaves out
+/// (obf-1378): the Routine as saved, the person's pauses, the wall clock
+/// they are read on and the Device's all-day time, as the app read them.
+#[derive(Clone)]
+pub struct PausedPreview {
+    pub routine: Routine,
+    pub pauses: Arc<RoutinePauses>,
+    pub wall: Wall,
+    pub all_day: ClockTime,
+}
+
+impl std::fmt::Debug for PausedPreview {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("PausedPreview")
+            .field("routine", &self.routine.id)
+            .field("pauses", &self.pauses)
+            .field("all_day", &self.all_day)
+            .finish_non_exhaustive()
+    }
 }
 
 /// What Save writes of the editor, to compare with how it opened: the
@@ -358,6 +385,8 @@ impl RoutineEditor {
             opened: Edited::default(),
             pause: None,
             pause_asked: None,
+            paused: None,
+            shown_next: Vec::new(),
         };
         editor.update();
         editor.opened_now()
@@ -531,6 +560,8 @@ impl RoutineEditor {
             opened: Edited::default(),
             pause: None,
             pause_asked: None,
+            paused: None,
+            shown_next: Vec::new(),
         };
         match SimpleRepeat::of(schedule.rule.as_ref()) {
             Some(simple) => editor.take_simple(&simple),
@@ -943,6 +974,27 @@ impl RoutineEditor {
             .as_ref()
             .map(|s| s.next(self.today, PREVIEW))
             .unwrap_or_default();
+        self.read_shown_next();
+    }
+
+    /// Takes what the preview leaves out of the saved Routine's next
+    /// Occurrences (obf-1378), as the app read it on opening and after
+    /// Pause… and Unpause.
+    pub fn set_paused(&mut self, paused: PausedPreview) {
+        self.paused = Some(paused);
+        self.read_shown_next();
+    }
+
+    /// Reads `next` as the preview shows it: of a saved Routine, those
+    /// that start in one of the person's pauses of it left out, on the
+    /// wall clock the app read them on (obf-1378).
+    fn read_shown_next(&mut self) {
+        self.shown_next = match (&self.paused, &self.schedule) {
+            (Some(p), Some(schedule)) if !p.pauses.of(&p.routine).is_empty() => p.pauses.next_of(
+                &p.routine, schedule, self.today, PREVIEW, &*p.wall, p.all_day,
+            ),
+            _ => self.next.clone(),
+        };
     }
 
     /// The schedule as edited; `None` while it is none.
@@ -1325,7 +1377,7 @@ impl RoutineEditor {
             if self.schedule.is_some() && self.next.is_empty() {
                 ui.label(RichText::new(t.never_due()).color(text));
             }
-            for o in &self.next {
+            for o in &self.shown_next {
                 let line = format!("{}  {}", day_text(t, o.day), occurrence_time(t, o));
                 ui.label(RichText::new(line).color(text));
             }
