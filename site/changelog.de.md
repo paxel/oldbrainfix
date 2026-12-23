@@ -52,6 +52,7 @@ Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `
 
 ### Behoben
 
+- Desktop: „Fertig, prüfen“ lässt den KI-Port offen, sodass die Prüfung immer „KI-Port für die nächste Aufgabe offen lassen“ anbietet. ([obf-1388](https://github.com/paxel/oldbrainfix/issues/724))
 - Bevor Fragen eine Notiz ändert, sucht und liest es sie, statt einen Namen zu erfinden; der KI-Port des Desktops nimmt auch den Titel einer Notiz. ([obf-1345](https://github.com/paxel/oldbrainfix/issues/681))
 - Jedes Telefon liest den Profil-QR: Er startet nur den Austausch und bleibt klein, wie lang der Name oder wie viele Geräte auch sind. ([obf-1330](https://github.com/paxel/oldbrainfix/issues/661))
 - Die Seite Installieren zeigt Google Play und den App Store mit Abzeichen und QR-Codes; die iPhone-App heißt nicht mehr nur für Testende. ([obf-1333](https://github.com/paxel/oldbrainfix/issues/669))

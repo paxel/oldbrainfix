@@ -2,8 +2,8 @@
 //! from the AI settings (#335) with the client config to copy, its token
 //! kept from one opening to the next; while it is open,
 //! a tool call is answered as the window idles, and the top says "AI
-//! port open". "Done, review" closes it and shows the
-//! review: a section per kind of change, before and after, the user's
+//! port open". "Done, review" shows the review, the port still open
+//! (obf-1388): a section per kind of change, before and after, the user's
 //! own later edit marked as staying; Accept all keeps the changes, Reject
 //! all asks once and keeps nothing; a task that changed nothing is
 //! declined without a review. AI ▸ Review the AI Task is never greyed:
@@ -229,15 +229,20 @@ fn a_tool_call_is_answered_while_the_window_idles_and_kept_on_accept() -> TestRe
     assert!(!store.log_only(|| garden(&store))?);
 
     click(&mut harness, t.ai_port_done());
-    assert!(harness.state().ai_port().is_none());
+    // The port stays open under the review, with its checkbox and
+    // "Close the port" (obf-1388).
+    assert!(harness.state().ai_port().is_some());
+    assert!(shows(&harness, t.ai_keep_open()));
+    assert!(shows(&harness, t.ai_port_close()));
     // In the list, the Settings closed.
     assert_eq!(harness.state().selection(), &Selection::AiReview);
     assert_eq!(harness.state().page(), None);
     assert!(shows(&harness, t.ai_kind_place()));
     assert!(shows(&harness, "Garden"));
-    assert!(shows(&harness, t.ai_review_banner()));
+    assert!(shows(&harness, t.ai_port_open_banner()));
 
     click(&mut harness, t.ai_accept_all());
+    assert!(harness.state().ai_port().is_none());
     assert!(store.log_only(|| garden(&store))?);
     assert!(store.ai_task()?.is_none());
     assert_eq!(harness.state().notice(), Some(t.ai_accepted()));

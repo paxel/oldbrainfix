@@ -9500,6 +9500,20 @@ impl App {
                 self.close_ai_port();
                 self.review_ai()?;
             }
+            AiAction::DoneReview => {
+                // The port stays open under the review, where "Keep the
+                // port open for the next task" and "Close the port"
+                // stand (obf-1388); a task that changed nothing ends as
+                // at "Close the port".
+                let changed = match self.store.ai_task()? {
+                    Some(task) => !self.store.ai_review(&task)?.is_empty(),
+                    None => false,
+                };
+                if !changed {
+                    self.close_ai_port();
+                }
+                self.review_ai()?;
+            }
             AiAction::Review => {
                 // Always the review page (obf-1077): one that changed
                 // nothing, with the port closed, is declined as at

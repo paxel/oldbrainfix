@@ -1,7 +1,8 @@
 //! The AI port on the desktop's screen (#112, ADR 0026): the AI settings
 //! card that opens it for one AI Task, for this computer only or for its
 //! Docker containers (#167), shows where a client reaches it
-//! and copies the client's config, and "Done, review", which closes it;
+//! and copies the client's config, and "Done, review", which shows the
+//! review with the port still open (obf-1388);
 //! and the review of the AI Task, its changes grouped by kind, each with
 //! what the log holds and what the task wrote, accepted or rejected as a
 //! whole. Sync goes on meanwhile (obf-1076): the review marks a change
@@ -57,6 +58,9 @@ pub enum AiAction {
     Copy(Client),
     /// Closes the port and shows the review.
     Done,
+    /// Shows the review, the port left open under it (obf-1388); a task
+    /// that changed nothing ends as at [`AiAction::Done`].
+    DoneReview,
     /// Shows the review of the AI Task that waits.
     Review,
     /// Keeps every change of the AI Task.
@@ -1151,7 +1155,7 @@ pub fn port_card(ui: &mut Ui, t: &L10n, tones: Tones, shown: PortShown<'_>) -> O
             }
         }
         if theme::primary(ui, true, t.ai_port_done()).clicked() {
-            asked = Some(AiAction::Done);
+            asked = Some(AiAction::DoneReview);
         }
     });
     asked
