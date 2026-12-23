@@ -15973,9 +15973,10 @@ void _loginExportsFixture(Directory root) {
 /// Session picks, a photo and a recording longer than a chunk with their
 /// texts, an open Frog, a Note in the trash and one filed nowhere, and in
 /// her Work her own card Account and one not Mine with their Transactions
-/// (obf-1383), backed up with counted random bytes; a day later she has
-/// removed the photo and the recording, opens the Backup and adds some of
-/// its Notes back, the two Accounts as they were. Nothing of the Backup's
+/// (obf-1383) and the Person who holds the second (obf-1382), backed up
+/// with counted random bytes; a day later she has removed the photo and
+/// the recording, opens the Backup and adds some of its Notes back, the
+/// two Accounts and the Person as they were. Nothing of the Backup's
 /// identity is drawn: the fixtures after this one keep their ids.
 Future<void> _backupNotesFixture(Directory root) async {
   final out = Directory('${root.path}/backup-notes')
@@ -16069,6 +16070,21 @@ Future<void> _backupNotesFixture(Directory root) async {
       ..make(giro, 'EUR')
       ..setMine(giro, false)
       ..add(giro, date: Day(2026, 1, 5), amount: 5000, payee: 'Refund');
+    // Anna, who holds the Giro: a Person with her fields and a birthday
+    // without its year (obf-1382).
+    final persons = PersonNotes(ada);
+    final anna = persons.add('Anna Weber', place: office.id);
+    persons
+      ..setText(anna, PersonKeys.givenName, 'Anna')
+      ..setText(anna, PersonKeys.familyName, 'Weber')
+      ..setPhones(anna, const [
+        PersonPhone(label: 'mobile', number: '0171 5550199'),
+      ])
+      ..setEmails(anna, const [
+        PersonEmail(label: 'work', address: 'anna@example.org'),
+      ])
+      ..setBirthday(anna, Birthday.parse('--04-12'));
+    Relations(ada).relate(anna, giro, RelationKinds.holds);
     ada
       ..setAreaOrder([office.id, health.id])
       ..applyProfileDefaults(name: 'Ada');
@@ -16139,6 +16155,7 @@ Future<void> _backupNotesFixture(Directory root) async {
         'Call the vet',
         'Visa',
         'Giro',
+        'Anna Weber',
       ])
         texts.indexOf(text),
     ];
@@ -16162,6 +16179,17 @@ Future<void> _backupNotesFixture(Directory root) async {
     final taken = {
       for (final text in ['Visa', 'Giro'])
         text: _takenAccountOf(ada, _newestNote(ada, text) ?? ''),
+    };
+    // Anna as she was: a Person with her fields, holding the Giro.
+    final back = _newestNote(ada, 'Anna Weber') ?? '';
+    final held = _newestNote(ada, 'Giro') ?? '';
+    final person = {
+      'kind': NoteKinds(ada).of(back).name,
+      'fields': [
+        for (final key in PersonKeys.all)
+          if (ada.current(back, key) case final value?) [key, value],
+      ],
+      'holders': [for (final h in AccountNotes(ada).holdersOf(held)) h.name],
     };
 
     // Refused as restoring refuses, each file made from the Backup.
@@ -16212,6 +16240,7 @@ Future<void> _backupNotesFixture(Directory root) async {
         'size': backup.pack.size(ticks),
         'added': {'areas': added.areas, 'notes': added.notes},
         'accounts': taken,
+        'person': person,
         'areaNames': {for (final a in Places(ada).areas()) a.id: a.name},
         'blobs': heldBlobs(ada),
         'refused': refused,
@@ -22951,18 +22980,21 @@ Future<void> main(List<String> args) async {
     'than a chunk with their texts, an open Frog, a Note in the trash and '
     'one filed nowhere, and in her Work her own card Account Visa and a '
     'Giro not Mine, each with its Transactions, one of them removed '
-    '(obf-1383); her Backup (`backup.$backupExtension`, a low '
+    '(obf-1383), and the Person Anna Weber holding the Giro, with her '
+    'name parts, a phone, an email and a birthday without its year '
+    '(obf-1382); her Backup (`backup.$backupExtension`, a low '
     'Argon2id cost, random bytes counted from 7001 on, at a held clock); '
     'a day later, the photo and the recording removed, her log '
     '(`device.jsonl`) and keys (`settings.json`); the Backup opened with '
     'the passphrase and the recovery key, its tree with keys, kinds and '
     'sizes, the Notes that lay in the trash, the same with her Health a '
     'locked Area closed on the Device (`closed`), the keys ticked at the '
-    'start, then Training, Route, the Note in the trash, the one filed nowhere '
-    'and the two Accounts ticked and added back (`added.jsonl`, ids counted '
-    'from 0x1301), with the Areas made, the Accounts as they came back, Mine '
-    'as before, with their cards, balances and Transactions (`accounts`), '
-    'the blobs she holds then, and the refusals of a wrong '
+    'start, then Training, Route, the Note in the trash, the one filed nowhere'
+    ', the two Accounts and Anna ticked and added back (`added.jsonl`, ids '
+    'counted from 0x1301), with the Areas made, the Accounts as they came '
+    'back, Mine as before, with their cards, balances and Transactions '
+    '(`accounts`), Anna as she came back, a Person with her fields holding '
+    'the Giro (`person`), the blobs she holds then, and the refusals of a wrong '
     'key, a later header, a flipped byte, a cut-off file and a file that '
     'is no Backup (`expected.json`).\n'
     '- `legacy/`: a Legacy copy (obf-1201, ADR 0066) of 2500 fixed bytes '

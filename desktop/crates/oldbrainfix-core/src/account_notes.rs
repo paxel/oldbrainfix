@@ -847,7 +847,9 @@ fn account_of(note_id: &str, fields: &Fields) -> AccountNote {
 
 /// A Person holding an Account by a Relation
 /// [`crate::relations::kinds::HOLDS`] (obf-1363): the Person's Note and
-/// its name, as its card line "Held by Anna Weber" names it.
+/// its name, as its card line "Held by Anna Weber" names it. Its Note may
+/// be of any kind (obf-1382), such as a Person that came in a Pack as a
+/// Plain Note.
 #[derive(Debug, Clone)]
 pub struct AccountHolder {
     pub person: Note,
@@ -1797,10 +1799,12 @@ impl<'a> AccountNotes<'a> {
         Ok(())
     }
 
-    /// The Persons holding the Account `note_id` by a Relation
+    /// The Notes holding the Account `note_id` by a Relation
     /// [`relation_kinds::HOLDS`] as [`Relations::of`] shows them
     /// (obf-1363): only those in the lists this reader sees, none of
-    /// `closed`, each once, in the order it shows them.
+    /// `closed`, each once, in the order it shows them. A Person mostly,
+    /// but whatever its kind (obf-1382): a Person that came in a Pack is
+    /// a Plain Note there, and still names who holds the Account.
     pub fn holders_of(
         &self,
         note_id: &str,
@@ -1811,7 +1815,6 @@ impl<'a> AccountNotes<'a> {
         for r in Relations::new(self.store).of(note_id, closed)? {
             if r.outgoing
                 || r.relation.kind != relation_kinds::HOLDS
-                || NoteKind::of(self.store, &r.other.id)? != NoteKind::Person
                 || !seen.insert(r.other.id.clone())
             {
                 continue;

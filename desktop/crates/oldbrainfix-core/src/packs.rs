@@ -44,6 +44,7 @@ use crate::frogs::{Frogs, keys as frog_keys};
 use crate::logins::{LoginFields, Logins};
 use crate::note_kinds::NoteKind;
 use crate::notes::{Attachment, Note, Notes, keys as note_keys};
+use crate::person_notes::PersonWhole;
 use crate::person_settings::PersonSettings;
 use crate::places::{Area, Places, keys as place_keys};
 use crate::profile::Profile;
@@ -339,6 +340,12 @@ pub struct PackNote {
     /// its card and its Transactions. Only a Pack read here holds it: no
     /// Pack's file writes or reads it. `None` for any other Pack.
     pub whole: Option<AccountWhole>,
+    /// What of its Person a Backup's Notes taken back and a Legacy
+    /// space's Area taken over bring (obf-1382): that it is a Person, and
+    /// its fields. Only a Pack read here holds it: no Pack's file writes
+    /// or reads it, so a Pack's file carries a Person as a Plain Note.
+    /// `None` for any other Pack.
+    pub person: Option<PersonWhole>,
 }
 
 impl PackNote {
@@ -352,6 +359,8 @@ impl PackNote {
             NoteKind::Login
         } else if self.account.is_some() {
             NoteKind::Account
+        } else if self.person.is_some() {
+            NoteKind::Person
         } else if self.lines.is_none() {
             NoteKind::Plain
         } else if self.shopping {
@@ -1001,6 +1010,7 @@ impl Pack {
                 login: n.login.clone(),
                 account: n.account.clone(),
                 whole: n.whole.clone(),
+                person: n.person.clone(),
             })
             .collect();
         let relations = self
@@ -1639,8 +1649,9 @@ fn note(json: &Value) -> Option<PackNote> {
         attachments,
         login,
         account,
-        // Never from a file: a Pack is anybody's (obf-1383).
+        // Never from a file: a Pack is anybody's (obf-1383, obf-1382).
         whole: None,
+        person: None,
     })
 }
 
@@ -2255,6 +2266,10 @@ impl Store {
             _ => None,
         };
         let account = held.as_ref().map(AccountFields::of);
+        let person = match (kind, whole) {
+            (NoteKind::Person, Whole::Own | Whole::Others) => Some(PersonWhole::of(self, id)?),
+            _ => None,
+        };
         let whole = match (held, whole) {
             (Some(held), Whole::Own | Whole::Others) => Some(AccountWhole {
                 mine: whole == Whole::Own && held.is_mine,
@@ -2341,6 +2356,7 @@ impl Store {
             login,
             account,
             whole,
+            person,
         })
     }
 
@@ -2748,6 +2764,9 @@ impl Store {
         }
         if let Some(account) = &n.account {
             account.write_to(self, id, n.whole.as_ref())?;
+        }
+        if let Some(person) = &n.person {
+            person.write_to(self, id)?;
         }
         if let Some(lines) = &n.lines {
             let making = self.new_id()?;

@@ -306,6 +306,46 @@ class PersonNote {
   ];
 }
 
+/// What of a Person only a Backup's Notes taken back and a Legacy
+/// space's Area taken over bring (obf-1382, ADR 0092): that it is a
+/// Person, and its fields as they lie on its Note. It lies in a Pack read
+/// here alone: no Pack's file writes or reads it, so a Pack handed to
+/// others still carries a Person as a Plain Note of its text, its contact
+/// details home. The desktop core's `PersonWhole` is the same.
+class PersonWhole {
+  /// Its fields that hold a value, by their keys in the order of
+  /// [PersonKeys.all], each as it is stored.
+  final List<(String, String)> fields;
+
+  const PersonWhole([this.fields = const []]);
+
+  /// The fields of the Person [noteId] of [store] as they lie there.
+  factory PersonWhole.of(Store store, String noteId) {
+    final held = store.currentFields(noteId);
+    return PersonWhole([
+      for (final key in PersonKeys.all)
+        if (held[key] case final value?) (key, value),
+    ]);
+  }
+
+  /// Makes the new Note [noteId] a Person of a new making and writes its
+  /// fields as they were, in the order of [PersonKeys.all]; its picture
+  /// only where the Note holds its photo, written before. Not spawned, as
+  /// a Login a Pack brings: the Note is filed already. Its birthday
+  /// writes no Routine, as on a Device that hears of it by sync: the
+  /// Routines the Note brings come as Routines of their own.
+  void writeTo(Store store, String noteId) {
+    store.append(noteId, ChecklistKeys.kind, PersonKeys.kindOf(Store.newId()));
+    for (final (key, value) in fields) {
+      if (key == PersonKeys.photo &&
+          store.current(noteId, NoteKeys.photo(value)) == null) {
+        continue;
+      }
+      store.append(noteId, key, value);
+    }
+  }
+}
+
 /// Making Persons of Plain Notes and back, reading and setting their
 /// fields (obf-1241, ADR 0075). A Person's fields are changed as its
 /// Note is: by its author, or by a Manager of its Area (ADR 0013).

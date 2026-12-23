@@ -714,7 +714,8 @@ class AccountNote {
 
 /// A Person holding an Account by a Relation [RelationKinds.holds]
 /// (obf-1363): the Person's Note and its name, as its card line "Held by
-/// Anna Weber" names it.
+/// Anna Weber" names it. Its Note may be of any kind (obf-1382), such as
+/// a Person that came in a Pack as a Plain Note.
 class AccountHolder {
   final Note person;
 
@@ -1464,21 +1465,21 @@ class AccountNotes {
     }
   }
 
-  /// The Persons holding the Account [noteId] by a Relation
+  /// The Notes holding the Account [noteId] by a Relation
   /// [RelationKinds.holds] as [Relations.of] shows them (obf-1363): only
   /// those in the lists this reader sees, none of [closed], each once, in
-  /// the order it shows them.
+  /// the order it shows them. A Person mostly, but whatever its kind
+  /// (obf-1382): a Person that came in a Pack is a Plain Note there, and
+  /// still names who holds the Account.
   List<AccountHolder> holdersOf(
     String noteId, {
     Set<String> closed = const {},
   }) {
-    final kinds = NoteKinds(store);
     final seen = <String>{};
     return [
       for (final r in Relations(store).of(noteId, closed: closed))
         if (!r.outgoing &&
             r.relation.kind == RelationKinds.holds &&
-            kinds.of(r.other.id) == NoteKind.person &&
             seen.add(r.other.id))
           AccountHolder(r.other, holderName(r.other)),
     ];

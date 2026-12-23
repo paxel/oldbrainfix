@@ -13559,6 +13559,25 @@ fn notes_are_taken_back_from_a_backup_as_the_dart_core_takes_them() -> TestResul
         taken.insert(text.to_string(), taken_account_of(&ada, &id)?);
     }
     assert_eq!(Value::Object(taken), expected["accounts"]);
+    // Anna as she was: a Person with her fields, holding the Giro.
+    let back = newest_note(&ada, "Anna Weber")?.ok_or("Anna taken back")?;
+    let held = newest_note(&ada, "Giro")?.ok_or("the Giro taken back")?;
+    let mut fields = Vec::new();
+    for key in oldbrainfix_core::person_notes::keys::ALL {
+        if let Some(value) = ada.current(&back, key)? {
+            fields.push(json!([key, value]));
+        }
+    }
+    let holders: Vec<String> = oldbrainfix_core::account_notes::AccountNotes::new(&ada)
+        .holders_of(&held, &HashSet::new())?
+        .into_iter()
+        .map(|h| h.name)
+        .collect();
+    let kind = oldbrainfix_core::note_kinds::NoteKind::of(&ada, &back)?;
+    assert_eq!(
+        json!({"kind": kind_name(kind), "fields": fields, "holders": holders}),
+        expected["person"]
+    );
     let names: serde_json::Map<String, Value> = Places::new(&ada)
         .areas()?
         .into_iter()

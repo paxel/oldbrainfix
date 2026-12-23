@@ -924,6 +924,7 @@ fn named(area: Option<usize>, topic: Option<usize>, text: &str) -> PackNote {
         login: None,
         account: None,
         whole: None,
+        person: None,
     }
 }
 
@@ -1788,5 +1789,336 @@ fn an_account_unticked_brings_nothing_of_it() -> TestResult {
     texts.sort();
     assert_eq!(texts, ["Sparkasse", "Sparkasse", "Visa"]);
     assert_eq!(rows(&ann, &p.visa)?.len(), 3);
+    Ok(())
+}
+
+// ----------------------------------- Persons holding Accounts (obf-1382)
+
+/// Anna's text: her name and a line of notes.
+const ANNA: &str = "Anna Weber\nMet at the bakery";
+
+/// Ann's People with the Person Anna Weber, two photos the second her
+/// picture, her name parts, company, phone, email, address and
+/// birthday, holding her Sparkasse, as the Dart core's
+/// `pack_persons_test.dart` sets them up.
+struct Anna {
+    area: String,
+    anna: String,
+    picture: String,
+}
+
+fn anna(ann: &Store) -> Made<Anna> {
+    use crate::account_notes::AccountDetails;
+    use crate::person_notes::{
+        Birthday, PersonAddress, PersonEmail, PersonNotes, PersonPhone, keys,
+    };
+    let area = Places::new(ann).add_area("People")?.id;
+    let notes = Notes::new(ann);
+    let anna = notes
+        .capture_with(
+            ANNA,
+            Some(&area),
+            None,
+            &[bytes(7, 300), bytes(9, 300)],
+            &[],
+        )?
+        .id;
+    let persons = PersonNotes::new(ann);
+    persons.make(&anna)?;
+    // The second photo her picture, so it is no first photo by default.
+    let picture = notes
+        .by_id(&anna)?
+        .and_then(|n| n.photos.last().cloned())
+        .ok_or("no photo")?;
+    persons.set_text(&anna, keys::GIVEN_NAME, Some("Anna"))?;
+    persons.set_text(&anna, keys::FAMILY_NAME, Some("Weber"))?;
+    persons.set_text(&anna, keys::COMPANY, Some("Bäckerei Weber"))?;
+    persons.set_phones(
+        &anna,
+        &[PersonPhone {
+            label: "mobile".into(),
+            number: "0171 5550199".into(),
+        }],
+    )?;
+    persons.set_emails(
+        &anna,
+        &[PersonEmail {
+            label: "home".into(),
+            address: "anna.weber@example.org".into(),
+        }],
+    )?;
+    persons.set_addresses(
+        &anna,
+        &[PersonAddress {
+            label: "home".into(),
+            street: "Lindenweg 4".into(),
+            postal_code: "10115".into(),
+            locality: "Berlin".into(),
+            region: String::new(),
+            country: "Germany".into(),
+        }],
+    )?;
+    persons.set_birthday(&anna, Birthday::parse(Some("1980-04-12")))?;
+    persons.set_photo(&anna, Some(&picture))?;
+    AccountNotes::new(ann).add_bank_account(
+        &anna,
+        "Sparkasse",
+        &AccountDetails {
+            iban: Some(IBAN.into()),
+            bic: None,
+            holder: Some("Anna M. Weber".into()),
+        },
+    )?;
+    Ok(Anna {
+        area,
+        anna,
+        picture,
+    })
+}
+
+/// The names of the holders of the Account `id` of `store`.
+fn holder_names(store: &Store, id: &str) -> Made<Vec<String>> {
+    Ok(AccountNotes::new(store)
+        .holders_of(id, &HashSet::new())?
+        .into_iter()
+        .map(|h| h.name)
+        .collect())
+}
+
+/// The Person fields `store` holds on the Note `id`.
+fn person_fields(store: &Store, id: &str) -> Made<Vec<(String, String)>> {
+    let mut out = Vec::new();
+    for key in crate::person_notes::keys::ALL {
+        if let Some(value) = store.current(id, key)? {
+            out.push((key.to_string(), value));
+        }
+    }
+    Ok(out)
+}
+
+/// The Person `id` of `store` as its fields read, but its Note and its
+/// picture.
+fn person_of(store: &Store, id: &str) -> Made<Option<crate::person_notes::PersonNote>> {
+    Ok(crate::person_notes::PersonNotes::new(store)
+        .by_note(id)?
+        .map(|p| crate::person_notes::PersonNote {
+            note_id: String::new(),
+            photo: None,
+            ..p
+        }))
+}
+
+/// The picture of the Person `id` of `store`.
+fn picture_of(store: &Store, id: &str) -> Made<Option<String>> {
+    Ok(crate::person_notes::PersonNotes::new(store)
+        .by_note(id)?
+        .and_then(|p| p.photo))
+}
+
+#[test]
+fn an_account_received_with_the_plain_note_of_its_person_names_who_holds_it_without_the_person_nobody()
+-> TestResult {
+    let ann = device(1, "Ann")?;
+    let ben = device(2, "Ben")?;
+    let a = anna(&ann)?;
+    let pack = ann.pack_of(&a.area, &HashSet::new())?;
+    // A Pack exported holds no Person whole, but as a Plain Note.
+    assert!(pack.notes.iter().all(|n| n.person.is_none()));
+    let i = index_of(&pack, "Anna Weber")?;
+    assert_eq!(pack.notes[i].kind(), NoteKind::Plain);
+    let file = ann.write_pack(&pack, &pack.all_keys(), false)?;
+    let opened = opened(&ben, &file)?;
+    let added = add(&ben, &opened, true)?;
+    let copies = copies_in(&ben, added.areas.first().ok_or("an Area")?)?;
+    let (person, held) = (copy(&copies, ANNA)?, copy(&copies, "Sparkasse")?);
+    assert_eq!(NoteKind::of(&ben, &person)?, NoteKind::Plain);
+    assert!(person_fields(&ben, &person)?.is_empty());
+    assert_eq!(holder_names(&ben, &held)?, ["Anna Weber"]);
+    let ids: Vec<String> = AccountNotes::new(&ben)
+        .holders_of(&held, &HashSet::new())?
+        .into_iter()
+        .map(|h| h.person.id)
+        .collect();
+    assert_eq!(ids, std::slice::from_ref(&person));
+    // A holder "Anna Weber" shows on the card, and the Person's Accounts
+    // stay a Person's: her Plain copy offers no bank account.
+    assert!(!AccountNotes::new(&ben).may_add_bank_account(&person)?);
+
+    let ticks = opened.pack.tick(
+        &opened.pack.all_keys(),
+        &item_keys::note(index_of(&opened.pack, "Anna Weber")?),
+        false,
+    );
+    let again = ben.add_pack(&opened, &ticks, true, &wall, "Pack", "From a Pack")?;
+    let again = copies_in(&ben, again.areas.first().ok_or("an Area")?)?;
+    assert_eq!(again.keys().collect::<Vec<_>>(), ["Sparkasse"]);
+    assert!(holder_names(&ben, &copy(&again, "Sparkasse")?)?.is_empty());
+    Ok(())
+}
+
+#[test]
+fn a_backups_person_comes_back_a_person_with_its_fields_and_its_picture_holding_its_account()
+-> TestResult {
+    use crate::backup::{Kdf, add_notes, open_notes, set_up, system_random, write_backup};
+    let ann = device(1, "Ann")?;
+    let a = anna(&ann)?;
+    let cheap = Kdf {
+        memory: 64,
+        iterations: 1,
+        parallelism: 1,
+    };
+    set_up(&ann, "correct horse battery", cheap, &mut system_random)?;
+    let dir = tempfile::tempdir()?;
+    let path = dir.path().join(format!("ann.{}", crate::backup::EXTENSION));
+    write_backup(&ann, &path, &mut system_random)?;
+    let key = ann.backup_key()?.ok_or("a Backup key")?;
+    let opened = open_notes(&ann, &path, &key, &HashSet::new(), |a| a.name.clone())?;
+    let mut ticks = opened.pack.backup_ticks();
+    for text in ["Anna Weber", "Sparkasse"] {
+        let i = index_of(&opened.pack, text)?;
+        ticks = opened.pack.tick(&ticks, &item_keys::note(i), true);
+    }
+    let added = add_notes(&ann, &opened, &ticks, &wall, "Backup", "From a Backup")?;
+
+    let copies = copies_in(&ann, added.areas.first().ok_or("an Area")?)?;
+    let (person, held) = (copy(&copies, ANNA)?, copy(&copies, "Sparkasse")?);
+    assert_eq!(NoteKind::of(&ann, &person)?, NoteKind::Person);
+    assert_eq!(person_fields(&ann, &person)?, person_fields(&ann, &a.anna)?);
+    assert_eq!(person_of(&ann, &person)?, person_of(&ann, &a.anna)?);
+    assert_eq!(picture_of(&ann, &person)?, Some(a.picture));
+    assert_eq!(holder_names(&ann, &held)?, ["Anna Weber"]);
+    let accounts: Vec<String> = AccountNotes::new(&ann)
+        .accounts_held_by(&person, &HashSet::new())?
+        .into_iter()
+        .map(|h| h.note.id)
+        .collect();
+    assert_eq!(accounts, [held]);
+    Ok(())
+}
+
+#[test]
+fn a_person_whose_photo_stays_behind_comes_back_without_its_picture() -> TestResult {
+    let ann = device(1, "Ann")?;
+    let a = anna(&ann)?;
+    let none = |_: &str, _: &str| -> Option<usize> { None };
+    let pack = ann
+        .pack_of_everything(&HashSet::new(), |a| a.name.clone(), &none)?
+        .pack;
+    let i = index_of(&pack, "Anna Weber")?;
+    let last = pack.notes[i].photos.len() - 1;
+    let ticks = pack.tick(
+        &pack.tick(&pack.backup_ticks(), &item_keys::note(i), true),
+        &item_keys::photo(i, last),
+        false,
+    );
+    let opened = OpenedPack {
+        pack,
+        from: None,
+        from_kept: false,
+    };
+    let added = ann.add_pack(&opened, &ticks, true, &wall, "Backup", "From a Backup")?;
+    let copies = copies_in(&ann, added.areas.first().ok_or("an Area")?)?;
+    let person = copy(&copies, ANNA)?;
+    assert_eq!(NoteKind::of(&ann, &person)?, NoteKind::Person);
+    let photo = crate::person_notes::keys::PHOTO;
+    assert!(ann.current(&person, photo)?.is_none());
+    assert_eq!(person_of(&ann, &person)?, person_of(&ann, &a.anna)?);
+    Ok(())
+}
+
+#[test]
+fn a_person_taken_over_from_a_legacy_space_comes_a_person_with_its_fields() -> TestResult {
+    let ann = device(1, "Ann")?;
+    let ben = device(2, "Ben")?;
+    let a = anna(&ann)?;
+    ann.set_local_setting(crate::store::LEGACY_SPACE_KEY, "ann")?;
+    let added =
+        crate::legacy_space::take_over_area(&ben, &ann, &a.area, &wall, "taken over", "No Area")?;
+
+    let copies = copies_in(&ben, added.areas.first().ok_or("an Area")?)?;
+    let (person, held) = (copy(&copies, ANNA)?, copy(&copies, "Sparkasse")?);
+    assert_eq!(NoteKind::of(&ben, &person)?, NoteKind::Person);
+    assert_eq!(person_fields(&ben, &person)?, person_fields(&ann, &a.anna)?);
+    assert_eq!(person_of(&ben, &person)?, person_of(&ann, &a.anna)?);
+    assert_eq!(picture_of(&ben, &person)?, Some(a.picture));
+    assert_eq!(holder_names(&ben, &held)?, ["Anna Weber"]);
+    Ok(())
+}
+
+#[test]
+fn a_pack_written_of_a_backups_or_a_legacy_spaces_notes_carries_a_person_as_a_pack_exported_does()
+-> TestResult {
+    let ann = device(1, "Ann")?;
+    let ben = device(2, "Ben")?;
+    let a = anna(&ann)?;
+    let none = |_: &str, _: &str| -> Option<usize> { None };
+    let everything = ann
+        .pack_of_everything(&HashSet::new(), |a| a.name.clone(), &none)?
+        .pack;
+    let taken = ann.pack_of_area(&a.area)?;
+    for pack in [&everything, &taken] {
+        let note = &pack.notes[index_of(pack, "Anna Weber")?];
+        assert_eq!(note.kind(), NoteKind::Person);
+        assert_eq!(note.person.as_ref().map(|p| p.fields.len()), Some(8));
+        let file = ann.write_pack(pack, &pack.all_keys(), false)?;
+        let payload = payload_of(&file)?;
+        for leak in [
+            "0171",
+            "anna.weber@example.org",
+            "Lindenweg",
+            "10115",
+            "1980-04-12",
+            "Bäckerei",
+            "person:",
+            "given_name",
+            crate::person_notes::keys::PHOTO,
+        ] {
+            assert!(!payload.contains(leak), "{leak}");
+        }
+        let read = opened(&ben, &file)?;
+        assert!(read.pack.notes.iter().all(|n| n.person.is_none()));
+        let i = index_of(&read.pack, "Anna Weber")?;
+        assert_eq!(read.pack.notes[i].kind(), NoteKind::Plain);
+    }
+    // The same bytes and size as the Area exported with its secrets.
+    let exported = ann.pack_of_with(&a.area, &HashSet::new(), true)?;
+    let (bytes, out) = (
+        ann.write_pack(&taken, &taken.all_keys(), false)?,
+        ann.write_pack(&exported, &exported.all_keys(), false)?,
+    );
+    assert!(bytes == out);
+    assert_eq!(
+        taken.size(&taken.all_keys()),
+        exported.size(&exported.all_keys())
+    );
+    Ok(())
+}
+
+#[test]
+fn a_packs_file_makes_no_person_whatever_it_says() -> TestResult {
+    let ben = device(2, "Ben")?;
+    let file = file_of(&json!({
+        "areas": [],
+        "notes": [
+            {
+                "format": "plain",
+                "kind": "person",
+                "person": {
+                    "fields": [["person:given_name", "Anna"]],
+                    "given_name": "Anna"
+                },
+                "text": "Anna Weber"
+            }
+        ]
+    }));
+    let opened = opened(&ben, &file)?;
+    let note = opened.pack.notes.first().ok_or("a Note")?;
+    assert!(note.person.is_none());
+    assert_eq!(note.kind(), NoteKind::Plain);
+    let added = add(&ben, &opened, true)?;
+    let copies = copies_in(&ben, added.areas.first().ok_or("an Area")?)?;
+    let person = copy(&copies, "Anna Weber")?;
+    assert_eq!(NoteKind::of(&ben, &person)?, NoteKind::Plain);
+    assert!(person_fields(&ben, &person)?.is_empty());
     Ok(())
 }

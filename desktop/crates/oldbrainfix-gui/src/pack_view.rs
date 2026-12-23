@@ -358,6 +358,9 @@ fn icon(pack: &Pack, item: &PackItem) -> char {
                 Some(oldbrainfix_core::note_kinds::NoteKind::Account) => icons::ACCOUNT,
                 // A Login, with its username and addresses (obf-1386).
                 Some(oldbrainfix_core::note_kinds::NoteKind::Login) => icons::LOGIN,
+                // A Person, as a Backup's and a Legacy space's tree hold
+                // one (obf-1382).
+                Some(oldbrainfix_core::note_kinds::NoteKind::Person) => icons::PERSON,
                 _ => icons::ALL_NOTES,
             }
         }

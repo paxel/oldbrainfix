@@ -10,6 +10,7 @@ import 'frogs.dart';
 import 'logins.dart';
 import 'note_kinds.dart';
 import 'notes.dart';
+import 'person_notes.dart';
 import 'person_settings.dart';
 import 'places.dart';
 import 'profiles.dart';
@@ -363,6 +364,13 @@ class PackNote {
   /// writes or reads it. Null for any other Pack.
   final AccountWhole? whole;
 
+  /// What of its Person a Backup's Notes taken back and a Legacy space's
+  /// Area taken over bring (obf-1382): that it is a Person, and its
+  /// fields. Only a Pack read here holds it: no Pack's file writes or
+  /// reads it, so a Pack's file carries a Person as a Plain Note. Null
+  /// for any other Pack.
+  final PersonWhole? person;
+
   const PackNote({
     this.area,
     this.topic,
@@ -386,6 +394,7 @@ class PackNote {
     this.login,
     this.account,
     this.whole,
+    this.person,
   });
 
   /// The kind it is.
@@ -397,6 +406,8 @@ class PackNote {
       ? NoteKind.login
       : account != null
       ? NoteKind.account
+      : person != null
+      ? NoteKind.person
       : lines == null
       ? NoteKind.plain
       : shopping
@@ -873,6 +884,7 @@ extension PackTree on Pack {
             login: notes[i].login,
             account: notes[i].account,
             whole: notes[i].whole,
+            person: notes[i].person,
           ),
       ],
     );
@@ -1609,7 +1621,8 @@ extension PackExport on Store {
   /// one-time code only with [secrets]. An Account goes with its bank
   /// details, and a Relation "holds" one Note of it holds to another of
   /// it goes along, each once (obf-1363); a Note left out takes both with
-  /// it. Its Mine, card and Transactions go as [whole] says (obf-1383).
+  /// it. Its Mine, card and Transactions go as [whole] says (obf-1383),
+  /// and so does a Person as a Person with its fields (obf-1382).
   Pack _packOfNotes(
     List<Note> picked,
     Set<String> closed, {
@@ -1715,7 +1728,8 @@ extension PackExport on Store {
   /// [area] and Topic [topic], its Session's pool by [index], the sizes
   /// of its files from [sizeOf] when given; a Login's password and
   /// one-time code only with [secrets]; an Account's bank details with
-  /// [bank], its Mine, card and Transactions as [whole] says.
+  /// [bank], its Mine, card and Transactions as [whole] says, and a
+  /// Person's fields with any [whole] but [_Whole.details].
   PackNote _packNote(
     Note note,
     int? area,
@@ -1849,6 +1863,9 @@ extension PackExport on Store {
         ),
         _ => null,
       },
+      person: kind == NoteKind.person && whole != _Whole.details
+          ? PersonWhole.of(this, id)
+          : null,
     );
   }
 
@@ -2253,6 +2270,7 @@ extension PackImport on Store {
     }
     n.login?.writeTo(this, id);
     n.account?.writeTo(this, id, whole: n.whole);
+    n.person?.writeTo(this, id);
     if (n.lines case final lines?) {
       final making = Store.newId();
       append(

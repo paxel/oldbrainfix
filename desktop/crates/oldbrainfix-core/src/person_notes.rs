@@ -288,6 +288,50 @@ impl PersonNote {
     }
 }
 
+/// What of a Person only a Backup's Notes taken back and a Legacy
+/// space's Area taken over bring (obf-1382, ADR 0092), as the Dart core's
+/// `PersonWhole`: that it is a Person, and its fields as they lie on its
+/// Note. It lies in a Pack read here alone: no Pack's file writes or
+/// reads it, so a Pack handed to others still carries a Person as a
+/// Plain Note of its text, its contact details home.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct PersonWhole {
+    /// Its fields that hold a value, by their keys in the order of
+    /// [`keys::ALL`], each as it is stored.
+    pub fields: Vec<(String, String)>,
+}
+
+impl PersonWhole {
+    /// The fields of the Person `note_id` of `store` as they lie there.
+    pub fn of(store: &Store, note_id: &str) -> Result<PersonWhole> {
+        let held = store.current_fields(note_id)?;
+        Ok(PersonWhole {
+            fields: keys::ALL
+                .iter()
+                .filter_map(|key| held.get(key).map(|v| (key.to_string(), v.to_string())))
+                .collect(),
+        })
+    }
+
+    /// Makes the new Note `note_id` a Person of a new making and writes
+    /// its fields as they were, in the order of [`keys::ALL`]; its picture
+    /// only where the Note holds its photo, written before. Not spawned,
+    /// as a Login a Pack brings: the Note is filed already. Its birthday
+    /// writes no Routine, as on a Device that hears of it by sync: the
+    /// Routines the Note brings come as Routines of their own.
+    pub fn write_to(&self, store: &Store, note_id: &str) -> Result<()> {
+        let kind = keys::kind_of(&store.new_id()?);
+        store.append(note_id, checklist_keys::KIND, Some(&kind), None)?;
+        for (key, value) in &self.fields {
+            if key == keys::PHOTO && store.current(note_id, &note_keys::photo(value))?.is_none() {
+                continue;
+            }
+            store.append(note_id, key, Some(value), None)?;
+        }
+        Ok(())
+    }
+}
+
 /// The Person `note_id` of the current `fields`, whose Note holds the
 /// photos `photos`.
 pub fn read(note_id: &str, fields: &Fields, photos: &[String]) -> PersonNote {
