@@ -3745,6 +3745,9 @@ fn text_last_char(text: &str, end: usize) -> usize {
 /// `look` says it shows.
 pub fn field_spots(galley: &Arc<Galley>, origin: Pos2, text: &str, look: &BoxLook) -> Vec<BoxSpot> {
     let boxes = boxes_in_chars(text);
+    if boxes.is_empty() {
+        return Vec::new();
+    }
     let ranges: Vec<(usize, usize)> = boxes.iter().map(|(_, (a, b, _))| (*a, *b)).collect();
     let places = places_chars(galley, &ranges);
     boxes
@@ -3935,7 +3938,7 @@ pub fn followed(old: &str, new: &str, at: usize) -> usize {
 pub fn without_stray_ids(text: &str) -> Option<String> {
     let tag = |c: char| ('\u{E0020}'..='\u{E007F}').contains(&c);
     // Most texts hold no id at all, and are not copied (obf-1179).
-    if !text.chars().any(tag) {
+    if !text_boxes::may_hold_id(text) || !text.chars().any(tag) {
         return None;
     }
     // In the order they come: each character looks at the next one only.
@@ -4039,14 +4042,36 @@ pub fn remember_text(ui: &Ui, id: Id, text: &str) {
     ui.data_mut(|d| d.insert_temp(id.with("box text seen"), text.to_string()));
 }
 
+/// From how many bytes on [`guard_cursor`] keeps a text it found without
+/// stray ids.
+const LONG_TEXT: usize = 16 * 1024;
+
 /// Keeps the cursor of the edit field `id`, after it showed the source
 /// text `text`, out of the ids of its boxes, and cuts the stray parts of
 /// an id a cut through a box left.
 pub fn guard_cursor(ui: &mut Ui, id: Id, text: &mut String) {
     use egui::text::CCursorRange;
     use egui::widgets::text_edit::TextEditState;
-    if let Some(cleaned) = without_stray_ids(text) {
+    // A long text that held no stray id when it was last looked at holds
+    // none now, when the lines changed since hold no character of an id
+    // (obf-1385): it is not read whole for each letter typed.
+    let clean_id = id.with("box ids clean");
+    let long = text.len() >= LONG_TEXT;
+    let clean: Option<Arc<str>> = ui.data(|d| d.get_temp(clean_id)).filter(|_| long);
+    let same = clean.as_ref().is_some_and(|was| **was == **text);
+    let untouched = same
+        || clean.as_ref().is_some_and(|was| {
+            text_boxes::changed_lines(was, text).is_some_and(|(from, to_was, to)| {
+                let plain =
+                    |lines: Option<&str>| lines.is_some_and(|l| !l.chars().any(text_boxes::in_id));
+                plain(was.get(from..to_was)) && plain(text.get(from..to))
+            })
+        });
+    if !untouched && let Some(cleaned) = without_stray_ids(text) {
         *text = cleaned;
+    }
+    if long && !same {
+        ui.data_mut(|d| d.insert_temp(clean_id, Arc::<str>::from(text.as_str())));
     }
     let Some(mut state) = TextEditState::load(ui.ctx(), id) else {
         return;

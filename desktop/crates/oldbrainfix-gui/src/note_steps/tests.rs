@@ -123,3 +123,18 @@ fn a_section_added_and_an_emptied_text_make_no_step() {
         .insert("s".to_string(), "Eggs, ham".to_string());
     assert!(steps.see(amended, See::Before));
 }
+
+#[test]
+fn long_texts_read_the_same_only_with_the_ids_of_their_boxes_aside() {
+    let id = text_boxes::encode_id("ab12");
+    let lines = "words on a line\n".repeat(4000);
+    let plain = format!("{lines}- ☐ do it\n{lines}");
+    let saved = format!("{lines}- ☐{id} do it\n{lines}");
+    assert!(same_text(&plain, &saved));
+    assert!(same_text(&format!("  {saved}\n"), &plain));
+    // A letter typed on a line without a box, and on the box's line.
+    assert!(!same_text(&format!("x{saved}"), &saved));
+    assert!(!same_text(&format!("{saved}x"), &plain));
+    assert!(!same_text(&saved.replace("do it", "do its"), &plain));
+    assert!(!same_text(&saved.replace("do it", "do its"), &saved));
+}

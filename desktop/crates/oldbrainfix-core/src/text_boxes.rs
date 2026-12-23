@@ -15,6 +15,7 @@
 //! are in UTF-8 bytes here, where the Dart core counts UTF-16 code
 //! units.
 
+use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
 
 use chrono::{DateTime, Utc};
@@ -226,6 +227,118 @@ pub fn encode_id(id: &str) -> String {
 
 /// Every box in `text`, in the order they come.
 pub fn find(text: &str) -> Vec<FoundBox> {
+    // A box has an id, and a text without the first byte every character
+    // of an id is written with holds none: it is not read character by
+    // character (obf-1385).
+    if !may_hold_id(text) {
+        return Vec::new();
+    }
+    if text.len() < KEPT_FROM {
+        return found(text);
+    }
+    KEPT.with(|kept| {
+        let mut kept = kept.borrow_mut();
+        let boxes = match kept.as_ref() {
+            Some((was, boxes)) if was == text => return boxes.clone(),
+            Some((was, boxes)) => moved(was, boxes, text).unwrap_or_else(|| found(text)),
+            None => found(text),
+        };
+        *kept = Some((text.to_string(), boxes.clone()));
+        boxes
+    })
+}
+
+/// From how many bytes on a text's boxes are kept by [`find`].
+const KEPT_FROM: usize = 16 * 1024;
+
+thread_local! {
+    /// The long text [`find`] read last in this thread, and its boxes
+    /// (obf-1385): an editor asks for the boxes of a text of 500,000
+    /// characters several times in each frame, and a letter typed moves
+    /// most of them without changing one.
+    static KEPT: RefCell<Option<(String, Vec<FoundBox>)>> = const { RefCell::new(None) };
+}
+
+/// How many bytes `a` and `b` share at their start.
+pub fn shared_start(a: &[u8], b: &[u8]) -> usize {
+    const CHUNK: usize = 4096;
+    let mut at = 0_usize;
+    for (x, y) in a.chunks(CHUNK).zip(b.chunks(CHUNK)) {
+        if x != y {
+            return at.saturating_add(x.iter().zip(y).take_while(|(p, q)| p == q).count());
+        }
+        at = at.saturating_add(x.len().min(y.len()));
+    }
+    at
+}
+
+/// How many bytes `a` and `b` share at their end.
+pub fn shared_end(a: &[u8], b: &[u8]) -> usize {
+    const CHUNK: usize = 4096;
+    let mut at = 0_usize;
+    for (x, y) in a.rchunks(CHUNK).zip(b.rchunks(CHUNK)) {
+        if x != y {
+            let more = x.iter().rev().zip(y.iter().rev());
+            return at.saturating_add(more.take_while(|(p, q)| p == q).count());
+        }
+        at = at.saturating_add(x.len().min(y.len()));
+    }
+    at
+}
+
+/// The lines in which `was` and `text` differ, as bytes of each: from
+/// the start of the first such line, the same in both, to the end of the
+/// last in `was` and in `text`. `None` when a bound is no character's.
+pub fn changed_lines(was: &str, text: &str) -> Option<(usize, usize, usize)> {
+    let (a, b) = (was.as_bytes(), text.as_bytes());
+    let start = shared_start(a, b);
+    let end = shared_end(a.get(start..)?, b.get(start..)?);
+    let from = a
+        .get(..start)?
+        .iter()
+        .rposition(|&c| c == b'\n')
+        .map_or(0, |at| at.saturating_add(1));
+    let to = |bytes: &[u8]| {
+        let shared = bytes.len().saturating_sub(end);
+        let after = bytes.get(shared..)?;
+        let at = after.iter().position(|&c| c == b'\n');
+        Some(at.map_or(bytes.len(), |at| shared.saturating_add(at)))
+    };
+    let (to_was, to_text) = (to(a)?, to(b)?);
+    (was.is_char_boundary(from) && was.is_char_boundary(to_was) && text.is_char_boundary(to_text))
+        .then_some((from, to_was, to_text))
+}
+
+/// The boxes of `text` from `boxes`, those of `was`, when the lines in
+/// which the two differ hold no box's glyph in either: a box lies on one
+/// line, so those before stay and those after move with the text.
+/// `None` when a glyph is among them, and `text` is read anew.
+fn moved(was: &str, boxes: &[FoundBox], text: &str) -> Option<Vec<FoundBox>> {
+    let (from, to_was, to_text) = changed_lines(was, text)?;
+    let glyph = |c: char| BoxState::of_glyph(c).is_some();
+    if was.get(from..to_was)?.chars().any(glyph) || text.get(from..to_text)?.chars().any(glyph) {
+        return None;
+    }
+    let mut out = Vec::with_capacity(boxes.len());
+    for b in boxes {
+        if b.end <= from {
+            out.push(b.clone());
+            continue;
+        }
+        let shift = |at: usize| at.checked_sub(to_was)?.checked_add(to_text);
+        out.push(FoundBox {
+            id: b.id.clone(),
+            state: b.state,
+            start: shift(b.start)?,
+            id_start: shift(b.id_start)?,
+            end: shift(b.end)?,
+        });
+    }
+    Some(out)
+}
+
+/// Every box in `text`, read character by character.
+fn found(text: &str) -> Vec<FoundBox> {
     scan(text)
         .into_iter()
         .filter(|b| !b.repeated)
@@ -278,6 +391,17 @@ pub fn shown(text: &str, ticks: &BTreeMap<String, BoxTick>) -> ShownText {
     }
     out.push_str(text.get(from..).unwrap_or_default());
     ShownText { text: out, boxes }
+}
+
+/// Whether `text` may hold a character of a box's id: it holds the byte
+/// each of them begins with in UTF-8.
+pub fn may_hold_id(text: &str) -> bool {
+    text.as_bytes().contains(&0xF3)
+}
+
+/// Whether `c` is a character a box's id is written in.
+pub fn in_id(c: char) -> bool {
+    (TAG_BASE..=CANCEL_TAG as u32).contains(&(c as u32))
 }
 
 /// `text` without the ids of its boxes, each with the glyph it was

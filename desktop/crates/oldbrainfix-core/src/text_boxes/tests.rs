@@ -184,3 +184,55 @@ fn return_on_a_line_with_a_box_carries_it_on() {
         assert_eq!(got, carried.map(spelt), "{typed:?} in {format}");
     }
 }
+
+/// A long text, a box on every fourth line.
+fn long_with_boxes() -> String {
+    let mut text = String::new();
+    let mut n = 0;
+    while text.len() < 2 * KEPT_FROM {
+        let id = format!("{:04}", n % 10_000);
+        text.push_str(&format!(
+            "words of line {n}\nmore words\n- {} do it\n\n",
+            boxed(&id, BoxState::Open)
+        ));
+        n += 1;
+    }
+    text
+}
+
+#[test]
+fn the_boxes_of_a_long_text_kept_are_those_read_anew() {
+    let was = long_with_boxes();
+    assert!(!find(&was).is_empty());
+    let middle = was.len() / 2;
+    let line = was[..middle].rfind("more words").unwrap_or(0);
+    let boxed_line = was[..middle].rfind("do it").unwrap_or(0);
+    let glyph = was[..middle].rfind(BoxState::Open.glyph()).unwrap_or(0);
+    let id_end = find(&was).last().map_or(0, |b| b.end);
+    let edits: Vec<String> = vec![
+        // A letter typed on a line without a box, at the start and the end.
+        format!("{}x{}", &was[..line], &was[line..]),
+        format!("x{was}"),
+        format!("{was}x"),
+        // A line break, and a line taken out.
+        format!("{}\n\n{}", &was[..line], &was[line..]),
+        format!("{}{}", &was[..line], &was[line + 11..]),
+        // On a line with a box, a box taken out, one put in, an id cut.
+        format!("{}x{}", &was[..boxed_line], &was[boxed_line..]),
+        format!("{}{}", &was[..glyph], &was[glyph + 3..]),
+        format!(
+            "{}{} {}",
+            &was[..line],
+            boxed("zzzz", BoxState::Done),
+            &was[line..]
+        ),
+        format!("{}{}", &was[..id_end - 4], &was[id_end..]),
+        String::new(),
+    ];
+    for text in edits {
+        find(&was);
+        assert_eq!(find(&text), found(&text));
+        // And back, from the text changed.
+        assert_eq!(find(&was), found(&was));
+    }
+}

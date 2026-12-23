@@ -22628,7 +22628,25 @@ impl App {
                     });
             });
         }
-        let (words, characters) = text_tools::counts(ui.ctx(), typed);
+        // A long text is counted once its typing rests, the count before
+        // shown meanwhile (obf-1385): counting 500,000 characters anew
+        // for each letter costs its frame a tenth of a tap's time.
+        let counted = Id::unique(("note counts", &note.id));
+        let now = ui.input(|i| i.time);
+        let before: Option<(usize, usize)> = ui.data(|d| d.get_temp(counted));
+        let (words, characters) = match before {
+            Some(before) if typed.len() >= text_tools::LONG && self.typed_within(now) => {
+                // Drawn again once the typing rested, whatever was typed.
+                let rest = std::time::Duration::from_secs_f64(note_steps::PAUSE);
+                ui.ctx().request_repaint_after(rest);
+                before
+            }
+            _ => {
+                let now = text_tools::counts(ui.ctx(), typed);
+                ui.data_mut(|d| d.insert_temp(counted, now));
+                now
+            }
+        };
         let said = format!(
             "{} · {}",
             t.desk_words(words as i64),
@@ -38633,8 +38651,8 @@ fn note_card(
         None => ui.interact(rect, Id::unique(("card", &note.id)), sense),
     };
     // Its covered text as dots (obf-1190).
-    let label = covered::shown_name(note);
-    resp.widget_info(|| WidgetInfo::selected(Role::Button, true, chosen, &label));
+    let label = covered::card_name(ui.ctx(), note);
+    resp.widget_info(|| WidgetInfo::selected(Role::Button, true, chosen, &*label));
     // The author's picture and Edit lie over the card: registered after
     // it, so they take the click.
     let author = author_rect

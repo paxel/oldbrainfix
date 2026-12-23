@@ -13,6 +13,11 @@ use oldbrainfix_core::markdown::{self, BlockKind};
 
 use crate::find_marks;
 
+/// From how many bytes on a text counts as long: its words and
+/// characters are counted again once its typing rests, not for each
+/// letter (obf-1385).
+pub const LONG: usize = 50_000;
+
 /// How many words and characters `text` holds as it shows: a box's id
 /// counts nothing. A word is a run between spaces or line breaks with a
 /// letter or a digit in it, so a list's dash and a heading's # are none;
