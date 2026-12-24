@@ -39,8 +39,7 @@
       "removedPhotos": [],
       "removedRecordings": [],
       "removedTranscripts": [],
-      "removedPhotoTexts": [],
-      "wordless": "person"
+      "removedPhotoTexts": []
     },
     {
       "id": "note:00000000000000000000000000000002",
@@ -69,8 +68,7 @@
       "removedPhotos": [],
       "removedRecordings": [],
       "removedTranscripts": [],
-      "removedPhotoTexts": [],
-      "wordless": "person"
+      "removedPhotoTexts": []
     },
     {
       "id": "note:00000000000000000000000000000003",
@@ -99,8 +97,7 @@
       "removedPhotos": [],
       "removedRecordings": [],
       "removedTranscripts": [],
-      "removedPhotoTexts": [],
-      "wordless": "photo"
+      "removedPhotoTexts": []
     },
     {
       "id": "note:0000000000000000000000000000000b",
@@ -129,8 +126,7 @@
       "removedPhotos": [],
       "removedRecordings": [],
       "removedTranscripts": [],
-      "removedPhotoTexts": [],
-      "wordless": "tally"
+      "removedPhotoTexts": []
     },
     {
       "id": "note:0000000000000000000000000000000e",
@@ -159,8 +155,7 @@
       "removedPhotos": [],
       "removedRecordings": [],
       "removedTranscripts": [],
-      "removedPhotoTexts": [],
-      "wordless": "person"
+      "removedPhotoTexts": []
     },
     {
       "id": "note:00000000000000000000000000000010",
@@ -189,8 +184,7 @@
       "removedPhotos": [],
       "removedRecordings": [],
       "removedTranscripts": [],
-      "removedPhotoTexts": [],
-      "wordless": "tally"
+      "removedPhotoTexts": []
     }
   ],
   "all": [

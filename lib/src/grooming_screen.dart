@@ -1027,6 +1027,9 @@ class _GroupView extends StatelessWidget {
               author: placed.author,
               showPlace: true,
               onTap: () => onOpen(placed.note),
+              blankName: _holdsNothing(placed.note)
+                  ? t.groomingEmptyNote
+                  : null,
             ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
@@ -1078,6 +1081,12 @@ class _GroupView extends StatelessWidget {
     );
   }
 }
+
+/// Whether [note] holds nothing, so that its card in a group reads "Empty
+/// Note", as the desktop's (obf-1395): it shows no words and is a Plain
+/// Note without a photo, recording or file.
+bool _holdsNothing(Note note) =>
+    note.shownName.isEmpty && note.wordless == Wordless.plain;
 
 /// The sections of Grooming as filter chips at its top (obf-1271): a
 /// ticked one is searched and shown.

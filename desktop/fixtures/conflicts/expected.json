@@ -171,8 +171,7 @@
         "removedPhotos": [],
         "removedRecordings": [],
         "removedTranscripts": [],
-        "removedPhotoTexts": [],
-        "wordless": "photo"
+        "removedPhotoTexts": []
       },
       {
         "id": "note:00000000000000000000000000000002",
@@ -201,8 +200,7 @@
         "removedPhotos": [],
         "removedRecordings": [],
         "removedTranscripts": [],
-        "removedPhotoTexts": [],
-        "wordless": "photo"
+        "removedPhotoTexts": []
       },
       {
         "id": "note:00000000000000000000000000000005",
@@ -231,8 +229,7 @@
         "removedPhotos": [],
         "removedRecordings": [],
         "removedTranscripts": [],
-        "removedPhotoTexts": [],
-        "wordless": "photo"
+        "removedPhotoTexts": []
       },
       {
         "id": "note:00000000000000000000000000000007",
@@ -261,8 +258,7 @@
         "removedPhotos": [],
         "removedRecordings": [],
         "removedTranscripts": [],
-        "removedPhotoTexts": [],
-        "wordless": "checklist"
+        "removedPhotoTexts": []
       }
     ],
     "all": [

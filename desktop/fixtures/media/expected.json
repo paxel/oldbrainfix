@@ -30,8 +30,7 @@
       "removedPhotos": [],
       "removedRecordings": [],
       "removedTranscripts": [],
-      "removedPhotoTexts": [],
-      "wordless": "photo"
+      "removedPhotoTexts": []
     },
     {
       "id": "note:00000000000000000000000000000002",
@@ -62,8 +61,7 @@
       "removedPhotos": [],
       "removedRecordings": [],
       "removedTranscripts": [],
-      "removedPhotoTexts": [],
-      "wordless": "photo"
+      "removedPhotoTexts": []
     },
     {
       "id": "note:00000000000000000000000000000003",
@@ -104,8 +102,7 @@
       "removedPhotoTexts": [
         "7ec527edac2e24eb8eacd5511812e56933e694219d6c927c23672c55371c2664",
         "0b6a0c7fce2f928971ccdff4431e34871dabb53e11455a29afc2fd5bed4d2e90"
-      ],
-      "wordless": "photo"
+      ]
     },
     {
       "id": "note:00000000000000000000000000000004",
@@ -136,8 +133,7 @@
       "removedPhotos": [],
       "removedRecordings": [],
       "removedTranscripts": [],
-      "removedPhotoTexts": [],
-      "wordless": "photo"
+      "removedPhotoTexts": []
     },
     {
       "id": "note:00000000000000000000000000000005",
@@ -166,8 +162,7 @@
       "removedPhotos": [],
       "removedRecordings": [],
       "removedTranscripts": [],
-      "removedPhotoTexts": [],
-      "wordless": "photo"
+      "removedPhotoTexts": []
     },
     {
       "id": "note:00000000000000000000000000000006",
@@ -232,8 +227,7 @@
       "removedPhotos": [],
       "removedRecordings": [],
       "removedTranscripts": [],
-      "removedPhotoTexts": [],
-      "wordless": "photo"
+      "removedPhotoTexts": []
     },
     {
       "id": "note:00000000000000000000000000000008",
@@ -336,8 +330,7 @@
       ],
       "removedPhotoTexts": [
         "557383277bf8ba9fdbe899439670c7a47a5e0abfb679f48025ce9d6cf1fd4872"
-      ],
-      "wordless": "photo"
+      ]
     },
     {
       "id": "note:0000000000000000000000000000000b",
@@ -376,8 +369,7 @@
       ],
       "removedPhotoTexts": [
         "0bc4334e5e65486ee581a16b55aecf1faec6cd5f5e28a7e4a9a2e6fb0bad32e7"
-      ],
-      "wordless": "photo"
+      ]
     },
     {
       "id": "note:0000000000000000000000000000000c",
@@ -412,8 +404,7 @@
         "c4d5bfb8981cdd0e8f808acb9b573eb086e896febb075dc979814e796a74fd99",
         "d5ff5e2f0a53ea36b1aaee83d1183b3ffa9dc47ade2dc8e129b3a6588bec8785"
       ],
-      "removedPhotoTexts": [],
-      "wordless": "voiceRecording"
+      "removedPhotoTexts": []
     },
     {
       "id": "note:0000000000000000000000000000000d",
@@ -448,8 +439,7 @@
         "d5ff5e2f0a53ea36b1aaee83d1183b3ffa9dc47ade2dc8e129b3a6588bec8785",
         "c4d5bfb8981cdd0e8f808acb9b573eb086e896febb075dc979814e796a74fd99"
       ],
-      "removedPhotoTexts": [],
-      "wordless": "voiceRecording"
+      "removedPhotoTexts": []
     },
     {
       "id": "note:0000000000000000000000000000000e",
@@ -478,8 +468,7 @@
       "removedPhotos": [],
       "removedRecordings": [],
       "removedTranscripts": [],
-      "removedPhotoTexts": [],
-      "wordless": "photo"
+      "removedPhotoTexts": []
     },
     {
       "id": "note:0000000000000000000000000000000f",
@@ -512,8 +501,7 @@
       "removedTranscripts": [
         "10d3559321af37494bd33102598482b1733e96246d61a9aabd06cab1ba25f97f"
       ],
-      "removedPhotoTexts": [],
-      "wordless": "voiceRecording"
+      "removedPhotoTexts": []
     },
     {
       "id": "note:00000000000000000000000000000010",
@@ -576,8 +564,7 @@
       "removedPhotos": [],
       "removedRecordings": [],
       "removedTranscripts": [],
-      "removedPhotoTexts": [],
-      "wordless": "photo"
+      "removedPhotoTexts": []
     },
     {
       "id": "note:00000000000000000000000000000012",
@@ -610,8 +597,7 @@
       "removedTranscripts": [],
       "removedPhotoTexts": [
         "da5b1d77202be30a63a8d0db00f2fe63767df5450a351df5639cb27df98f8fb9"
-      ],
-      "wordless": "photo"
+      ]
     },
     {
       "id": "note:00000000000000000000000000000013",
@@ -644,8 +630,7 @@
       "removedPhotos": [],
       "removedRecordings": [],
       "removedTranscripts": [],
-      "removedPhotoTexts": [],
-      "wordless": "photo"
+      "removedPhotoTexts": []
     }
   ],
   "all": [

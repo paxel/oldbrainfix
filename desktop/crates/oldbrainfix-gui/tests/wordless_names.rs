@@ -5,8 +5,9 @@
 //! on All Routines and Reminders, in the calendar file, whose entry is
 //! described by the text from there, and on its compact card. Never by
 //! the scissors line. An Account without a name is called "Account"
-//! there, as its card calls it, not "Photo" (obf-1384), and a Tally and
-//! a Session without words "Tally" and "Session" (obf-1389).
+//! there, as its card calls it, not "Photo" (obf-1384), a Tally and a
+//! Session without words "Tally" and "Session" (obf-1389), and a Note
+//! that holds nothing "Plain Note" (obf-1395).
 
 // A test may unwrap, expect, panic and index, its helpers too (#229).
 #![allow(
@@ -270,5 +271,35 @@ fn a_tally_and_a_session_without_words_are_called_by_their_kinds_on_all_routines
     assert!(buttons("Tally") >= 1, "the Tally's Reminder");
     assert!(buttons("Session") >= 1, "the Session's Routine");
     assert_eq!(buttons("Photo"), 0);
+    Ok(())
+}
+
+#[test]
+fn a_note_that_holds_nothing_is_a_plain_note_on_the_agenda_and_all_routines() -> TestResult {
+    let store = store()?;
+    let empty = Notes::new(&store).capture("", None, None)?.id;
+    remind(&store, &empty, 18)?;
+    let harness = window(App::new(store.clone(), "en"), Selection::Agenda);
+    let exactly = |text: &str| {
+        harness
+            .query_all_by(|n| {
+                n.label().as_deref() == Some(text) || n.value().as_deref() == Some(text)
+            })
+            .next()
+            .is_some()
+    };
+    assert!(exactly("Plain Note"), "its Agenda row");
+    assert!(named(&harness, "Photo").is_none());
+    let harness = window(App::new(store, "en"), Selection::AllRoutines);
+    assert!(
+        harness
+            .query_by_role_and_label(Role::Button, "Plain Note")
+            .is_some()
+    );
+    assert!(
+        harness
+            .query_by_role_and_label(Role::Button, "Photo")
+            .is_none()
+    );
     Ok(())
 }

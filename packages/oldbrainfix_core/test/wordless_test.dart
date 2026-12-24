@@ -51,6 +51,31 @@ void main() {
       expect(wordless(both.id), Wordless.photo);
     });
 
+    test('as a Plain Note when it holds nothing (obf-1395)', () {
+      final empty = notes.capture('').id;
+      final blank = notes.capture(' \n ').id;
+      expect(wordless(empty), Wordless.plain);
+      expect(wordless(blank), Wordless.plain);
+      expect(notes.byId(empty)?.wordlessName, '');
+      expect(Wordless.plain.name, 'plain');
+    });
+
+    test('as a photo when it holds only a photo, or held one whose text '
+        'stayed (obf-1395)', () {
+      final receipt = notes.capture('', photos: [photo(1)]);
+      expect(wordless(receipt.id), Wordless.photo);
+      // As versions before obf-1084 removed a photo: its Photo Text stayed
+      // beside the Note, and no words went into its text.
+      final shot = receipt.photos.single;
+      store.append(receipt.id, NoteKeys.ocr(shot), 'RECEIPT');
+      store.append(receipt.id, NoteKeys.photo(shot), null);
+      final removed = notes.byId(receipt.id);
+      expect(removed?.photos, isEmpty);
+      expect(removed?.removedPhotos, [shot]);
+      expect(removed?.shownName, '');
+      expect(wordless(receipt.id), Wordless.photo);
+    });
+
     test('by what it held when the file went and its text stayed', () {
       // As versions before obf-1084 removed a file: its text stayed
       // beside the Note.
@@ -107,7 +132,7 @@ void main() {
       expect(notes.byId(rent.id)?.attachments, isEmpty);
       expect(wordless(rent.id), Wordless.file);
       expect(notes.byId(rent.id)?.wordlessName, 'Rent.txt');
-      expect(wordless(notes.capture('Words').id), Wordless.photo);
+      expect(wordless(notes.capture('Words').id), Wordless.plain);
     });
 
     test('as the list it is when a list has no Name (#309), by what it '
@@ -122,12 +147,12 @@ void main() {
       final receipt = notes.capture('Bread', photos: [photo(1)]).id;
       ShoppingLists(store).makeFromText(receipt);
       expect(wordless(receipt), Wordless.photo);
-      // Back to a plain Note, and a kind no app writes, nothing but a
-      // photo.
+      // Back to a plain Note, and a kind no app writes, a Plain Note
+      // (obf-1395).
       Checklists(store).toPlain(socks);
-      expect(wordless(socks), Wordless.photo);
+      expect(wordless(socks), Wordless.plain);
       store.append(milk, ChecklistKeys.kind, 'tally:x');
-      expect(wordless(milk), Wordless.photo);
+      expect(wordless(milk), Wordless.plain);
     });
 
     test('as its kind when a Login, a Person or an Account has no words '
@@ -162,9 +187,9 @@ void main() {
         rule: SessionRule.rolling,
       );
       expect(wordless(sport), Wordless.session);
-      // A plain Note again, nothing but a photo.
+      // A Plain Note again (obf-1395).
       sessions.unmake(sport);
-      expect(wordless(sport), Wordless.photo);
+      expect(wordless(sport), Wordless.plain);
       // What it holds wins.
       final chart = notes.capture('', photos: [photo(6)]).id;
       Tallies(store).addField(chart, name: 'Times');
@@ -182,10 +207,10 @@ void main() {
       store.append(laps, NoteKeys.merged, host);
       expect(kinds.of(host), NoteKind.tally);
       expect(wordless(host), Wordless.tally);
-      // The Merge undone, nothing but a photo.
+      // The Merge undone, a Plain Note (obf-1395).
       store.append(laps, NoteKeys.merged, null);
       expect(kinds.of(host), NoteKind.plain);
-      expect(wordless(host), Wordless.photo);
+      expect(wordless(host), Wordless.plain);
       // A Session whose setup an older version left on its Routine.
       final pushUps = notes.capture('Push-ups').id;
       Tallies(store).addField(pushUps, name: 'Times');
@@ -204,11 +229,60 @@ void main() {
       // Made a plain Note again, its Routine a plain one.
       Sessions(store).unmake(sport);
       expect(kinds.of(sport), NoteKind.plain);
-      expect(wordless(sport), Wordless.photo);
+      expect(wordless(sport), Wordless.plain);
     });
 
-    test('as its kind for every kind of Note, a plain one alone as a '
-        'photo (obf-1389)', () {
+    test('as a Tally or a Session where what makes it one lies elsewhere '
+        'whatever its text, while it shows no words (obf-1395)', () {
+      String capture(String text) =>
+          notes.capture(text, format: TextFormats.markdown).id;
+      void mergeTally(String into) {
+        final tally = notes.capture('Laps').id;
+        Tallies(store).addField(tally, name: 'Laps');
+        store.append(tally, NoteKeys.merged, into);
+      }
+
+      final pushUps = notes.capture('Push-ups').id;
+      Tallies(store).addField(pushUps, name: 'Times');
+      void leaveSession(String note) {
+        Routines(store).spawn(
+          note,
+          _daily,
+          within: (id) {
+            store.append(id, SessionKeys.pool, pushUps);
+            store.append(id, SessionKeys.count, '1');
+            store.append(id, SessionKeys.rule, 'rolling');
+          },
+        );
+      }
+
+      // Formatted texts that show no words: an empty code block, one
+      // with a language, a link without a label.
+      for (final text in [
+        '```\n```',
+        '```js\n```',
+        '[](https://example.org)',
+      ]) {
+        final host = capture(text);
+        expect(notes.byId(host)?.shownName, '', reason: text);
+        mergeTally(host);
+        expect(wordless(host), Wordless.tally, reason: text);
+        final sport = capture(text);
+        leaveSession(sport);
+        expect(NoteKinds(store).of(sport), NoteKind.session, reason: text);
+        expect(notes.byId(sport)?.shownName, '', reason: text);
+        expect(wordless(sport), Wordless.session, reason: text);
+      }
+      // One with words goes by them; what it would be titled without them
+      // is never read.
+      final named = capture('Lap log');
+      mergeTally(named);
+      expect(NoteKinds(store).of(named), NoteKind.tally);
+      expect(notes.byId(named)?.shownName, 'Lap log');
+    });
+
+    test('as its kind for every kind of Note, a plain one as a Plain Note '
+        '(obf-1389, obf-1395)', () {
       final picked = notes.capture('Push-ups').id;
       Tallies(store).addField(picked, name: 'Times');
       for (final kind in NoteKind.values) {
@@ -241,11 +315,11 @@ void main() {
         }
         expect(NoteKinds(store).of(id), kind);
         if (kind == NoteKind.plain) {
-          expect(wordless(id), Wordless.photo);
+          expect(wordless(id), Wordless.plain);
         } else {
           expect(
             wordless(id),
-            isNot(anyOf(isNull, Wordless.photo)),
+            isNot(anyOf(isNull, Wordless.photo, Wordless.plain)),
             reason: '$kind',
           );
         }
@@ -262,7 +336,8 @@ void main() {
           NewFile(name: 'Lease.pdf', bytes: Uint8List.fromList([1])),
         ],
       );
-      for (final note in [memo, receipt, lease]) {
+      final empty = notes.capture('');
+      for (final note in [memo, receipt, lease, empty]) {
         routines.spawn(
           note.id,
           Schedule(start: Day(2026, 10, 25), times: [ClockTime(10, 0)]),
@@ -279,6 +354,7 @@ void main() {
         memo.id: (Wordless.voiceRecording, ''),
         receipt.id: (Wordless.photo, ''),
         lease.id: (Wordless.file, 'Lease.pdf'),
+        empty.id: (Wordless.plain, ''),
       });
     });
   });

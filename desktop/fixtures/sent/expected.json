@@ -73,8 +73,7 @@
     "removedPhotos": [],
     "removedRecordings": [],
     "removedTranscripts": [],
-    "removedPhotoTexts": [],
-    "wordless": "photo"
+    "removedPhotoTexts": []
   },
   "routines": [
     {
@@ -181,8 +180,7 @@
       "removedPhotos": [],
       "removedRecordings": [],
       "removedTranscripts": [],
-      "removedPhotoTexts": [],
-      "wordless": "photo"
+      "removedPhotoTexts": []
     },
     "sections": [
       {
@@ -377,8 +375,7 @@
       "removedPhotos": [],
       "removedRecordings": [],
       "removedTranscripts": [],
-      "removedPhotoTexts": [],
-      "wordless": "photo"
+      "removedPhotoTexts": []
     },
     "sections": [
       {

@@ -5048,6 +5048,8 @@
   "@groomingDuplicatesProposal": {"description": "What Do it does to a group of exact duplicates on the page Grooming (obf-1209); others is how many go to the trash.", "placeholders": {"others": {"type": "int", "example": "2"}}},
   "groomingEmpty": "{count, plural, =1{1 empty Note} other{{count} empty Notes}}",
   "@groomingEmpty": {"description": "The title of the group of empty Notes on the page Grooming (obf-1209).", "placeholders": {"count": {"type": "int", "example": "4"}}},
+  "groomingEmptyNote": "Empty Note",
+  "@groomingEmptyNote": {"description": "What the card of a Note without any content shows in a group of the page Grooming, as on the desktop (obf-1395)."},
   "groomingAllChecked": "{count, plural, =1{1 Checklist with every Line checked} other{{count} Checklists with every Line checked}}",
   "@groomingAllChecked": {"description": "The title of the group of Checklists whose every Line is checked on the page Grooming (obf-1209).", "placeholders": {"count": {"type": "int", "example": "2"}}},
   "groomingJunkProposal": "{count, plural, =1{Do it moves it to the trash.} other{Do it moves them to the trash.}}",

@@ -53,6 +53,48 @@ fn a_note_without_words_is_titled_by_what_it_holds() -> Result<()> {
 }
 
 #[test]
+fn a_note_that_holds_nothing_is_titled_a_plain_note() -> Result<()> {
+    let store = crate::store::tests::store();
+    let notes = Notes::new(&store);
+    let wordless =
+        |id: &str| -> Result<Option<Wordless>> { Ok(notes.by_id(id)?.map(|n| n.wordless())) };
+    // Not a photo (obf-1395).
+    let empty = notes.capture("", None, None)?.id;
+    let blank = notes.capture(" \n ", None, None)?.id;
+    assert_eq!(wordless(&empty)?, Some(Wordless::Plain));
+    assert_eq!(wordless(&blank)?, Some(Wordless::Plain));
+    assert_eq!(
+        notes.by_id(&empty)?.map(|n| n.wordless_name()),
+        Some(String::new())
+    );
+    assert_eq!(Wordless::Plain.name(), "plain");
+    Ok(())
+}
+
+#[test]
+fn a_photo_note_is_titled_a_photo_also_once_its_photo_went_and_its_text_stayed() -> Result<()> {
+    let store = crate::store::tests::store();
+    let notes = Notes::new(&store);
+    let receipt = notes.capture_with("", None, None, &[photo(1)], &[])?;
+    let titled =
+        || -> Result<Option<Wordless>> { Ok(notes.by_id(&receipt.id)?.map(|n| n.wordless())) };
+    assert_eq!(titled()?, Some(Wordless::Photo));
+    // As versions before obf-1084 removed a photo: its Photo Text stayed
+    // beside the Note, and no words went into its text (obf-1395).
+    let shot = receipt.photos[0].clone();
+    store.append(&receipt.id, &keys::ocr(&shot), Some("RECEIPT"), None)?;
+    store.append(&receipt.id, &keys::photo(&shot), None, None)?;
+    let removed = notes
+        .by_id(&receipt.id)?
+        .ok_or(Error::Invalid("the Note".into()))?;
+    assert!(removed.photos.is_empty());
+    assert_eq!(removed.removed_photos, [shot]);
+    assert_eq!(removed.shown_name(), "");
+    assert_eq!(titled()?, Some(Wordless::Photo));
+    Ok(())
+}
+
+#[test]
 fn an_account_without_words_is_titled_an_account_unless_it_holds_a_photo() -> Result<()> {
     let store = crate::store::tests::store();
     let notes = Notes::new(&store);
@@ -98,9 +140,9 @@ fn a_tally_and_a_session_without_words_are_titled_by_their_kind() -> Result<()> 
     sessions.spawn(&sport.id, &daily()?, &pool, 1, SessionRule::Rolling)?;
     assert_eq!(wordless(&sport.id)?, Some(Wordless::Session));
     assert_eq!(Wordless::Session.name(), "session");
-    // A plain Note again, nothing but a photo.
+    // A Plain Note again (obf-1395).
     sessions.unmake(&sport.id)?;
-    assert_eq!(wordless(&sport.id)?, Some(Wordless::Photo));
+    assert_eq!(wordless(&sport.id)?, Some(Wordless::Plain));
     // What it holds comes first, as for a list.
     let chart = notes.capture_with("", None, None, &[photo(6)], &[])?;
     tallies.add_field(&chart.id, "Times", "", None, None)?;
@@ -126,10 +168,10 @@ fn a_tally_or_a_session_whose_kind_lies_elsewhere_as_older_versions_wrote_it_is_
     store.append(&laps, keys::MERGED, Some(&host), None)?;
     assert_eq!(NoteKind::of(&store, &host)?, NoteKind::Tally);
     assert_eq!(wordless(&host)?, Some(Wordless::Tally));
-    // The Merge undone, nothing but a photo.
+    // The Merge undone, a Plain Note (obf-1395).
     store.append(&laps, keys::MERGED, None, None)?;
     assert_eq!(NoteKind::of(&store, &host)?, NoteKind::Plain);
-    assert_eq!(wordless(&host)?, Some(Wordless::Photo));
+    assert_eq!(wordless(&host)?, Some(Wordless::Plain));
     // A Session whose setup an older version left on its Routine.
     let push_ups = notes.capture("Push-ups", None, None)?.id;
     tallies.add_field(&push_ups, "Times", "", None, None)?;
@@ -145,12 +187,66 @@ fn a_tally_or_a_session_whose_kind_lies_elsewhere_as_older_versions_wrote_it_is_
     // Made a plain Note again, its Routine a plain one.
     Sessions::new(&store).unmake(&sport)?;
     assert_eq!(NoteKind::of(&store, &sport)?, NoteKind::Plain);
-    assert_eq!(wordless(&sport)?, Some(Wordless::Photo));
+    assert_eq!(wordless(&sport)?, Some(Wordless::Plain));
     Ok(())
 }
 
 #[test]
-fn a_note_of_every_kind_without_words_is_titled_by_its_kind_a_plain_one_alone_as_a_photo()
+fn a_kind_lying_elsewhere_titles_a_note_whatever_its_text_while_it_shows_no_words() -> Result<()> {
+    use crate::note_kinds::NoteKind;
+    use crate::sessions::keys as session_keys;
+    use crate::text_format::MARKDOWN;
+    let store = crate::store::tests::store();
+    let notes = Notes::new(&store);
+    let tallies = crate::tallies::Tallies::new(&store);
+    let routines = crate::routines::Routines::new(&store);
+    let wordless =
+        |id: &str| -> Result<Option<Wordless>> { Ok(notes.by_id(id)?.map(|n| n.wordless())) };
+    let shown =
+        |id: &str| -> Result<Option<String>> { Ok(notes.by_id(id)?.map(|n| n.shown_name())) };
+    let capture =
+        |text: &str| -> Result<String> { Ok(notes.capture_as(text, MARKDOWN, None, None)?.id) };
+    let merge_tally = |into: &str| -> Result<()> {
+        let tally = notes.capture("Laps", None, None)?.id;
+        tallies.add_field(&tally, "Laps", "", None, None)?;
+        store.append(&tally, keys::MERGED, Some(into), None)?;
+        Ok(())
+    };
+    let push_ups = notes.capture("Push-ups", None, None)?.id;
+    tallies.add_field(&push_ups, "Times", "", None, None)?;
+    let leave_session = |note: &str| -> Result<()> {
+        routines.spawn_with(note, &daily()?, |id| {
+            store.append(id, session_keys::POOL, Some(&push_ups), None)?;
+            store.append(id, session_keys::COUNT, Some("1"), None)?;
+            store.append(id, session_keys::RULE, Some("rolling"), None)?;
+            Ok(())
+        })?;
+        Ok(())
+    };
+    // Formatted texts that show no words (obf-1395): an empty code
+    // block, one with a language, a link without a label.
+    for text in ["```\n```", "```js\n```", "[](https://example.org)"] {
+        let host = capture(text)?;
+        assert_eq!(shown(&host)?, Some(String::new()), "{text}");
+        merge_tally(&host)?;
+        assert_eq!(wordless(&host)?, Some(Wordless::Tally), "{text}");
+        let sport = capture(text)?;
+        leave_session(&sport)?;
+        assert_eq!(NoteKind::of(&store, &sport)?, NoteKind::Session, "{text}");
+        assert_eq!(shown(&sport)?, Some(String::new()), "{text}");
+        assert_eq!(wordless(&sport)?, Some(Wordless::Session), "{text}");
+    }
+    // One with words goes by them; what it would be titled without them
+    // is never read.
+    let named = capture("Lap log")?;
+    merge_tally(&named)?;
+    assert_eq!(NoteKind::of(&store, &named)?, NoteKind::Tally);
+    assert_eq!(shown(&named)?, Some("Lap log".to_string()));
+    Ok(())
+}
+
+#[test]
+fn a_note_of_every_kind_without_words_is_titled_by_its_kind_a_plain_one_as_a_plain_note()
 -> Result<()> {
     use crate::note_kinds::NoteKind;
     use crate::sessions::{SessionRule, Sessions};
@@ -195,10 +291,10 @@ fn a_note_of_every_kind_without_words_is_titled_by_its_kind_a_plain_one_alone_as
         assert_eq!(NoteKind::of(&store, &id)?, kind);
         let titled = notes.by_id(&id)?.map(|n| n.wordless());
         if kind == NoteKind::Plain {
-            assert_eq!(titled, Some(Wordless::Photo));
+            assert_eq!(titled, Some(Wordless::Plain));
         } else {
             assert!(
-                titled.is_some_and(|w| w != Wordless::Photo),
+                titled.is_some_and(|w| w != Wordless::Photo && w != Wordless::Plain),
                 "{kind:?} is titled {titled:?}"
             );
         }
@@ -326,7 +422,7 @@ fn a_note_of_files_without_words_is_titled_by_its_first_files_name() -> Result<(
     assert_eq!(notes.by_id(&rent.id)?.map(|n| n.attachments.len()), Some(0));
     assert_eq!(titled(&rent.id)?, file_of("Rent.txt"));
     let words = notes.capture("Words", None, None)?;
-    assert_eq!(titled(&words.id)?, Some((Wordless::Photo, String::new())));
+    assert_eq!(titled(&words.id)?, Some((Wordless::Plain, String::new())));
     Ok(())
 }
 
@@ -350,11 +446,12 @@ fn a_list_without_a_name_is_titled_by_its_kind() -> Result<()> {
         .id;
     ShoppingLists::new(&store).make_from_text(&receipt)?;
     assert_eq!(wordless(&receipt)?, Some(Wordless::Photo));
-    // Back to a plain Note, and a kind no app writes, nothing but a photo.
+    // Back to a plain Note, and a kind no app writes, a Plain Note
+    // (obf-1395).
     Checklists::new(&store).to_plain(&socks)?;
-    assert_eq!(wordless(&socks)?, Some(Wordless::Photo));
+    assert_eq!(wordless(&socks)?, Some(Wordless::Plain));
     store.append(&milk, crate::checklists::keys::KIND, Some("tally:x"), None)?;
-    assert_eq!(wordless(&milk)?, Some(Wordless::Photo));
+    assert_eq!(wordless(&milk)?, Some(Wordless::Plain));
     Ok(())
 }
 

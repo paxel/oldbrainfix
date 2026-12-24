@@ -9413,6 +9413,9 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
+  String get groomingEmptyNote => 'Leere Notiz';
+
+  @override
   String groomingAllChecked(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

@@ -260,9 +260,14 @@ fn note_json(note: &Note) -> Value {
         "removedRecordings": note.removed_recordings,
         "removedTranscripts": note.removed_transcripts,
         "removedPhotoTexts": note.removed_photo_texts,
-        "wordless": note.wordless().name(),
     });
+    // Only while it shows no words, where it means something
+    // (obf-1395), as the generator; in its place there.
+    let wordless = note.shown_name().is_empty();
     if let Some(all) = out.as_object_mut() {
+        if wordless {
+            all.insert("wordless".into(), json!(note.wordless().name()));
+        }
         all.extend(files_json(
             &note.attachments,
             &note.attachment_texts,
@@ -275,7 +280,7 @@ fn note_json(note: &Note) -> Value {
                 json!(note.alone_file().map(|a| a.hash.clone())),
             );
         }
-        if note.wordless() == Wordless::File {
+        if wordless && note.wordless() == Wordless::File {
             all.insert("wordlessName".into(), json!(note.wordless_name()));
         }
     }

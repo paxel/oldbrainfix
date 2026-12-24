@@ -466,8 +466,9 @@ String _iso(DateTime at) => at.toUtc().toIso8601String();
 /// "Voice recording", a file by its name ([Note.wordlessName]) or
 /// "Attachment" when it has none, "Checklist", "Shopping List", "Login",
 /// "Person", "Account" for an Account, as its card names one without a
-/// name (obf-1245), "Tally" and "Session" (obf-1389). As the desktop
-/// core's `note_title`.
+/// name (obf-1245), "Tally" and "Session" (obf-1389), and "Plain Note"
+/// for a Note that holds nothing (obf-1395). As the desktop core's
+/// `note_title`.
 String _noteTitle(Note note) {
   for (final line in _lines(note.shownName)) {
     final trimmed = _trimmed(line);
@@ -487,6 +488,7 @@ String _noteTitle(Note note) {
     Wordless.account => 'Account',
     Wordless.tally => 'Tally',
     Wordless.session => 'Session',
+    Wordless.plain => 'Plain Note',
   };
 }
 

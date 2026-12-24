@@ -516,6 +516,10 @@ class NoteCard extends StatelessWidget {
   final List<Finding> findings;
   final ValueChanged<Finding>? onFinding;
 
+  /// What the compact card of a Note that holds nothing shows in place of
+  /// its words, as Grooming's "Empty Note" (obf-1395); nothing when null.
+  final String? blankName;
+
   /// How many places a search found a card lists.
   static const shownFindings = 3;
 
@@ -566,6 +570,7 @@ class NoteCard extends StatelessWidget {
     this.starred = false,
     this.findings = const [],
     this.onFinding,
+    this.blankName,
   });
 
   /// Where the first line with words of [text] starts and ends, without
@@ -818,6 +823,7 @@ class NoteCard extends StatelessWidget {
             kind: kind,
             glance: glance,
             ticking: boxes?.call(note.id, note.boxes),
+            blankName: blankName,
           ),
         if (!full && findings.isNotEmpty)
           _Findings(findings: findings, onTap: onFinding),
@@ -1818,12 +1824,17 @@ class _CompactNote extends StatefulWidget {
   /// How the boxes of the text are ticked; plain characters when null.
   final BoxTicking? ticking;
 
+  /// What shows in place of its words while it has none
+  /// ([NoteCard.blankName]).
+  final String? blankName;
+
   const _CompactNote({
     required this.note,
     this.list,
     this.kind,
     this.glance,
     this.ticking,
+    this.blankName,
   });
 
   @override
@@ -1927,12 +1938,23 @@ class _CompactNoteState extends State<_CompactNote> {
       shown,
       formatted: note.textFormat == TextFormats.markdown,
     );
-    final next = glance.isEmpty ? NoteCard.nextLines(shown, end) : null;
+    final next = glance.isEmpty && widget.blankName == null
+        ? NoteCard.nextLines(shown, end)
+        : null;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // A photo Note may have no words.
-        if (shown.trim().isNotEmpty)
+        // A Note that holds nothing by what Grooming calls it (obf-1395),
+        // its marks too; a photo Note may have no words.
+        if (widget.blankName case final blank?)
+          Text(
+            blank,
+            key: const ValueKey('note-blank-name'),
+            style: text.bodyLarge,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          )
+        else if (shown.trim().isNotEmpty)
           marked(
             start,
             end,

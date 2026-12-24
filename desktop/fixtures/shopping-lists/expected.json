@@ -30,8 +30,7 @@
       "removedPhotos": [],
       "removedRecordings": [],
       "removedTranscripts": [],
-      "removedPhotoTexts": [],
-      "wordless": "shoppingList"
+      "removedPhotoTexts": []
     },
     {
       "id": "note:0000000000000000000000000000000f",
@@ -60,8 +59,7 @@
       "removedPhotos": [],
       "removedRecordings": [],
       "removedTranscripts": [],
-      "removedPhotoTexts": [],
-      "wordless": "shoppingList"
+      "removedPhotoTexts": []
     },
     {
       "id": "note:00000000000000000000000000000015",
@@ -90,8 +88,7 @@
       "removedPhotos": [],
       "removedRecordings": [],
       "removedTranscripts": [],
-      "removedPhotoTexts": [],
-      "wordless": "shoppingList"
+      "removedPhotoTexts": []
     },
     {
       "id": "note:00000000000000000000000000000018",
@@ -120,8 +117,7 @@
       "removedPhotos": [],
       "removedRecordings": [],
       "removedTranscripts": [],
-      "removedPhotoTexts": [],
-      "wordless": "shoppingList"
+      "removedPhotoTexts": []
     },
     {
       "id": "note:0000000000000000000000000000001c",
@@ -150,8 +146,7 @@
       "removedPhotos": [],
       "removedRecordings": [],
       "removedTranscripts": [],
-      "removedPhotoTexts": [],
-      "wordless": "shoppingList"
+      "removedPhotoTexts": []
     },
     {
       "id": "note:0000000000000000000000000000001f",
@@ -180,8 +175,7 @@
       "removedPhotos": [],
       "removedRecordings": [],
       "removedTranscripts": [],
-      "removedPhotoTexts": [],
-      "wordless": "photo"
+      "removedPhotoTexts": []
     },
     {
       "id": "note:00000000000000000000000000000020",
@@ -210,8 +204,7 @@
       "removedPhotos": [],
       "removedRecordings": [],
       "removedTranscripts": [],
-      "removedPhotoTexts": [],
-      "wordless": "shoppingList"
+      "removedPhotoTexts": []
     },
     {
       "id": "note:00000000000000000000000000000029",
@@ -240,8 +233,7 @@
       "removedPhotos": [],
       "removedRecordings": [],
       "removedTranscripts": [],
-      "removedPhotoTexts": [],
-      "wordless": "photo"
+      "removedPhotoTexts": []
     },
     {
       "id": "note:0000000000000000000000000000002b",
@@ -270,8 +262,7 @@
       "removedPhotos": [],
       "removedRecordings": [],
       "removedTranscripts": [],
-      "removedPhotoTexts": [],
-      "wordless": "shoppingList"
+      "removedPhotoTexts": []
     },
     {
       "id": "note:00000000000000000000000000000033",
@@ -300,8 +291,7 @@
       "removedPhotos": [],
       "removedRecordings": [],
       "removedTranscripts": [],
-      "removedPhotoTexts": [],
-      "wordless": "shoppingList"
+      "removedPhotoTexts": []
     },
     {
       "id": "note:00000000000000000000000000000036",
@@ -332,8 +322,7 @@
       "removedPhotos": [],
       "removedRecordings": [],
       "removedTranscripts": [],
-      "removedPhotoTexts": [],
-      "wordless": "voiceRecording"
+      "removedPhotoTexts": []
     },
     {
       "id": "note:00000000000000000000000000000038",
@@ -366,8 +355,7 @@
       "removedTranscripts": [
         "c35d14c0e618f79d8ae181904e1ef74f6c58242eb1286101213b5ea37b04af7c"
       ],
-      "removedPhotoTexts": [],
-      "wordless": "voiceRecording"
+      "removedPhotoTexts": []
     },
     {
       "id": "note:0000000000000000000000000000003b",
@@ -400,8 +388,7 @@
       "removedTranscripts": [
         "46202a23f8af6d723bfbd8433d16e8026f556bfaf52ba5e40d914518f4cfcdd0"
       ],
-      "removedPhotoTexts": [],
-      "wordless": "voiceRecording"
+      "removedPhotoTexts": []
     },
     {
       "id": "note:0000000000000000000000000000003f",
@@ -434,8 +421,7 @@
       "removedTranscripts": [
         "6c34d28c3152469851535d0e084d7518aef7ef8f4a6c5c8a19215c771f4b36f5"
       ],
-      "removedPhotoTexts": [],
-      "wordless": "voiceRecording"
+      "removedPhotoTexts": []
     }
   ],
   "all": [

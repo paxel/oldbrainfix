@@ -54,6 +54,9 @@ fn a_note_without_words_is_titled_by_what_it_holds() {
     assert_eq!(wordless(&de, Wordless::Tally, ""), "Strichliste");
     assert_eq!(wordless(&en, Wordless::Session, ""), "Session");
     assert_eq!(wordless(&de, Wordless::Session, ""), "Einheit");
+    // A Plain Note that holds nothing as one, not as a photo (obf-1395).
+    assert_eq!(wordless(&en, Wordless::Plain, ""), "Plain Note");
+    assert_eq!(wordless(&de, Wordless::Plain, ""), "Einfache Notiz");
 }
 
 #[test]

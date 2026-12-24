@@ -117,9 +117,15 @@ fn an_alarm_of_a_note_without_words_names_what_it_holds() -> oldbrainfix_core::R
         wordless_name: "Mietvertrag.pdf".into(),
         ..voice.clone()
     };
+    // A Note that holds nothing (obf-1395).
+    let plain = PlannedAlarm {
+        wordless: Wordless::Plain,
+        ..voice.clone()
+    };
     assert!(alerts.show_alarm(&voice, now, &utc_wall));
     assert!(alerts.show_alarm(&photo, now, &utc_wall));
     assert!(alerts.show_alarm(&file, now, &utc_wall));
+    assert!(alerts.show_alarm(&plain, now, &utc_wall));
     let titles: Vec<String> = notifier
         .take()
         .into_iter()
@@ -128,7 +134,13 @@ fn an_alarm_of_a_note_without_words_names_what_it_holds() -> oldbrainfix_core::R
             crate::notify::Recorded::Closed(_) => None,
         })
         .collect();
-    assert_eq!(titles, ["Sprachaufnahme", "Foto", "Mietvertrag.pdf"]);
+    let expected = [
+        "Sprachaufnahme",
+        "Foto",
+        "Mietvertrag.pdf",
+        "Einfache Notiz",
+    ];
+    assert_eq!(titles, expected);
     Ok(())
 }
 

@@ -11,7 +11,8 @@ use oldbrainfix_core::{Note, Wordless};
 /// its `name` ([`oldbrainfix_core::Note::wordless_name`]), the word for
 /// an Attachment when it has none; a list without a Name by its kind
 /// (#309), a Login, a Person and an Account by theirs (obf-1384), a
-/// Tally and a Session too (obf-1389).
+/// Tally and a Session too (obf-1389), and a Plain Note that holds
+/// nothing as one (obf-1395).
 pub fn wordless(t: &L10n, wordless: Wordless, name: &str) -> String {
     match wordless {
         Wordless::Photo => t.photo().to_string(),
@@ -25,6 +26,7 @@ pub fn wordless(t: &L10n, wordless: Wordless, name: &str) -> String {
         Wordless::Account => t.kind_account().to_string(),
         Wordless::Tally => t.tally_heading().to_string(),
         Wordless::Session => t.session().to_string(),
+        Wordless::Plain => t.kind_plain().to_string(),
     }
 }
 

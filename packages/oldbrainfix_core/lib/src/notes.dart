@@ -188,9 +188,9 @@ enum Importance { unimportant, normal, important }
 /// What a Note without words is titled as where only its words fit, as
 /// in a row or an alarm: a photo, a voice recording, or a file, which
 /// goes by its name ([Note.wordlessName]); a list without a Name and
-/// any of them by the list it is (#309), and a Login, a Person, an
-/// Account, a Tally and a Session by its kind (obf-1195, obf-1241,
-/// obf-1384, obf-1389).
+/// any of them by the list it is (#309), a Login, a Person, an Account,
+/// a Tally and a Session by its kind (obf-1195, obf-1241, obf-1384,
+/// obf-1389), and a Plain Note that holds nothing as one (obf-1395).
 enum Wordless {
   photo,
   voiceRecording,
@@ -202,6 +202,7 @@ enum Wordless {
   account,
   tally,
   session,
+  plain,
 }
 
 /// The list kinds a Note without words is titled by ([Note.wordless]).
@@ -628,15 +629,18 @@ class Note {
 
   /// Whether it is titled a Tally while it has no words ([wordless],
   /// obf-1389): a field of a Tally lies on it ([Tallies.holdsAField]), or,
-  /// for a Note without text, media or a list kind, on a Note merged into
-  /// it, as [NoteKinds.of] reads a Tally. Only that Note is looked up
-  /// further, so a Note with words costs no read more.
+  /// for a Note without media or a list kind, whatever its text
+  /// (obf-1395), on a Note merged into it, as [NoteKinds.of] reads a
+  /// Tally. Only that Note is looked up further, in a set kept until the
+  /// log changes, so it costs no read of its own.
   final bool wordlessTally;
 
   /// Whether it is titled a Session while it has no words ([wordless],
   /// obf-1389): it holds the pool of a Session ([SessionKeys.pool]), or,
   /// for a Note as [wordlessTally] looks up, an older version left its
-  /// setup on a Routine of it, as [NoteKinds.of] reads a Session.
+  /// setup on a Routine of it, as [NoteKinds.of] reads a Session: asked
+  /// only of a Note that a Routine holding a pool names, a set kept until
+  /// the log changes (obf-1395).
   final bool wordlessSession;
 
   const Note({
@@ -729,7 +733,13 @@ class Note {
   /// one, by [wordlessName]; else a Tally or a Session by its kind, as
   /// [NoteKinds.of] orders them (obf-1389); else a Checklist or a Shopping
   /// List by the list it is (#309), a Login, a Person or an Account by its
-  /// kind, as its card names it (obf-1384); a photo otherwise.
+  /// kind, as its card names it (obf-1384); a Plain Note otherwise, one
+  /// that holds nothing (obf-1395). Only read while [shownName] is empty,
+  /// as nothing titles a Note with words by it; then it is right for
+  /// every text, as a legacy Session or a Note a Tally was merged into
+  /// is looked up whatever its text: blank, marks alone, an empty code
+  /// block, a link without a label or an Extracted text header with
+  /// nothing under it.
   Wordless get wordless {
     if (photos.isNotEmpty || removedPhotos.isNotEmpty) return Wordless.photo;
     if (recordings.isNotEmpty || removedRecordings.isNotEmpty) {
@@ -746,7 +756,7 @@ class Note {
       LoginKeys.login => Wordless.login,
       PersonKeys.person => Wordless.person,
       AccountKeys.account => Wordless.account,
-      _ => Wordless.photo,
+      _ => Wordless.plain,
     };
   }
 
@@ -2651,12 +2661,12 @@ class Notes {
     final listKind = parseListKind(fields[ChecklistKeys.kind])?.list;
     final ownTally = Tallies.holdsAField(fields);
     final ownPool = fields[SessionKeys.pool] != null;
-    // Only a Note that would be titled a photo without holding one is
-    // looked up further (obf-1389).
+    // Only a Note that would be titled a Plain Note while it shows no
+    // words is looked up further (obf-1389), whatever its text: both
+    // lookups ask sets kept until the log changes (obf-1395).
     final bare =
         !ownTally &&
         !ownPool &&
-        text.text.trim().isEmpty &&
         photos.isEmpty &&
         removedPhotos.isEmpty &&
         recordings.isEmpty &&
@@ -2733,22 +2743,20 @@ class Notes {
   /// Whether an older version left the setup of a Session on a Routine of
   /// the Note [id], whose current [fields] hold no pool, as
   /// [Sessions.setupOf] reads one (obf-1389): asked only when a Routine
-  /// that once named it holds a pool.
+  /// holding a pool names it (obf-1395), the only Notes
+  /// [Sessions.setupOf] finds such a setup for.
   bool _leftSession(String id, Map<String, String?> fields) {
     if (fields.containsKey(SessionKeys.pool)) return false;
-    final pools = _kindHolders().pools;
-    if (pools.isEmpty ||
-        !store.everWith(RoutineKeys.note, id).any(pools.contains)) {
-      return false;
-    }
+    if (!_kindHolders().sessionNotes.contains(id)) return false;
     return Sessions(store).isSessionNote(id);
   }
 
-  /// The Notes a Tally merged into them makes Tallies, and the entities
-  /// that hold the pool of a Session, kept until the log changes
-  /// (obf-1389). Only a Note that holds a field of a Tally and was merged
-  /// is read; the others are found by their fields' keys alone.
-  ({Set<String> mergedTallies, Set<String> pools}) _kindHolders() =>
+  /// The Notes a Tally merged into them makes Tallies, and the Notes that
+  /// a Routine holding the pool of a Session names (obf-1389, obf-1395),
+  /// kept until the log changes. Only a Note that holds a field of a Tally
+  /// and was merged, and an entity that holds a pool, is read; the others
+  /// are found by their fields' keys alone.
+  ({Set<String> mergedTallies, Set<String> sessionNotes}) _kindHolders() =>
       store.workedOut((Notes, #kindHolders), () {
         final merged = {
           for (final (id, field) in store.fieldsWithPrefix(NoteKeys.merged))
@@ -2770,13 +2778,25 @@ class Notes {
             if (_mergedInto(id) case final target?) into.add(target);
           }
         }
-        return (
-          mergedTallies: into,
-          pools: {
-            for (final (id, field) in store.fieldsWithPrefix(SessionKeys.pool))
-              if (field == SessionKeys.pool) id,
-          },
-        );
+        final pools = {
+          for (final (id, field) in store.fieldsWithPrefix(SessionKeys.pool))
+            if (field == SessionKeys.pool) id,
+        };
+        // As [Sessions.setupOf] finds a setup left on a Routine: by the
+        // Note a Routine not in the trash that holds a pool names now.
+        final named = <String>{};
+        if (pools.isNotEmpty) {
+          for (final fields in store.currentFieldsOf(pools).values) {
+            final note = fields[RoutineKeys.note];
+            if (note != null &&
+                fields[RoutineKeys.type] == RoutineKeys.typeRoutine &&
+                fields[RoutineKeys.trashed] == null &&
+                fields[SessionKeys.pool] != null) {
+              named.add(note);
+            }
+          }
+        }
+        return (mergedTallies: into, sessionNotes: named);
       });
 
   /// The removed files [hashes] of the Note [id] as they were attached:

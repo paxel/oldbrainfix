@@ -22628,25 +22628,11 @@ impl App {
                     });
             });
         }
-        // A long text is counted once its typing rests, the count before
-        // shown meanwhile (obf-1385): counting 500,000 characters anew
-        // for each letter costs its frame a tenth of a tap's time.
-        let counted = Id::unique(("note counts", &note.id));
-        let now = ui.input(|i| i.time);
-        let before: Option<(usize, usize)> = ui.data(|d| d.get_temp(counted));
-        let (words, characters) = match before {
-            Some(before) if typed.len() >= text_tools::LONG && self.typed_within(now) => {
-                // Drawn again once the typing rested, whatever was typed.
-                let rest = std::time::Duration::from_secs_f64(note_steps::PAUSE);
-                ui.ctx().request_repaint_after(rest);
-                before
-            }
-            _ => {
-                let now = text_tools::counts(ui.ctx(), typed);
-                ui.data_mut(|d| d.insert_temp(counted, now));
-                now
-            }
-        };
+        // Counted from the lines that changed since the frame before, not
+        // read whole for each letter (obf-1385): the count follows every
+        // letter, in a long text too. One text kept per window.
+        let counted = Id::new("note counts").with(ui.ctx().viewport_id());
+        let (words, characters) = text_tools::counts(ui.ctx(), counted, typed);
         let said = format!(
             "{} · {}",
             t.desk_words(words as i64),
@@ -28476,10 +28462,9 @@ impl App {
     /// the Area's colour, else in `weak`.
     fn grooming_note(&self, note: &Note, kept: bool, (dark, weak): (bool, Color32)) -> NoteShown {
         let t = self.t;
+        // A Note that holds nothing (obf-1395).
         let blank = covered::shown_name(note).trim().is_empty()
-            && note.wordless() == oldbrainfix_core::Wordless::Photo
-            && note.photos.is_empty()
-            && note.removed_photos.is_empty();
+            && note.wordless() == oldbrainfix_core::Wordless::Plain;
         let title = if blank {
             t.desk_grooming_empty_note().to_string()
         } else {

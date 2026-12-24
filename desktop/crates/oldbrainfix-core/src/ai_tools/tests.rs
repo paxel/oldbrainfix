@@ -2101,6 +2101,8 @@ fn a_note_without_words_is_titled_by_the_english_word_the_app_shows() -> TestRes
     PersonNotes::new(&store).make(&anna)?;
     let giro = notes.capture("", None, None)?.id;
     AccountNotes::new(&store).make(&giro, "EUR")?;
+    // A Note that holds nothing (obf-1395).
+    let empty = notes.capture("", None, None)?.id;
     // Ask's own list: the AI port's gives the text, not a title.
     let utc = |t: DateTime<Utc>| t.naive_utc();
     let mut task = None;
@@ -2121,6 +2123,7 @@ fn a_note_without_words_is_titled_by_the_english_word_the_app_shows() -> TestRes
         (bank, "Login"),
         (anna, "Person"),
         (giro, "Account"),
+        (empty, "Plain Note"),
     ]
     .into_iter()
     .map(|(id, title)| (id, json!(title)))

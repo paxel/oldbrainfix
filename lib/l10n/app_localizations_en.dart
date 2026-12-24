@@ -9306,6 +9306,9 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get groomingEmptyNote => 'Empty Note';
+
+  @override
   String groomingAllChecked(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

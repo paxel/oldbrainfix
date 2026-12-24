@@ -53,11 +53,13 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 
 ### Fixed
 
-- Desktop: a letter typed into a very long Note shows sooner; its word count follows once the typing rests. ([obf-1385](https://github.com/paxel/oldbrainfix/issues/721))
+- Desktop: a letter typed into a very long Note shows sooner. ([obf-1385](https://github.com/paxel/oldbrainfix/issues/721))
 - Desktop: "Done, review" leaves the AI port open, so the review always offers "Keep the port open for the next task". ([obf-1388](https://github.com/paxel/oldbrainfix/issues/724))
 - A Tally or a Session without words is called "Tally" or "Session" in lists, alarms and Ask, no longer "Photo". ([obf-1389](https://github.com/paxel/oldbrainfix/issues/728))
 - A Note without words has a name in the tree of a Pack and of a Backup: its kind, such as "Login". ([obf-1393](https://github.com/paxel/oldbrainfix/issues/732))
 - Desktop: a photo or a voice recording is no longer left unread now and then until the next start. ([obf-1394](https://github.com/paxel/oldbrainfix/issues/733))
+- A yearly, monthly or weekly Routine added from a Pack or a Backup keeps its day instead of moving to the day of adding. ([obf-1396](https://github.com/paxel/oldbrainfix/issues/735))
+- A Note that holds nothing is called "Plain Note" in lists, alarms and Ask, not "Photo", and "Empty Note" in the phone's Grooming. ([obf-1395](https://github.com/paxel/oldbrainfix/issues/734))
 - Before Ask changes a Note, it finds and reads it instead of making up a name; the desktop's AI port also takes a Note's title. ([obf-1345](https://github.com/paxel/oldbrainfix/issues/681))
 - Any phone reads the Profile QR: it only starts the exchange and stays small, however long the name or many the Devices. ([obf-1330](https://github.com/paxel/oldbrainfix/issues/661))
 - The install page shows Google Play and the App Store with badges and QR codes; the iPhone app is no longer called testers-only. ([obf-1333](https://github.com/paxel/oldbrainfix/issues/669))

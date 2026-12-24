@@ -160,9 +160,9 @@ impl Importance {
 /// What a Note without words is titled as where only its words fit, as
 /// in a row or an alarm: a photo, a voice recording, or a file, which
 /// goes by its name ([`Note::wordless_name`]); a list without a Name and
-/// any of them by the list it is (#309), and a Login, a Person, an
-/// Account, a Tally and a Session by its kind (obf-1195, obf-1384,
-/// obf-1389).
+/// any of them by the list it is (#309), a Login, a Person, an Account,
+/// a Tally and a Session by its kind (obf-1195, obf-1384, obf-1389), and
+/// a Plain Note that holds nothing as one (obf-1395).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 pub enum Wordless {
     #[default]
@@ -179,6 +179,8 @@ pub enum Wordless {
     Tally,
     /// A Session without words (obf-1389).
     Session,
+    /// A Plain Note that holds nothing (obf-1395).
+    Plain,
 }
 
 /// Whether a Note of the list kind `kind` is titled by it while it has no
@@ -196,11 +198,13 @@ fn titled_by_list(kind: Option<&str>) -> bool {
     )
 }
 
-/// The Notes a Tally merged into them makes Tallies, and the entities
-/// that hold the pool of a Session ([`Notes::kind_holders`], obf-1389).
+/// The Notes a Tally merged into them makes Tallies, and the Notes that a
+/// Routine holding the pool of a Session names ([`Notes::kind_holders`],
+/// obf-1389, obf-1395).
 struct KindHolders {
     merged_tallies: HashSet<String>,
-    pools: HashSet<String>,
+    /// The Notes a Routine holding a pool names (obf-1395).
+    session_notes: HashSet<String>,
 }
 
 impl Wordless {
@@ -217,6 +221,7 @@ impl Wordless {
             Wordless::Account => "account",
             Wordless::Tally => "tally",
             Wordless::Session => "session",
+            Wordless::Plain => "plain",
         }
     }
 }
@@ -429,16 +434,19 @@ pub struct Note {
     pub account_texts: Vec<String>,
     /// Whether it is titled a Tally while it has no words
     /// ([`Note::wordless`], obf-1389): a field of a Tally lies on it
-    /// ([`crate::tallies::holds_a_field`]), or, for a Note without text,
-    /// media or a list kind, on a Note merged into it, as
-    /// [`NoteKind::of`] reads a Tally. Only that Note is looked up
-    /// further, so a Note with words costs no read more.
+    /// ([`crate::tallies::holds_a_field`]), or, for a Note without media
+    /// or a list kind, whatever its text (obf-1395), on a Note merged into
+    /// it, as [`NoteKind::of`] reads a Tally. Only that Note is looked up
+    /// further, in a set kept until the log changes, so it costs no read
+    /// of its own.
     pub wordless_tally: bool,
     /// Whether it is titled a Session while it has no words
     /// ([`Note::wordless`], obf-1389): it holds the pool of a Session
     /// ([`crate::sessions::keys::POOL`]), or, for a Note as
     /// `wordless_tally` looks up, an older version left its setup on a
-    /// Routine of it, as [`NoteKind::of`] reads a Session.
+    /// Routine of it, as [`NoteKind::of`] reads a Session: asked only of
+    /// a Note that a Routine holding a pool names, a set kept until the
+    /// log changes (obf-1395).
     pub wordless_session: bool,
 }
 
@@ -515,7 +523,12 @@ impl Note {
     /// a Session by its kind, as [`NoteKind::of`] orders them
     /// (obf-1389); else a Checklist or a Shopping List by the list it is
     /// (#309), a Login, a Person or an Account by its kind (obf-1384); a
-    /// photo otherwise.
+    /// Plain Note otherwise, one that holds nothing (obf-1395). Only read
+    /// while [`Note::shown_name`] is empty, as nothing titles a Note with
+    /// words by it; then it is right for every text, as a legacy Session
+    /// or a Note a Tally was merged into is looked up whatever its text:
+    /// blank, marks alone, an empty code block, a link without a label or
+    /// an Extracted text header with nothing under it.
     pub fn wordless(&self) -> Wordless {
         if !(self.photos.is_empty() && self.removed_photos.is_empty()) {
             Wordless::Photo
@@ -534,7 +547,7 @@ impl Note {
                 Some(crate::logins::keys::LOGIN) => Wordless::Login,
                 Some(crate::person_notes::keys::PERSON) => Wordless::Person,
                 Some(crate::account_notes::keys::ACCOUNT) => Wordless::Account,
-                _ => Wordless::Photo,
+                _ => Wordless::Plain,
             }
         }
     }
@@ -2747,11 +2760,11 @@ impl<'a> Notes<'a> {
                 .map(|(list, _)| list.to_string());
         let own_tally = crate::tallies::holds_a_field(fields);
         let own_pool = fields.get(crate::sessions::keys::POOL).is_some();
-        // Only a Note that would be titled a photo without holding one is
-        // looked up further (obf-1389).
+        // Only a Note that would be titled a Plain Note while it shows no
+        // words is looked up further (obf-1389), whatever its text: both
+        // lookups ask sets kept until the log changes (obf-1395).
         let bare = !own_tally
             && !own_pool
-            && dart_trim(&text.text).is_empty()
             && photos.is_empty()
             && removed_photos.is_empty()
             && recordings.is_empty()
@@ -2812,7 +2825,8 @@ impl<'a> Notes<'a> {
     /// Whether an older version left the setup of a Session on a Routine
     /// of the Note `id`, whose current `fields` hold no pool, as
     /// [`crate::Sessions::setup_of`] reads one (obf-1389): asked only when
-    /// a Routine that once named it holds a pool.
+    /// a Routine holding a pool names it (obf-1395), the only Notes
+    /// [`crate::Sessions::setup_of`] finds such a setup for.
     fn left_session(&self, id: &str, fields: &Fields) -> Result<bool> {
         if fields
             .iter()
@@ -2820,22 +2834,18 @@ impl<'a> Notes<'a> {
         {
             return Ok(false);
         }
-        let holders = self.kind_holders()?;
-        if holders.pools.is_empty() {
-            return Ok(false);
-        }
-        let named = self.store.ever_with(crate::routines::keys::NOTE, id)?;
-        if !named.iter().any(|r| holders.pools.contains(r)) {
+        if !self.kind_holders()?.session_notes.contains(id) {
             return Ok(false);
         }
         crate::sessions::Sessions::new(self.store).is_session_note(id)
     }
 
-    /// The Notes a Tally merged into them makes Tallies, and the entities
-    /// that hold the pool of a Session, kept until the log changes
-    /// (obf-1389). Only a Note that holds a field of a Tally and was
-    /// merged is read; the others are found by their fields' keys alone.
-    /// As the Dart core's `_kindHolders`.
+    /// The Notes a Tally merged into them makes Tallies, and the Notes
+    /// that a Routine holding the pool of a Session names (obf-1389,
+    /// obf-1395), kept until the log changes. Only a Note that holds a
+    /// field of a Tally and was merged, and an entity that holds a pool,
+    /// is read; the others are found by their fields' keys alone. As the
+    /// Dart core's `_kindHolders`.
     fn kind_holders(&self) -> Result<Arc<KindHolders>> {
         self.store.worked_out("notes:kind-holders", || {
             let merged: HashSet<String> = self
@@ -2869,16 +2879,37 @@ impl<'a> Notes<'a> {
                     }
                 }
             }
-            let pools = self
+            let pools: BTreeSet<String> = self
                 .store
                 .fields_with_prefix(crate::sessions::keys::POOL)?
                 .into_iter()
                 .filter(|(_, field)| field == crate::sessions::keys::POOL)
                 .map(|(id, _)| id)
                 .collect();
+            // As `Sessions::setup_of` finds a setup left on a Routine: by
+            // the Note a Routine not in the trash that holds a pool names
+            // now.
+            let mut session_notes = HashSet::new();
+            if !pools.is_empty() {
+                use crate::routines::keys as routine_keys;
+                let read = self
+                    .store
+                    .current_fields_of(pools.iter().map(String::as_str))?;
+                for fields in read.values() {
+                    let Some(note) = fields.get(routine_keys::NOTE) else {
+                        continue;
+                    };
+                    if fields.get(routine_keys::TYPE) == Some(routine_keys::TYPE_ROUTINE)
+                        && fields.get(routine_keys::TRASHED).is_none()
+                        && fields.get(crate::sessions::keys::POOL).is_some()
+                    {
+                        session_notes.insert(note.to_string());
+                    }
+                }
+            }
             Ok(KindHolders {
                 merged_tallies,
-                pools,
+                session_notes,
             })
         })
     }

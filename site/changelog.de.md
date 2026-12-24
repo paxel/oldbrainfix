@@ -52,11 +52,13 @@ Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `
 
 ### Behoben
 
-- Desktop: Ein Buchstabe in einer sehr langen Notiz erscheint schneller; die Wortzahl folgt, sobald das Tippen ruht. ([obf-1385](https://github.com/paxel/oldbrainfix/issues/721))
+- Desktop: Ein Buchstabe in einer sehr langen Notiz erscheint schneller. ([obf-1385](https://github.com/paxel/oldbrainfix/issues/721))
 - Desktop: „Fertig, prüfen“ lässt den KI-Port offen, sodass die Prüfung immer „KI-Port für die nächste Aufgabe offen lassen“ anbietet. ([obf-1388](https://github.com/paxel/oldbrainfix/issues/724))
 - Eine Strichliste oder eine Einheit ohne Text heißt in Listen, Alarmen und Fragen „Strichliste“ oder „Einheit“, nicht mehr „Foto“. ([obf-1389](https://github.com/paxel/oldbrainfix/issues/728))
 - Eine Notiz ohne Text hat im Baum eines Pakets und eines Backups einen Namen: ihre Art, etwa „Zugang“. ([obf-1393](https://github.com/paxel/oldbrainfix/issues/732))
 - Desktop: Ein Foto oder eine Sprachaufnahme bleibt nicht mehr ab und zu bis zum nächsten Start ungelesen. ([obf-1394](https://github.com/paxel/oldbrainfix/issues/733))
+- Eine jährliche, monatliche oder wöchentliche Routine aus einem Paket oder einer Sicherung behält ihren Tag, statt auf den Tag des Hinzufügens zu rücken. ([obf-1396](https://github.com/paxel/oldbrainfix/issues/735))
+- Eine Notiz ganz ohne Inhalt heißt in Listen, Alarmen und Fragen „Einfache Notiz“, nicht „Foto“, und beim Aufräumen auf dem Handy „Leere Notiz“. ([obf-1395](https://github.com/paxel/oldbrainfix/issues/734))
 - Bevor Fragen eine Notiz ändert, sucht und liest es sie, statt einen Namen zu erfinden; der KI-Port des Desktops nimmt auch den Titel einer Notiz. ([obf-1345](https://github.com/paxel/oldbrainfix/issues/681))
 - Jedes Telefon liest den Profil-QR: Er startet nur den Austausch und bleibt klein, wie lang der Name oder wie viele Geräte auch sind. ([obf-1330](https://github.com/paxel/oldbrainfix/issues/661))
 - Die Seite Installieren zeigt Google Play und den App Store mit Abzeichen und QR-Codes; die iPhone-App heißt nicht mehr nur für Testende. ([obf-1333](https://github.com/paxel/oldbrainfix/issues/669))

@@ -439,6 +439,8 @@ void main() {
     PersonNotes(store).make(anna);
     final giro = notes.capture('').id;
     AccountNotes(store).make(giro, 'EUR');
+    // A Note that holds nothing (obf-1395).
+    final empty = notes.capture('').id;
     final out =
         read(store, 'list_notes', <String, Object?>{}) as Map<String, Object?>;
     final titles = {
@@ -456,6 +458,7 @@ void main() {
       bank: 'Login',
       anna: 'Person',
       giro: 'Account',
+      empty: 'Plain Note',
     });
     // As a relation's other Note too.
     final trip = notes.capture('Trip to Rome').id;

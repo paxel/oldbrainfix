@@ -12,9 +12,11 @@ import 'package:oldbrainfix/src/folder_platform.dart';
 import 'package:oldbrainfix/src/grooming_screen.dart';
 import 'package:oldbrainfix/src/import_run.dart';
 import 'package:oldbrainfix/src/note_editor_screen.dart';
+import 'package:oldbrainfix/src/photo_views.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import 'fake_lock.dart';
+import 'fake_photos.dart';
 
 /// A runner whose job waits for [gate], so a test sees the page while
 /// the search runs; then it runs on the store it is handed, asking the
@@ -295,6 +297,49 @@ void main() {
     await tap(tester, find.text(en.undoNoteTrashed));
     expect(notes.byId(empty)?.isTrashed, isFalse);
     expect(notes.byId(blank)?.isTrashed, isFalse);
+  });
+
+  testWidgets('a Note that holds nothing reads Empty Note in its group, as '
+      'on the desktop; a photo Note shows its photo (obf-1395)', (
+    tester,
+  ) async {
+    final empty = capture('');
+    // Two alike, captured on one day: a group of duplicates.
+    String photoNote() {
+      now = now.add(const Duration(minutes: 1));
+      return notes.capture('', photos: [onePixelPng]).id;
+    }
+
+    final photos = [photoNote(), photoNote()];
+    await openGrooming(tester);
+    expect(find.text(en.groomingEmpty(1)), findsOneWidget);
+    Finder inCard(String id, Finder finder) =>
+        find.descendant(of: key('grooming-note-$id'), matching: finder);
+    expect(en.groomingEmptyNote, 'Empty Note');
+    expect(inCard(empty, find.text('Empty Note')), findsOneWidget);
+    expect(inCard(empty, find.text(en.kindPlain)), findsNothing);
+    for (final id in photos) {
+      expect(key('grooming-note-$id'), findsOneWidget);
+      expect(inCard(id, key('note-blank-name')), findsNothing);
+      expect(inCard(id, find.byType(NotePhoto)), findsOneWidget);
+    }
+  });
+
+  testWidgets('in German a Note that holds nothing reads Leere Notiz in its '
+      'group (obf-1395)', (tester) async {
+    tester.platformDispatcher.localesTestValue = const [Locale('de')];
+    addTearDown(tester.platformDispatcher.clearLocalesTestValue);
+    final empty = capture('');
+    await openGrooming(tester);
+    final de = lookupAppLocalizations(const Locale('de'));
+    expect(de.groomingEmptyNote, 'Leere Notiz');
+    expect(
+      find.descendant(
+        of: key('grooming-note-$empty'),
+        matching: find.text('Leere Notiz'),
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('an import Area still holding Notes is a group whose Do it '

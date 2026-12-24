@@ -67,6 +67,9 @@ fn an_alarm_names_what_its_note_without_words_holds() -> Result<()> {
     let voice = routines.spawn(&memo.id, &schedule)?.id;
     let photo = routines.spawn(&receipt.id, &schedule)?.id;
     let file = routines.spawn(&lease.id, &schedule)?.id;
+    // A Note that holds nothing, as a Plain Note (obf-1395).
+    let empty = notes.capture("", None, None)?;
+    let plain = routines.spawn(&empty.id, &schedule)?.id;
     let titled: BTreeMap<String, (Wordless, String)> = Alarms::new(&store)
         .plan(&utc_wall)?
         .into_iter()
@@ -78,6 +81,7 @@ fn an_alarm_names_what_its_note_without_words_holds() -> Result<()> {
             (voice, (Wordless::VoiceRecording, String::new())),
             (photo, (Wordless::Photo, String::new())),
             (file, (Wordless::File, "Lease.pdf".to_string())),
+            (plain, (Wordless::Plain, String::new())),
         ])
     );
     Ok(())

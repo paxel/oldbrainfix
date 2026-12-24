@@ -323,7 +323,7 @@ fn a_note_without_words_goes_by_its_kind_in_the_tree_and_the_pack_opened() -> Te
     let shopping = blank()?;
     ShoppingLists::new(&desk).make(&shopping)?;
     // A Note that holds nothing, as a blank Person is carried.
-    blank()?;
+    let plain = blank()?;
     // A Pack's file carries a Person as a Plain Note, so neither tree
     // knows a blank one as a Person: take_notes_back.rs has it, where
     // the Backup's tree holds it whole (obf-1382).
@@ -337,8 +337,8 @@ fn a_note_without_words_goes_by_its_kind_in_the_tree_and_the_pack_opened() -> Te
     let mut app = App::new(desk, "en");
     let asked = saving(&mut app, dir.path());
     let mut harness = window(app);
-    // As the lists name each (obf-1384).
-    for (name, id) in kinds {
+    // As the lists name each (obf-1384), a Plain Note too (obf-1395).
+    for (name, id) in kinds.into_iter().chain([("Plain Note", &plain)]) {
         let note = Notes::new(harness.state().store()).by_id(id)?.ok_or(name)?;
         let t = harness.state().t();
         let listed = oldbrainfix_gui::l10n::wordless(t, note.wordless(), &note.wordless_name());

@@ -14870,6 +14870,12 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{1 empty Note} other{{count} empty Notes}}'**
   String groomingEmpty(int count);
 
+  /// What the card of a Note without any content shows in a group of the page Grooming, as on the desktop (obf-1395).
+  ///
+  /// In en, this message translates to:
+  /// **'Empty Note'**
+  String get groomingEmptyNote;
+
   /// The title of the group of Checklists whose every Line is checked on the page Grooming (obf-1209).
   ///
   /// In en, this message translates to:

@@ -69,3 +69,7 @@ A payee rule is the field `payeeRule@` and the payee's key on the same entity, h
 ## Amended by obf-1364: a Note without words
 
 The AI tools of both cores, in Ask and the AI port, title a Note without words by the English word the app shows for it, as they read a built-in category by its English word: "Photo", "Voice recording", a file by its name or "Attachment" when it has none, "Checklist", "Shopping List", "Login", "Person", and "Account" for an Account with no photo (`_noteTitle`, `note_title`, the fixture `ask-tools`).
+
+## Amended by obf-1395: a Note that holds nothing
+
+The AI tools title a Tally and a Session without words "Tally" and "Session" (obf-1389), and a Plain Note that holds nothing, no text, photo, recording or file, "Plain Note", as the apps name the kind, no longer "Photo" (`Wordless.plain`, `Wordless::Plain`).
