@@ -8,7 +8,9 @@
 //! Dart core made opens, unclaimed Notes say "From Ada" on their card and
 //! as a badge in the Note dialog until removed, and a changed Pack, one
 //! of a later format and one from a blocked person do not open. A Login
-//! shows the Login icon in the tree (obf-1386).
+//! shows the Login icon in the tree (obf-1386). A Login, an Account and
+//! a list without words go by their kind in the tree, as the lists name
+//! them (obf-1393).
 
 // A test may unwrap, expect, panic and index, its helpers too (#229).
 #![allow(
@@ -27,11 +29,13 @@ use std::sync::{Arc, Mutex};
 use egui::accesskit::{Role, Toggled};
 use egui_kittest::kittest::{NodeT, Queryable};
 use egui_kittest::{Harness, Node};
+use oldbrainfix_core::account_notes::AccountNotes;
 use oldbrainfix_core::logins::Logins;
 use oldbrainfix_core::packs::{self, EXTENSION};
 use oldbrainfix_core::schedule::{Recurrence, Schedule};
 use oldbrainfix_core::{
-    Checklists, ClockTime, Day, Notes, OwnProfile, Places, Routines, SigningKey, Store,
+    Checklists, ClockTime, Day, Notes, OwnProfile, Places, Routines, ShoppingLists, SigningKey,
+    Store,
 };
 use oldbrainfix_gui::icons;
 use oldbrainfix_gui::{App, Selection};
@@ -288,6 +292,84 @@ fn a_login_shows_the_login_icon_in_the_tree() -> TestResult {
     };
     assert_eq!(icon_of("Bank"), Some(icons::LOGIN));
     assert_eq!(icon_of("Water"), Some(icons::ALL_NOTES));
+    Ok(())
+}
+
+/// How many boxes in the window have no words, of the tree's rows
+/// among them.
+fn wordless_boxes(harness: &Harness<'_, App>) -> usize {
+    harness
+        .query_all_by_role(Role::CheckBox)
+        .filter(|n| {
+            n.accesskit_node()
+                .label()
+                .is_none_or(|l| l.trim().is_empty())
+        })
+        .count()
+}
+
+#[test]
+fn a_note_without_words_goes_by_its_kind_in_the_tree_and_the_pack_opened() -> TestResult {
+    let desk = store(4, "Desk")?;
+    let (health, _, _) = health(&desk)?;
+    let notes = Notes::new(&desk);
+    let blank = || notes.capture("", Some(&health), None).map(|n| n.id);
+    let login = blank()?;
+    Logins::new(&desk).make(&login)?;
+    let account = blank()?;
+    AccountNotes::new(&desk).make(&account, "EUR")?;
+    let checklist = blank()?;
+    Checklists::new(&desk).make(&checklist)?;
+    let shopping = blank()?;
+    ShoppingLists::new(&desk).make(&shopping)?;
+    // A Note that holds nothing, as a blank Person is carried.
+    blank()?;
+    // A Pack's file carries a Person as a Plain Note, so neither tree
+    // knows a blank one as a Person: take_notes_back.rs has it, where
+    // the Backup's tree holds it whole (obf-1382).
+    let kinds = [
+        ("Login", &login),
+        ("Account", &account),
+        ("Checklist", &checklist),
+        ("Shopping List", &shopping),
+    ];
+    let dir = tempfile::tempdir()?;
+    let mut app = App::new(desk, "en");
+    let asked = saving(&mut app, dir.path());
+    let mut harness = window(app);
+    // As the lists name each (obf-1384).
+    for (name, id) in kinds {
+        let note = Notes::new(harness.state().store()).by_id(id)?.ok_or(name)?;
+        let t = harness.state().t();
+        let listed = oldbrainfix_gui::l10n::wordless(t, note.wordless(), &note.wordless_name());
+        assert_eq!(listed, name);
+    }
+    // Whatever lies behind the dialog, none of its rows adds one.
+    let behind = wordless_boxes(&harness);
+    place_menu(&mut harness, "Health", "Export as Pack…");
+    // Whether its password goes along is asked before the tree (obf-1200).
+    click(&mut harness, "No");
+    // Each by its kind's name, no row without words (obf-1393).
+    for (name, _) in kinds {
+        assert!(ticked(&harness, name), "{name}");
+    }
+    assert!(ticked(&harness, "Plain Note"));
+    assert_eq!(wordless_boxes(&harness), behind);
+
+    // The same in the Pack opened from the file.
+    click(&mut harness, "Save…");
+    let asked = asked.lock().map_err(|e| e.to_string())?.clone();
+    let [(_, name)] = asked.as_slice() else {
+        return Err(format!("{asked:?}").into());
+    };
+    let mut harness = window(App::new(store(5, "Ben")?, "en"));
+    let behind = wordless_boxes(&harness);
+    drop_file(&mut harness, &dir.path().join(name));
+    for (name, _) in kinds {
+        assert!(ticked(&harness, name), "{name}");
+    }
+    assert!(ticked(&harness, "Plain Note"));
+    assert_eq!(wordless_boxes(&harness), behind);
     Ok(())
 }
 

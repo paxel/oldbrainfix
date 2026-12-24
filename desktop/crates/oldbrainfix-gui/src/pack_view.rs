@@ -11,6 +11,7 @@ use std::cell::Cell;
 use std::collections::BTreeSet;
 
 use egui::{RichText, Ui};
+use oldbrainfix_core::note_kinds::NoteKind;
 use oldbrainfix_core::{OpenedPack, Pack, PackItem, PackItemKind, PackNote, PackTicks};
 
 use crate::design;
@@ -388,16 +389,11 @@ fn label(t: &L10n, pack: &Pack, item: &PackItem) -> String {
     };
     let at = item.index.unwrap_or(0);
     match item.kind {
-        // A list without a name by its kind (#309).
+        // A list, a Login, a Person, an Account, a Tally and a Session
+        // without words by its kind, as the lists name it (#309,
+        // obf-1384, obf-1393).
         PackItemKind::Note => match first_line(note) {
-            line if line.is_empty() && note.lines.is_some() => {
-                let kind = if note.shopping {
-                    t.shopping_heading()
-                } else {
-                    t.checklist_heading()
-                };
-                kind.to_string()
-            }
+            line if line.is_empty() => untitled(t, note),
             line => line,
         },
         PackItemKind::Photo => {
@@ -434,6 +430,38 @@ fn label(t: &L10n, pack: &Pack, item: &PackItem) -> String {
         ),
         PackItemKind::Frog => t.pack_frog().to_string(),
         PackItemKind::Area | PackItemKind::Topic => String::new(),
+    }
+}
+
+/// What the Note `note` of the Pack goes by without words: its kind's
+/// name, as the lists call it ([`crate::l10n::wordless`]); a Plain Note
+/// by its photo, its recording or its file's name, and "Plain Note" when
+/// it holds nothing, as a Person does that a Pack's file carries plain
+/// (obf-1393).
+fn untitled(t: &L10n, note: &PackNote) -> String {
+    let kind = match note.kind() {
+        NoteKind::Checklist => Some(t.checklist_heading()),
+        NoteKind::ShoppingList => Some(t.shopping_heading()),
+        NoteKind::Login => Some(t.kind_login()),
+        NoteKind::Person => Some(t.kind_person()),
+        NoteKind::Account => Some(t.kind_account()),
+        NoteKind::Tally => Some(t.tally_heading()),
+        NoteKind::Session => Some(t.session()),
+        _ => None,
+    };
+    if let Some(kind) = kind {
+        return kind.to_string();
+    }
+    if !note.photos.is_empty() {
+        return t.photo().to_string();
+    }
+    if !note.recordings.is_empty() {
+        return t.voice_recording().to_string();
+    }
+    match note.attachments.first() {
+        Some(file) if !file.name.is_empty() => file.name.clone(),
+        Some(_) => t.attachment().to_string(),
+        None => t.kind_plain().to_string(),
     }
 }
 
