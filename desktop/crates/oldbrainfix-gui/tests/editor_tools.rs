@@ -248,6 +248,26 @@ fn the_bar_counts_the_words_and_characters_as_they_are_typed() -> TestResult {
     Ok(())
 }
 
+#[test]
+fn the_count_of_a_long_text_follows_each_letter_typed() -> TestResult {
+    // 10,000 lines of 3 words and 12 characters: far over what once
+    // waited for the typing to rest (obf-1385).
+    let store = store()?;
+    let long = "milk and tea\n".repeat(10_000);
+    let note = Notes::new(&store).capture(long.trim_end(), None, None)?.id;
+    let mut harness = window(&store, &note);
+    assert!(shows(&harness, "30000 words · 120000 characters"));
+    harness.get_by_label("Note text").click();
+    harness.run();
+    harness.key_press(Key::End);
+    harness.run();
+    typed(&mut harness, " now");
+    // The frame the letters arrive in, no rest after it.
+    harness.step();
+    assert!(shows(&harness, "30001 words · 120004 characters"));
+    Ok(())
+}
+
 /// Whether the place of the character `at` of the field's text, the one
 /// drawn as `starts`, is drawn inside what it is clipped to and `screen`.
 fn drawn_in_view(harness: &Harness<'_, App>, starts: &str, at: usize, screen: egui::Vec2) -> bool {

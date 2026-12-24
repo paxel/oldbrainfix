@@ -18,6 +18,63 @@ fn a_box_id_counts_nothing() {
     assert_eq!(count(&text), (1, 6));
 }
 
+/// `text` counted from `before`'s counts must hold what counting it
+/// whole holds.
+fn recounted(before: &str, text: &str) {
+    let now = Counted::of(before).then(text);
+    assert_eq!(now.counts(), count(text), "{before:?} then {text:?}");
+}
+
+#[test]
+fn a_changed_text_is_counted_from_its_changed_lines_as_if_counted_whole() {
+    let id = text_boxes::encode_id("ab12");
+    let boxed = format!("# List\n☐{id} milk and eggs\n☐ tea\nlast line");
+    let texts = [
+        String::new(),
+        "one".to_string(),
+        "one two\nthree four\nfive".to_string(),
+        // A letter typed in a word, at a line's start and at its end.
+        "one twoo\nthree four\nfive".to_string(),
+        "one two\nxthree four\nfive".to_string(),
+        "one two\nthree four\nfivex".to_string(),
+        // A word cut in two and two made one.
+        "one two\nth ree four\nfive".to_string(),
+        "one two\nthreefour\nfive".to_string(),
+        // A line added, removed, emptied; the same line twice.
+        "one two\nnew - line\nthree four\nfive".to_string(),
+        "one two\nfive".to_string(),
+        "one two\n\nfive".to_string(),
+        "one two\none two\none two".to_string(),
+        "one two\none two".to_string(),
+        // Letters of more than one byte, and a line break of two.
+        "Müller, 3 Eier\r\nKäse ß\r\n".to_string(),
+        "Müller, 3 Eier\r\nKäse ßé\r\n".to_string(),
+        // Boxes with an id, one ticked, a letter typed beside the id.
+        boxed.clone(),
+        boxed.replace("milk", "milkk"),
+        boxed.replace('☐', "✅"),
+        boxed.replace(&id, ""),
+    ];
+    for before in &texts {
+        for text in &texts {
+            recounted(before, text);
+        }
+    }
+}
+
+#[test]
+fn a_letter_typed_into_a_long_text_counts_its_line_alone() {
+    let line = "seven words stand in each of these lines\n";
+    let long = line.repeat(20_000);
+    let at = long.len() / 2;
+    let typed = format!("{}x{}", &long[..at], &long[at..]);
+    let before = Counted::of(&long);
+    let (old, new) = before.changed(&typed).unwrap_or_default();
+    assert_eq!(old, line.trim_end());
+    assert_eq!(new.len(), old.len() + 1);
+    assert_eq!(before.then(&typed).counts(), count(&typed));
+}
+
 #[test]
 fn the_outline_lists_the_two_heading_levels_by_their_words() {
     let text = "# Pancakes\nintro\n## The **batter**\n### Not this\n#\n## Baking";
