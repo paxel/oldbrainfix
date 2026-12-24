@@ -22,6 +22,7 @@ use crate::entry::{dart_iso, parse_time};
 use crate::legacy::{self, HeldLegacy};
 use crate::packs::{OpenedPack, PackAdded, item_keys};
 use crate::profile::OwnProfile;
+use crate::routines::OWN_SOUND_KIND;
 use crate::schedule::WallClock;
 use crate::signing::SigningKey;
 use crate::store::{Clock, LEGACY_SPACE_KEY, Store};
@@ -266,8 +267,11 @@ pub fn close(store: &Store, space: &LegacySpace) -> Result<()> {
 /// passwords and one-time codes, with their photos, recordings and
 /// attached files, which are copied over first, each checked against its
 /// hash. Its Routines, Reminders and Frogs stay in the space: they are
-/// the owner's days, and would ring in `own`. `wall_clock`, `suffix` and
-/// `no_area` as for [`Store::add_pack`]. The space stays as it was.
+/// the owner's days, and would ring in `own`. A birthday Routine comes
+/// with its Note, its mark and its sound of one's own (obf-1390, ADR
+/// 0076): the birthday is the Person's, not the owner's day.
+/// `wall_clock`, `suffix` and `no_area` as for [`Store::add_pack`]. The
+/// space stays as it was.
 pub fn take_over_area(
     own: &Store,
     space: &Store,
@@ -284,8 +288,10 @@ pub fn take_over_area(
     let pack = space.pack_of_area(area_id)?;
     let mut ticks = pack.all_keys();
     for (i, note) in pack.notes.iter().enumerate() {
-        for j in 0..note.routines.len() {
-            ticks.remove(&item_keys::routine(i, j));
+        for (j, routine) in note.routines.iter().enumerate() {
+            if routine.birthday.is_none() {
+                ticks.remove(&item_keys::routine(i, j));
+            }
         }
         ticks.remove(&item_keys::frog(i));
     }
@@ -306,6 +312,21 @@ pub fn take_over_area(
                         file.hash
                     )));
                 }
+            }
+        }
+        for routine in &note.routines {
+            let Some(sound) = routine.ring.as_ref().and_then(|ring| ring.own.as_ref()) else {
+                continue;
+            };
+            let kept = match space.blob(OWN_SOUND_KIND, &sound.hash) {
+                Some(bytes) => own.put_blob(OWN_SOUND_KIND, &sound.hash, &bytes)?,
+                None => false,
+            };
+            if !kept {
+                return Err(Error::Invalid(format!(
+                    "{OWN_SOUND_KIND}/{} is not in the space",
+                    sound.hash
+                )));
             }
         }
     }

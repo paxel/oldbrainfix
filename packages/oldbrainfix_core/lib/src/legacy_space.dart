@@ -7,6 +7,7 @@ import 'backup.dart';
 import 'legacy.dart';
 import 'packs.dart';
 import 'profiles.dart';
+import 'routines.dart' show ownSoundKind;
 import 'schedule.dart';
 import 'signing.dart';
 import 'store.dart';
@@ -218,8 +219,11 @@ void closeLegacySpace(Store store, LegacySpace space) {
 /// their passwords and one-time codes, with their photos, recordings and
 /// attached files, which are copied over first, each checked against its
 /// hash. Its Routines, Reminders and Frogs stay in the space: they are
-/// the owner's days, and would ring in [own]. [wallClock], [suffix] and
-/// [noArea] as for [PackImport.addPack]. The space stays as it was.
+/// the owner's days, and would ring in [own]. A birthday Routine comes
+/// with its Note, its mark and its sound of one's own (obf-1390, ADR
+/// 0076): the birthday is the Person's, not the owner's day.
+/// [wallClock], [suffix] and [noArea] as for [PackImport.addPack]. The
+/// space stays as it was.
 PackAdded takeOverArea(
   Store own,
   Store space,
@@ -235,7 +239,8 @@ PackAdded takeOverArea(
   final ticks = pack.allKeys()
     ..removeAll({
       for (final (i, note) in pack.notes.indexed) ...[
-        for (final (j, _) in note.routines.indexed) PackItemKeys.routine(i, j),
+        for (final (j, routine) in note.routines.indexed)
+          if (routine.birthday == null) PackItemKeys.routine(i, j),
         PackItemKeys.frog(i),
       ],
     });
@@ -251,6 +256,14 @@ PackAdded takeOverArea(
         if (bytes == null || !own.putBlob(kind, file.hash, bytes)) {
           throw StateError('$kind/${file.hash} is not in the space');
         }
+      }
+    }
+    for (final routine in note.routines) {
+      final sound = routine.ring?.own;
+      if (sound == null) continue;
+      final bytes = space.blob(ownSoundKind, sound.hash);
+      if (bytes == null || !own.putBlob(ownSoundKind, sound.hash, bytes)) {
+        throw StateError('$ownSoundKind/${sound.hash} is not in the space');
       }
     }
   }

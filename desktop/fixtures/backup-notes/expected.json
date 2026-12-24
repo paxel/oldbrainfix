@@ -17,25 +17,25 @@
           "kind": "note",
           "note": 0,
           "index": null,
-          "size": 47,
-          "children": [
-            {
-              "key": "n0.r0",
-              "kind": "routine",
-              "note": 0,
-              "index": 0,
-              "size": 54,
-              "children": []
-            }
-          ]
+          "size": 41,
+          "children": []
         },
         {
           "key": "n1",
           "kind": "note",
           "note": 1,
           "index": null,
-          "size": 70,
-          "children": []
+          "size": 47,
+          "children": [
+            {
+              "key": "n1.r0",
+              "kind": "routine",
+              "note": 1,
+              "index": 0,
+              "size": 54,
+              "children": []
+            }
+          ]
         },
         {
           "key": "n2",
@@ -50,6 +50,14 @@
           "kind": "note",
           "note": 3,
           "index": null,
+          "size": 70,
+          "children": []
+        },
+        {
+          "key": "n4",
+          "kind": "note",
+          "note": 4,
+          "index": null,
           "size": 45,
           "children": []
         }
@@ -63,16 +71,16 @@
       "size": 0,
       "children": [
         {
-          "key": "n4",
+          "key": "n5",
           "kind": "note",
-          "note": 4,
+          "note": 5,
           "index": null,
           "size": 49,
           "children": [
             {
-              "key": "n4.f",
+              "key": "n5.f",
               "kind": "frog",
-              "note": 4,
+              "note": 5,
               "index": null,
               "size": 4,
               "children": []
@@ -80,24 +88,24 @@
           ]
         },
         {
-          "key": "n5",
+          "key": "n6",
           "kind": "note",
-          "note": 5,
+          "note": 6,
           "index": null,
           "size": 42,
           "children": [
             {
-              "key": "n5.r0",
+              "key": "n6.r0",
               "kind": "routine",
-              "note": 5,
+              "note": 6,
               "index": 0,
               "size": 58,
               "children": []
             },
             {
-              "key": "n5.r1",
+              "key": "n6.r1",
               "kind": "reminder",
-              "note": 5,
+              "note": 6,
               "index": 1,
               "size": 38,
               "children": []
@@ -112,59 +120,42 @@
           "size": 0,
           "children": [
             {
-              "key": "n6",
+              "key": "n7",
               "kind": "note",
-              "note": 6,
+              "note": 7,
               "index": null,
               "size": 52,
               "children": [
                 {
-                  "key": "n6.p0",
+                  "key": "n7.p0",
                   "kind": "photo",
-                  "note": 6,
+                  "note": 7,
                   "index": 0,
                   "size": 40,
                   "children": []
                 },
                 {
-                  "key": "n6.pt0",
+                  "key": "n7.pt0",
                   "kind": "photoText",
-                  "note": 6,
+                  "note": 7,
                   "index": 0,
                   "size": 8,
                   "children": []
                 },
                 {
-                  "key": "n6.a0",
+                  "key": "n7.a0",
                   "kind": "recording",
-                  "note": 6,
+                  "note": 7,
                   "index": 0,
                   "size": 133336,
                   "children": []
                 },
                 {
-                  "key": "n6.at0",
+                  "key": "n7.at0",
                   "kind": "transcript",
-                  "note": 6,
-                  "index": 0,
-                  "size": 9,
-                  "children": []
-                }
-              ]
-            },
-            {
-              "key": "n7",
-              "kind": "note",
-              "note": 7,
-              "index": null,
-              "size": 103,
-              "children": [
-                {
-                  "key": "n7.r0",
-                  "kind": "routine",
                   "note": 7,
                   "index": 0,
-                  "size": 68,
+                  "size": 9,
                   "children": []
                 }
               ]
@@ -174,13 +165,30 @@
               "kind": "note",
               "note": 8,
               "index": null,
-              "size": 115,
-              "children": []
+              "size": 103,
+              "children": [
+                {
+                  "key": "n8.r0",
+                  "kind": "routine",
+                  "note": 8,
+                  "index": 0,
+                  "size": 68,
+                  "children": []
+                }
+              ]
             },
             {
               "key": "n9",
               "kind": "note",
               "note": 9,
+              "index": null,
+              "size": 115,
+              "children": []
+            },
+            {
+              "key": "n10",
+              "kind": "note",
+              "note": 10,
               "index": null,
               "size": 114,
               "children": []
@@ -190,16 +198,16 @@
       ]
     },
     {
-      "key": "n10",
+      "key": "n11",
       "kind": "note",
-      "note": 10,
+      "note": 11,
       "index": null,
       "size": 40,
       "children": []
     }
   ],
   "trashed": [
-    3
+    4
   ],
   "closed": {
     "areas": [
@@ -218,25 +226,25 @@
             "kind": "note",
             "note": 0,
             "index": null,
-            "size": 47,
-            "children": [
-              {
-                "key": "n0.r0",
-                "kind": "routine",
-                "note": 0,
-                "index": 0,
-                "size": 54,
-                "children": []
-              }
-            ]
+            "size": 41,
+            "children": []
           },
           {
             "key": "n1",
             "kind": "note",
             "note": 1,
             "index": null,
-            "size": 70,
-            "children": []
+            "size": 47,
+            "children": [
+              {
+                "key": "n1.r0",
+                "kind": "routine",
+                "note": 1,
+                "index": 0,
+                "size": 54,
+                "children": []
+              }
+            ]
           },
           {
             "key": "n2",
@@ -251,27 +259,36 @@
             "kind": "note",
             "note": 3,
             "index": null,
+            "size": 70,
+            "children": []
+          },
+          {
+            "key": "n4",
+            "kind": "note",
+            "note": 4,
+            "index": null,
             "size": 45,
             "children": []
           }
         ]
       },
       {
-        "key": "n4",
+        "key": "n5",
         "kind": "note",
-        "note": 4,
+        "note": 5,
         "index": null,
         "size": 40,
         "children": []
       }
     ],
     "trashed": [
-      3
+      4
     ],
     "leftOut": [
       "area:00000000000000000000000000000001"
     ],
     "texts": [
+      "Bert",
       "Anna Weber",
       "Giro",
       "Visa",
@@ -284,6 +301,7 @@
     "Health"
   ],
   "texts": [
+    "Bert",
     "Anna Weber",
     "Giro",
     "Visa",
@@ -297,52 +315,54 @@
     "Call the vet"
   ],
   "start": [
-    "n0.r0",
-    "n4.f",
-    "n5.r0",
-    "n5.r1",
-    "n6.a0",
-    "n6.at0",
-    "n6.p0",
-    "n6.pt0",
-    "n7.r0"
+    "n1.r0",
+    "n5.f",
+    "n6.r0",
+    "n6.r1",
+    "n7.a0",
+    "n7.at0",
+    "n7.p0",
+    "n7.pt0",
+    "n8.r0"
   ],
   "picked": [
+    8,
     7,
-    6,
+    4,
+    11,
     3,
-    10,
     2,
     1,
     0
   ],
   "ticks": [
     "n0",
-    "n0.r0",
     "n1",
-    "n10",
+    "n1.r0",
+    "n11",
     "n2",
     "n3",
-    "n4.f",
-    "n5.r0",
-    "n5.r1",
-    "n6",
-    "n6.a0",
-    "n6.at0",
-    "n6.p0",
-    "n6.pt0",
+    "n4",
+    "n5.f",
+    "n6.r0",
+    "n6.r1",
     "n7",
-    "n7.r0",
-    "n8"
+    "n7.a0",
+    "n7.at0",
+    "n7.p0",
+    "n7.pt0",
+    "n8",
+    "n8.r0",
+    "n9"
   ],
-  "size": 134057,
+  "size": 134098,
   "added": {
     "areas": [
       "area:00000000000000000000000000001301",
       "area:00000000000000000000000000001302",
       "area:00000000000000000000000000001304"
     ],
-    "notes": 8
+    "notes": 9
   },
   "accounts": {
     "Visa": {
@@ -412,7 +432,46 @@
     ],
     "holders": [
       "Anna Weber"
-    ]
+    ],
+    "birthdayRoutines": [
+      [
+        "--04-12",
+        "2026-04-12",
+        "",
+        "FREQ=YEARLY"
+      ]
+    ],
+    "once": {
+      "kind": "plain",
+      "fields": [
+        [
+          "person:given_name",
+          "Bert"
+        ]
+      ]
+    },
+    "relations": {
+      "Anna Weber": [
+        [
+          "oldbrainfix.holds",
+          "",
+          "note:00000000000000000000000000001309"
+        ],
+        [
+          "axt.related",
+          "Her cousin",
+          "note:00000000000000000000000000001305"
+        ]
+      ],
+      "Bert": [],
+      "Call the vet": [
+        [
+          "oldbrainfix.about",
+          "Her cat",
+          "note:00000000000000000000000000001306"
+        ]
+      ]
+    }
   },
   "areaNames": {
     "area:00000000000000000000000000001304": "From a Backup",

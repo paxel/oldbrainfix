@@ -35,6 +35,7 @@ Only the Device where the birthday is written makes or moves the Routine, in the
 
 - Two Devices entering a first birthday for the same Person at the same time, before they sync, make two Routines; the user deletes one.
 - Moving a Person back to a Plain Note leaves its birthday Routine as it is.
+- A Backup's Notes taken back and a Legacy space's Area taken over bring a birthday Routine with its mark, its schedule from the birthday's day in the year of Add, its times kept; a Legacy space brings it though its other Routines stay there (obf-1390, ADR 0092).
 - A Member who corrects the birthday of a Person whose Routine a Manager made leaves that Routine on the old day; a Manager's next change of the birthday moves it.
 - A birthday Routine restored from the trash is followed again, beside one made since.
 - A birthday stored before this version, or written as no app writes it, gets its Routine only once it is changed; an import of contacts (obf-1242) sets birthdays through `setBirthday` to make theirs.

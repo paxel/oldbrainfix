@@ -21,7 +21,7 @@ Notes could point at each other only through App links in their text (ADR 0046).
 ## Consequences
 
 - The log gains the Note field `relation:<id>`; the cross-core fixtures (`relations`, and `ask-tools` for `read_note`) hold it, kinds unknown and values no app writes included.
-- A Sent Item and Share to an app carry no Relations; a Pack carries only `oldbrainfix.holds` between two of its Notes (obf-1363, below). AXT import carries a record's relations to records of the same sender as Relations (obf-1033, ADR 0085); AXT export does not carry them yet.
+- A Sent Item and Share to an app carry no Relations; a Pack carries only `oldbrainfix.holds` between two of its Notes (obf-1363, below). A Backup's Notes taken back and a Legacy space's Area taken over bring every kind between two of the Notes that come along, with its note, and never through a file (obf-1390, ADR 0092). AXT import carries a record's relations to records of the same sender as Relations (obf-1033, ADR 0085); AXT export does not carry them yet.
 - A Note's History does not list Relations yet.
 
 ## Parts as one document (obf-1238)

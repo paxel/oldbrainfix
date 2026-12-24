@@ -16051,7 +16051,7 @@ Future<void> _backupNotesFixture(Directory root) async {
     Frogs(ada).spawn(bike.id);
     final old = notes.capture('Old list', place: office.id);
     notes.trash(old.id);
-    notes.capture('Call the vet');
+    final vet = notes.capture('Call the vet').id;
     // Her own card Account and one she keeps not Mine, each with its
     // Transactions, one of them removed (obf-1383).
     final accounts = AccountNotes(ada);
@@ -16096,6 +16096,17 @@ Future<void> _backupNotesFixture(Directory root) async {
       ])
       ..setBirthday(anna, Birthday.parse('--04-12'));
     Relations(ada).relate(anna, giro, RelationKinds.holds);
+    // Bert, a Person once and a Plain Note now, his fields unseen, and
+    // Relations of other kinds with a note, to and from Anna, all taken
+    // back with her birthday Routine and its mark (obf-1390).
+    final bert = notes.capture('Bert', place: office.id).id;
+    persons
+      ..make(bert)
+      ..setText(bert, PersonKeys.givenName, 'Bert')
+      ..toPlain(bert);
+    Relations(ada)
+      ..relate(anna, bert, RelationKinds.related, note: 'Her cousin')
+      ..relate(vet, anna, RelationKinds.about, note: 'Her cat');
     ada
       ..setAreaOrder([office.id, health.id])
       ..applyProfileDefaults(name: 'Ada');
@@ -16167,6 +16178,7 @@ Future<void> _backupNotesFixture(Directory root) async {
         'Visa',
         'Giro',
         'Anna Weber',
+        'Bert',
       ])
         texts.indexOf(text),
     ];
@@ -16201,6 +16213,36 @@ Future<void> _backupNotesFixture(Directory root) async {
           if (ada.current(back, key) case final value?) [key, value],
       ],
       'holders': [for (final h in AccountNotes(ada).holdersOf(held)) h.name],
+      // Her birthday Routine marked, on her birthday (obf-1390).
+      'birthdayRoutines': [
+        for (final r in Routines(ada).ofNote(back))
+          if (ada.current(r.id, RoutineKeys.birthday) case final mark?)
+            [
+              mark,
+              '${r.schedule.start}',
+              r.schedule.times.join(','),
+              r.schedule.rule?.format(),
+            ],
+      ],
+      // Bert's fields unseen on his Plain Note (obf-1390).
+      'once': switch (_newestNote(ada, 'Bert')) {
+        final once? => {
+          'kind': NoteKinds(ada).of(once).name,
+          'fields': [
+            for (final key in PersonKeys.all)
+              if (ada.current(once, key) case final value?) [key, value],
+          ],
+        },
+        null => null,
+      },
+      // The Relations the copies hold, each to a copy (obf-1390).
+      'relations': {
+        for (final text in ['Anna Weber', 'Bert', 'Call the vet'])
+          text: [
+            for (final r in Relations(ada).heldBy(_newestNote(ada, text) ?? ''))
+              [r.kind, r.note, r.target],
+          ],
+      },
     };
 
     // Refused as restoring refuses, each file made from the Backup.

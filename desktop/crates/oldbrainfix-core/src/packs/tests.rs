@@ -948,6 +948,7 @@ fn a_pack_is_named_for_what_it_was_made_from_and_when() -> TestResult {
                 ],
                 notes,
                 relations: Vec::new(),
+                whole_relations: Vec::new(),
                 card: None,
             },
             at,
@@ -2120,5 +2121,372 @@ fn a_packs_file_makes_no_person_whatever_it_says() -> TestResult {
     let person = copy(&copies, "Anna Weber")?;
     assert_eq!(NoteKind::of(&ben, &person)?, NoteKind::Plain);
     assert!(person_fields(&ben, &person)?.is_empty());
+    Ok(())
+}
+
+// ----------------------------- A Person brought back whole (obf-1390)
+
+/// Ann's People as the Dart core's `pack_persons_whole_test.dart` sets
+/// them up: Anna, a Person with every field, her birthday Routine at nine
+/// and a daily Routine beside it; Carl, a Person she is related to; Bert,
+/// a Person once and a Plain Note now, his fields kept unseen; a Note
+/// about her; and a Note in another Area.
+struct WholePeople {
+    area: String,
+    anna: String,
+    bert: String,
+}
+
+fn whole_people(ann: &Store) -> Made<WholePeople> {
+    use crate::person_notes::{
+        PersonAddress, PersonEmail, PersonNotes, PersonPhone, keys as person_keys,
+    };
+    let places = Places::new(ann);
+    let area = places.add_area("People")?.id;
+    let notes = Notes::new(ann);
+    let persons = PersonNotes::new(ann);
+    let anna = notes
+        .capture_with(ANNA, Some(&area), None, &[bytes(7, 300)], &[])?
+        .id;
+    persons.make(&anna)?;
+    let picture = notes
+        .by_id(&anna)?
+        .and_then(|n| n.photos.first().cloned())
+        .ok_or("no photo")?;
+    for (key, value) in [
+        (person_keys::PREFIX, "Dr."),
+        (person_keys::GIVEN_NAME, "Anna"),
+        (person_keys::MIDDLE_NAME, "Maria"),
+        (person_keys::FAMILY_NAME, "Weber"),
+        (person_keys::SUFFIX, "Jr."),
+        (person_keys::COMPANY, "Bäckerei Weber"),
+        (person_keys::ROLE, "Baker"),
+        (person_keys::WEBSITE, "https://weber.example.org"),
+    ] {
+        persons.set_text(&anna, key, Some(value))?;
+    }
+    persons.set_phones(
+        &anna,
+        &[PersonPhone {
+            label: "mobile".into(),
+            number: "0171 5550199".into(),
+        }],
+    )?;
+    persons.set_emails(
+        &anna,
+        &[PersonEmail {
+            label: "home".into(),
+            address: "anna.weber@example.org".into(),
+        }],
+    )?;
+    persons.set_addresses(
+        &anna,
+        &[PersonAddress {
+            label: "home".into(),
+            street: "Lindenweg 4".into(),
+            postal_code: "10115".into(),
+            locality: "Berlin".into(),
+            region: String::new(),
+            country: "Germany".into(),
+        }],
+    )?;
+    persons.set_birthday(&anna, Birthday::parse(Some("1980-04-12")))?;
+    persons.set_photo(&anna, Some(&picture))?;
+    let routines = Routines::new(ann);
+    let birthday = persons
+        .birthday_routines(&anna)?
+        .into_iter()
+        .next()
+        .ok_or("a birthday Routine")?;
+    let nine = ClockTime::new(9, 0).ok_or("a time")?;
+    let at_nine = Schedule::new(
+        birthday.schedule.start,
+        &[nine],
+        birthday.schedule.rule.clone(),
+    )
+    .ok_or("a schedule")?;
+    routines.reschedule(&birthday.id, &at_nine)?;
+    let eight = ClockTime::new(8, 0).ok_or("a time")?;
+    let daily = Schedule::new(
+        Day::new(2026, 3, 1),
+        &[eight],
+        Some(Recurrence::parse("FREQ=DAILY")?),
+    )
+    .ok_or("a schedule")?;
+    routines.spawn(&anna, &daily)?;
+    let carl = persons.add("Carl Weber", Some(&area))?;
+    let bert = notes.capture("Bert", Some(&area), None)?.id;
+    persons.make(&bert)?;
+    persons.set_text(&bert, person_keys::GIVEN_NAME, Some("Bert"))?;
+    persons.set_phones(
+        &bert,
+        &[PersonPhone {
+            label: "work".into(),
+            number: "030 1234567".into(),
+        }],
+    )?;
+    persons.to_plain(&bert)?;
+    let vet = notes.capture("Call the vet", Some(&area), None)?.id;
+    let other = places.add_area("Other")?.id;
+    let elsewhere = notes.capture("Elsewhere", Some(&other), None)?.id;
+    let relations = Relations::new(ann);
+    relations.relate(&anna, &carl, relation_kinds::RELATED, "Her cousin")?;
+    relations.relate(&vet, &anna, relation_kinds::ABOUT, "Her cat")?;
+    relations.relate(&bert, &anna, relation_kinds::FOLLOWS, "")?;
+    relations.relate(&anna, &elsewhere, relation_kinds::RELATED, "")?;
+    Ok(WholePeople { area, anna, bert })
+}
+
+/// The Notes `added` made in `store`, by their first lines.
+fn copies_by_line(store: &Store, added: &PackAdded) -> Made<HashMap<String, String>> {
+    let mut out = HashMap::new();
+    for area in &added.areas {
+        for n in Notes::new(store).inside(area)? {
+            out.insert(n.text.lines().next().unwrap_or_default().to_string(), n.id);
+        }
+    }
+    Ok(out)
+}
+
+/// The birthday Routines of the Note `id` of `store`: the mark, start,
+/// times and rule of each Routine of it that holds the mark.
+fn birthday_routines_of(store: &Store, id: &str) -> Made<Vec<String>> {
+    let mut out = Vec::new();
+    for r in Routines::new(store).of_note(id)? {
+        if let Some(mark) = store.current(&r.id, routine_keys::BIRTHDAY)? {
+            let times: Vec<String> = r.schedule.times.iter().map(|t| t.to_string()).collect();
+            let rule = r.schedule.rule.as_ref().map(|rule| rule.format());
+            out.push(format!(
+                "{mark} {} {} {rule:?}",
+                r.schedule.start,
+                times.join(",")
+            ));
+        }
+    }
+    Ok(out)
+}
+
+/// The Relations the Note `id` of `store` holds: kind, note and the
+/// first line of the copy among `copies` it points at, sorted.
+fn relations_of(store: &Store, id: &str, copies: &HashMap<String, String>) -> Made<Vec<String>> {
+    let names: HashMap<&String, &String> = copies.iter().map(|(line, id)| (id, line)).collect();
+    let mut out: Vec<String> = Relations::new(store)
+        .held_by(id)?
+        .iter()
+        .map(|r| {
+            let to = names.get(&r.target).map_or("no copy", |line| line.as_str());
+            format!("{} \"{}\" {to}", r.kind, r.note)
+        })
+        .collect();
+    out.sort();
+    Ok(out)
+}
+
+/// What a Person and the Notes about it keep, taken back or taken over
+/// into `store` as `copies`: every stored field compared with Ann's.
+fn expect_whole(
+    store: &Store,
+    copies: &HashMap<String, String>,
+    ann: &Store,
+    w: &WholePeople,
+) -> TestResult {
+    use crate::person_notes::{PersonNotes, keys as person_keys};
+    let person = copy(copies, "Anna Weber")?;
+    assert_eq!(NoteKind::of(store, &person)?, NoteKind::Person);
+    assert_eq!(person_fields(store, &person)?.len(), person_keys::ALL.len());
+    assert_eq!(person_fields(store, &person)?, person_fields(ann, &w.anna)?);
+    // Her birthday Routine is hers again: marked, on her birthday from
+    // this year, at nine as before.
+    let marked = birthday_routines_of(store, &person)?;
+    assert_eq!(marked, birthday_routines_of(ann, &w.anna)?);
+    assert!(
+        marked.len() == 1 && marked[0].starts_with("1980-04-12 "),
+        "{marked:?}"
+    );
+    // Bert came a Plain Note with his fields unseen; a Person again, they
+    // show.
+    let plain = copy(copies, "Bert")?;
+    assert_eq!(NoteKind::of(store, &plain)?, NoteKind::Plain);
+    assert_eq!(person_fields(store, &plain)?, person_fields(ann, &w.bert)?);
+    assert_eq!(person_fields(store, &plain)?.len(), 2);
+    let persons = PersonNotes::new(store);
+    persons.make(&plain)?;
+    assert_eq!(
+        persons
+            .by_note(&plain)?
+            .and_then(|p| p.given_name)
+            .as_deref(),
+        Some("Bert")
+    );
+    // Her Relations to the Notes that came along, each to the copy; the
+    // one to a Note left behind stays behind.
+    assert_eq!(
+        relations_of(store, &person, copies)?,
+        [format!(
+            "{} \"Her cousin\" Carl Weber",
+            relation_kinds::RELATED
+        )]
+    );
+    assert_eq!(
+        relations_of(store, &copy(copies, "Call the vet")?, copies)?,
+        [format!("{} \"Her cat\" Anna Weber", relation_kinds::ABOUT)]
+    );
+    assert_eq!(
+        relations_of(store, &plain, copies)?,
+        [format!("{} \"\" Anna Weber", relation_kinds::FOLLOWS)]
+    );
+    // A new birthday moves her birthday Routine; no second one is made.
+    persons.set_birthday(&person, Birthday::parse(Some("1980-05-01")))?;
+    let moved = persons.birthday_routines(&person)?;
+    assert_eq!(moved.len(), 1);
+    assert_eq!(moved[0].schedule.start.month, 5);
+    Ok(())
+}
+
+#[test]
+fn a_person_taken_back_from_a_backup_comes_back_whole() -> TestResult {
+    use crate::backup::{Kdf, add_notes, open_notes, set_up, system_random, write_backup};
+    let ann = device(1, "Ann")?;
+    let w = whole_people(&ann)?;
+    let cheap = Kdf {
+        memory: 64,
+        iterations: 1,
+        parallelism: 1,
+    };
+    set_up(&ann, "correct horse battery", cheap, &mut system_random)?;
+    let dir = tempfile::tempdir()?;
+    let path = dir.path().join(format!("ann.{}", crate::backup::EXTENSION));
+    write_backup(&ann, &path, &mut system_random)?;
+    let key = ann.backup_key()?.ok_or("a Backup key")?;
+    let opened = open_notes(&ann, &path, &key, &HashSet::new(), |a| a.name.clone())?;
+    let mut ticks = opened.pack.backup_ticks();
+    for text in ["Anna Weber", "Carl Weber", "Bert", "Call the vet"] {
+        let i = index_of(&opened.pack, text)?;
+        ticks = opened.pack.tick(&ticks, &item_keys::note(i), true);
+    }
+    let added = add_notes(&ann, &opened, &ticks, &wall, "Backup", "From a Backup")?;
+    let copies = copies_by_line(&ann, &added)?;
+    // Her own Routine comes too, as an ordinary one.
+    let person = copy(&copies, "Anna Weber")?;
+    assert_eq!(Routines::new(&ann).of_note(&person)?.len(), 2);
+    expect_whole(&ann, &copies, &ann, &w)
+}
+
+#[test]
+fn a_person_taken_over_from_a_legacy_space_comes_whole_with_its_birthday_routine_the_other_routines_staying_there()
+-> TestResult {
+    let ann = device(1, "Ann")?;
+    let ben = device(2, "Ben")?;
+    let w = whole_people(&ann)?;
+    ann.set_local_setting(crate::store::LEGACY_SPACE_KEY, "ann")?;
+    let added =
+        crate::legacy_space::take_over_area(&ben, &ann, &w.area, &wall, "taken over", "No Area")?;
+    let copies = copies_by_line(&ben, &added)?;
+    let person = copy(&copies, "Anna Weber")?;
+    assert_eq!(Routines::new(&ben).of_note(&person)?.len(), 1);
+    expect_whole(&ben, &copies, &ann, &w)
+}
+
+#[test]
+fn a_pack_written_of_a_backups_or_a_legacy_spaces_notes_carries_no_birthday_mark_unseen_field_or_other_relation()
+-> TestResult {
+    let ann = device(1, "Ann")?;
+    let ben = device(2, "Ben")?;
+    let w = whole_people(&ann)?;
+    let none = |_: &str, _: &str| -> Option<usize> { None };
+    let everything = ann
+        .pack_of_everything(&HashSet::new(), |a| a.name.clone(), &none)?
+        .pack;
+    let taken = ann.pack_of_area(&w.area)?;
+    assert_eq!(everything.whole_relations.len(), 4);
+    assert_eq!(taken.whole_relations.len(), 3);
+    for pack in [&everything, &taken] {
+        let routines = &pack.notes[index_of(pack, "Anna Weber")?].routines;
+        assert!(
+            routines
+                .iter()
+                .any(|r| r.birthday.as_deref() == Some("1980-04-12"))
+        );
+        let plain = &pack.notes[index_of(pack, "Bert")?];
+        assert_eq!(plain.person.as_ref().map(|p| p.is_person), Some(false));
+        assert_eq!(plain.kind(), NoteKind::Plain);
+        let file = ann.write_pack(pack, &pack.all_keys(), false)?;
+        let payload = payload_of(&file)?;
+        for leak in [
+            "birthday",
+            "1980-04-12",
+            "Her cousin",
+            "Her cat",
+            relation_kinds::RELATED,
+            relation_kinds::ABOUT,
+            relation_kinds::FOLLOWS,
+            "030 1234567",
+            "person:",
+        ] {
+            assert!(!payload.contains(leak), "{leak}");
+        }
+        let read = opened(&ben, &file)?;
+        assert!(read.pack.whole_relations.is_empty());
+        assert!(
+            read.pack
+                .notes
+                .iter()
+                .flat_map(|n| &n.routines)
+                .all(|r| r.birthday.is_none())
+        );
+        assert!(read.pack.notes.iter().all(|n| n.person.is_none()));
+    }
+    // The same bytes and size as the Area exported with its secrets.
+    let exported = ann.pack_of_with(&w.area, &HashSet::new(), true)?;
+    let (bytes, out) = (
+        ann.write_pack(&taken, &taken.all_keys(), false)?,
+        ann.write_pack(&exported, &exported.all_keys(), false)?,
+    );
+    assert!(bytes == out);
+    assert_eq!(
+        taken.size(&taken.all_keys()),
+        exported.size(&exported.all_keys())
+    );
+    Ok(())
+}
+
+#[test]
+fn a_packs_file_marks_no_birthday_routine_and_makes_no_other_relation_whatever_it_says()
+-> TestResult {
+    let ann = device(1, "Ann")?;
+    let ben = device(2, "Ben")?;
+    let w = whole_people(&ann)?;
+    let pack = ann.pack_of(&w.area, &HashSet::new())?;
+    let file = ann.write_pack(&pack, &pack.all_keys(), false)?;
+    let mut json: Value = serde_json::from_str(&payload_of(&file)?)?;
+    for note in json["notes"].as_array_mut().ok_or("notes")? {
+        let Some(routines) = note.get_mut("routines").and_then(Value::as_array_mut) else {
+            continue;
+        };
+        for r in routines.iter_mut().filter_map(Value::as_object_mut) {
+            r.insert("birthday".into(), json!("1980-04-12"));
+        }
+    }
+    let (a, c) = (
+        index_of(&pack, "Anna Weber")?,
+        index_of(&pack, "Carl Weber")?,
+    );
+    json["relations"] = json!([
+        {"from": a, "kind": relation_kinds::RELATED, "note": "Her cousin", "to": c}
+    ]);
+    json["wholeRelations"] = json!([{"from": a, "kind": relation_kinds::RELATED, "to": c}]);
+    let opened = opened(&ben, &file_of(&json))?;
+    assert!(opened.pack.whole_relations.is_empty());
+    let added = add(&ben, &opened, true)?;
+    let copies = copies_by_line(&ben, &added)?;
+    let person = copy(&copies, "Anna Weber")?;
+    assert_eq!(Routines::new(&ben).of_note(&person)?.len(), 2);
+    assert!(birthday_routines_of(&ben, &person)?.is_empty());
+    assert!(
+        Relations::new(&ben)
+            .held_by(&person)?
+            .iter()
+            .all(|r| r.kind != relation_kinds::RELATED)
+    );
     Ok(())
 }

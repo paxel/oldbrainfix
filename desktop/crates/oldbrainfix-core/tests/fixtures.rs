@@ -13589,8 +13589,54 @@ fn notes_are_taken_back_from_a_backup_as_the_dart_core_takes_them() -> TestResul
         .map(|h| h.name)
         .collect();
     let kind = oldbrainfix_core::note_kinds::NoteKind::of(&ada, &back)?;
+    // Her birthday Routine marked, on her birthday (obf-1390).
+    let mut birthday_routines = Vec::new();
+    for r in oldbrainfix_core::routines::Routines::new(&ada).of_note(&back)? {
+        let mark = ada.current(&r.id, oldbrainfix_core::routines::keys::BIRTHDAY)?;
+        if let Some(mark) = mark {
+            let times: Vec<String> = r.schedule.times.iter().map(|t| t.to_string()).collect();
+            birthday_routines.push(json!([
+                mark,
+                r.schedule.start.to_string(),
+                times.join(","),
+                r.schedule.rule.as_ref().map(|rule| rule.format()),
+            ]));
+        }
+    }
+    // Bert's fields unseen on his Plain Note (obf-1390).
+    let once = match newest_note(&ada, "Bert")? {
+        Some(once) => {
+            let mut fields = Vec::new();
+            for key in oldbrainfix_core::person_notes::keys::ALL {
+                if let Some(value) = ada.current(&once, key)? {
+                    fields.push(json!([key, value]));
+                }
+            }
+            let kind = oldbrainfix_core::note_kinds::NoteKind::of(&ada, &once)?;
+            json!({"kind": kind_name(kind), "fields": fields})
+        }
+        None => Value::Null,
+    };
+    // The Relations the copies hold, each to a copy (obf-1390).
+    let mut relations = serde_json::Map::new();
+    for text in ["Anna Weber", "Bert", "Call the vet"] {
+        let id = newest_note(&ada, text)?.unwrap_or_default();
+        let held: Vec<Value> = oldbrainfix_core::relations::Relations::new(&ada)
+            .held_by(&id)?
+            .into_iter()
+            .map(|r| json!([r.kind, r.note, r.target]))
+            .collect();
+        relations.insert(text.to_string(), Value::Array(held));
+    }
     assert_eq!(
-        json!({"kind": kind_name(kind), "fields": fields, "holders": holders}),
+        json!({
+            "kind": kind_name(kind),
+            "fields": fields,
+            "holders": holders,
+            "birthdayRoutines": birthday_routines,
+            "once": once,
+            "relations": relations,
+        }),
         expected["person"]
     );
     let names: serde_json::Map<String, Value> = Places::new(&ada)
