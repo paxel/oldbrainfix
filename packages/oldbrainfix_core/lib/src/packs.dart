@@ -2159,16 +2159,18 @@ extension PackImport on Store {
   /// it, ` (<suffix> 2)` and so on when that is taken too; a Note of no
   /// Area lands in a new Area named [noArea] by the same rule. Routines
   /// start today by [wallClock], their times and rules as they are
-  /// (Q464); a Reminder keeps its day and time, and one already past is
-  /// left out (Q465). An open Frog is a new Frog. An Account arrives with
-  /// its bank details and not Mine, and each Relation "holds" between two
-  /// of the Notes made (obf-1363). A Pack read from a Backup or a Legacy
-  /// space brings more (obf-1390, obf-1391): a birthday Routine with its
-  /// mark, the Relations of every kind between two of the Notes made, a
-  /// Relation "holds" with its note, and the app links in the Notes' texts
-  /// and the order of their parts pointing at the copies. Without
-  /// [claim], each Note keeps a "From …" badge ([PackKeys.from], Q463),
-  /// when the Pack says who it is from. All of it is written in one batch.
+  /// (Q464), but one whose rule takes its day from its start on its next
+  /// day from today on (obf-1396); a Reminder keeps its day and time, and
+  /// one already past is left out (Q465). An open Frog is a new Frog. An
+  /// Account arrives with its bank details and not Mine, and each Relation
+  /// "holds" between two of the Notes made (obf-1363). A Pack read from a
+  /// Backup or a Legacy space brings more (obf-1390, obf-1391): a birthday
+  /// Routine with its mark, the Relations of every kind between two of the
+  /// Notes made, a Relation "holds" with its note, and the app links in
+  /// the Notes' texts and the order of their parts pointing at the copies.
+  /// Without [claim], each Note keeps a "From …" badge ([PackKeys.from],
+  /// Q463), when the Pack says who it is from. All of it is written in one
+  /// batch.
   PackAdded addPack(
     OpenedPack opened,
     Set<String> ticks, {
@@ -2623,5 +2625,25 @@ bool _past(Schedule s, Day today, DateTime wall) {
 }
 
 /// The Routine [s] starting on [today] (Q464), its times and rule kept.
-Schedule _from(Schedule s, Day today) =>
-    Schedule(start: today, times: s.times, rule: s.rule);
+/// A rule that takes its day from its start, weekly naming no weekday or
+/// monthly or yearly naming no day, starts on the first day from [today]
+/// on that it fell on, so it keeps its weekday or its day of the month or
+/// the year (obf-1396): the rule read every period, without its COUNT and
+/// UNTIL, as the Schedule reads it, so a 29 February starts on the next
+/// one and a 31st on the next month that has it. One that falls on no day
+/// within [Schedule.lookAheadYears] starts on [today].
+Schedule _from(Schedule s, Day today) {
+  final rule = s.rule;
+  var start = today;
+  if (rule != null &&
+      rule.frequency != Frequency.daily &&
+      rule.byDay.isEmpty &&
+      rule.byMonthDay.isEmpty) {
+    final open = Schedule(
+      start: s.start,
+      rule: Recurrence(frequency: rule.frequency, byMonth: rule.byMonth),
+    );
+    start = open.next(today, 1).firstOrNull?.day ?? today;
+  }
+  return Schedule(start: start, times: s.times, rule: rule);
+}

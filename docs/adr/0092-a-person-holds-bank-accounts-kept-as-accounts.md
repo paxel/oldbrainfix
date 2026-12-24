@@ -154,7 +154,7 @@ Amended by obf-1390 (#729): a Person taken back from the person's own Backup or 
 
 - A Person taken back or taken over has its birthday Routine as its own again; changing the birthday moves it.
 - The contact who takes over a Legacy space's Area is reminded of the birthdays its Persons had Routines for.
-- What was still not carried: a Relation's note on `oldbrainfix.holds`, the order of a Note's parts (`parts:order`, which names the old Notes' ids), an app link in a Note's text, and the day a yearly Routine without the mark rings on, which moves to the day of Add (Q464). obf-1391 brings the first three (below).
+- What was still not carried: a Relation's note on `oldbrainfix.holds`, the order of a Note's parts (`parts:order`, which names the old Notes' ids), an app link in a Note's text, and the day a yearly Routine without the mark rings on, which moves to the day of Add (Q464). obf-1391 brings the first three (below); since obf-1396 a yearly Routine naming no day keeps its day too, starting on its next one from the day of Add (ADR 0043).
 - The fixture `backup-notes` holds Anna's birthday Routine taken back with its mark on her birthday, a Note that was a Person once with its unseen fields, and a Relation `oldbrainfix.about` with a note from another Note to Anna, the same entries from both cores.
 
 ## The rest of an Account, and the Notes it came with (obf-1391)
@@ -180,5 +180,5 @@ Amended by obf-1391 (#730): an Account taken back from the person's own Backup o
 
 - An Account taken back or taken over imports its next CSV statement without asking for its columns, and holds its removed Transactions as the old one did.
 - A Person's Relation holding an Account keeps its note; a Note of parts keeps their order; a Note linking to another Note that comes along links to the copy.
-- What is still not carried: the day a yearly Routine without the mark rings on, which moves to the day of Add (Q464), and an app link in a Checklist's or Shopping List's Line, which is plain text.
+- What is still not carried: an app link in a Checklist's or Shopping List's Line, which is plain text. The day a yearly Routine without the mark rings on is kept since obf-1396: it starts on its next one from the day of Add (ADR 0043).
 - The fixture `backup-notes` holds the Visa's import columns and its removed Transaction, the Relation holding the Giro with a note, the Training's parts in an order set by hand with one not taken back, and an Amend of Bert's linking to a Note taken back and to one not, the same entries from both cores.

@@ -53,7 +53,7 @@ use crate::profile::Profile;
 use crate::relations::{Relations, keys as relation_keys, kinds as relation_kinds};
 use crate::routines::{OWN_SOUND_KIND, RingCopy, Routines, keys as routine_keys, write_ring_copy};
 use crate::saturating::SaturatingAdd;
-use crate::schedule::{Day, Schedule, WallClock};
+use crate::schedule::{Day, Frequency, Recurrence, Schedule, WallClock};
 use crate::sent::{baked, object, times};
 use crate::sessions::{SessionRule, Sessions, keys as session_keys};
 use crate::shopping_lists::{Reappear, ShoppingLists, keys as shopping_keys};
@@ -2642,16 +2642,17 @@ impl Store {
     /// ` (<suffix>)` when an Area has it, ` (<suffix> 2)` and so on when
     /// that is taken too; a Note of no Area lands in a new Area named
     /// `no_area` by the same rule. Routines start today by `wall_clock`,
-    /// their times and rules as they are (Q464); a Reminder keeps its day
-    /// and time, and one already past is left out (Q465). An open Frog is
-    /// a new Frog. An Account arrives with its bank details and not Mine,
-    /// and each Relation "holds" between two of the Notes made
-    /// (obf-1363). A Pack read from a Backup or a Legacy space brings
-    /// more (obf-1390, obf-1391): a birthday Routine with its mark, on its
-    /// birthday from this year, the Relations of every other kind between
-    /// two of the Notes made, a Relation "holds" with its note, and the app
-    /// links in the Notes' texts and the order of their parts pointing at
-    /// the copies. Without `claim`, each Note keeps a "From
+    /// their times and rules as they are (Q464), but one whose rule takes
+    /// its day from its start on its next day from today on (obf-1396); a
+    /// Reminder keeps its day and time, and one already past is left out
+    /// (Q465). An open Frog is a new Frog. An Account arrives with its
+    /// bank details and not Mine, and each Relation "holds" between two
+    /// of the Notes made (obf-1363). A Pack read from a Backup or a
+    /// Legacy space brings more (obf-1390, obf-1391): a birthday Routine
+    /// with its mark, on its birthday from this year, the Relations of
+    /// every other kind between two of the Notes made, a Relation "holds"
+    /// with its note, and the app links in the Notes' texts and the order
+    /// of their parts pointing at the copies. Without `claim`, each Note keeps a "From
     /// `<name>`" badge ([`keys::FROM`], Q463), when the Pack says who it
     /// is from. All of it is written in one batch.
     pub fn add_pack(
@@ -3273,9 +3274,34 @@ fn past(s: &Schedule, today: Day, minute: u32) -> bool {
 }
 
 /// The Routine `s` starting on `today` (Q464), its times and rule kept.
+/// A rule that takes its day from its start, weekly naming no weekday or
+/// monthly or yearly naming no day, starts on the first day from `today`
+/// on that it fell on, so it keeps its weekday or its day of the month or
+/// the year (obf-1396): the rule read every period, without its COUNT and
+/// UNTIL, as the Schedule reads it, so a 29 February starts on the next
+/// one and a 31st on the next month that has it. One that falls on no day
+/// within [`Schedule::LOOK_AHEAD_YEARS`] starts on `today`.
 fn from_day(s: &Schedule, today: Day) -> Schedule {
+    let start = match &s.rule {
+        Some(rule)
+            if rule.frequency != Frequency::Daily
+                && rule.by_day.is_empty()
+                && rule.by_month_day.is_empty() =>
+        {
+            let open = Schedule {
+                start: s.start,
+                times: Vec::new(),
+                rule: Some(Recurrence {
+                    by_month: rule.by_month.clone(),
+                    ..Recurrence::every(rule.frequency, 1)
+                }),
+            };
+            open.next(today, 1).first().map_or(today, |o| o.day)
+        }
+        _ => today,
+    };
     Schedule {
-        start: today,
+        start,
         times: s.times.clone(),
         rule: s.rule.clone(),
     }

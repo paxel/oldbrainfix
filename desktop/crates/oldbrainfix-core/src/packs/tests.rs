@@ -6,6 +6,9 @@ use super::*;
 use crate::people::PersonFilter;
 use crate::store::tests::ticking;
 use crate::{ClockTime, OwnProfile, Recurrence};
+use chrono::TimeZone;
+use std::sync::Arc;
+use std::sync::atomic::AtomicI64;
 
 type TestResult = std::result::Result<(), Box<dyn std::error::Error>>;
 type Made<T> = std::result::Result<T, Box<dyn std::error::Error>>;
@@ -2956,5 +2959,184 @@ fn a_packs_file_brings_no_import_columns_removed_transaction_holds_note_parts_or
         .collect();
     assert_eq!(notes, [""]);
     assert!(Relations::new(&ben).parts_order_of(&person)?.is_empty());
+    Ok(())
+}
+
+/// A Routine of `rule` from `start` at 08:00 as Add starts it on
+/// `today`, its rule and times as they were (obf-1396).
+fn from_on(rule: &str, start: Day, today: Day) -> Made<Schedule> {
+    let eight = ClockTime::new(8, 0).ok_or("a time")?;
+    let s = Schedule::new(start, &[eight], Some(Recurrence::parse(rule)?)).ok_or("a schedule")?;
+    let moved = from_day(&s, today);
+    assert_eq!(moved.rule, s.rule, "{rule}");
+    assert_eq!(moved.times, [eight], "{rule}");
+    Ok(moved)
+}
+
+/// The days of the first `n` Occurrences of `s`.
+fn days(s: &Schedule, n: usize) -> Vec<Day> {
+    s.next(s.start, n).into_iter().map(|o| o.day).collect()
+}
+
+#[test]
+fn a_routine_whose_rule_takes_its_day_from_its_start_keeps_that_day() -> TestResult {
+    // Add on Thursday, 24 December 2026.
+    let today = Day::new(2026, 12, 24);
+    assert_eq!(today.weekday(), 4);
+    let valentine = from_on("FREQ=YEARLY", Day::new(2024, 2, 14), today)?;
+    assert_eq!(valentine.start, Day::new(2027, 2, 14));
+    assert_eq!(
+        days(&valentine, 2),
+        [Day::new(2027, 2, 14), Day::new(2028, 2, 14)]
+    );
+    let third = from_on("FREQ=MONTHLY", Day::new(2026, 3, 3), today)?;
+    assert_eq!(third.start, Day::new(2027, 1, 3));
+    assert_eq!(
+        days(&third, 2),
+        [Day::new(2027, 1, 3), Day::new(2027, 2, 3)]
+    );
+    let tuesday = Day::new(2026, 3, 3);
+    assert_eq!(tuesday.weekday(), 2);
+    let weekly = from_on("FREQ=WEEKLY", tuesday, today)?;
+    assert_eq!(weekly.start, Day::new(2026, 12, 29));
+    assert_eq!(weekly.start.weekday(), 2);
+    assert_eq!(
+        days(&weekly, 2),
+        [Day::new(2026, 12, 29), Day::new(2027, 1, 5)]
+    );
+    // Named months keep the day in them; an INTERVAL keeps the day, not
+    // the years it fell in.
+    let months = from_on("FREQ=YEARLY;BYMONTH=2,3", Day::new(2025, 3, 14), today)?;
+    assert_eq!(months.start, Day::new(2027, 2, 14));
+    assert_eq!(
+        days(&months, 2),
+        [Day::new(2027, 2, 14), Day::new(2027, 3, 14)]
+    );
+    let second = from_on("FREQ=YEARLY;INTERVAL=2", Day::new(2024, 2, 14), today)?;
+    assert_eq!(second.start, Day::new(2027, 2, 14));
+    assert_eq!(
+        days(&second, 2),
+        [Day::new(2027, 2, 14), Day::new(2029, 2, 14)]
+    );
+    Ok(())
+}
+
+#[test]
+fn a_start_still_to_come_a_count_a_29_february_and_a_31st_are_kept() -> TestResult {
+    let today = Day::new(2026, 12, 24);
+    // A start still to come is the start; a daily one starts today.
+    let later = Day::new(2027, 3, 3);
+    assert_eq!(from_on("FREQ=MONTHLY", later, today)?.start, later);
+    assert_eq!(from_on("FREQ=DAILY", later, today)?.start, today);
+    // A COUNT stays and counts from the new start.
+    let twice = from_on("FREQ=YEARLY;COUNT=2", Day::new(2020, 2, 14), today)?;
+    assert_eq!(twice.start, Day::new(2027, 2, 14));
+    assert_eq!(
+        days(&twice, 3),
+        [Day::new(2027, 2, 14), Day::new(2028, 2, 14)]
+    );
+    // A 29 February starts on the next one, a 31st on the next month
+    // that has it; one that falls on no day starts today.
+    let leap = from_on("FREQ=YEARLY", Day::new(2024, 2, 29), today)?;
+    assert_eq!(leap.start, Day::new(2028, 2, 29));
+    let last = from_on("FREQ=MONTHLY", Day::new(2026, 10, 31), today)?;
+    assert_eq!(last.start, Day::new(2026, 12, 31));
+    assert_eq!(
+        days(&last, 2),
+        [Day::new(2026, 12, 31), Day::new(2027, 1, 31)]
+    );
+    let never = from_on("FREQ=MONTHLY;BYMONTH=2", Day::new(2026, 1, 30), today)?;
+    assert_eq!(never.start, today);
+    Ok(())
+}
+
+#[test]
+fn a_daily_routine_one_naming_its_days_and_one_of_every_other_day_start_on_the_day_of_add()
+-> TestResult {
+    let today = Day::new(2026, 12, 24);
+    for (rule, start) in [
+        ("FREQ=DAILY", Day::new(2025, 1, 6)),
+        ("FREQ=WEEKLY;BYDAY=TU", Day::new(2026, 3, 3)),
+        ("FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=14", Day::new(2024, 2, 14)),
+        ("FREQ=MONTHLY;BYMONTHDAY=3", Day::new(2026, 3, 3)),
+        ("FREQ=DAILY;INTERVAL=2", Day::new(2025, 1, 7)),
+    ] {
+        assert_eq!(from_on(rule, start, today)?.start, today, "{rule}");
+    }
+    Ok(())
+}
+
+/// A Device of its own person named `name`, its clock ticking on `ticks`
+/// from Thursday, 24 December 2026, 10:00 UTC.
+fn on_christmas_eve(seed: u8, name: &str, ticks: &Arc<AtomicI64>) -> Made<Store> {
+    let ticks = Arc::clone(ticks);
+    let start = Utc
+        .with_ymd_and_hms(2026, 12, 24, 10, 0, 0)
+        .single()
+        .ok_or("a time")?;
+    let clock: crate::store::Clock = Box::new(move || {
+        let n = ticks.fetch_add(1, std::sync::atomic::Ordering::SeqCst) + 1;
+        start + chrono::Duration::seconds(n)
+    });
+    let store = Store::in_memory(clock, move || Ok(SigningKey::from_seed([seed; 32])))?;
+    OwnProfile::new(&store).apply_defaults(name, None)?;
+    OwnProfile::new(&store).rename(name)?;
+    Ok(store)
+}
+
+#[test]
+fn a_pack_and_a_backup_bring_a_yearly_routine_on_its_day_of_the_year() -> TestResult {
+    use crate::backup::{Kdf, add_notes, open_notes, set_up, system_random, write_backup};
+    let clock = Arc::new(AtomicI64::new(0));
+    let ann = on_christmas_eve(1, "Ann", &clock)?;
+    let ben = on_christmas_eve(2, "Ben", &clock)?;
+    let note = Notes::new(&ann).capture("Valentine", None, None)?;
+    let eight = ClockTime::new(8, 0).ok_or("a time")?;
+    let yearly = Recurrence::parse("FREQ=YEARLY")?;
+    let schedule =
+        Schedule::new(Day::new(2024, 2, 14), &[eight], Some(yearly)).ok_or("a schedule")?;
+    Routines::new(&ann).spawn(&note.id, &schedule)?;
+    let copied = |store: &Store, id: &str| -> TestResult {
+        let routines = Routines::new(store).of_note(id)?;
+        let [routine] = routines.as_slice() else {
+            return Err("one Routine".into());
+        };
+        let s = &routine.schedule;
+        assert_eq!(s.start, Day::new(2027, 2, 14));
+        let rule = s.rule.as_ref().map(Recurrence::format);
+        assert_eq!(rule.as_deref(), Some("FREQ=YEARLY"));
+        assert_eq!(s.times, [eight]);
+        Ok(())
+    };
+
+    // From a Pack.
+    let pack = ann.pack_of(&note.id, &HashSet::new())?;
+    let open = opened(&ben, &ann.write_pack(&pack, &pack.all_keys(), false)?)?;
+    add(&ben, &open, true)?;
+    let copy_of = texts(&ben)?
+        .into_iter()
+        .find(|n| n.text == "Valentine")
+        .ok_or("the copy")?;
+    copied(&ben, &copy_of.id)?;
+
+    // From a Backup.
+    let cheap = Kdf {
+        memory: 64,
+        iterations: 1,
+        parallelism: 1,
+    };
+    set_up(&ann, "correct horse battery", cheap, &mut system_random)?;
+    let dir = tempfile::tempdir()?;
+    let path = dir.path().join(format!("ann.{}", crate::backup::EXTENSION));
+    write_backup(&ann, &path, &mut system_random)?;
+    let key = ann.backup_key()?.ok_or("a Backup key")?;
+    let backup = open_notes(&ann, &path, &key, &HashSet::new(), |a| a.name.clone())?;
+    let i = index_of(&backup.pack, "Valentine")?;
+    let ticks = backup
+        .pack
+        .tick(&backup.pack.backup_ticks(), &item_keys::note(i), true);
+    let added = add_notes(&ann, &backup, &ticks, &wall, "Backup", "From a Backup")?;
+    let copies = copies_in(&ann, added.areas.first().ok_or("an Area")?)?;
+    copied(&ann, &copy(&copies, "Valentine")?)?;
     Ok(())
 }

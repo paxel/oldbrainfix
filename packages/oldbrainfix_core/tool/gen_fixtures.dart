@@ -6081,7 +6081,8 @@ Map<String, Object?> _note(Note note) => {
   'removedRecordings': note.removedRecordings,
   'removedTranscripts': note.removedTranscripts,
   'removedPhotoTexts': note.removedPhotoTexts,
-  'wordless': note.wordless.name,
+  // Only while it shows no words, where it means something (obf-1395).
+  if (note.shownName.isEmpty) 'wordless': note.wordless.name,
   ..._files(
     note.attachments,
     note.attachmentTexts,
@@ -6089,7 +6090,8 @@ Map<String, Object?> _note(Note note) => {
     note.removedAttachmentTexts,
   ),
   if (note.attachments.isNotEmpty) 'aloneFile': note.aloneFile?.hash,
-  if (note.wordless == Wordless.file) 'wordlessName': note.wordlessName,
+  if (note.shownName.isEmpty && note.wordless == Wordless.file)
+    'wordlessName': note.wordlessName,
 };
 
 /// The attached files of a Note or Section, only when it has any, so a
@@ -15615,6 +15617,16 @@ void _packFixture(Directory root) {
       water.id,
       Schedule(start: Day(2025, 12, 24), times: [ClockTime(18, 0)]),
     );
+    // A rule that takes its day from its start: the copy keeps 14
+    // February (obf-1396).
+    Routines(ada).spawn(
+      water.id,
+      Schedule(
+        start: Day(2025, 2, 14),
+        times: [ClockTime(7, 30)],
+        rule: Recurrence.parse('FREQ=YEARLY'),
+      ),
+    );
     final bag = notes.capture('Bag\nShoes\nBottle', place: running.id);
     Checklists(ada).make(bag.id);
     Checklists(ada).check(Checklists(ada).byNote(bag.id)!.lines.first.id);
@@ -23157,8 +23169,9 @@ Future<void> main(List<String> args) async {
     '- `pack/`: Packs (#164, ADR 0043): Ada\'s log with its blobs '
     '(`sender.jsonl`) and her Profile settings (`settings.json`): her '
     'Health with a formatted Note of the Area with an Amend and a Box '
-    'ticked, a Routine ending after three times, a Reminder to come and '
-    'one past; in its Topic Running a Checklist with a Line checked, a '
+    'ticked, a Routine ending after three times, a yearly one that keeps '
+    'its day, a Reminder to come and one past; in its Topic Running a '
+    'Checklist with a Line checked, a '
     'Shopping List with a Line struck, a Tally with entries and a field '
     'multiplying another, a Session picking it and a Tally of her '
     'Garden, a Note with a photo, a recording and their texts, an open '
