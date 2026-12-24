@@ -5,7 +5,8 @@
 //! shows them all again, the older folded as before; what finds nothing
 //! says so; the balance and the months stay the whole Account's. The
 //! field stands on a band of its own under the heading, the Transactions
-//! under its line (obf-1387).
+//! under its line (obf-1387), All beside it, which empties it as ✕ does
+//! (obf-1392).
 
 // Tests may compute and slice freely; rust.yml of paxel/gates lints
 // them with these lints allowed (obf-1252).
@@ -336,6 +337,63 @@ fn the_search_stands_on_a_band_under_the_heading_the_transactions_under_its_line
     Ok(())
 }
 
+/// The button beside the field, the phone's word.
+const ALL: &str = "All";
+
+#[test]
+fn all_beside_the_search_empties_it_and_lists_every_transaction_again() -> TestResult {
+    let (store, elsewhere) = store()?;
+    let id = giro(&store)?;
+    let mut harness = dialog(&store, &elsewhere, &id);
+    let latest = [
+        "City Power",
+        "Corner Shop",
+        "Bookshop",
+        "Cinema",
+        "Pharmacy",
+    ];
+    for typed in ["", "kern"] {
+        if !typed.is_empty() {
+            search(&mut harness, typed)?;
+            assert_eq!(rows(&harness), ["Kern Lettings"]);
+        }
+        // On the band right of the field, whatever is typed, as on the
+        // phone.
+        let band = band(&harness)?;
+        let field = harness
+            .query_all_by_role_and_label(Role::TextInput, FIELD)
+            .last()
+            .ok_or(FIELD)?
+            .rect();
+        let all = harness
+            .query_all_by_role_and_label(Role::Button, ALL)
+            .last()
+            .ok_or(ALL)?
+            .rect();
+        assert!(band.contains_rect(all), "{all:?} off {band:?}");
+        assert!(field.right() <= all.left(), "{field:?} under {all:?}");
+    }
+
+    // The search emptied, every Transaction listed again, the older
+    // folded as before.
+    harness
+        .query_all_by_role_and_label(Role::Button, ALL)
+        .last()
+        .ok_or(ALL)?
+        .click_accesskit();
+    harness.run_steps(4);
+    let typed = harness
+        .query_all_by_role_and_label(Role::TextInput, FIELD)
+        .last()
+        .and_then(|n| n.value());
+    assert!(typed.unwrap_or_default().is_empty());
+    assert!(!shows(&harness, "No transaction found"));
+    assert_eq!(rows(&harness), latest);
+    assert!(shows(&harness, "3 older transactions"));
+    assert!(sums_shown(&harness));
+    Ok(())
+}
+
 #[test]
 fn an_account_without_transactions_has_no_search() -> TestResult {
     let (store, elsewhere) = store()?;
@@ -344,6 +402,12 @@ fn an_account_without_transactions_has_no_search() -> TestResult {
     let harness = dialog(&store, &elsewhere, &id);
     assert!(shows(&harness, "No transactions yet."));
     assert!(!shows(&harness, FIELD));
+    assert!(
+        harness
+            .query_all_by_role_and_label(Role::Button, ALL)
+            .next()
+            .is_none()
+    );
     Ok(())
 }
 

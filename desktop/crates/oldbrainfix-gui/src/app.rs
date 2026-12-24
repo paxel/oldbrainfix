@@ -35764,7 +35764,7 @@ fn compact_button(ui: &mut Ui, tones: Tones, t: &L10n, compact: bool, sizes: Ban
 }
 
 /// How wide [`band_button`] draws `word` with its icon.
-fn band_button_width(ui: &Ui, word: &str, sizes: BandSizes) -> f32 {
+pub(crate) fn band_button_width(ui: &Ui, word: &str, sizes: BandSizes) -> f32 {
     let font = FontId::proportional(sizes.words);
     let colour = ui.visuals().text_color();
     let words = ui.painter().layout_no_wrap(word.to_string(), font, colour);
@@ -35776,7 +35776,7 @@ fn band_button_width(ui: &Ui, word: &str, sizes: BandSizes) -> f32 {
 /// the frame "Show Notes by…" has, as tall as the row, `label` to a
 /// screen reader; with `selected`, a switch, tinted with its accent
 /// while on.
-fn band_button(
+pub(crate) fn band_button(
     ui: &mut Ui,
     (icon, word, label): (char, &str, &str),
     sizes: BandSizes,

@@ -4223,6 +4223,9 @@ There are three kinds, and an action takes the first that fits.
   the Note dialog as on the phone's Account page: under the Transactions
   heading while it has any, across the card, scrolling with the Note,
   the Transactions 4 under its line; Ctrl+F stays the Note's find bar.
+  **All** stands beside the field (obf-1392), as on the phone, whatever
+  is typed: it empties the search and lists every Transaction again, the
+  older folded as before.
 - **The Note dialog's buttons stand in four named groups** (obf-1073,
   C16), as in the phone's Note editor, in a Note's own window too, the
   same in both, **on a bar along the bottom, not in the Note**

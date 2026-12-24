@@ -8,8 +8,8 @@
 //! [`SHOWN_TRANSACTIONS`] and the older folded under how many they are,
 //! each opening its form for who may change it, in the Note dialog under
 //! the search of its Transactions on its band (obf-1362, obf-1387),
-//! which shows only those holding every word typed, unfolded; then its
-//! months, the
+//! which shows only those holding every word typed, unfolded, All
+//! beside it emptying it (obf-1392); then its months, the
 //! latest with its income, spending and categories, the older folded
 //! under "Older months". The folds are kept per Note on this Device, by
 //! the phone's settings. A compact card says its balance under its name.
@@ -35,7 +35,10 @@ use oldbrainfix_core::account_notes::{
 use oldbrainfix_core::account_statements::AccountStatements;
 use oldbrainfix_core::{Day, Result, Store};
 
-use crate::app::{BandSizes, band_search, chip_row, embossed, icon_button, name_field};
+use crate::app::{
+    BandSizes, band_button, band_button_width, band_search, chip_row, embossed, icon_button,
+    name_field,
+};
 use crate::bank_account_view::DetailsAsk;
 use crate::design;
 use crate::icons;
@@ -470,7 +473,8 @@ pub fn card(
         // over what it lists (obf-1387, UI laws, "The header band"), the
         // Transactions 4 under its line, as on the phone; inside the
         // card, so it scrolls with the Note, and nothing scrolls under
-        // it. Ctrl+F stays the Note's find bar. The balance and the
+        // it. All beside the field empties it, as the phone's (obf-1392).
+        // Ctrl+F stays the Note's find bar. The balance and the
         // months stay the whole Account's, as the Finances page's This
         // month does whatever its search.
         let found = shown.found.as_ref().filter(|_| search.is_some());
@@ -478,14 +482,29 @@ pub fn card(
             let hint = t.transactions_search_hint();
             let id = Id::unique(("transactions search", ui.layer_id(), note));
             let sizes = BandSizes::of(ui);
-            let (field, cleared) = theme::search_band(ui, |ui| {
-                // Inside the band's margins.
-                let width = ui.available_width();
-                band_search(ui, t, query, (id, hint), width, sizes, None)
+            let all = t.people_all();
+            let (field, cleared, emptied) = theme::search_band(ui, |ui| {
+                ui.horizontal(|ui| {
+                    // Inside the band's margins, All's room kept.
+                    let gap = ui.spacing().item_spacing.x;
+                    let room = band_button_width(ui, all, sizes) + gap;
+                    let width = ui.available_width() - room;
+                    let (field, cleared) =
+                        band_search(ui, t, query, (id, hint), width, sizes, None);
+                    let button = (icons::ACCOUNT, all, all);
+                    let emptied = band_button(ui, button, sizes, None).clicked();
+                    (field, cleared, emptied)
+                })
+                .inner
             });
             ui.add_space(4.0);
             name_field(ui, &field, hint);
-            if field.changed() || cleared {
+            // All: the search emptied, every Transaction listed, the
+            // older folded as before.
+            if emptied {
+                query.clear();
+            }
+            if field.changed() || cleared || emptied {
                 actions.push(AccountAction::Search(note.clone()));
             }
             // The cursor back in the field, to type anew.
