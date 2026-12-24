@@ -12,7 +12,7 @@ An app link is a link of a formatted text (ADR 0033) whose destination has the s
 - `guide` the user guide's start page, `guide/<page>` one of its pages and `guide/<page>#<box>` one of its boxes, the names lower-case letters, digits and `-`;
 - `file/<path>` a file of the shared folder by its path inside it.
 
-An id and a file's names are %-encoded but for ASCII letters, digits, `-`, `.`, `_`, `~`, `@` and, in an id, `:`, upper-case hex, so `[Dentist](oldbrainfix://note/note:3f2a)`. No query, no other `#`, no empty or extra part; anything else of the scheme is no app link. Nothing new is stored: the link is part of the text, so it syncs, is shared and goes into Packs as the text does, and the AI port reads it as written. A plain Markdown app shows its label.
+An id and a file's names are %-encoded but for ASCII letters, digits, `-`, `.`, `_`, `~`, `@` and, in an id, `:`, upper-case hex, so `[Dentist](oldbrainfix://note/note:3f2a)`. No query, no other `#`, no empty or extra part; anything else of the scheme is no app link. Nothing new is stored: the link is part of the text, so it syncs, is shared and goes into Packs as the text does, and the AI port reads it as written. A Backup's Notes taken back and a Legacy space's Area taken over point a link to a Note that comes along at its copy (obf-1391, ADR 0092); a Pack's file carries it as written. A plain Markdown app shows its label.
 
 ## Opening
 

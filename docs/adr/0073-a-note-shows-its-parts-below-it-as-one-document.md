@@ -20,5 +20,5 @@ A document made of several Notes should read as one, while each part stays a Not
 ## Consequences
 
 - The log gains the Note field `parts:order`; the cross-core fixtures (`parts`, and `ask-tools` for `read_note`) hold it, values no app writes included.
-- A Sent Item, a Pack and Share to an app carry no order of parts, as they carry no Relations.
+- A Sent Item, a Pack and Share to an app carry no order of parts, as they carry no Relations. A Backup's Notes taken back and a Legacy space's Area taken over bring it, each id by the copy of its Note, those of Notes that stay behind left out, never through a file (obf-1391, ADR 0092).
 - A record of an AXT file linked to another record of its sender becomes a part of that record's Note (obf-1289, ADR 0085), in no order of parts but by its capture.

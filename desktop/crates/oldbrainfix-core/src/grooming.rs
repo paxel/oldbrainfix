@@ -1311,6 +1311,15 @@ pub fn normal(text: &str) -> String {
 /// read by [`app_link::parse`]. Any other text stays as it is. As the
 /// Dart core's `Grooming.relinked`.
 pub fn relinked(text: &str, from: &HashSet<String>, to: &str) -> String {
+    relinked_by(text, |id| from.contains(id).then(|| to.to_string()))
+}
+
+/// `text` with every app link to a Note that `to` gives another Note for
+/// pointing at that Note instead, the others as they are, the links found
+/// as [`relinked`] finds them: a Pack taken back from a Backup or taken
+/// over from a Legacy space points its links at the copies so (obf-1391),
+/// as the Dart core's `Grooming.relinkedBy`.
+pub fn relinked_by(text: &str, to: impl Fn(&str) -> Option<String>) -> String {
     let lower = text.to_ascii_lowercase();
     let mut out = String::with_capacity(text.len());
     let mut at = 0;
@@ -1322,11 +1331,13 @@ pub fn relinked(text: &str, from: &HashSet<String>, to: &str) -> String {
             .map_or(text.len(), |n| start.saturating_add(n));
         out.push_str(text.get(at..start).unwrap_or_default());
         let run = text.get(start..end).unwrap_or_default();
-        match app_link::parse(run) {
-            Some(AppLink::Note(id)) if from.contains(&id) => {
-                out.push_str(&AppLink::Note(to.to_string()).url());
-            }
-            _ => out.push_str(run),
+        let target = match app_link::parse(run) {
+            Some(AppLink::Note(id)) => to(&id),
+            _ => None,
+        };
+        match target {
+            Some(target) => out.push_str(&AppLink::Note(target).url()),
+            None => out.push_str(run),
         }
         at = end;
     }

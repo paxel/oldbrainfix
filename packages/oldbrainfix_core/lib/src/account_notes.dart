@@ -1,12 +1,14 @@
 import 'dart:convert';
 
 import 'account_categories.dart';
+import 'account_statements.dart' show AccountStatementKeys, ImportColumns;
 import 'checklists.dart';
 import 'entry.dart';
 import 'findings.dart';
 import 'note_kinds.dart';
 import 'notes.dart';
 import 'person_notes.dart';
+import 'person_settings.dart' show PersonSettingKeys;
 import 'relations.dart';
 import 'schedule.dart';
 import 'sessions.dart';
@@ -807,8 +809,8 @@ class AccountFields {
   /// has one, not Mine, then its IBAN, BIC and holder where it has them.
   /// Not spawned, as a Login a Pack brings: the Note is filed already.
   /// With [whole] (obf-1383), what a Backup or a Legacy space brings
-  /// beside: Mine left unwritten where it was Mine, then its card and its
-  /// Transactions ([AccountWhole.writeTo]).
+  /// beside: Mine left unwritten where it was Mine, then its card, its
+  /// Transactions and its import columns ([AccountWhole.writeTo]).
   void writeTo(Store store, String noteId, {AccountWhole? whole}) {
     store.append(noteId, ChecklistKeys.kind, AccountKeys.kindOf(Store.newId()));
     if (currency case final currency?) {
@@ -829,12 +831,13 @@ class AccountFields {
 }
 
 /// What of an Account only a Backup's Notes taken back and a Legacy
-/// space's Area taken over bring beside its bank details (obf-1383, ADR
-/// 0092): whether it is Mine, its card and its Transactions not removed.
-/// It lies in a Pack read here alone: no Pack's file writes or reads it,
-/// so a Pack handed to others never carries it, and no file can make an
-/// Account Mine or give it a card or Transactions. The desktop core's
-/// `AccountWhole` is the same.
+/// space's Area taken over bring beside its bank details (obf-1383,
+/// obf-1391, ADR 0092): whether it is Mine, its card, its Transactions,
+/// the removed ones as removed, and the columns its statements are
+/// imported by. It lies in a Pack read here alone: no Pack's file writes
+/// or reads it, so a Pack handed to others never carries it, and no file
+/// can make an Account Mine or give it a card, Transactions or import
+/// columns. The desktop core's `AccountWhole` is the same.
 class AccountWhole {
   /// Whether it comes back the person's own: as it was in the person's
   /// own Backup, never from another person's Legacy space.
@@ -848,17 +851,31 @@ class AccountWhole {
   /// [AccountNotes.transactions] lists them.
   final List<AccountTransaction> transactions;
 
+  /// Its removed Transactions, newest first, each with the value of its
+  /// [TransactionKeys.trashed] as it was stored (obf-1391): they come
+  /// back removed, as they lay there.
+  final List<(AccountTransaction, String)> removed;
+
+  /// The columns its CSV statements were imported by
+  /// (`AccountStatements.importColumns`, obf-1391); null for none.
+  final ImportColumns? columns;
+
   const AccountWhole({
     this.mine = false,
     this.card,
     this.transactions = const [],
+    this.removed = const [],
+    this.columns,
   });
 
-  /// Writes the card and the Transactions to the new Account [noteId]:
-  /// the card's number, expiry, name and code where it has them, in the
-  /// order [AccountNotes.setCard] writes them; then each Transaction as a
-  /// new one of [noteId], the oldest first, its values as they were and
-  /// dated when it was first written, so they list in the order they had.
+  /// Writes the card, the Transactions and the import columns of the new
+  /// Account [noteId]: the card's number, expiry, name and code where it
+  /// has them, in the order [AccountNotes.setCard] writes them; then each
+  /// Transaction not removed as a new one of [noteId], the oldest first,
+  /// its values as they were and dated when it was first written, so they
+  /// list in the order they had; then the removed ones so, the oldest
+  /// first, each removed last as it was (obf-1391); then the columns, as
+  /// `AccountStatements.setImportColumns` writes them for [noteId].
   void writeTo(Store store, String noteId) {
     if (card case final card?) {
       for (final (field, value) in [
@@ -871,27 +888,50 @@ class AccountWhole {
       }
     }
     for (final t in transactions.reversed) {
-      final id = '${TransactionKeys.prefix}${Store.newId()}';
-      final at = t.written;
-      store
-        ..append(
-          id,
-          TransactionKeys.type,
-          TransactionKeys.typeTransaction,
-          date: at,
-        )
-        ..append(id, TransactionKeys.note, noteId, date: at)
-        ..append(id, TransactionKeys.date, '${t.date}', date: at)
-        ..append(id, TransactionKeys.amount, '${t.amount}', date: at);
-      for (final (key, value) in [
-        (TransactionKeys.payee, t.payee),
-        (TransactionKeys.category, t.category),
-        (TransactionKeys.text, t.text),
-        (TransactionKeys.reference, t.reference),
-        (TransactionKeys.details, AccountNotes.encodeDetails(t.details)),
-      ]) {
-        if (value != null) store.append(id, key, value, date: at);
-      }
+      _writeTransaction(store, noteId, t, null);
+    }
+    for (final (t, trashed) in removed.reversed) {
+      _writeTransaction(store, noteId, t, trashed);
+    }
+    if (columns case final columns?) {
+      store.append(
+        PersonSettingKeys.entity,
+        AccountStatementKeys.importColumns(noteId),
+        columns.encode(),
+      );
+    }
+  }
+
+  /// Writes [t] as a new Transaction of [noteId], its values as they were
+  /// and dated when it was first written, removed with [trashed] when
+  /// given.
+  static void _writeTransaction(
+    Store store,
+    String noteId,
+    AccountTransaction t,
+    String? trashed,
+  ) {
+    final id = '${TransactionKeys.prefix}${Store.newId()}';
+    final at = t.written;
+    store
+      ..append(
+        id,
+        TransactionKeys.type,
+        TransactionKeys.typeTransaction,
+        date: at,
+      )
+      ..append(id, TransactionKeys.note, noteId, date: at)
+      ..append(id, TransactionKeys.date, '${t.date}', date: at)
+      ..append(id, TransactionKeys.amount, '${t.amount}', date: at);
+    for (final (key, value) in [
+      (TransactionKeys.payee, t.payee),
+      (TransactionKeys.category, t.category),
+      (TransactionKeys.text, t.text),
+      (TransactionKeys.reference, t.reference),
+      (TransactionKeys.details, AccountNotes.encodeDetails(t.details)),
+      (TransactionKeys.trashed, trashed),
+    ]) {
+      if (value != null) store.append(id, key, value, date: at);
     }
   }
 }
@@ -1636,6 +1676,13 @@ class AccountNotes {
   List<AccountTransaction> transactions(String noteId) => [
     for (final t in _all()[noteId] ?? const <AccountTransaction>[])
       if (!t.isTrashed) t,
+  ];
+
+  /// The removed Transactions of the Account [noteId], newest first, as
+  /// [transactions] lists those not removed (obf-1391).
+  List<AccountTransaction> removedTransactions(String noteId) => [
+    for (final t in _all()[noteId] ?? const <AccountTransaction>[])
+      if (t.isTrashed) t,
   ];
 
   /// The Transactions of the Account [noteId] not removed that hold every

@@ -13567,10 +13567,12 @@ Map<String, Object?> _packAccountOf(Store store, String id) {
 
 /// What the `backup-notes` fixture reads of the Account [id] of [store]
 /// taken back (obf-1383): whether it is Mine, its card, its balance and
-/// its Transactions as they list.
+/// its Transactions as they list; its removed Transactions with when they
+/// were removed, and its import columns (obf-1391).
 Map<String, Object?> _takenAccountOf(Store store, String id) {
   final accounts = AccountNotes(store);
   final a = accounts.byNote(id);
+  final columns = AccountStatements(store).importColumns(id);
   return {
     'mine': a?.isMine,
     'card': switch (a?.card) {
@@ -13593,6 +13595,16 @@ Map<String, Object?> _takenAccountOf(Store store, String id) {
           'text': t.text,
         },
     ],
+    'removed': [
+      for (final t in accounts.removedTransactions(id))
+        {
+          'date': '${t.date}',
+          'amount': t.amount,
+          'written': t.written.toIso8601String(),
+          'trashed': store.current(t.id, TransactionKeys.trashed),
+        },
+    ],
+    'columns': columns?.encode(),
   };
 }
 
@@ -16076,6 +16088,14 @@ Future<void> _backupNotesFixture(Directory root) async {
       ..add(visa, date: Day(2026, 1, 2), amount: 250000, payee: 'Employer');
     final gone = accounts.add(visa, date: Day(2026, 1, 3), amount: -100);
     accounts.trashTransaction(gone.id);
+    // The columns of its statements, taken back with it (obf-1391).
+    final columns = ImportColumns.of(
+      date: 'Buchungstag',
+      amount: 'Betrag',
+      payeeOut: 'Empfänger',
+      text: ['Verwendungszweck'],
+    );
+    AccountStatements(ada).setImportColumns(visa, columns);
     final giro = notes.capture('Giro', place: office.id).id;
     accounts
       ..make(giro, 'EUR')
@@ -16095,7 +16115,8 @@ Future<void> _backupNotesFixture(Directory root) async {
         PersonEmail(label: 'work', address: 'anna@example.org'),
       ])
       ..setBirthday(anna, Birthday.parse('--04-12'));
-    Relations(ada).relate(anna, giro, RelationKinds.holds);
+    Relations(ada)
+        .relate(anna, giro, RelationKinds.holds, note: 'Joint account');
     // Bert, a Person once and a Plain Note now, his fields unseen, and
     // Relations of other kinds with a note, to and from Anna, all taken
     // back with her birthday Routine and its mark (obf-1390).
@@ -16107,6 +16128,21 @@ Future<void> _backupNotesFixture(Directory root) async {
     Relations(ada)
       ..relate(anna, bert, RelationKinds.related, note: 'Her cousin')
       ..relate(vet, anna, RelationKinds.about, note: 'Her cat');
+    // The Route, the vet and the bike parts of the Training in an order
+    // set by hand, the bike not taken back; Bert's Amend links to the vet
+    // and to the bike (obf-1391).
+    final parts = Relations(ada);
+    for (final part in [route.id, vet, bike.id]) {
+      parts.relate(part, training.id, RelationKinds.partOf);
+    }
+    parts.orderParts(training.id, [vet, bike.id, route.id]);
+    final toVet = AppLink(AppLinkKind.note, vet).url;
+    final toBike = AppLink(AppLinkKind.note, bike.id).url;
+    notes.amend(
+      bert,
+      'Ask [the vet]($toVet) about [the bike]($toBike)',
+      format: TextFormats.markdown,
+    );
     ada
       ..setAreaOrder([office.id, health.id])
       ..applyProfileDefaults(name: 'Ada');
@@ -16244,6 +16280,18 @@ Future<void> _backupNotesFixture(Directory root) async {
           ],
       },
     };
+    // The Training's parts in their order by the copies, the bike left
+    // out, and Bert's Amend linking to the vet's copy and to the bike as
+    // before (obf-1391).
+    final copiedTraining = _newestNote(ada, 'Training') ?? '';
+    final copiedBert = _newestNote(ada, 'Bert') ?? '';
+    final whole = {
+      'partsOrder': Relations(ada).partsOrderOf(copiedTraining),
+      'parts': [
+        for (final p in Relations(ada).partsOf(copiedTraining)) p.other.id,
+      ],
+      'sections': [for (final s in notes.sections(copiedBert)) s.text],
+    };
 
     // Refused as restoring refuses, each file made from the Backup.
     final bytes = File(file).readAsBytesSync();
@@ -16294,6 +16342,7 @@ Future<void> _backupNotesFixture(Directory root) async {
         'added': {'areas': added.areas, 'notes': added.notes},
         'accounts': taken,
         'person': person,
+        'whole': whole,
         'areaNames': {for (final a in Places(ada).areas()) a.id: a.name},
         'blobs': heldBlobs(ada),
         'refused': refused,
@@ -23035,7 +23084,11 @@ Future<void> main(List<String> args) async {
     'Giro not Mine, each with its Transactions, one of them removed '
     '(obf-1383), and the Person Anna Weber holding the Giro, with her '
     'name parts, a phone, an email and a birthday without its year '
-    '(obf-1382); her Backup (`backup.$backupExtension`, a low '
+    '(obf-1382), the Visa with its import columns, the Relation holding '
+    'the Giro with a note, the Route, the vet and the bike parts of the '
+    'Training in an order set by hand and an Amend of Bert\'s linking to '
+    'the vet and the bike (obf-1391); her Backup '
+    '(`backup.$backupExtension`, a low '
     'Argon2id cost, random bytes counted from 7001 on, at a held clock); '
     'a day later, the photo and the recording removed, her log '
     '(`device.jsonl`) and keys (`settings.json`); the Backup opened with '
@@ -23045,9 +23098,12 @@ Future<void> main(List<String> args) async {
     'start, then Training, Route, the Note in the trash, the one filed nowhere'
     ', the two Accounts and Anna ticked and added back (`added.jsonl`, ids '
     'counted from 0x1301), with the Areas made, the Accounts as they came '
-    'back, Mine as before, with their cards, balances and Transactions '
-    '(`accounts`), Anna as she came back, a Person with her fields holding '
-    'the Giro (`person`), the blobs she holds then, and the refusals of a wrong '
+    'back, Mine as before, with their cards, balances and Transactions, '
+    'the removed one removed and the Visa\'s import columns (`accounts`), '
+    'Anna as she came back, a Person with her fields holding the Giro '
+    '(`person`), the Training\'s parts in their order and Bert\'s Amend '
+    'linking to the vet\'s copy and to the bike as before (`whole`), the '
+    'blobs she holds then, and the refusals of a wrong '
     'key, a later header, a flipped byte, a cut-off file and a file that '
     'is no Backup (`expected.json`).\n'
     '- `legacy/`: a Legacy copy (obf-1201, ADR 0066) of 2500 fixed bytes '

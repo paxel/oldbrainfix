@@ -235,6 +235,37 @@ void main() {
     );
   });
 
+  test('an Account taken over from a space comes with the import columns '
+      'its owner kept and its removed Transactions (obf-1391)', () async {
+    final visa = Notes(ann).capture('Visa', place: accounts).id;
+    final money = AccountNotes(ann)..make(visa, 'EUR');
+    final gone = money.add(visa, date: Day(2026, 1, 3), amount: -100);
+    money.trashTransaction(gone.id);
+    final columns = ImportColumns.of(date: 'Buchungstag', amount: 'Betrag');
+    AccountStatements(ann).setImportColumns(visa, columns);
+    final (_, store) = await opened();
+    // In the space the owner's columns are read as the own Devices' ones.
+    expect(AccountStatements(store).importColumns(visa), columns);
+    final added = takeOverArea(
+      ben,
+      store,
+      accounts,
+      wallClock: _wall,
+      suffix: 'taken over',
+      noArea: 'No Area',
+    );
+    final area = added.areas.single;
+    final copy = [
+      for (final n in Notes(ben).all())
+        if (n.place == area && n.text == 'Visa') n.id,
+    ].single;
+    expect(columns, isNotNull);
+    expect(AccountStatements(ben).importColumns(copy), columns);
+    final taken = AccountNotes(ben);
+    expect(taken.transactions(copy), isEmpty);
+    expect([for (final t in taken.removedTransactions(copy)) t.amount], [-100]);
+  });
+
   test('nothing of a space rings', () async {
     final (_, store) = await opened();
     // Ann's phone rings her Routine; the space holds it and rings none.

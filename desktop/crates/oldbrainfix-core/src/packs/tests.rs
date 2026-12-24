@@ -925,6 +925,8 @@ fn named(area: Option<usize>, topic: Option<usize>, text: &str) -> PackNote {
         account: None,
         whole: None,
         person: None,
+        whole_id: None,
+        parts_order: Vec::new(),
     }
 }
 
@@ -2488,5 +2490,471 @@ fn a_packs_file_marks_no_birthday_routine_and_makes_no_other_relation_whatever_i
             .iter()
             .all(|r| r.kind != relation_kinds::RELATED)
     );
+    Ok(())
+}
+
+// ------- An Account's columns and removed Transactions, holds notes,
+// ------- parts' orders and app links brought back whole (obf-1391)
+
+/// Ann's Money as the Dart core's `pack_accounts_whole_test.dart` sets it
+/// up: Anna holding the Giro, the Relation with a note; her Visa with a
+/// card, import columns and Transactions, the bank's reference and
+/// details on one, two removed; a Trip of three parts in an order set by
+/// hand, the third in another Area, its text linking to the first and the
+/// third, its Amend to the second; and a plain text with a link.
+struct WholeBook {
+    area: String,
+    giro: String,
+    visa: String,
+    one: String,
+    two: String,
+    three: String,
+    trip: String,
+}
+
+/// The import columns of Ann's Visa.
+fn book_columns() -> Made<crate::account_statements::ImportColumns> {
+    let columns = crate::account_statements::ImportColumns::of(
+        "Buchungstag",
+        "Betrag",
+        Some("Empfänger"),
+        Some("Auftraggeber"),
+        &["Verwendungszweck", "Info"],
+        Some("Status"),
+        Some("Kundenreferenz"),
+    );
+    Ok(columns.ok_or("columns")?)
+}
+
+fn whole_book(ann: &Store) -> Made<WholeBook> {
+    use crate::account_notes::{AccountDetails, CardDetails, encode_details, keys};
+    let places = Places::new(ann);
+    let area = places.add_area("Money")?.id;
+    let notes = Notes::new(ann);
+    let accounts = AccountNotes::new(ann);
+    let anna = crate::person_notes::PersonNotes::new(ann).add("Anna Weber", Some(&area))?;
+    let giro = accounts.add_bank_account(
+        &anna,
+        "Giro",
+        &AccountDetails {
+            iban: Some("DE89370400440532013000".into()),
+            bic: None,
+            holder: None,
+        },
+    )?;
+    let relations = Relations::new(ann);
+    let holds = relations
+        .held_by(&anna)?
+        .into_iter()
+        .next()
+        .ok_or("the Relation holds")?;
+    relations.edit(&anna, &holds.id, relation_kinds::HOLDS, "Joint with Bert")?;
+    let visa = notes.capture("Visa", Some(&area), None)?.id;
+    accounts.make(&visa, "EUR")?;
+    accounts.set_card(
+        &visa,
+        &CardDetails {
+            number: Some("4111 1111 1111 1111".into()),
+            expiry: Some("05/27".into()),
+            name_on_card: Some("ANN OWN".into()),
+            code: Some("737".into()),
+        },
+    )?;
+    accounts.add(
+        &visa,
+        Day::new(2026, 1, 2),
+        -1250,
+        Some("Bakery"),
+        None,
+        None,
+    )?;
+    let booked = accounts.add(
+        &visa,
+        Day::new(2026, 1, 3),
+        250000,
+        Some("Employer"),
+        Some(keys::TRANSFER_CATEGORY),
+        Some("Salary"),
+    )?;
+    let info = [("Info".to_string(), "January".to_string())];
+    let details = encode_details(&info).ok_or("details")?;
+    ann.append(
+        &booked.id,
+        transaction_keys::REFERENCE,
+        Some("REF-42"),
+        None,
+    )?;
+    ann.append(&booked.id, transaction_keys::DETAILS, Some(&details), None)?;
+    let kiosk = accounts.add(&visa, Day::new(2026, 1, 4), -100, Some("Kiosk"), None, None)?;
+    let also = accounts.add(
+        &visa,
+        Day::new(2026, 1, 1),
+        -5000,
+        None,
+        None,
+        Some("Twice"),
+    )?;
+    ann.append(&also.id, transaction_keys::REFERENCE, Some("REF-7"), None)?;
+    accounts.trash_transaction(&kiosk.id)?;
+    accounts.trash_transaction(&also.id)?;
+    let statements = AccountStatements::new(ann);
+    let columns = book_columns()?;
+    statements.set_import_columns(&visa, Some(&columns))?;
+    let trip = notes.capture("Trip", Some(&area), None)?.id;
+    let one = notes.capture("Day one", Some(&area), None)?.id;
+    let two = notes.capture("Day two", Some(&area), None)?.id;
+    let other = places.add_area("Other")?.id;
+    let three = notes.capture("Day three", Some(&other), None)?.id;
+    for part in [&one, &two, &three] {
+        relations.relate(part, &trip, relation_kinds::PART_OF, "")?;
+    }
+    relations.order_parts(&trip, &[two.clone(), three.clone(), one.clone()])?;
+    let link = |id: &str| crate::app_link::AppLink::Note(id.to_string()).url();
+    let text = format!(
+        "Trip\nFirst [one]({}), last [three]({})",
+        link(&one),
+        link(&three)
+    );
+    notes.edit_as(&trip, &text, crate::text_format::MARKDOWN)?;
+    let then = format!("Then [two]({})", link(&two));
+    notes.amend_as(&trip, &then, crate::text_format::MARKDOWN)?;
+    notes.capture(&format!("Plain {}", link(&one)), Some(&area), None)?;
+    Ok(WholeBook {
+        area,
+        giro,
+        visa,
+        one,
+        two,
+        three,
+        trip,
+    })
+}
+
+/// The fields of the Account `id` of `store` as stored, its kind but for
+/// its making.
+fn account_fields_of(store: &Store, id: &str) -> Made<BTreeMap<String, String>> {
+    Ok(store
+        .current_fields(id)?
+        .iter()
+        .filter(|(key, _)| key.starts_with("account:"))
+        .filter_map(|(key, value)| Some((key.to_string(), value?.to_string())))
+        .collect())
+}
+
+/// Every Transaction of the Account `id` of `store`, removed ones
+/// included, as rows of every stored field but the Account it names,
+/// with when it was written, sorted.
+fn transaction_rows_of(store: &Store, id: &str) -> Made<Vec<String>> {
+    let accounts = AccountNotes::new(store);
+    let mut all = accounts.transactions(id)?;
+    all.extend(accounts.removed_transactions(id)?);
+    let mut rows = Vec::new();
+    for t in all {
+        let mut values: BTreeMap<String, String> = store
+            .current_fields(&t.id)?
+            .iter()
+            .filter(|(key, _)| *key != transaction_keys::NOTE)
+            .filter_map(|(key, value)| Some((key.to_string(), value?.to_string())))
+            .collect();
+        values.insert("written".into(), dart_iso(t.written));
+        rows.push(format!("{values:?}"));
+    }
+    rows.sort();
+    Ok(rows)
+}
+
+/// The Notes of `copies` the text `text` links to, by their first lines;
+/// a link to a Note not among them as its id.
+fn links_in(text: &str, copies: &HashMap<String, String>) -> Vec<String> {
+    use crate::app_link::{AppLink, SCHEME, parse};
+    let names: HashMap<&String, &String> = copies.iter().map(|(line, id)| (id, line)).collect();
+    let mut out = Vec::new();
+    let mut rest = text;
+    while let Some(at) = rest.find(SCHEME) {
+        let run = &rest[at..];
+        let end = run
+            .find(|c: char| c == ')' || c.is_whitespace())
+            .unwrap_or(run.len());
+        if let Some(AppLink::Note(id)) = parse(&run[..end]) {
+            out.push(names.get(&id).map_or(id.clone(), |line| line.to_string()));
+        }
+        rest = &run[end..];
+    }
+    out
+}
+
+/// What the Notes of Ann's Money taken back or taken over into `store` as
+/// `copies` keep: every stored field compared with Ann's, Mine as `mine`
+/// says.
+fn expect_book(
+    store: &Store,
+    copies: &HashMap<String, String>,
+    ann: &Store,
+    (w, mine): (&WholeBook, bool),
+) -> TestResult {
+    use crate::account_categories::AccountCategories;
+    use crate::account_notes::keys;
+    use crate::account_statements::keys as statement_keys;
+    let (own, held) = (copy(copies, "Visa")?, copy(copies, "Giro")?);
+    let accounts = AccountNotes::new(store);
+    // Its fields, Mine left out where it comes not Mine.
+    let mut fields = account_fields_of(ann, &w.visa)?;
+    if !mine {
+        fields.insert(keys::MINE.into(), keys::NOT_MINE.into());
+    }
+    assert_eq!(account_fields_of(store, &own)?, fields);
+    assert_eq!(
+        account_fields_of(store, &held)?,
+        account_fields_of(ann, &w.giro)?
+    );
+    // Every Transaction with every field, the removed ones removed as they
+    // were, each written when it was.
+    let rows = transaction_rows_of(store, &own)?;
+    assert_eq!(rows, transaction_rows_of(ann, &w.visa)?);
+    assert_eq!(rows.len(), 4);
+    assert_eq!(accounts.transactions(&own)?.len(), 2);
+    assert_eq!(accounts.removed_transactions(&own)?.len(), 2);
+    assert_eq!(
+        accounts.balance(&own)?,
+        AccountNotes::new(ann).balance(&w.visa)?
+    );
+    assert!(transaction_rows_of(store, &held)?.is_empty());
+    // A removed one can be put back.
+    let kiosk = accounts
+        .removed_transactions(&own)?
+        .into_iter()
+        .find(|t| t.payee.as_deref() == Some("Kiosk"))
+        .ok_or("the removed Kiosk")?;
+    accounts.restore_transaction(&kiosk.id)?;
+    assert!(
+        accounts
+            .transactions(&own)?
+            .iter()
+            .any(|t| t.payee.as_deref() == Some("Kiosk"))
+    );
+    // The import columns, as stored, for the copy alone.
+    let statements = AccountStatements::new(store);
+    assert_eq!(statements.import_columns(&own)?, Some(book_columns()?));
+    let field = statement_keys::import_columns(&own);
+    let original = statement_keys::import_columns(&w.visa);
+    assert_eq!(
+        AccountCategories::new(store).own_latest(&field)?,
+        AccountCategories::new(ann).own_latest(&original)?
+    );
+    assert_eq!(statements.import_columns(&held)?, None);
+    // The Relation "holds" with its note.
+    let holds: Vec<String> = Relations::new(store)
+        .held_by(&copy(copies, "Anna Weber")?)?
+        .iter()
+        .map(|r| format!("{} {} {}", r.kind, r.note, r.target))
+        .collect();
+    assert_eq!(
+        holds,
+        [format!("{} Joint with Bert {held}", relation_kinds::HOLDS)]
+    );
+    // The parts in the order set, the one left behind left out.
+    let copied = copy(copies, "Trip")?;
+    let order = vec![copy(copies, "Day two")?, copy(copies, "Day one")?];
+    let relations = Relations::new(store);
+    assert_eq!(relations.parts_order_of(&copied)?, order);
+    let parts: Vec<String> = relations
+        .parts_of(&copied, &HashSet::new())?
+        .into_iter()
+        .map(|p| p.other.id)
+        .collect();
+    assert_eq!(parts, order);
+    // The links to the Notes that came along point at the copies; the one
+    // to the Note left behind as it was; a plain text keeps its link.
+    let notes = Notes::new(store);
+    let trip = notes.by_id(&copied)?.ok_or("the Trip")?;
+    assert_eq!(
+        links_in(&trip.text, copies),
+        ["Day one".to_string(), w.three.clone()]
+    );
+    assert_eq!(trip.text_format, crate::text_format::MARKDOWN);
+    let sections = notes.sections(&copied)?;
+    let section = sections.first().ok_or("its Amend")?;
+    assert_eq!(links_in(&section.text, copies), ["Day two"]);
+    let plain = copies
+        .keys()
+        .find(|k| k.starts_with("Plain "))
+        .ok_or("the plain text")?;
+    assert_eq!(links_in(plain, copies), std::slice::from_ref(&w.one));
+    Ok(())
+}
+
+#[test]
+fn a_backups_account_and_notes_come_back_with_their_import_columns_removed_transactions_holds_note_parts_order_and_links()
+-> TestResult {
+    use crate::backup::{Kdf, add_notes, open_notes, set_up, system_random, write_backup};
+    let ann = device(1, "Ann")?;
+    let w = whole_book(&ann)?;
+    let cheap = Kdf {
+        memory: 64,
+        iterations: 1,
+        parallelism: 1,
+    };
+    set_up(&ann, "correct horse battery", cheap, &mut system_random)?;
+    let dir = tempfile::tempdir()?;
+    let path = dir.path().join(format!("ann.{}", crate::backup::EXTENSION));
+    write_backup(&ann, &path, &mut system_random)?;
+    let key = ann.backup_key()?.ok_or("a Backup key")?;
+    let opened = open_notes(&ann, &path, &key, &HashSet::new(), |a| a.name.clone())?;
+    let mut ticks = opened.pack.backup_ticks();
+    for text in [
+        "Anna Weber",
+        "Giro",
+        "Visa",
+        "Trip",
+        "Day one",
+        "Day two",
+        "Plain ",
+    ] {
+        let i = index_of(&opened.pack, text)?;
+        ticks = opened.pack.tick(&ticks, &item_keys::note(i), true);
+    }
+    let added = add_notes(&ann, &opened, &ticks, &wall, "Backup", "From a Backup")?;
+    let copies = copies_by_line(&ann, &added)?;
+    expect_book(&ann, &copies, &ann, (&w, true))
+}
+
+#[test]
+fn an_account_and_notes_taken_over_from_a_legacy_space_come_so_not_mine() -> TestResult {
+    let ann = device(1, "Ann")?;
+    let ben = device(2, "Ben")?;
+    let w = whole_book(&ann)?;
+    ann.set_local_setting(crate::store::LEGACY_SPACE_KEY, "ann")?;
+    let added =
+        crate::legacy_space::take_over_area(&ben, &ann, &w.area, &wall, "taken over", "No Area")?;
+    let copies = copies_by_line(&ben, &added)?;
+    expect_book(&ben, &copies, &ann, (&w, false))
+}
+
+#[test]
+fn a_pack_written_of_a_backups_or_a_legacy_spaces_notes_carries_no_import_columns_removed_transaction_holds_note_or_parts_order()
+-> TestResult {
+    let ann = device(1, "Ann")?;
+    let ben = device(2, "Ben")?;
+    let w = whole_book(&ann)?;
+    let none = |_: &str, _: &str| -> Option<usize> { None };
+    let everything = ann
+        .pack_of_everything(&HashSet::new(), |a| a.name.clone(), &none)?
+        .pack;
+    let taken = ann.pack_of_area(&w.area)?;
+    for pack in [&everything, &taken] {
+        let visa = &pack.notes[index_of(pack, "Visa")?];
+        let whole = visa.whole.as_ref().ok_or("the Visa whole")?;
+        assert_eq!(whole.removed.len(), 2);
+        assert_eq!(whole.columns, Some(book_columns()?));
+        let trip = &pack.notes[index_of(pack, "Trip")?];
+        assert_eq!(
+            trip.parts_order,
+            [w.two.clone(), w.three.clone(), w.one.clone()]
+        );
+        assert_eq!(trip.whole_id.as_deref(), Some(w.trip.as_str()));
+        assert!(
+            pack.whole_relations
+                .iter()
+                .any(|r| r.note == "Joint with Bert")
+        );
+        let file = ann.write_pack(pack, &pack.all_keys(), false)?;
+        let payload = payload_of(&file)?;
+        for leak in [
+            "Buchungstag",
+            "Kundenreferenz",
+            "importColumns",
+            "Kiosk",
+            "Twice",
+            "REF-7",
+            transaction_keys::TRASHED,
+            "Joint with Bert",
+            relation_keys::PARTS_ORDER,
+            "partsOrder",
+            "wholeId",
+            "removed",
+            "columns",
+        ] {
+            assert!(!payload.contains(leak), "{leak}");
+        }
+        let read = opened(&ben, &file)?;
+        assert!(read.pack.whole_relations.is_empty());
+        let notes = &read.pack.notes;
+        assert!(notes.iter().all(|n| n.whole.is_none()));
+        assert!(notes.iter().all(|n| n.whole_id.is_none()));
+        assert!(notes.iter().all(|n| n.parts_order.is_empty()));
+    }
+    // The same bytes and size as the Area exported with its secrets.
+    let exported = ann.pack_of_with(&w.area, &HashSet::new(), true)?;
+    assert!(exported.notes.iter().all(|n| n.whole_id.is_none()));
+    let (bytes, out) = (
+        ann.write_pack(&taken, &taken.all_keys(), false)?,
+        ann.write_pack(&exported, &exported.all_keys(), false)?,
+    );
+    assert!(bytes == out);
+    assert_eq!(
+        taken.size(&taken.all_keys()),
+        exported.size(&exported.all_keys())
+    );
+    Ok(())
+}
+
+#[test]
+fn a_packs_file_brings_no_import_columns_removed_transaction_holds_note_parts_order_or_relinked_link_whatever_it_says()
+-> TestResult {
+    let ann = device(1, "Ann")?;
+    let ben = device(2, "Ben")?;
+    let w = whole_book(&ann)?;
+    let columns = book_columns()?.encode();
+    let link = crate::app_link::AppLink::Note(w.trip.clone()).url();
+    let removed = json!([{"amount": "-100", "date": "2026-01-01", "trashed": "now"}]);
+    let holds = json!([{
+        "from": 0,
+        "kind": relation_kinds::HOLDS,
+        "note": "Joint with Bert",
+        "to": 1,
+    }]);
+    let json = json!({
+        "areas": [],
+        "notes": [
+            {
+                "format": "plain",
+                "text": "Anna",
+                "wholeId": w.trip,
+                "partsOrder": [w.giro],
+            },
+            {
+                "account": {"iban": "DE89370400440532013000"},
+                "columns": columns,
+                "format": "markdown",
+                "removed": removed,
+                "text": format!("Giro [Anna]({link})"),
+                "whole": {"columns": columns, "removed": removed},
+                "wholeId": w.giro,
+            },
+        ],
+        "relations": holds,
+        "wholeRelations": holds,
+    });
+    let opened = opened(&ben, &file_of(&json))?;
+    assert!(opened.pack.notes.iter().all(|n| n.whole_id.is_none()));
+    assert!(opened.pack.whole_relations.is_empty());
+    add(&ben, &opened, true)?;
+    let person = note_of(&ben, "Anna")?;
+    let held = note_of(&ben, &format!("Giro [Anna]({link})"))?;
+    let accounts = AccountNotes::new(&ben);
+    assert_eq!(
+        accounts.by_note(&held)?.and_then(|a| a.iban).as_deref(),
+        Some("DE89370400440532013000")
+    );
+    assert!(accounts.removed_transactions(&held)?.is_empty());
+    assert!(accounts.transactions(&held)?.is_empty());
+    assert_eq!(AccountStatements::new(&ben).import_columns(&held)?, None);
+    let notes: Vec<String> = Relations::new(&ben)
+        .held_by(&person)?
+        .into_iter()
+        .map(|r| r.note)
+        .collect();
+    assert_eq!(notes, [""]);
+    assert!(Relations::new(&ben).parts_order_of(&person)?.is_empty());
     Ok(())
 }

@@ -2,11 +2,13 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'account_notes.dart';
+import 'account_statements.dart';
 import 'blobs.dart';
 import 'checklists.dart';
 import 'file_text.dart';
 import 'hidden_from_ai.dart';
 import 'frogs.dart';
+import 'grooming.dart' show Grooming;
 import 'logins.dart';
 import 'note_kinds.dart';
 import 'notes.dart';
@@ -379,6 +381,19 @@ class PackNote {
   /// for any other Pack.
   final PersonWhole? person;
 
+  /// The id its Note has where a Backup's Notes are taken back or a
+  /// Legacy space's Area is taken over (obf-1391): by it "Add" points an
+  /// app link to it, in the text of another Note that comes along, and
+  /// the order of the parts of another Note at its copy. No Pack's file
+  /// writes or reads it. Null for any other Pack.
+  final String? wholeId;
+
+  /// The ids of the Notes its parts' order names
+  /// ([RelationKeys.partsOrder]), in their order, as it lies there, on
+  /// the same two ways alone (obf-1391); empty for none and for any other
+  /// Pack.
+  final List<String> partsOrder;
+
   const PackNote({
     this.area,
     this.topic,
@@ -403,6 +418,8 @@ class PackNote {
     this.account,
     this.whole,
     this.person,
+    this.wholeId,
+    this.partsOrder = const [],
   });
 
   /// The kind it is.
@@ -436,7 +453,8 @@ class PackRelation {
 
 /// A Relation of any kind but [RelationKinds.holds] between two Notes of
 /// a Pack read from a Backup to take Notes back or from a Legacy space to
-/// take an Area over (obf-1390): the Note [from] holds it to the Note
+/// take an Area over (obf-1390), or one of [RelationKinds.holds] that has
+/// a note, for its note (obf-1391): the Note [from] holds it to the Note
 /// [to], each the index of its Note among the Pack's, of [kind] with
 /// [note], as the log held it. No Pack's file writes or reads it. The
 /// desktop core's `WholeRelation` is the same.
@@ -459,7 +477,8 @@ class Pack {
   /// [PackRelation.from] then [PackRelation.to], each once (obf-1363).
   final List<PackRelation> relations;
 
-  /// The Relations of every other kind between its Notes, by the Note
+  /// The Relations of every other kind between its Notes, and those of
+  /// [RelationKinds.holds] that have a note (obf-1391), by the Note
   /// holding them in the Pack's order, then their id (obf-1390). Only a
   /// Pack read here from a Backup or a Legacy space holds them: no Pack's
   /// file writes or reads them. Empty for any other Pack.
@@ -921,6 +940,8 @@ extension PackTree on Pack {
             login: notes[i].login,
             account: notes[i].account,
             whole: notes[i].whole,
+            wholeId: notes[i].wholeId,
+            partsOrder: notes[i].partsOrder,
             person: notes[i].person,
           ),
       ],
@@ -1662,7 +1683,8 @@ extension PackExport on Store {
   /// and so do a Person as a Person with its fields (obf-1382), the
   /// fields a Note that was a Person once holds unseen, a birthday
   /// Routine's mark and the Relations of every other kind between two of
-  /// its Notes (obf-1390).
+  /// its Notes (obf-1390), the note of a Relation "holds", each Note's id
+  /// and its parts' order (obf-1391).
   Pack _packOfNotes(
     List<Note> picked,
     Set<String> closed, {
@@ -1757,12 +1779,13 @@ extension PackExport on Store {
             if (index[r.target] case final to? when to != i) (i, to),
     };
     // A Note taken back or taken over brings its Relations of every other
-    // kind to the Notes that come with it (obf-1390).
+    // kind to the Notes that come with it (obf-1390), and the note of a
+    // Relation "holds" (obf-1391).
     final wholeRelations = [
       if (whole != _Whole.details)
         for (final (i, n) in order.indexed)
           for (final r in relations.heldBy(n.id))
-            if (r.kind != RelationKinds.holds)
+            if (r.kind != RelationKinds.holds || r.note.isNotEmpty)
               if (index[r.target] case final to? when to != i)
                 WholeRelation(i, to, r.kind, r.note),
     ];
@@ -1779,9 +1802,10 @@ extension PackExport on Store {
   /// [area] and Topic [topic], its Session's pool by [index], the sizes
   /// of its files from [sizeOf] when given; a Login's password and
   /// one-time code only with [secrets]; an Account's bank details with
-  /// [bank], its Mine, card and Transactions as [whole] says, and a
-  /// Person's fields, those a Note that was a Person once holds and a
-  /// birthday Routine's mark with any [whole] but [_Whole.details].
+  /// [bank], its Mine, card, Transactions and import columns as [whole]
+  /// says, and a Person's fields, those a Note that was a Person once
+  /// holds, a birthday Routine's mark, the Note's id and its parts' order
+  /// with any [whole] but [_Whole.details].
   PackNote _packNote(
     Note note,
     int? area,
@@ -1917,6 +1941,13 @@ extension PackExport on Store {
           mine: whole == _Whole.own && a.isMine,
           card: a.card,
           transactions: AccountNotes(this).transactions(id),
+          // The removed ones as removed, and the columns its statements
+          // are imported by (obf-1391).
+          removed: [
+            for (final t in AccountNotes(this).removedTransactions(id))
+              (t, current(t.id, TransactionKeys.trashed) ?? ''),
+          ],
+          columns: AccountStatements(this).importColumns(id),
         ),
         _ => null,
       },
@@ -1925,6 +1956,12 @@ extension PackExport on Store {
       person: whole == _Whole.details
           ? null
           : PersonWhole.of(this, id, isPerson: kind == NoteKind.person),
+      // Its id and its parts' order, by which "Add" points app links and
+      // the order at the copies (obf-1391).
+      wholeId: whole == _Whole.details ? null : id,
+      partsOrder: whole == _Whole.details
+          ? const []
+          : Relations(this).partsOrderOf(id),
     );
   }
 
@@ -2125,9 +2162,13 @@ extension PackImport on Store {
   /// (Q464); a Reminder keeps its day and time, and one already past is
   /// left out (Q465). An open Frog is a new Frog. An Account arrives with
   /// its bank details and not Mine, and each Relation "holds" between two
-  /// of the Notes made (obf-1363). Without [claim], each Note keeps a
-  /// "From …" badge ([PackKeys.from], Q463), when the Pack says who it is
-  /// from. All of it is written in one batch.
+  /// of the Notes made (obf-1363). A Pack read from a Backup or a Legacy
+  /// space brings more (obf-1390, obf-1391): a birthday Routine with its
+  /// mark, the Relations of every kind between two of the Notes made, a
+  /// Relation "holds" with its note, and the app links in the Notes' texts
+  /// and the order of their parts pointing at the copies. Without
+  /// [claim], each Note keeps a "From …" badge ([PackKeys.from], Q463),
+  /// when the Pack says who it is from. All of it is written in one batch.
   PackAdded addPack(
     OpenedPack opened,
     Set<String> ticks, {
@@ -2212,16 +2253,28 @@ extension PackImport on Store {
       }
 
       if (pack.notes.any((n) => n.area == null)) unfiled();
+      // From a Backup or a Legacy space the new Notes' ids are made first,
+      // so that an app link to a Note that comes along points at its copy
+      // (obf-1391); a Note that stays behind is linked as it was.
+      final early = pack.notes.any((n) => n.wholeId != null);
       final noteIds = <String>[];
+      final copies = <String, String>{};
+      if (early) {
+        for (final n in pack.notes) {
+          final id = 'note:${Store.newId()}';
+          noteIds.add(id);
+          if (n.wholeId case final old?) copies[old] = id;
+        }
+      }
       for (final (i, n) in pack.notes.indexed) {
-        final id = 'note:${Store.newId()}';
-        noteIds.add(id);
+        final id = early ? noteIds[i] : 'note:${Store.newId()}';
+        if (!early) noteIds.add(id);
         final place = switch ((n.area, n.topic)) {
           (final a?, final t?) => topicIds[a][t],
           (final a?, null) => areaIds[a],
           _ => unfiled(),
         };
-        _writeNote(id, n, place, now, badge, hashes[i]);
+        _writeNote(id, n, place, now, badge, hashes[i], copies: copies);
         for (final r in n.routines) {
           final s = r.schedule;
           if (s.once && _past(s, today, wall)) continue;
@@ -2259,19 +2312,35 @@ extension PackImport on Store {
         append(id, SessionKeys.rule, s.rule.name);
       }
       // So do the Relations "holds" (obf-1363), each between the two
-      // Notes made; one past a Note's most is left out.
+      // Notes made; one past a Note's most is left out. From a Backup or a
+      // Legacy space each comes with its note (obf-1391), the first one
+      // there when its Note held two, but for one too long for a note.
+      final holdsNotes = <(int, int), String>{};
+      for (final r in pack.wholeRelations) {
+        if (r.kind != RelationKinds.holds ||
+            utf8.encode(r.note).length > RelationKeys.maxNoteBytes) {
+          continue;
+        }
+        holdsNotes.putIfAbsent((r.from, r.to), () => r.note);
+      }
       final relations = Relations(this);
       for (final r in pack.relations) {
         final (from, to) = (noteIds[r.from], noteIds[r.to]);
         if (!relations.mayRelate(from, to)) continue;
-        relations.relate(from, to, RelationKinds.holds);
+        relations.relate(
+          from,
+          to,
+          RelationKinds.holds,
+          note: holdsNotes[(r.from, r.to)] ?? '',
+        );
       }
       // Then, from a Backup or a Legacy space alone, the Relations of
       // every other kind (obf-1390), each as it was; one this Device would
       // not make, past a Note's most or twice, is left out.
       for (final r in pack.wholeRelations) {
         final (from, to) = (noteIds[r.from], noteIds[r.to]);
-        if (!RelationKinds.isName(r.kind) ||
+        if (r.kind == RelationKinds.holds ||
+            !RelationKinds.isName(r.kind) ||
             utf8.encode(r.note).length > RelationKeys.maxNoteBytes ||
             !relations.mayRelate(from, to) ||
             relations
@@ -2281,13 +2350,22 @@ extension PackImport on Store {
         }
         relations.relate(from, to, r.kind, note: r.note);
       }
+      // Last, on the same two ways, the order of each Note's parts, the
+      // Notes it names that came along by their copies; those that stayed
+      // behind are left out (obf-1391).
+      for (final (i, n) in pack.notes.indexed) {
+        final order = [for (final old in n.partsOrder) ?copies[old]];
+        if (order.isEmpty) continue;
+        append(noteIds[i], RelationKeys.partsOrder, order.join(','));
+      }
       return PackAdded(made, pack.notes.length);
     });
   }
 
   /// Writes the Note [id] as [n] is, filed into [place], captured [now],
   /// with its Sections, files, Lines and fields; with [badge] as its
-  /// "From …".
+  /// "From …"; an app link in its text and its Sections' to a Note of
+  /// [copies] pointing at its copy (obf-1391).
   void _writeNote(
     String id,
     PackNote n,
@@ -2295,14 +2373,16 @@ extension PackImport on Store {
     DateTime now,
     String? badge,
     ({List<String> photos, List<String> recordings, List<String> attachments})
-    hashes,
-  ) {
+    hashes, {
+    Map<String, String> copies = const {},
+  }) {
     append(id, NoteKeys.type, NoteKeys.typeNote);
     append(id, NoteKeys.captured, now.toIso8601String());
+    final linked = _relinked(n.text, n.format, n.version, copies);
     append(
       id,
       NoteKeys.text,
-      StoredText.of(n.format, n.text, n.version).encode(),
+      StoredText.of(n.format, linked, n.version).encode(),
     );
     append(id, NoteKeys.place, place);
     if (badge != null) append(id, PackKeys.from, badge);
@@ -2316,10 +2396,11 @@ extension PackImport on Store {
         SectionKeys.captured,
         now.add(Duration(microseconds: j + 1)).toIso8601String(),
       );
+      final sectionText = _relinked(s.text, s.format, s.version, copies);
       append(
         section,
         SectionKeys.text,
-        StoredText.of(s.format, s.text, s.version).encode(),
+        StoredText.of(s.format, sectionText, s.version).encode(),
       );
     }
     for (final (j, p) in n.photos.indexed) {
@@ -2413,6 +2494,24 @@ extension PackImport on Store {
         append(id, TallyKeys.setCount, '${n.setCount}');
       }
     }
+  }
+
+  /// [text] in [format] of [version] with every app link to a Note of
+  /// [copies] pointing at that Note's copy (obf-1391), as Grooming points
+  /// them ([Grooming.relinked]): only in a formatted text this version
+  /// may change, as only there a link is one.
+  static String _relinked(
+    String text,
+    String format,
+    int version,
+    Map<String, String> copies,
+  ) {
+    if (copies.isEmpty ||
+        format != TextFormats.markdown ||
+        !StoredText.of(format, text, version).editable) {
+      return text;
+    }
+    return Grooming.relinkedBy(text, (id) => copies[id]);
   }
 
   /// Writes a Routine or Reminder of the Note [noteId] on [schedule],

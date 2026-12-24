@@ -13,12 +13,14 @@ use std::collections::{BTreeSet, HashMap, HashSet};
 use chrono::{DateTime, Utc};
 
 use crate::account_categories::{self, AccountCategories, ShownWords};
+use crate::account_statements::{ImportColumns, keys as statement_keys};
 use crate::checklists::{keys as checklist_keys, parse_list_kind, split_lines};
 use crate::entry::{Entry, dart_iso};
 use crate::findings::fold;
 use crate::note_kinds::NoteKind;
 use crate::notes::{Note, Notes, keys as note_keys};
 use crate::person_notes::one_line;
+use crate::person_settings::keys as person_settings_keys;
 use crate::relations::{Relations, keys as relation_keys, kinds as relation_kinds};
 use crate::schedule::Day;
 use crate::sessions::Sessions;
@@ -947,8 +949,9 @@ impl AccountFields {
     /// when it has one, not Mine, then its IBAN, BIC and holder where it
     /// has them. Not spawned, as a Login a Pack brings: the Note is filed
     /// already. With `whole` (obf-1383), what a Backup or a Legacy space
-    /// brings beside: Mine left unwritten where it was Mine, then its card
-    /// and its Transactions ([`AccountWhole::write_to`]).
+    /// brings beside: Mine left unwritten where it was Mine, then its
+    /// card, its Transactions and its import columns
+    /// ([`AccountWhole::write_to`]).
     pub fn write_to(
         &self,
         store: &Store,
@@ -980,12 +983,13 @@ impl AccountFields {
 }
 
 /// What of an Account only a Backup's Notes taken back and a Legacy
-/// space's Area taken over bring beside its bank details (obf-1383, ADR
-/// 0092), as the Dart core's `AccountWhole`: whether it is Mine, its card
-/// and its Transactions not removed. It lies in a Pack read here alone:
-/// no Pack's file writes or reads it, so a Pack handed to others never
-/// carries it, and no file can make an Account Mine or give it a card or
-/// Transactions.
+/// space's Area taken over bring beside its bank details (obf-1383,
+/// obf-1391, ADR 0092), as the Dart core's `AccountWhole`: whether it is
+/// Mine, its card, its Transactions, the removed ones as removed, and the
+/// columns its statements are imported by. It lies in a Pack read here
+/// alone: no Pack's file writes or reads it, so a Pack handed to others
+/// never carries it, and no file can make an Account Mine or give it a
+/// card, Transactions or import columns.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct AccountWhole {
     /// Whether it comes back the person's own: as it was in the person's
@@ -997,15 +1001,27 @@ pub struct AccountWhole {
     /// Its Transactions not removed, newest first, as
     /// [`AccountNotes::transactions`] lists them.
     pub transactions: Vec<AccountTransaction>,
+    /// Its removed Transactions, newest first, each with the value of its
+    /// [`transaction_keys::TRASHED`] as it was stored (obf-1391): they
+    /// come back removed, as they lay there.
+    pub removed: Vec<(AccountTransaction, String)>,
+    /// The columns its CSV statements were imported by
+    /// ([`crate::account_statements::AccountStatements::import_columns`],
+    /// obf-1391); `None` for none.
+    pub columns: Option<ImportColumns>,
 }
 
 impl AccountWhole {
-    /// Writes the card and the Transactions to the new Account `note_id`:
-    /// the card's number, expiry, name and code where it has them, in the
-    /// order [`AccountNotes::set_card`] writes them; then each Transaction
-    /// as a new one of `note_id`, the oldest first, its values as they
-    /// were and dated when it was first written, so they list in the
-    /// order they had.
+    /// Writes the card, the Transactions and the import columns of the new
+    /// Account `note_id`: the card's number, expiry, name and code where
+    /// it has them, in the order [`AccountNotes::set_card`] writes them;
+    /// then each Transaction not removed as a new one of `note_id`, the
+    /// oldest first, its values as they were and dated when it was first
+    /// written, so they list in the order they had; then the removed ones
+    /// so, the oldest first, each removed last as it was (obf-1391); then
+    /// the columns, as
+    /// [`crate::account_statements::AccountStatements::set_import_columns`]
+    /// writes them for `note_id`.
     pub fn write_to(&self, store: &Store, note_id: &str) -> Result<()> {
         if let Some(card) = &self.card {
             for (field, value) in [
@@ -1020,32 +1036,57 @@ impl AccountWhole {
             }
         }
         for t in self.transactions.iter().rev() {
-            let id = format!("{}{}", transaction_keys::PREFIX, store.new_id()?);
-            let at = Some(t.written);
-            let (date, amount) = (t.date.to_string(), t.amount.to_string());
+            write_transaction(store, note_id, t, None)?;
+        }
+        for (t, trashed) in self.removed.iter().rev() {
+            write_transaction(store, note_id, t, Some(trashed.as_str()))?;
+        }
+        if let Some(columns) = &self.columns {
             store.append(
-                &id,
-                transaction_keys::TYPE,
-                Some(transaction_keys::TYPE_TRANSACTION),
-                at,
+                person_settings_keys::ENTITY,
+                &statement_keys::import_columns(note_id),
+                Some(&columns.encode()),
+                None,
             )?;
-            store.append(&id, transaction_keys::NOTE, Some(note_id), at)?;
-            store.append(&id, transaction_keys::DATE, Some(&date), at)?;
-            store.append(&id, transaction_keys::AMOUNT, Some(&amount), at)?;
-            for (key, value) in [
-                (transaction_keys::PAYEE, t.payee.clone()),
-                (transaction_keys::CATEGORY, t.category.clone()),
-                (transaction_keys::TEXT, t.text.clone()),
-                (transaction_keys::REFERENCE, t.reference.clone()),
-                (transaction_keys::DETAILS, encode_details(&t.details)),
-            ] {
-                if let Some(value) = value {
-                    store.append(&id, key, Some(&value), at)?;
-                }
-            }
         }
         Ok(())
     }
+}
+
+/// Writes `t` as a new Transaction of `note_id`, its values as they were
+/// and dated when it was first written, removed with `trashed` when given
+/// (obf-1391), as the Dart core's `AccountWhole._writeTransaction`.
+fn write_transaction(
+    store: &Store,
+    note_id: &str,
+    t: &AccountTransaction,
+    trashed: Option<&str>,
+) -> Result<()> {
+    let id = format!("{}{}", transaction_keys::PREFIX, store.new_id()?);
+    let at = Some(t.written);
+    let (date, amount) = (t.date.to_string(), t.amount.to_string());
+    store.append(
+        &id,
+        transaction_keys::TYPE,
+        Some(transaction_keys::TYPE_TRANSACTION),
+        at,
+    )?;
+    store.append(&id, transaction_keys::NOTE, Some(note_id), at)?;
+    store.append(&id, transaction_keys::DATE, Some(&date), at)?;
+    store.append(&id, transaction_keys::AMOUNT, Some(&amount), at)?;
+    for (key, value) in [
+        (transaction_keys::PAYEE, t.payee.clone()),
+        (transaction_keys::CATEGORY, t.category.clone()),
+        (transaction_keys::TEXT, t.text.clone()),
+        (transaction_keys::REFERENCE, t.reference.clone()),
+        (transaction_keys::DETAILS, encode_details(&t.details)),
+        (transaction_keys::TRASHED, trashed.map(str::to_string)),
+    ] {
+        if let Some(value) = value {
+            store.append(&id, key, Some(&value), at)?;
+        }
+    }
+    Ok(())
 }
 
 /// The name a holder goes by ([`AccountHolder::name`]): the first line
@@ -1998,6 +2039,17 @@ impl<'a> AccountNotes<'a> {
             .all()?
             .get(note_id)
             .map(|list| list.iter().filter(|t| !t.is_trashed).cloned().collect())
+            .unwrap_or_default())
+    }
+
+    /// The removed Transactions of the Account `note_id`, newest first, as
+    /// [`AccountNotes::transactions`] lists those not removed (obf-1391),
+    /// as the Dart core's `removedTransactions`.
+    pub fn removed_transactions(&self, note_id: &str) -> Result<Vec<AccountTransaction>> {
+        Ok(self
+            .all()?
+            .get(note_id)
+            .map(|list| list.iter().filter(|t| t.is_trashed).cloned().collect())
             .unwrap_or_default())
     }
 

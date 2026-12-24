@@ -13459,9 +13459,10 @@ fn packs_go_as_the_dart_core_makes_and_opens_them() -> TestResult {
 }
 
 /// What the generator's `backup-notes` fixture reads of the Account `id`
-/// of `store` taken back (`_takenAccountOf`, obf-1383).
+/// of `store` taken back (`_takenAccountOf`, obf-1383, obf-1391).
 fn taken_account_of(store: &Store, id: &str) -> Result<Value, Box<dyn std::error::Error>> {
-    use oldbrainfix_core::account_notes::AccountNotes;
+    use oldbrainfix_core::account_notes::{AccountNotes, transaction_keys};
+    use oldbrainfix_core::account_statements::AccountStatements;
     let accounts = AccountNotes::new(store);
     let account = accounts.by_note(id)?;
     let card = account.as_ref().and_then(|a| a.card.as_ref());
@@ -13486,11 +13487,23 @@ fn taken_account_of(store: &Store, id: &str) -> Result<Value, Box<dyn std::error
             })
         })
         .collect();
+    let mut removed = Vec::new();
+    for t in accounts.removed_transactions(id)? {
+        removed.push(json!({
+            "date": t.date.to_string(),
+            "amount": t.amount,
+            "written": dart_iso(t.written),
+            "trashed": store.current(&t.id, transaction_keys::TRASHED)?,
+        }));
+    }
+    let columns = AccountStatements::new(store).import_columns(id)?;
     Ok(json!({
         "mine": account.map(|a| a.is_mine),
         "card": card,
         "balance": accounts.balance(id)?,
         "transactions": transactions,
+        "removed": removed,
+        "columns": columns.map(|c| c.encode()),
     }))
 }
 
@@ -13638,6 +13651,30 @@ fn notes_are_taken_back_from_a_backup_as_the_dart_core_takes_them() -> TestResul
             "relations": relations,
         }),
         expected["person"]
+    );
+    // The Training's parts in their order by the copies, the bike left
+    // out, and Bert's Amend linking to the vet's copy and to the bike as
+    // before (obf-1391).
+    let ties = oldbrainfix_core::relations::Relations::new(&ada);
+    let training = newest_note(&ada, "Training")?.ok_or("the Training taken back")?;
+    let bert = newest_note(&ada, "Bert")?.ok_or("Bert taken back")?;
+    let parts: Vec<String> = ties
+        .parts_of(&training, &HashSet::new())?
+        .into_iter()
+        .map(|p| p.other.id)
+        .collect();
+    let sections: Vec<String> = Notes::new(&ada)
+        .sections(&bert)?
+        .into_iter()
+        .map(|s| s.text)
+        .collect();
+    assert_eq!(
+        json!({
+            "partsOrder": ties.parts_order_of(&training)?,
+            "parts": parts,
+            "sections": sections,
+        }),
+        expected["whole"]
     );
     let names: serde_json::Map<String, Value> = Places::new(&ada)
         .areas()?

@@ -17,7 +17,7 @@
           "kind": "note",
           "note": 0,
           "index": null,
-          "size": 41,
+          "size": 232,
           "children": []
         },
         {
@@ -226,7 +226,7 @@
             "kind": "note",
             "note": 0,
             "index": null,
-            "size": 41,
+            "size": 232,
             "children": []
           },
           {
@@ -355,7 +355,7 @@
     "n8.r0",
     "n9"
   ],
-  "size": 134098,
+  "size": 134289,
   "added": {
     "areas": [
       "area:00000000000000000000000000001301",
@@ -389,7 +389,16 @@
           "category": "Food",
           "text": "Bread"
         }
-      ]
+      ],
+      "removed": [
+        {
+          "date": "2026-01-03",
+          "amount": -100,
+          "written": "2026-01-01T10:02:08.000Z",
+          "trashed": "2026-01-01T10:02:13.000Z"
+        }
+      ],
+      "columns": "{\"amount\":\"Betrag\",\"date\":\"Buchungstag\",\"payeeOut\":\"Empfänger\",\"text\":[\"Verwendungszweck\"]}"
     },
     "Giro": {
       "mine": false,
@@ -403,7 +412,9 @@
           "category": null,
           "text": null
         }
-      ]
+      ],
+      "removed": [],
+      "columns": null
     }
   },
   "person": {
@@ -454,8 +465,8 @@
       "Anna Weber": [
         [
           "oldbrainfix.holds",
-          "",
-          "note:00000000000000000000000000001309"
+          "Joint account",
+          "note:00000000000000000000000000001307"
         ],
         [
           "axt.related",
@@ -469,9 +480,27 @@
           "oldbrainfix.about",
           "Her cat",
           "note:00000000000000000000000000001306"
+        ],
+        [
+          "oldbrainfix.part_of",
+          "",
+          "note:0000000000000000000000000000130b"
         ]
       ]
     }
+  },
+  "whole": {
+    "partsOrder": [
+      "note:0000000000000000000000000000130d",
+      "note:0000000000000000000000000000130a"
+    ],
+    "parts": [
+      "note:0000000000000000000000000000130d",
+      "note:0000000000000000000000000000130a"
+    ],
+    "sections": [
+      "Ask [the vet](oldbrainfix://note/note:0000000000000000000000000000130d) about [the bike](oldbrainfix://note/note:00000000000000000000000000000010)"
+    ]
   },
   "areaNames": {
     "area:00000000000000000000000000001304": "From a Backup",
