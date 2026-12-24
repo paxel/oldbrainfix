@@ -19,11 +19,14 @@ import 'nudges.dart';
 import 'person_notes.dart';
 import 'places.dart';
 import 'profiles.dart';
+import 'routines.dart';
 import 'schedule.dart';
+import 'sessions.dart';
 import 'shared_areas.dart';
 import 'shopping_lists.dart';
 import 'store.dart';
 import 'sync.dart';
+import 'tallies.dart';
 import 'text_boxes.dart';
 import 'text_format.dart';
 
@@ -185,8 +188,9 @@ enum Importance { unimportant, normal, important }
 /// What a Note without words is titled as where only its words fit, as
 /// in a row or an alarm: a photo, a voice recording, or a file, which
 /// goes by its name ([Note.wordlessName]); a list without a Name and
-/// any of them by the list it is (#309), and a Login, a Person and an
-/// Account by its kind (obf-1195, obf-1241, obf-1384).
+/// any of them by the list it is (#309), and a Login, a Person, an
+/// Account, a Tally and a Session by its kind (obf-1195, obf-1241,
+/// obf-1384, obf-1389).
 enum Wordless {
   photo,
   voiceRecording,
@@ -196,7 +200,18 @@ enum Wordless {
   login,
   person,
   account,
+  tally,
+  session,
 }
+
+/// The list kinds a Note without words is titled by ([Note.wordless]).
+const _titledLists = {
+  ChecklistKeys.checklist,
+  ShoppingKeys.shopping,
+  LoginKeys.login,
+  PersonKeys.person,
+  AccountKeys.account,
+};
 
 /// The largest file that can be attached: the most a bundle, a Backup and
 /// the local network carry of one (ADR 0003, 0047).
@@ -611,6 +626,19 @@ class Note {
   /// 0093), which search reads beside its text. Empty for any other Note.
   final List<String> accountTexts;
 
+  /// Whether it is titled a Tally while it has no words ([wordless],
+  /// obf-1389): a field of a Tally lies on it ([Tallies.holdsAField]), or,
+  /// for a Note without text, media or a list kind, on a Note merged into
+  /// it, as [NoteKinds.of] reads a Tally. Only that Note is looked up
+  /// further, so a Note with words costs no read more.
+  final bool wordlessTally;
+
+  /// Whether it is titled a Session while it has no words ([wordless],
+  /// obf-1389): it holds the pool of a Session ([SessionKeys.pool]), or,
+  /// for a Note as [wordlessTally] looks up, an older version left its
+  /// setup on a Routine of it, as [NoteKinds.of] reads a Session.
+  final bool wordlessSession;
+
   const Note({
     required this.id,
     required this.text,
@@ -642,6 +670,8 @@ class Note {
     this.loginTexts = const [],
     this.personTexts = const [],
     this.accountTexts = const [],
+    this.wordlessTally = false,
+    this.wordlessSession = false,
   });
 
   /// When the Note was captured.
@@ -696,9 +726,10 @@ class Note {
   /// What the Note is titled as while its text is blank, removed photos,
   /// recordings and files whose texts stay included: a photo when it has
   /// one; else a voice recording when it has one; else a file when it has
-  /// one, by [wordlessName]; else a Checklist or a Shopping List by the
-  /// list it is (#309), a Login, a Person or an Account by its kind, as
-  /// its card names it (obf-1384); a photo otherwise.
+  /// one, by [wordlessName]; else a Tally or a Session by its kind, as
+  /// [NoteKinds.of] orders them (obf-1389); else a Checklist or a Shopping
+  /// List by the list it is (#309), a Login, a Person or an Account by its
+  /// kind, as its card names it (obf-1384); a photo otherwise.
   Wordless get wordless {
     if (photos.isNotEmpty || removedPhotos.isNotEmpty) return Wordless.photo;
     if (recordings.isNotEmpty || removedRecordings.isNotEmpty) {
@@ -707,6 +738,8 @@ class Note {
     if (attachments.isNotEmpty || removedAttachments.isNotEmpty) {
       return Wordless.file;
     }
+    if (wordlessTally) return Wordless.tally;
+    if (wordlessSession) return Wordless.session;
     return switch (listKind) {
       ChecklistKeys.checklist => Wordless.checklist,
       ShoppingKeys.shopping => Wordless.shoppingList,
@@ -2607,6 +2640,32 @@ class Notes {
       for (final hash in _blobs(fields, NoteKeys.filePrefix, null))
         if (_hasText(attachmentTexts[hash])) hash,
     ];
+    final removedPhotos = [
+      for (final hash in _blobs(fields, NoteKeys.photoPrefix, null))
+        if (_hasText(photoTexts[hash])) hash,
+    ];
+    final removedRecordings = [
+      for (final hash in _blobs(fields, NoteKeys.audioPrefix, null))
+        if (_hasText(transcripts[hash])) hash,
+    ];
+    final listKind = parseListKind(fields[ChecklistKeys.kind])?.list;
+    final ownTally = Tallies.holdsAField(fields);
+    final ownPool = fields[SessionKeys.pool] != null;
+    // Only a Note that would be titled a photo without holding one is
+    // looked up further (obf-1389).
+    final bare =
+        !ownTally &&
+        !ownPool &&
+        text.text.trim().isEmpty &&
+        photos.isEmpty &&
+        removedPhotos.isEmpty &&
+        recordings.isEmpty &&
+        removedRecordings.isEmpty &&
+        attachments.isEmpty &&
+        gone.isEmpty &&
+        !_titledLists.contains(listKind);
+    final tally = ownTally || (bare && _mergedTally(id));
+    final session = ownPool || (bare && !tally && _leftSession(id, fields));
     return Note(
       id: id,
       text: text.text,
@@ -2631,14 +2690,8 @@ class Notes {
       recordings: recordings,
       transcripts: transcripts,
       photoTexts: photoTexts,
-      removedPhotos: [
-        for (final hash in _blobs(fields, NoteKeys.photoPrefix, null))
-          if (_hasText(photoTexts[hash])) hash,
-      ],
-      removedRecordings: [
-        for (final hash in _blobs(fields, NoteKeys.audioPrefix, null))
-          if (_hasText(transcripts[hash])) hash,
-      ],
+      removedPhotos: removedPhotos,
+      removedRecordings: removedRecordings,
       // Only while the file stays: of a file that is gone, nothing is
       // left once its text is removed (obf-1207).
       removedTranscripts: [
@@ -2657,7 +2710,7 @@ class Notes {
           if (_removedText(fields, NoteKeys.fileText(file.hash))) file.hash,
       ],
       boxes: _boxes(id, text, fields),
-      listKind: parseListKind(fields[ChecklistKeys.kind])?.list,
+      listKind: listKind,
       loginTexts:
           parseListKind(fields[ChecklistKeys.kind])?.list == LoginKeys.login
           ? [
@@ -2667,8 +2720,64 @@ class Notes {
           : const [],
       personTexts: PersonNotes.searchTextsOf(fields),
       accountTexts: AccountNotes.searchTextsOf(fields),
+      wordlessTally: tally,
+      wordlessSession: session,
     );
   }
+
+  /// Whether a Note merged into the Note [id] makes it a Tally, as
+  /// [Tallies.isTally] reads one (obf-1389), without reading [Tallies],
+  /// which reads Notes.
+  bool _mergedTally(String id) => _kindHolders().mergedTallies.contains(id);
+
+  /// Whether an older version left the setup of a Session on a Routine of
+  /// the Note [id], whose current [fields] hold no pool, as
+  /// [Sessions.setupOf] reads one (obf-1389): asked only when a Routine
+  /// that once named it holds a pool.
+  bool _leftSession(String id, Map<String, String?> fields) {
+    if (fields.containsKey(SessionKeys.pool)) return false;
+    final pools = _kindHolders().pools;
+    if (pools.isEmpty ||
+        !store.everWith(RoutineKeys.note, id).any(pools.contains)) {
+      return false;
+    }
+    return Sessions(store).isSessionNote(id);
+  }
+
+  /// The Notes a Tally merged into them makes Tallies, and the entities
+  /// that hold the pool of a Session, kept until the log changes
+  /// (obf-1389). Only a Note that holds a field of a Tally and was merged
+  /// is read; the others are found by their fields' keys alone.
+  ({Set<String> mergedTallies, Set<String> pools}) _kindHolders() =>
+      store.workedOut((Notes, #kindHolders), () {
+        final merged = {
+          for (final (id, field) in store.fieldsWithPrefix(NoteKeys.merged))
+            if (field == NoteKeys.merged) id,
+        };
+        final holders = {
+          for (final (id, _) in store.fieldsWithPrefix(TallyKeys.fieldPrefix))
+            if (merged.contains(id)) id,
+        };
+        final into = <String>{};
+        if (holders.isNotEmpty) {
+          for (final MapEntry(key: id, value: fields)
+              in store.currentFieldsOf(holders).entries) {
+            if (fields[NoteKeys.type] != NoteKeys.typeNote ||
+                fields[NoteKeys.captured] == null ||
+                !Tallies.holdsAField(fields)) {
+              continue;
+            }
+            if (_mergedInto(id) case final target?) into.add(target);
+          }
+        }
+        return (
+          mergedTallies: into,
+          pools: {
+            for (final (id, field) in store.fieldsWithPrefix(SessionKeys.pool))
+              if (field == SessionKeys.pool) id,
+          },
+        );
+      });
 
   /// The removed files [hashes] of the Note [id] as they were attached:
   /// each by the value of its field that wins by latest wins among those

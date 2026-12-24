@@ -160,8 +160,9 @@ impl Importance {
 /// What a Note without words is titled as where only its words fit, as
 /// in a row or an alarm: a photo, a voice recording, or a file, which
 /// goes by its name ([`Note::wordless_name`]); a list without a Name and
-/// any of them by the list it is (#309), and a Login, a Person and an
-/// Account by its kind (obf-1195, obf-1384).
+/// any of them by the list it is (#309), and a Login, a Person, an
+/// Account, a Tally and a Session by its kind (obf-1195, obf-1384,
+/// obf-1389).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 pub enum Wordless {
     #[default]
@@ -174,6 +175,32 @@ pub enum Wordless {
     Person,
     /// An Account without a name (obf-1384), as its card names it.
     Account,
+    /// A Tally without words (obf-1389).
+    Tally,
+    /// A Session without words (obf-1389).
+    Session,
+}
+
+/// Whether a Note of the list kind `kind` is titled by it while it has no
+/// words ([`Note::wordless`]).
+fn titled_by_list(kind: Option<&str>) -> bool {
+    matches!(
+        kind,
+        Some(
+            crate::checklists::keys::CHECKLIST
+                | crate::shopping_lists::keys::SHOPPING
+                | crate::logins::keys::LOGIN
+                | crate::person_notes::keys::PERSON
+                | crate::account_notes::keys::ACCOUNT
+        )
+    )
+}
+
+/// The Notes a Tally merged into them makes Tallies, and the entities
+/// that hold the pool of a Session ([`Notes::kind_holders`], obf-1389).
+struct KindHolders {
+    merged_tallies: HashSet<String>,
+    pools: HashSet<String>,
 }
 
 impl Wordless {
@@ -188,6 +215,8 @@ impl Wordless {
             Wordless::Login => "login",
             Wordless::Person => "person",
             Wordless::Account => "account",
+            Wordless::Tally => "tally",
+            Wordless::Session => "session",
         }
     }
 }
@@ -398,6 +427,19 @@ pub struct Note {
     /// (obf-1379, ADR 0093), which search reads beside its text. Empty
     /// for any other Note.
     pub account_texts: Vec<String>,
+    /// Whether it is titled a Tally while it has no words
+    /// ([`Note::wordless`], obf-1389): a field of a Tally lies on it
+    /// ([`crate::tallies::holds_a_field`]), or, for a Note without text,
+    /// media or a list kind, on a Note merged into it, as
+    /// [`NoteKind::of`] reads a Tally. Only that Note is looked up
+    /// further, so a Note with words costs no read more.
+    pub wordless_tally: bool,
+    /// Whether it is titled a Session while it has no words
+    /// ([`Note::wordless`], obf-1389): it holds the pool of a Session
+    /// ([`crate::sessions::keys::POOL`]), or, for a Note as
+    /// `wordless_tally` looks up, an older version left its setup on a
+    /// Routine of it, as [`NoteKind::of`] reads a Session.
+    pub wordless_session: bool,
 }
 
 impl Note {
@@ -469,9 +511,11 @@ impl Note {
     /// What the Note is titled as while its text is blank, removed
     /// photos, recordings and files whose texts stay included: a photo
     /// when it has one; else a voice recording when it has one; else a
-    /// file when it has one, by [`Note::wordless_name`]; else a Checklist
-    /// or a Shopping List by the list it is (#309), a Login, a Person or
-    /// an Account by its kind (obf-1384); a photo otherwise.
+    /// file when it has one, by [`Note::wordless_name`]; else a Tally or
+    /// a Session by its kind, as [`NoteKind::of`] orders them
+    /// (obf-1389); else a Checklist or a Shopping List by the list it is
+    /// (#309), a Login, a Person or an Account by its kind (obf-1384); a
+    /// photo otherwise.
     pub fn wordless(&self) -> Wordless {
         if !(self.photos.is_empty() && self.removed_photos.is_empty()) {
             Wordless::Photo
@@ -479,6 +523,10 @@ impl Note {
             Wordless::VoiceRecording
         } else if !(self.attachments.is_empty() && self.removed_attachments.is_empty()) {
             Wordless::File
+        } else if self.wordless_tally {
+            Wordless::Tally
+        } else if self.wordless_session {
+            Wordless::Session
         } else {
             match self.list_kind.as_deref() {
                 Some(crate::checklists::keys::CHECKLIST) => Wordless::Checklist,
@@ -2692,6 +2740,27 @@ impl<'a> Notes<'a> {
             self.as_attached(id, &gone)?
         };
         let boxes = self.boxes(id, &text, fields)?;
+        let removed_photos = removed(keys::PHOTO_PREFIX, &photo_texts);
+        let removed_recordings = removed(keys::AUDIO_PREFIX, &transcripts);
+        let list_kind =
+            crate::checklists::parse_list_kind(fields.get(crate::checklists::keys::KIND))
+                .map(|(list, _)| list.to_string());
+        let own_tally = crate::tallies::holds_a_field(fields);
+        let own_pool = fields.get(crate::sessions::keys::POOL).is_some();
+        // Only a Note that would be titled a photo without holding one is
+        // looked up further (obf-1389).
+        let bare = !own_tally
+            && !own_pool
+            && dart_trim(&text.text).is_empty()
+            && photos.is_empty()
+            && removed_photos.is_empty()
+            && recordings.is_empty()
+            && removed_recordings.is_empty()
+            && attachments.is_empty()
+            && gone.is_empty()
+            && !titled_by_list(list_kind.as_deref());
+        let tally = own_tally || (bare && self.merged_tally(id)?);
+        let session = own_pool || (bare && !tally && self.left_session(id, fields)?);
         Ok(Some(Note {
             id: id.to_string(),
             text: text.text,
@@ -2713,8 +2782,8 @@ impl<'a> Notes<'a> {
             // The fields come in the order they were first written.
             photos,
             recordings,
-            removed_photos: removed(keys::PHOTO_PREFIX, &photo_texts),
-            removed_recordings: removed(keys::AUDIO_PREFIX, &transcripts),
+            removed_photos,
+            removed_recordings,
             transcripts,
             photo_texts,
             removed_transcripts,
@@ -2724,14 +2793,94 @@ impl<'a> Notes<'a> {
             removed_attachments,
             removed_attachment_texts,
             boxes,
-            list_kind: crate::checklists::parse_list_kind(
-                fields.get(crate::checklists::keys::KIND),
-            )
-            .map(|(list, _)| list.to_string()),
+            list_kind,
             login_texts: login_texts(fields),
             person_texts: crate::person_notes::search_texts_of(fields),
             account_texts: crate::account_notes::search_texts_of(fields),
+            wordless_tally: tally,
+            wordless_session: session,
         }))
+    }
+
+    /// Whether a Note merged into the Note `id` makes it a Tally, as
+    /// [`crate::Tallies::is_tally`] reads one (obf-1389), without reading
+    /// Tallies, which read Notes.
+    fn merged_tally(&self, id: &str) -> Result<bool> {
+        Ok(self.kind_holders()?.merged_tallies.contains(id))
+    }
+
+    /// Whether an older version left the setup of a Session on a Routine
+    /// of the Note `id`, whose current `fields` hold no pool, as
+    /// [`crate::Sessions::setup_of`] reads one (obf-1389): asked only when
+    /// a Routine that once named it holds a pool.
+    fn left_session(&self, id: &str, fields: &Fields) -> Result<bool> {
+        if fields
+            .iter()
+            .any(|(field, _)| field == crate::sessions::keys::POOL)
+        {
+            return Ok(false);
+        }
+        let holders = self.kind_holders()?;
+        if holders.pools.is_empty() {
+            return Ok(false);
+        }
+        let named = self.store.ever_with(crate::routines::keys::NOTE, id)?;
+        if !named.iter().any(|r| holders.pools.contains(r)) {
+            return Ok(false);
+        }
+        crate::sessions::Sessions::new(self.store).is_session_note(id)
+    }
+
+    /// The Notes a Tally merged into them makes Tallies, and the entities
+    /// that hold the pool of a Session, kept until the log changes
+    /// (obf-1389). Only a Note that holds a field of a Tally and was
+    /// merged is read; the others are found by their fields' keys alone.
+    /// As the Dart core's `_kindHolders`.
+    fn kind_holders(&self) -> Result<Arc<KindHolders>> {
+        self.store.worked_out("notes:kind-holders", || {
+            let merged: HashSet<String> = self
+                .store
+                .fields_with_prefix(keys::MERGED)?
+                .into_iter()
+                .filter(|(_, field)| field == keys::MERGED)
+                .map(|(id, _)| id)
+                .collect();
+            let holders: BTreeSet<String> = self
+                .store
+                .fields_with_prefix(crate::tallies::keys::FIELD_PREFIX)?
+                .into_iter()
+                .filter(|(id, _)| merged.contains(id))
+                .map(|(id, _)| id)
+                .collect();
+            let mut merged_tallies = HashSet::new();
+            if !holders.is_empty() {
+                let read = self
+                    .store
+                    .current_fields_of(holders.iter().map(String::as_str))?;
+                for (id, fields) in &read {
+                    if fields.get(keys::TYPE) != Some(keys::TYPE_NOTE)
+                        || fields.get(keys::CAPTURED).is_none()
+                        || !crate::tallies::holds_a_field(fields)
+                    {
+                        continue;
+                    }
+                    if let Some(target) = self.merged_into(id, None)? {
+                        merged_tallies.insert(target);
+                    }
+                }
+            }
+            let pools = self
+                .store
+                .fields_with_prefix(crate::sessions::keys::POOL)?
+                .into_iter()
+                .filter(|(_, field)| field == crate::sessions::keys::POOL)
+                .map(|(id, _)| id)
+                .collect();
+            Ok(KindHolders {
+                merged_tallies,
+                pools,
+            })
+        })
     }
 
     /// The removed files `hashes` of the Note `id` as they were attached:

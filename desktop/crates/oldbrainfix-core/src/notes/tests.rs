@@ -71,6 +71,141 @@ fn an_account_without_words_is_titled_an_account_unless_it_holds_a_photo() -> Re
     Ok(())
 }
 
+/// A daily schedule from 1 January 2026, as a Session's Routine runs.
+fn daily() -> Result<crate::schedule::Schedule> {
+    use crate::schedule::{Day, Frequency, Recurrence, Schedule};
+    let rule = Some(Recurrence::every(Frequency::Daily, 1));
+    Schedule::new(Day::new(2026, 1, 1), &[], rule)
+        .ok_or_else(|| crate::Error::Invalid("a schedule".into()))
+}
+
+#[test]
+fn a_tally_and_a_session_without_words_are_titled_by_their_kind() -> Result<()> {
+    use crate::sessions::{SessionRule, Sessions};
+    let store = crate::store::tests::store();
+    let notes = Notes::new(&store);
+    let tallies = crate::tallies::Tallies::new(&store);
+    let sessions = Sessions::new(&store);
+    let wordless =
+        |id: &str| -> Result<Option<Wordless>> { Ok(notes.by_id(id)?.map(|n| n.wordless())) };
+    // Not a photo (obf-1389), by the kind its card shows.
+    let push_ups = notes.capture("", None, None)?;
+    tallies.add_field(&push_ups.id, "Times", "", None, None)?;
+    assert_eq!(wordless(&push_ups.id)?, Some(Wordless::Tally));
+    assert_eq!(Wordless::Tally.name(), "tally");
+    let sport = notes.capture("", None, None)?;
+    let pool = [push_ups.id];
+    sessions.spawn(&sport.id, &daily()?, &pool, 1, SessionRule::Rolling)?;
+    assert_eq!(wordless(&sport.id)?, Some(Wordless::Session));
+    assert_eq!(Wordless::Session.name(), "session");
+    // A plain Note again, nothing but a photo.
+    sessions.unmake(&sport.id)?;
+    assert_eq!(wordless(&sport.id)?, Some(Wordless::Photo));
+    // What it holds comes first, as for a list.
+    let chart = notes.capture_with("", None, None, &[photo(6)], &[])?;
+    tallies.add_field(&chart.id, "Times", "", None, None)?;
+    assert_eq!(wordless(&chart.id)?, Some(Wordless::Photo));
+    Ok(())
+}
+
+#[test]
+fn a_tally_or_a_session_whose_kind_lies_elsewhere_as_older_versions_wrote_it_is_titled_by_it()
+-> Result<()> {
+    use crate::note_kinds::NoteKind;
+    use crate::sessions::{Sessions, keys as session_keys};
+    let store = crate::store::tests::store();
+    let notes = Notes::new(&store);
+    let tallies = crate::tallies::Tallies::new(&store);
+    let wordless =
+        |id: &str| -> Result<Option<Wordless>> { Ok(notes.by_id(id)?.map(|n| n.wordless())) };
+    // A Tally merged into a Note without words, as a version before
+    // obf-1236 merged any Kinds (obf-1389).
+    let host = notes.capture("", None, None)?.id;
+    let laps = notes.capture("Laps", None, None)?.id;
+    tallies.add_field(&laps, "Laps", "", None, None)?;
+    store.append(&laps, keys::MERGED, Some(&host), None)?;
+    assert_eq!(NoteKind::of(&store, &host)?, NoteKind::Tally);
+    assert_eq!(wordless(&host)?, Some(Wordless::Tally));
+    // The Merge undone, nothing but a photo.
+    store.append(&laps, keys::MERGED, None, None)?;
+    assert_eq!(NoteKind::of(&store, &host)?, NoteKind::Plain);
+    assert_eq!(wordless(&host)?, Some(Wordless::Photo));
+    // A Session whose setup an older version left on its Routine.
+    let push_ups = notes.capture("Push-ups", None, None)?.id;
+    tallies.add_field(&push_ups, "Times", "", None, None)?;
+    let sport = notes.capture("", None, None)?.id;
+    crate::routines::Routines::new(&store).spawn_with(&sport, &daily()?, |id| {
+        store.append(id, session_keys::POOL, Some(&push_ups), None)?;
+        store.append(id, session_keys::COUNT, Some("1"), None)?;
+        store.append(id, session_keys::RULE, Some("rolling"), None)?;
+        Ok(())
+    })?;
+    assert_eq!(NoteKind::of(&store, &sport)?, NoteKind::Session);
+    assert_eq!(wordless(&sport)?, Some(Wordless::Session));
+    // Made a plain Note again, its Routine a plain one.
+    Sessions::new(&store).unmake(&sport)?;
+    assert_eq!(NoteKind::of(&store, &sport)?, NoteKind::Plain);
+    assert_eq!(wordless(&sport)?, Some(Wordless::Photo));
+    Ok(())
+}
+
+#[test]
+fn a_note_of_every_kind_without_words_is_titled_by_its_kind_a_plain_one_alone_as_a_photo()
+-> Result<()> {
+    use crate::note_kinds::NoteKind;
+    use crate::sessions::{SessionRule, Sessions};
+    let store = crate::store::tests::store();
+    let notes = Notes::new(&store);
+    let tallies = crate::tallies::Tallies::new(&store);
+    let picked = notes.capture("Push-ups", None, None)?;
+    tallies.add_field(&picked.id, "Times", "", None, None)?;
+    let pool = [picked.id];
+    let every = [
+        NoteKind::Plain,
+        NoteKind::Checklist,
+        NoteKind::ShoppingList,
+        NoteKind::Tally,
+        NoteKind::Session,
+        NoteKind::Login,
+        NoteKind::Person,
+        NoteKind::Account,
+    ];
+    for kind in every {
+        let id = notes.capture("", None, None)?.id;
+        // A kind added to NoteKind breaks this match until the walk makes
+        // one of it too (obf-1389).
+        match kind {
+            NoteKind::Plain => {}
+            NoteKind::Checklist => crate::checklists::Checklists::new(&store).make(&id)?,
+            NoteKind::ShoppingList => {
+                crate::shopping_lists::ShoppingLists::new(&store).make(&id)?
+            }
+            NoteKind::Tally => {
+                tallies.add_field(&id, "Times", "", None, None)?;
+            }
+            NoteKind::Session => {
+                Sessions::new(&store).spawn(&id, &daily()?, &pool, 1, SessionRule::Rolling)?;
+            }
+            NoteKind::Login => crate::logins::Logins::new(&store).make(&id)?,
+            NoteKind::Person => crate::person_notes::PersonNotes::new(&store).make(&id)?,
+            NoteKind::Account => {
+                crate::account_notes::AccountNotes::new(&store).make(&id, "EUR")?
+            }
+        }
+        assert_eq!(NoteKind::of(&store, &id)?, kind);
+        let titled = notes.by_id(&id)?.map(|n| n.wordless());
+        if kind == NoteKind::Plain {
+            assert_eq!(titled, Some(Wordless::Photo));
+        } else {
+            assert!(
+                titled.is_some_and(|w| w != Wordless::Photo),
+                "{kind:?} is titled {titled:?}"
+            );
+        }
+    }
+    Ok(())
+}
+
 #[test]
 fn a_note_without_typed_text_is_named_by_the_text_read_out_of_its_files() -> Result<()> {
     let store = crate::store::tests::store();

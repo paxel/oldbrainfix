@@ -549,6 +549,14 @@ class Tallies {
   /// without reading its entries (#216).
   bool isTally(String noteId) => _shapes().containsKey(noteId);
 
+  /// Whether the current [fields] of a Note hold a field of a Tally that
+  /// was not removed, as [isTally] counts one lying on that Note: what a
+  /// Tally without words is titled as ([Note.wordless], obf-1389), read
+  /// from its fields alone.
+  static bool holdsAField(Map<String, String?> fields) => fields.entries.any(
+    (e) => e.value != null && _fieldId(e.key, TallyKeys.name) != null,
+  );
+
   /// Every Tally whose Note is in the lists, newest capture first.
   List<Tally> all() {
     final notes = {..._shownUnder().values};

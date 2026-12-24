@@ -5,7 +5,8 @@
 //! on All Routines and Reminders, in the calendar file, whose entry is
 //! described by the text from there, and on its compact card. Never by
 //! the scissors line. An Account without a name is called "Account"
-//! there, as its card calls it, not "Photo" (obf-1384).
+//! there, as its card calls it, not "Photo" (obf-1384), and a Tally and
+//! a Session without words "Tally" and "Session" (obf-1389).
 
 // A test may unwrap, expect, panic and index, its helpers too (#229).
 #![allow(
@@ -24,7 +25,10 @@ use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
 use oldbrainfix_core::account_notes::AccountNotes;
 use oldbrainfix_core::extracted_text::{HEADER, SCISSORS};
-use oldbrainfix_core::{ClockTime, Day, Notes, Routines, Schedule, SigningKey, Store, parse_time};
+use oldbrainfix_core::{
+    ClockTime, Day, Notes, Routines, Schedule, SessionRule, Sessions, SigningKey, Store, Tallies,
+    parse_time,
+};
 use oldbrainfix_gui::media;
 use oldbrainfix_gui::{App, Selection};
 
@@ -240,5 +244,31 @@ fn an_account_without_a_name_is_called_account_on_the_agenda_and_all_routines() 
             .query_by_role_and_label(Role::Button, "Photo")
             .is_none()
     );
+    Ok(())
+}
+
+#[test]
+fn a_tally_and_a_session_without_words_are_called_by_their_kinds_on_all_routines() -> TestResult {
+    let store = store()?;
+    let notes = Notes::new(&store);
+    let push_ups = notes.capture("", None, None)?.id;
+    Tallies::new(&store).add_field(&push_ups, "Times", "", None, None)?;
+    remind(&store, &push_ups, 18)?;
+    let sport = notes.capture("", None, None)?.id;
+    let times: Vec<ClockTime> = ClockTime::new(19, 0).into_iter().collect();
+    let schedule = Schedule::new(Day::new(2026, 10, 28), &times, None).ok_or("a schedule")?;
+    let pool = [push_ups];
+    Sessions::new(&store).spawn(&sport, &schedule, &pool, 1, SessionRule::Rolling)?;
+    let harness = window(App::new(store.clone(), "en"), Selection::Agenda);
+    assert!(named(&harness, "Photo").is_none(), "on the Agenda");
+    let harness = window(App::new(store, "en"), Selection::AllRoutines);
+    let buttons = |label: &str| {
+        harness
+            .query_all_by(|n| n.role() == Role::Button && n.label().as_deref() == Some(label))
+            .count()
+    };
+    assert!(buttons("Tally") >= 1, "the Tally's Reminder");
+    assert!(buttons("Session") >= 1, "the Session's Routine");
+    assert_eq!(buttons("Photo"), 0);
     Ok(())
 }

@@ -7729,6 +7729,16 @@ fn write_session_legacy(store: &Store) -> Built {
         &[],
     )?;
     sessions.unmake(&yoga)?;
+    // Without words, titled a Session by its Routine (obf-1389).
+    let blank = notes.capture("", None, None)?.id;
+    old(
+        &blank,
+        &every_day(&[at(9, 0)?])?,
+        &push_ups,
+        "1",
+        "rolling",
+        &[],
+    )?;
     sessions.pick_today(&frog_day(1))?;
     Ok(())
 }
@@ -10393,6 +10403,11 @@ fn write_tallies(store: &Store) -> Built {
     let two = tallies.add(&anna, &tick, "", Some(utc(2026, 1, 5, 10)?))?;
     store.append(&two.id, &value(&met), Some("2"), None)?;
     tallies.make_met_with("Ben", "Treffen mit", "Getroffen", None)?;
+    // As a version before obf-1236 merged any Kinds (obf-1389).
+    let host = notes.capture("", None, None)?.id;
+    let laps = notes.capture("Laps", None, None)?.id;
+    tallies.add_field(&laps, "Laps", "", None, None)?;
+    store.append(&laps, note_keys::MERGED, Some(&host), None)?;
     Ok(())
 }
 

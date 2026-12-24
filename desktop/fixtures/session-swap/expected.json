@@ -31,7 +31,7 @@
       "removedRecordings": [],
       "removedTranscripts": [],
       "removedPhotoTexts": [],
-      "wordless": "photo"
+      "wordless": "tally"
     },
     {
       "id": "note:00000000000000000000000000000003",
@@ -61,7 +61,7 @@
       "removedRecordings": [],
       "removedTranscripts": [],
       "removedPhotoTexts": [],
-      "wordless": "photo"
+      "wordless": "tally"
     },
     {
       "id": "note:00000000000000000000000000000005",
@@ -91,7 +91,7 @@
       "removedRecordings": [],
       "removedTranscripts": [],
       "removedPhotoTexts": [],
-      "wordless": "photo"
+      "wordless": "session"
     },
     {
       "id": "note:00000000000000000000000000000008",
@@ -121,7 +121,7 @@
       "removedRecordings": [],
       "removedTranscripts": [],
       "removedPhotoTexts": [],
-      "wordless": "photo"
+      "wordless": "tally"
     }
   ],
   "all": [

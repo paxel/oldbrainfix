@@ -1478,6 +1478,17 @@ fn field_id_in(key: &str, part: &str) -> Option<String> {
     (!id.is_empty() && !id.contains(':')).then(|| id.to_string())
 }
 
+/// Whether the current `fields` of a Note hold a field of a Tally that
+/// was not removed, as [`Tallies::is_tally`] counts one lying on that
+/// Note: what a Tally without words is titled as
+/// ([`crate::Note::wordless`], obf-1389), read from its fields alone. As
+/// the Dart core's `Tallies.holdsAField`.
+pub fn holds_a_field(fields: &Fields) -> bool {
+    fields
+        .iter()
+        .any(|(key, value)| value.is_some() && field_id_in(key, keys::NAME).is_some())
+}
+
 /// What `rule` makes of `micros`, or `None` for none.
 fn fold(micros: &[i64], rule: TallyRule) -> Option<i64> {
     let (first, rest) = micros.split_first()?;

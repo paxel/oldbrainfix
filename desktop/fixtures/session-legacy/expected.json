@@ -1,5 +1,5 @@
 {
-  "now": "2026-01-02T10:02:17.000Z",
+  "now": "2026-01-02T10:02:32.000Z",
   "device": "65b60673d6ed884bf01c2c222d82ada0",
   "areas": [],
   "notes": [
@@ -31,7 +31,7 @@
       "removedRecordings": [],
       "removedTranscripts": [],
       "removedPhotoTexts": [],
-      "wordless": "photo"
+      "wordless": "tally"
     },
     {
       "id": "note:00000000000000000000000000000003",
@@ -61,7 +61,7 @@
       "removedRecordings": [],
       "removedTranscripts": [],
       "removedPhotoTexts": [],
-      "wordless": "photo"
+      "wordless": "tally"
     },
     {
       "id": "note:00000000000000000000000000000005",
@@ -91,7 +91,7 @@
       "removedRecordings": [],
       "removedTranscripts": [],
       "removedPhotoTexts": [],
-      "wordless": "photo"
+      "wordless": "tally"
     },
     {
       "id": "note:00000000000000000000000000000007",
@@ -121,7 +121,7 @@
       "removedRecordings": [],
       "removedTranscripts": [],
       "removedPhotoTexts": [],
-      "wordless": "photo"
+      "wordless": "tally"
     },
     {
       "id": "note:00000000000000000000000000000009",
@@ -211,7 +211,7 @@
       "removedRecordings": [],
       "removedTranscripts": [],
       "removedPhotoTexts": [],
-      "wordless": "photo"
+      "wordless": "session"
     },
     {
       "id": "note:00000000000000000000000000000012",
@@ -242,9 +242,40 @@
       "removedTranscripts": [],
       "removedPhotoTexts": [],
       "wordless": "photo"
+    },
+    {
+      "id": "note:00000000000000000000000000000014",
+      "text": "",
+      "textFormat": "plain",
+      "textVersion": 1,
+      "textEditable": true,
+      "captured": "2026-01-01T10:02:12.000Z",
+      "context": {
+        "location": null,
+        "namedPlace": null,
+        "sourceApp": null,
+        "calendarEvents": [],
+        "bluetoothDevices": [],
+        "hasMore": false
+      },
+      "place": null,
+      "importance": "normal",
+      "trashed": null,
+      "mergedInto": null,
+      "spawned": true,
+      "photos": [],
+      "recordings": [],
+      "transcripts": {},
+      "photoTexts": {},
+      "removedPhotos": [],
+      "removedRecordings": [],
+      "removedTranscripts": [],
+      "removedPhotoTexts": [],
+      "wordless": "session"
     }
   ],
   "all": [
+    "note:00000000000000000000000000000014",
     "note:00000000000000000000000000000012",
     "note:0000000000000000000000000000000f",
     "note:0000000000000000000000000000000b",
@@ -258,6 +289,7 @@
   "trashed": [],
   "inside": {},
   "sections": {
+    "note:00000000000000000000000000000014": [],
     "note:00000000000000000000000000000012": [],
     "note:0000000000000000000000000000000f": [],
     "note:0000000000000000000000000000000b": [],
@@ -271,6 +303,12 @@
   "unreadPhotos": [],
   "removable": {},
   "shares": {
+    "note:00000000000000000000000000000014": {
+      "html": null,
+      "photos": [],
+      "recordings": [],
+      "text": ""
+    },
     "note:00000000000000000000000000000012": {
       "html": null,
       "photos": [],
@@ -322,6 +360,7 @@
   },
   "search": {
     "": [
+      "note:00000000000000000000000000000014",
       "note:00000000000000000000000000000012",
       "note:0000000000000000000000000000000f",
       "note:0000000000000000000000000000000b",

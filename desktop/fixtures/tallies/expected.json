@@ -1,5 +1,5 @@
 {
-  "now": "2026-01-02T10:06:23.000Z",
+  "now": "2026-01-02T10:06:37.000Z",
   "device": "65b60673d6ed884bf01c2c222d82ada0",
   "areas": [],
   "notes": [
@@ -31,7 +31,7 @@
       "removedRecordings": [],
       "removedTranscripts": [],
       "removedPhotoTexts": [],
-      "wordless": "photo"
+      "wordless": "tally"
     },
     {
       "id": "note:0000000000000000000000000000000e",
@@ -61,7 +61,7 @@
       "removedRecordings": [],
       "removedTranscripts": [],
       "removedPhotoTexts": [],
-      "wordless": "photo"
+      "wordless": "tally"
     },
     {
       "id": "note:00000000000000000000000000000011",
@@ -91,7 +91,7 @@
       "removedRecordings": [],
       "removedTranscripts": [],
       "removedPhotoTexts": [],
-      "wordless": "photo"
+      "wordless": "tally"
     },
     {
       "id": "note:0000000000000000000000000000001f",
@@ -121,7 +121,7 @@
       "removedRecordings": [],
       "removedTranscripts": [],
       "removedPhotoTexts": [],
-      "wordless": "photo"
+      "wordless": "tally"
     },
     {
       "id": "note:00000000000000000000000000000027",
@@ -151,7 +151,7 @@
       "removedRecordings": [],
       "removedTranscripts": [],
       "removedPhotoTexts": [],
-      "wordless": "photo"
+      "wordless": "tally"
     },
     {
       "id": "note:0000000000000000000000000000002a",
@@ -181,7 +181,7 @@
       "removedRecordings": [],
       "removedTranscripts": [],
       "removedPhotoTexts": [],
-      "wordless": "photo"
+      "wordless": "tally"
     },
     {
       "id": "note:0000000000000000000000000000002d",
@@ -211,7 +211,7 @@
       "removedRecordings": [],
       "removedTranscripts": [],
       "removedPhotoTexts": [],
-      "wordless": "photo"
+      "wordless": "tally"
     },
     {
       "id": "note:0000000000000000000000000000002f",
@@ -241,7 +241,7 @@
       "removedRecordings": [],
       "removedTranscripts": [],
       "removedPhotoTexts": [],
-      "wordless": "photo"
+      "wordless": "tally"
     },
     {
       "id": "note:00000000000000000000000000000032",
@@ -301,7 +301,7 @@
       "removedRecordings": [],
       "removedTranscripts": [],
       "removedPhotoTexts": [],
-      "wordless": "photo"
+      "wordless": "tally"
     },
     {
       "id": "note:0000000000000000000000000000003f",
@@ -331,10 +331,71 @@
       "removedRecordings": [],
       "removedTranscripts": [],
       "removedPhotoTexts": [],
-      "wordless": "photo"
+      "wordless": "tally"
+    },
+    {
+      "id": "note:00000000000000000000000000000041",
+      "text": "",
+      "textFormat": "plain",
+      "textVersion": 1,
+      "textEditable": true,
+      "captured": "2026-01-01T10:06:24.000Z",
+      "context": {
+        "location": null,
+        "namedPlace": null,
+        "sourceApp": null,
+        "calendarEvents": [],
+        "bluetoothDevices": [],
+        "hasMore": false
+      },
+      "place": null,
+      "importance": "normal",
+      "trashed": null,
+      "mergedInto": null,
+      "spawned": false,
+      "photos": [],
+      "recordings": [],
+      "transcripts": {},
+      "photoTexts": {},
+      "removedPhotos": [],
+      "removedRecordings": [],
+      "removedTranscripts": [],
+      "removedPhotoTexts": [],
+      "wordless": "tally"
+    },
+    {
+      "id": "note:00000000000000000000000000000042",
+      "text": "Laps",
+      "textFormat": "plain",
+      "textVersion": 1,
+      "textEditable": true,
+      "captured": "2026-01-01T10:06:28.000Z",
+      "context": {
+        "location": null,
+        "namedPlace": null,
+        "sourceApp": null,
+        "calendarEvents": [],
+        "bluetoothDevices": [],
+        "hasMore": false
+      },
+      "place": null,
+      "importance": "normal",
+      "trashed": null,
+      "mergedInto": "note:00000000000000000000000000000041",
+      "spawned": true,
+      "photos": [],
+      "recordings": [],
+      "transcripts": {},
+      "photoTexts": {},
+      "removedPhotos": [],
+      "removedRecordings": [],
+      "removedTranscripts": [],
+      "removedPhotoTexts": [],
+      "wordless": "tally"
     }
   ],
   "all": [
+    "note:00000000000000000000000000000041",
     "note:0000000000000000000000000000003f",
     "note:00000000000000000000000000000033",
     "note:00000000000000000000000000000032",
@@ -346,13 +407,43 @@
     "note:00000000000000000000000000000001"
   ],
   "unsorted": [
-    "note:00000000000000000000000000000032"
+    "note:00000000000000000000000000000032",
+    "note:00000000000000000000000000000041"
   ],
   "trashed": [
     "note:0000000000000000000000000000002f"
   ],
   "inside": {},
   "sections": {
+    "note:00000000000000000000000000000041": [
+      {
+        "id": "note:00000000000000000000000000000042",
+        "noteId": "note:00000000000000000000000000000041",
+        "text": "Laps",
+        "textFormat": "plain",
+        "textVersion": 1,
+        "textEditable": true,
+        "captured": "2026-01-01T10:06:28.000Z",
+        "context": {
+          "location": null,
+          "namedPlace": null,
+          "sourceApp": null,
+          "calendarEvents": [],
+          "bluetoothDevices": [],
+          "hasMore": false
+        },
+        "photos": [],
+        "recordings": [],
+        "transcripts": {},
+        "photoTexts": {},
+        "removedPhotos": [],
+        "removedRecordings": [],
+        "removedTranscripts": [],
+        "removedPhotoTexts": [],
+        "modified": null,
+        "editedBy": null
+      }
+    ],
     "note:0000000000000000000000000000003f": [],
     "note:00000000000000000000000000000033": [],
     "note:00000000000000000000000000000032": [],
@@ -396,6 +487,12 @@
   "unreadPhotos": [],
   "removable": {},
   "shares": {
+    "note:00000000000000000000000000000041": {
+      "html": null,
+      "photos": [],
+      "recordings": [],
+      "text": "2026-01-01T10:06:28.000Z\nLaps"
+    },
     "note:0000000000000000000000000000003f": {
       "html": null,
       "photos": [],
@@ -459,6 +556,7 @@
   },
   "search": {
     "": [
+      "note:00000000000000000000000000000041",
       "note:0000000000000000000000000000003f",
       "note:00000000000000000000000000000033",
       "note:00000000000000000000000000000032",

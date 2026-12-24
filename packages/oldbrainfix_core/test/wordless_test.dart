@@ -11,6 +11,13 @@ import 'remove_media_test.dart' show extracted;
 Uint8List photo(int n) => Uint8List.fromList([0xFF, 0xD8, 0xFF, 0xD9, n]);
 Uint8List voice(int n) => Uint8List.fromList([0x52, 0x49, 0x46, 0x46, n]);
 
+/// Every day from 25 October 2026 at 10:00, as a Session's Routine runs.
+final _daily = Schedule(
+  start: Day(2026, 10, 25),
+  times: [ClockTime(10, 0)],
+  rule: Recurrence(frequency: Frequency.daily),
+);
+
 void main() {
   late Store store;
   late Notes notes;
@@ -138,6 +145,111 @@ void main() {
       final receipt = notes.capture('', photos: [photo(1)]).id;
       AccountNotes(store).make(receipt, 'EUR');
       expect(wordless(receipt), Wordless.photo);
+    });
+
+    test('as its kind when a Tally or a Session has no words (obf-1389), '
+        'by what it holds first', () {
+      final pushUps = notes.capture('').id;
+      Tallies(store).addField(pushUps, name: 'Times');
+      expect(wordless(pushUps), Wordless.tally);
+      final sport = notes.capture('').id;
+      final sessions = Sessions(store);
+      sessions.spawn(
+        sport,
+        _daily,
+        pool: [pushUps],
+        count: 1,
+        rule: SessionRule.rolling,
+      );
+      expect(wordless(sport), Wordless.session);
+      // A plain Note again, nothing but a photo.
+      sessions.unmake(sport);
+      expect(wordless(sport), Wordless.photo);
+      // What it holds wins.
+      final chart = notes.capture('', photos: [photo(6)]).id;
+      Tallies(store).addField(chart, name: 'Times');
+      expect(wordless(chart), Wordless.photo);
+    });
+
+    test('as a Tally or a Session where what makes it one lies elsewhere, '
+        'as older versions wrote it (obf-1389)', () {
+      final kinds = NoteKinds(store);
+      // A Tally merged into a Note without words, as a version before
+      // obf-1236 merged any Kinds.
+      final host = notes.capture('').id;
+      final laps = notes.capture('Laps').id;
+      Tallies(store).addField(laps, name: 'Laps');
+      store.append(laps, NoteKeys.merged, host);
+      expect(kinds.of(host), NoteKind.tally);
+      expect(wordless(host), Wordless.tally);
+      // The Merge undone, nothing but a photo.
+      store.append(laps, NoteKeys.merged, null);
+      expect(kinds.of(host), NoteKind.plain);
+      expect(wordless(host), Wordless.photo);
+      // A Session whose setup an older version left on its Routine.
+      final pushUps = notes.capture('Push-ups').id;
+      Tallies(store).addField(pushUps, name: 'Times');
+      final sport = notes.capture('').id;
+      Routines(store).spawn(
+        sport,
+        _daily,
+        within: (id) {
+          store.append(id, SessionKeys.pool, pushUps);
+          store.append(id, SessionKeys.count, '1');
+          store.append(id, SessionKeys.rule, 'rolling');
+        },
+      );
+      expect(kinds.of(sport), NoteKind.session);
+      expect(wordless(sport), Wordless.session);
+      // Made a plain Note again, its Routine a plain one.
+      Sessions(store).unmake(sport);
+      expect(kinds.of(sport), NoteKind.plain);
+      expect(wordless(sport), Wordless.photo);
+    });
+
+    test('as its kind for every kind of Note, a plain one alone as a '
+        'photo (obf-1389)', () {
+      final picked = notes.capture('Push-ups').id;
+      Tallies(store).addField(picked, name: 'Times');
+      for (final kind in NoteKind.values) {
+        final id = notes.capture('').id;
+        // A kind added to NoteKind breaks this switch until the walk
+        // makes one of it too.
+        switch (kind) {
+          case NoteKind.plain:
+            break;
+          case NoteKind.checklist:
+            Checklists(store).make(id);
+          case NoteKind.shoppingList:
+            ShoppingLists(store).make(id);
+          case NoteKind.tally:
+            Tallies(store).addField(id, name: 'Times');
+          case NoteKind.session:
+            Sessions(store).spawn(
+              id,
+              _daily,
+              pool: [picked],
+              count: 1,
+              rule: SessionRule.rolling,
+            );
+          case NoteKind.login:
+            Logins(store).make(id);
+          case NoteKind.person:
+            PersonNotes(store).make(id);
+          case NoteKind.account:
+            AccountNotes(store).make(id, 'EUR');
+        }
+        expect(NoteKinds(store).of(id), kind);
+        if (kind == NoteKind.plain) {
+          expect(wordless(id), Wordless.photo);
+        } else {
+          expect(
+            wordless(id),
+            isNot(anyOf(isNull, Wordless.photo)),
+            reason: '$kind',
+          );
+        }
+      }
     });
 
     test('in its alarms as in its rows', () {

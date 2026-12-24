@@ -2277,7 +2277,9 @@ final _scenarios = <Scenario>[
         'one in German, the first with ticks back-dated, two on one day, '
         'one at 00:30 on New Year\'s Day in Central Europe, one after most '
         'moments read, a line alone, one removed, one a modified app made 0 '
-        'and one it made 2.',
+        'and one it made 2; a Tally merged into a Note without words, as a '
+        'version before obf-1236 merged any Kinds, which makes that Note a '
+        'Tally titled by its kind (obf-1389).',
     build: (store) {
       final notes = Notes(store);
       final tallies = Tallies(store);
@@ -2526,6 +2528,11 @@ final _scenarios = <Scenario>[
       );
       store.append(two.id, TallyKeys.value(met), '2');
       tallies.makeMetWith('Ben', prefix: 'Treffen mit', check: 'Getroffen');
+      // As a version before obf-1236 merged any Kinds (obf-1389).
+      final host = notes.capture('').id;
+      final lapsNote = notes.capture('Laps').id;
+      tallies.addField(lapsNote, name: 'Laps');
+      store.append(lapsNote, NoteKeys.merged, host);
     },
   ),
   (
@@ -3210,7 +3217,8 @@ final _scenarios = <Scenario>[
         'counts for both, and a third written last but in the trash; Learn '
         'changed after today\'s picks, its whole setup written onto its '
         'Note, its Routine left as it was, and given a second Routine; Yoga '
-        'made a plain Note again, its Routine a plain one; the next day\'s '
+        'made a plain Note again, its Routine a plain one; one without '
+        'words, titled a Session by its kind (obf-1389); the next day\'s '
         'picks.',
     build: (store) {
       final notes = Notes(store);
@@ -3276,6 +3284,9 @@ final _scenarios = <Scenario>[
       final yoga = notes.capture('Yoga').id;
       old(yoga, daily([_at(6)]), bridge, '1', 'rolling');
       sessions.unmake(yoga);
+      // Without words, titled a Session by its Routine (obf-1389).
+      final blank = notes.capture('').id;
+      old(blank, daily([_at(9)]), pushUps, '1', 'rolling');
       sessions.pickToday(_frogDay(1));
     },
   ),
