@@ -138,6 +138,14 @@ struct EntriesHeld {
     by: HashMap<String, Arc<Vec<Entry>>>,
 }
 
+impl EntriesHeld {
+    /// Whether what is held is of the log as `seen`, its mark and
+    /// deletions.
+    fn is_at(&self, seen: &(i64, Option<String>)) -> bool {
+        self.mark == seen.0 && self.deletions == seen.1
+    }
+}
+
 /// The local setting a deletion from the log counts up in the same
 /// transaction, so every connection to the database sees it.
 const DELETIONS_KEY: &str = "log:deletions";
@@ -1852,22 +1860,26 @@ impl Store {
     /// The entries of `ids` in the log, each entity's in log order: from
     /// what is held, the rest read in a query per few hundred and held.
     fn logged_of(&self, ids: &[&str]) -> Result<Vec<Entry>> {
-        self.check_held()?;
-        let rest: Vec<&str> = {
+        let seen = self.check_held()?;
+        // What is held is taken once: another thread may let go of it
+        // while the rest is read.
+        let mut have: HashMap<&str, Arc<Vec<Entry>>> = {
             let held = self.entries_held.lock();
             ids.iter()
-                .copied()
-                .filter(|id| !held.by.contains_key(*id))
+                .filter_map(|id| held.by.get(*id).map(|entries| (*id, entries.clone())))
                 .collect()
         };
+        let rest: Vec<&str> = ids
+            .iter()
+            .copied()
+            .filter(|id| !have.contains_key(*id))
+            .collect();
         if !rest.is_empty() {
             #[cfg(test)]
             self.entry_reads
                 .fetch_add(1, std::sync::atomic::Ordering::SeqCst);
-            let mut read: HashMap<String, Vec<Entry>> = rest
-                .iter()
-                .map(|id| ((*id).to_string(), Vec::new()))
-                .collect();
+            let mut read: HashMap<&str, Vec<Entry>> =
+                rest.iter().map(|id| (*id, Vec::new())).collect();
             for chunk in rest.chunks(IN_CHUNK) {
                 let marks = vec!["?"; chunk.len()].join(", ");
                 for e in self.entries_once(
@@ -1876,20 +1888,26 @@ impl Store {
                     ),
                     rusqlite::params_from_iter(chunk.iter()),
                 )? {
-                    if let Some(list) = read.get_mut(&e.entity) {
+                    if let Some(list) = read.get_mut(e.entity.as_str()) {
                         list.push(e);
                     }
                 }
             }
             let mut held = self.entries_held.lock();
+            // Held only while the log is as it was seen: what another
+            // thread wrote meanwhile would stay unseen for good.
+            let keep = held.is_at(&seen);
             for (id, entries) in read {
-                held.by.insert(id, Arc::new(entries));
+                let entries = Arc::new(entries);
+                if keep {
+                    held.by.insert(id.to_string(), entries.clone());
+                }
+                have.insert(id, entries);
             }
         }
-        let held = self.entries_held.lock();
         let mut all = Vec::new();
         for id in ids {
-            if let Some(entries) = held.by.get(*id) {
+            if let Some(entries) = have.get(*id) {
                 all.extend(entries.iter().cloned());
             }
         }
@@ -1897,8 +1915,9 @@ impl Store {
     }
 
     /// Lets go of what is held of the log that the log no longer is, as
-    /// the Dart core's `_checkHeld`. No lock is held across a query.
-    fn check_held(&self) -> Result<()> {
+    /// the Dart core's `_checkHeld`; the log's mark and deletions as
+    /// seen. No lock is held across a query.
+    fn check_held(&self) -> Result<(i64, Option<String>)> {
         let (mark, deletions): (i64, Option<String>) = self
             .db
             .lock()
@@ -1910,13 +1929,13 @@ impl Store {
         let since = {
             let mut held = self.entries_held.lock();
             if held.mark == mark && held.deletions == deletions {
-                return Ok(());
+                return Ok((mark, deletions));
             }
             if held.mark < 0 || mark < held.mark || held.deletions != deletions {
                 held.by.clear();
                 held.mark = mark;
-                held.deletions = deletions;
-                return Ok(());
+                held.deletions = deletions.clone();
+                return Ok((mark, deletions));
             }
             held.mark
         };
@@ -1933,13 +1952,13 @@ impl Store {
                 held.by.remove(&entity);
             }
             held.mark = mark;
-            held.deletions = deletions;
+            held.deletions = deletions.clone();
         } else {
             // Another thread moved it meanwhile: start again.
             held.by.clear();
             held.mark = -1;
         }
-        Ok(())
+        Ok((mark, deletions))
     }
 
     /// Forgets every entity's entries held.
@@ -1952,7 +1971,7 @@ impl Store {
     /// The entries of `entity` in the log that apply, in log order, the
     /// judgement not applied: held, or read and then held.
     fn logged_entries(&self, entity: &str) -> Result<Arc<Vec<Entry>>> {
-        self.check_held()?;
+        let seen = self.check_held()?;
         if let Some(entries) = self.entries_held.lock().by.get(entity) {
             return Ok(entries.clone());
         }
@@ -1963,10 +1982,11 @@ impl Store {
             &format!("SELECT * FROM entries WHERE {APPLIED} AND entity = ? ORDER BY seq"),
             params![entity],
         )?);
-        self.entries_held
-            .lock()
-            .by
-            .insert(entity.to_string(), read.clone());
+        let mut held = self.entries_held.lock();
+        // Held only while the log is as it was seen (see `logged_of`).
+        if held.is_at(&seen) {
+            held.by.insert(entity.to_string(), read.clone());
+        }
         Ok(read)
     }
 

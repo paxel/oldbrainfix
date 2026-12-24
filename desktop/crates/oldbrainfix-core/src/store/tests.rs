@@ -504,6 +504,43 @@ fn read_again_an_entitys_entries_come_from_what_is_held() -> Result<()> {
     Ok(())
 }
 
+/// Two threads on one store, as the window and a background reader
+/// are: what one reads holds every entity asked for, and what it wrote
+/// itself, whatever the other lets go of meanwhile.
+#[test]
+fn read_while_another_thread_reads_and_writes_nothing_is_missing_or_old() -> Result<()> {
+    let store = Arc::new(store());
+    let ids: Vec<String> = (0..20).map(|i| format!("note:n{i}")).collect();
+    for id in &ids {
+        store.append(id, "text", Some("0"), None)?;
+    }
+    let (theirs, their_ids) = (store.clone(), ids.clone());
+    let writer = std::thread::spawn(move || -> Result<()> {
+        for round in 1..=500_usize {
+            let id = &their_ids[round % their_ids.len()];
+            let text = round.to_string();
+            theirs.append(id, "text", Some(&text), None)?;
+            let read = theirs.current_fields_of(their_ids.iter().map(String::as_str))?;
+            assert_eq!(read.len(), their_ids.len());
+            let written = read.get(id).and_then(|fields| fields.get("text"));
+            assert_eq!(written, Some(text.as_str()));
+        }
+        Ok(())
+    });
+    while !writer.is_finished() {
+        let read = store.current_fields_of(ids.iter().map(String::as_str))?;
+        assert_eq!(read.len(), ids.len());
+    }
+    match writer.join() {
+        Ok(done) => done?,
+        Err(_) => panic!("the writing thread failed"),
+    }
+    let read = store.current_fields_of(ids.iter().map(String::as_str))?;
+    let last = read.get("note:n0").and_then(|fields| fields.get("text"));
+    assert_eq!(last, Some("500"));
+    Ok(())
+}
+
 #[test]
 fn an_entry_written_lets_only_its_entity_go() -> Result<()> {
     let store = store();
