@@ -5,20 +5,23 @@
 //! the top of the Note dialog, over its name, the Occurrence the Note
 //! asks to check off, "Due 15:00" or "Missed" with its day, with Done,
 //! Snooze and Not today (#269), and for a one-time Reminder, the Note's
-//! only one, "Done and move to trash".
+//! only one, "Done and move to trash". Under the boxes, the line of
+//! each of its Routines paused now, "Back on 11 Jan" or "Paused", beside
+//! a pause icon (obf-1378): a paused Routine has no box to tick.
 
 use std::collections::HashMap;
 
 use egui::{Id, RichText, Role, Sense, Ui, WidgetInfo};
 use oldbrainfix_core::{
-    AgendaRow, Checklists, Day, Occurrence, OpenOccurrence, Result, RoutineOccurrence, Sessions,
-    Store,
+    AgendaRow, Checklists, Day, Occurrence, OpenOccurrence, Result, RoutineOccurrence, Routines,
+    Sessions, SnoozeLevel, Store, WallClock,
 };
 
 use crate::checklist_view::paint_box;
+use crate::icons;
 use crate::l10n::L10n;
 use crate::occurrence_answers::{self, Answer, Answers};
-use crate::schedule_text::{day_text, occurrence_time};
+use crate::schedule_text::{day_text, occurrence_time, pause_line};
 use crate::theme::{self, Tones};
 
 /// Today's Occurrence of a Routine or Reminder on its Note's card, and
@@ -51,6 +54,49 @@ pub fn read(
         out.insert(note, shown);
     }
     Ok(out)
+}
+
+/// The lines of the Routines paused now of each Note of `listed`, by
+/// Note (obf-1378): "Back on 11 Jan" or "Paused", none of a Routine in
+/// the trash. Read from the person's pauses, which are few.
+pub fn pauses(
+    store: &Store,
+    wall: &WallClock,
+    t: &L10n,
+    listed: &[String],
+) -> Result<HashMap<String, Vec<String>>> {
+    let routines = Routines::new(store);
+    let pauses = routines.pauses()?;
+    let now = store.now();
+    let today = Day::today(now, wall);
+    let mut out: HashMap<String, Vec<String>> = HashMap::new();
+    for id in pauses.by_routine.keys() {
+        let Some(routine) = routines.by_id(id)?.filter(|r| !r.is_trashed()) else {
+            continue;
+        };
+        if !listed.contains(&routine.note_id) {
+            continue;
+        }
+        if let Some(pause) = pauses.holding(&routine, now, wall) {
+            let line = pause_line(t, pause.back_on, today);
+            out.entry(routine.note_id.clone()).or_default().push(line);
+        }
+    }
+    Ok(out)
+}
+
+/// The lines of a card's Routines paused now, under its boxes, each
+/// beside a pause icon where a box would be (obf-1378).
+pub fn paused_rows(ui: &mut Ui, lines: &[String]) {
+    for line in lines {
+        ui.horizontal(|ui| {
+            let text = ui.visuals().text_color();
+            let (rect, _) = ui.allocate_exact_size(egui::vec2(28.0, 28.0), Sense::hover());
+            let icon = egui::Rect::from_center_size(rect.center(), egui::vec2(20.0, 20.0));
+            icons::paint(ui.painter(), icon, icons::PAUSE, text);
+            ui.label(RichText::new(line).size(14.0).color(text));
+        });
+    }
 }
 
 fn checks(store: &Store, row: &AgendaRow) -> Result<bool> {
@@ -175,7 +221,7 @@ pub fn open_lines(
     ui: &mut Ui,
     t: &L10n,
     open: &[OpenOccurrence],
-    (today, trashes): (Day, bool),
+    (today, trashes, level): (Day, bool, SnoozeLevel),
 ) -> Option<OpenAsked> {
     let mut asked = None;
     for o in open {
@@ -189,6 +235,7 @@ pub fn open_lines(
             // Snooze rings from now on: not for one Missed.
             let snooze = Answers {
                 snooze: true,
+                level,
                 ..Answers::default()
             };
             let not_today = Answers {

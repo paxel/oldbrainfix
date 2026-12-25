@@ -1,15 +1,19 @@
+import 'dates.dart';
+
 import 'dart:async';
 
 import 'package:flutter/foundation.dart' show ValueListenable, setEquals;
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/scheduler.dart';
-import 'package:intl/intl.dart';
+import 'package:flutter/services.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
+import '../l10n/app_localizations.dart';
 import 'app_lock.dart';
 import 'big_screen.dart';
 import 'card_glance.dart';
+import 'card_occurrences.dart' show pausedByNote;
 import 'found_marks.dart';
 import 'l10n.dart';
 import 'linked_from_reader.dart';
@@ -701,13 +705,21 @@ class _SwipeDrag extends HorizontalDragGestureRecognizer {
 /// [tags], typing `#` shows the tags of the tag tree that start with what
 /// is typed as chips under it (#267, Q639), whose tap fills one in; the
 /// Notes of the Areas of [closedTags], the locked Areas closed now, are
-/// left out of them. Each letter typed shows at once, ✕ with it, and
-/// runs [onChanged]; a text set as a whole, cleared, a tag picked or
-/// Search on the keyboard, runs [onSet], or [onChanged] without it.
-class BrowserSearchField extends StatelessWidget {
+/// left out of them. With [filters], typing `+` or `-` opens a popup
+/// under it that completes a search filter (obf-1361, [FilterCompletion]):
+/// a tap on a row, Tab or Enter takes it, the arrows pick one, Escape
+/// leaves the filter typed as text, as typing on past what fits does.
+/// Each letter typed shows at once, ✕ with it, and runs [onChanged]; a
+/// text set as a whole, cleared, a tag picked or Search on the keyboard,
+/// runs [onSet], or [onChanged] without it; a row of the popup taken
+/// runs [onChanged].
+class BrowserSearchField extends StatefulWidget {
   /// How long typing pauses before a search over the Notes runs
   /// (obf-1068, C11): a search per letter made each letter wait on it.
   static const pause = Duration(milliseconds: 300);
+
+  /// The rows the filter popup shows at most before it scrolls.
+  static const filterRows = 6;
 
   final TextEditingController controller;
   final String hint;
@@ -715,6 +727,10 @@ class BrowserSearchField extends StatelessWidget {
   final ValueChanged<String>? onSet;
   final Store? tags;
   final Set<String> closedTags;
+
+  /// What a filter may be completed with, asked once the field's text
+  /// first holds a filter being typed while it has the keyboard.
+  final FilterChoices Function()? filters;
 
   const BrowserSearchField({
     super.key,
@@ -724,51 +740,293 @@ class BrowserSearchField extends StatelessWidget {
     this.onSet,
     this.tags,
     this.closedTags = const {},
+    this.filters,
   });
 
-  ValueChanged<String> get _set => onSet ?? onChanged;
+  @override
+  State<BrowserSearchField> createState() => _BrowserSearchFieldState();
+}
+
+class _BrowserSearchFieldState extends State<BrowserSearchField> {
+  final _focus = FocusNode();
+  final _popup = OverlayPortalController();
+  final _link = LayerLink();
+
+  /// The choices read for the filter popup, until the keyboard leaves.
+  FilterChoices? _choices;
+
+  /// The completion the popup shows, null while it is hidden.
+  FilterCompletion? _completion;
+
+  /// The row picked, the first one at first.
+  int _picked = 0;
+
+  /// Where the filter starts that Escape left as text: no popup for it
+  /// until another one is typed.
+  int? _declined;
+
+  /// The text as a value was taken: no popup until it changes, so a
+  /// comma typed after the value offers the next one.
+  String? _quiet;
+
+  /// The width of the field, which the popup takes.
+  double _width = 0;
+
+  ValueChanged<String> get _set => widget.onSet ?? widget.onChanged;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.controller.addListener(_update);
+    _focus.addListener(_update);
+  }
+
+  @override
+  void didUpdateWidget(BrowserSearchField old) {
+    super.didUpdateWidget(old);
+    if (old.controller != widget.controller) {
+      old.controller.removeListener(_update);
+      widget.controller.addListener(_update);
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.controller.removeListener(_update);
+    _focus.dispose();
+    super.dispose();
+  }
 
   void _clear() {
-    controller.clear();
+    widget.controller.clear();
     _set('');
   }
 
   void _pick(String tag) {
-    controller.value = TextEditingValue(
+    widget.controller.value = TextEditingValue(
       text: tag,
       selection: TextSelection.collapsed(offset: tag.length),
     );
     _set(tag);
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final field = Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-      // ✕ follows the text itself, not the page's next search.
-      child: ListenableBuilder(
-        listenable: controller,
-        builder: (context, _) => TextField(
-          controller: controller,
-          onChanged: onChanged,
-          onSubmitted: _set,
-          textInputAction: TextInputAction.search,
-          decoration: InputDecoration(
-            hintText: hint,
-            prefixIcon: const Icon(Icons.search),
-            suffixIcon: controller.text.isEmpty
-                ? null
-                : IconButton(
-                    tooltip: context.t.clearSearch,
-                    onPressed: _clear,
-                    icon: const Icon(Icons.close),
+  /// The popup for the text and cursor as they are now.
+  void _update() {
+    final completion = _completionNow();
+    if (completion?.start != _declined) _declined = null;
+    final shown = completion != null && completion.start != _declined
+        ? completion
+        : null;
+    if (shown?.start != _completion?.start ||
+        shown?.candidates.length != _completion?.candidates.length) {
+      _picked = 0;
+    }
+    if (shown == null && _completion == null) return;
+    setState(() => _completion = shown);
+    if (shown == null) {
+      _popup.hide();
+    } else {
+      _popup.show();
+    }
+  }
+
+  FilterCompletion? _completionNow() {
+    final filters = widget.filters;
+    final value = widget.controller.value;
+    if (!_focus.hasFocus) _choices = null;
+    if (filters == null || !_focus.hasFocus || !value.selection.isCollapsed) {
+      return null;
+    }
+    if (value.text == _quiet) return null;
+    _quiet = null;
+    final cursor = value.selection.baseOffset;
+    if (FilterCompletion.startAt(value.text, cursor) == null) return null;
+    return FilterCompletion.at(
+      value.text,
+      cursor,
+      context.t.localeName,
+      _choices ??= filters(),
+    );
+  }
+
+  /// Takes the row [at] of the popup: its text in place of the filter
+  /// typed, the cursor after it, the keyboard kept.
+  void _take(int at) {
+    final completion = _completion;
+    if (completion == null || at >= completion.candidates.length) return;
+    final row = completion.candidates[at];
+    final (text, cursor) = completion.take(widget.controller.text, row);
+    if (row.step == CompletionStep.value) _quiet = text;
+    widget.controller.value = TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: cursor),
+    );
+    _focus.requestFocus();
+    widget.onChanged(text);
+  }
+
+  void _move(int by) {
+    final rows = _completion?.candidates.length ?? 0;
+    if (rows == 0) return;
+    setState(() => _picked = (_picked + by) % rows);
+  }
+
+  void _decline() {
+    _declined = _completion?.start;
+    _update();
+  }
+
+  void _submitted(String text) {
+    if (_completion != null) {
+      _take(_picked);
+    } else {
+      _set(text);
+    }
+  }
+
+  /// What a row says beside what it shows.
+  String? _beside(AppLocalizations t, FilterCandidate row) {
+    if (row.step == CompletionStep.filter) {
+      final name = switch (row.field) {
+        FilterField.kind => t.searchFilterKind,
+        FilterField.area => t.searchFilterArea,
+        FilterField.topic => t.searchFilterTopic,
+        FilterField.tag => t.searchFilterTag,
+      };
+      return row.include
+          ? t.searchFilterKeep(name)
+          : t.searchFilterLeaveOut(name);
+    }
+    if (row.kind case final kind?) return kindName(t, kind);
+    return row.areas;
+  }
+
+  Widget _rows(BuildContext context) {
+    final completion = _completion;
+    if (completion == null) return const SizedBox.shrink();
+    final t = context.t;
+    final theme = Theme.of(context);
+    return Align(
+      alignment: AlignmentDirectional.topStart,
+      child: CompositedTransformFollower(
+        link: _link,
+        showWhenUnlinked: false,
+        targetAnchor: Alignment.bottomLeft,
+        // Taps on it are the field's: the keyboard stays.
+        child: TextFieldTapRegion(
+          child: SizedBox(
+            width: _width,
+            child: Material(
+              key: const ValueKey('search-filter-popup'),
+              elevation: 4,
+              borderRadius: BorderRadius.circular(12),
+              clipBehavior: Clip.antiAlias,
+              child: Semantics(
+                label: t.searchFilterSuggestions,
+                container: true,
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxHeight: BrowserSearchField.filterRows * 48,
                   ),
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)),
+                  child: ListView(
+                    padding: EdgeInsets.zero,
+                    shrinkWrap: true,
+                    children: [
+                      for (final (i, row) in completion.candidates.indexed)
+                        ListTile(
+                          key: ValueKey('search-filter-${row.shown}'),
+                          dense: true,
+                          selected: i == _picked,
+                          selectedTileColor:
+                              theme.colorScheme.secondaryContainer,
+                          title: Text(row.shown),
+                          trailing: switch (_beside(t, row)) {
+                            final words? => Text(
+                              words,
+                              style: theme.textTheme.bodySmall,
+                            ),
+                            null => null,
+                          },
+                          onTap: () => _take(i),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
           ),
         ),
       ),
     );
-    final tags = this.tags;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final open = _completion != null;
+    final field = Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+      // ✕ follows the text itself, not the page's next search.
+      child: ListenableBuilder(
+        listenable: widget.controller,
+        builder: (context, _) => LayoutBuilder(
+          builder: (context, constraints) {
+            _width = constraints.maxWidth;
+            return CompositedTransformTarget(
+              link: _link,
+              child: OverlayPortal(
+                controller: _popup,
+                overlayChildBuilder: _rows,
+                child: CallbackShortcuts(
+                  bindings: open
+                      ? {
+                          const SingleActivator(LogicalKeyboardKey.tab): () =>
+                              _take(_picked),
+                          const SingleActivator(LogicalKeyboardKey.enter): () =>
+                              _take(_picked),
+                          const SingleActivator(
+                            LogicalKeyboardKey.arrowDown,
+                          ): () =>
+                              _move(1),
+                          const SingleActivator(
+                            LogicalKeyboardKey.arrowUp,
+                          ): () =>
+                              _move(-1),
+                          const SingleActivator(LogicalKeyboardKey.escape):
+                              _decline,
+                        }
+                      : const {},
+                  child: TextField(
+                    controller: widget.controller,
+                    focusNode: _focus,
+                    onChanged: widget.onChanged,
+                    onSubmitted: _submitted,
+                    // While the popup is open, Search on the keyboard
+                    // takes a row and the keyboard stays.
+                    onEditingComplete: open ? () {} : null,
+                    textInputAction: TextInputAction.search,
+                    decoration: InputDecoration(
+                      hintText: widget.hint,
+                      prefixIcon: const Icon(Icons.search),
+                      suffixIcon: widget.controller.text.isEmpty
+                          ? null
+                          : IconButton(
+                              tooltip: context.t.clearSearch,
+                              onPressed: _clear,
+                              icon: const Icon(Icons.close),
+                            ),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+    final tags = widget.tags;
     if (tags == null) return field;
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -777,9 +1035,9 @@ class BrowserSearchField extends StatelessWidget {
         field,
         TagSuggestions(
           store: tags,
-          controller: controller,
+          controller: widget.controller,
           onPick: _pick,
-          closed: closedTags,
+          closed: widget.closedTags,
         ),
       ],
     );
@@ -1099,7 +1357,7 @@ List<Widget> diaryCards(
   void Function(Note note, Finding at)? onFind,
 }) {
   final locale = Localizations.localeOf(context).toString();
-  final when = DateFormat.yMd(locale).add_Hm();
+  final when = numericDate(locale).add_Hm();
   // What the cards read, kept with the list as loaded (obf-1069): a tap
   // that switches a card or ticks its box reads none of it again; a list
   // read anew, after any change to the log, reads it anew, as does a new
@@ -1132,6 +1390,11 @@ List<Widget> diaryCards(
   List<AgendaRow> todayOf(Note note) =>
       (reads.today ??= routines.todayByNote(deviceWallClock))[note.id] ??
       const [];
+  final t = context.t;
+  // The lines of their Routines paused now (obf-1378), by Note, read in
+  // one pass when the first card asks; none at all without a pause.
+  Map<String, String> pausedOf(Note note) =>
+      (reads.paused ??= pausedByNote(routines, t, locale))[note.id] ?? const {};
   // The Notes Hidden from AI (#267), read once for the list and kept by
   // the core until the log changes; without a mark no card walks up from
   // its Note.
@@ -1241,14 +1504,18 @@ List<Widget> diaryCards(
               login: notes,
               kind: () =>
                   reads.kinds[note.id] ??= NoteKinds(notes.store).of(note.id),
-              glance: () => reads.glances[note.id] ??= glances.of(
+              glance: () => reads.glances[note.id] ??= glances.glance(
                 note.id,
                 kind: reads.kinds[note.id] ??= NoteKinds(notes.store)
                     .of(note.id),
               ),
               boxes: boxTicks(notes, placed, onChanged),
               onTable: tableEdit(notes, placed, onChanged),
-              occurrences: (read: () => todayOf(note), routines: routines),
+              occurrences: (
+                read: () => todayOf(note),
+                routines: routines,
+                paused: () => pausedOf(note),
+              ),
               onTap: switch ((found.firstOrNull, onFind)) {
                 (final at?, final find?) => () => find(note, at),
                 _ => onSwitch == null ? null : () => onSwitch(note),
@@ -1347,6 +1614,7 @@ class _ListReads {
   Map<String, Checklist>? checklists;
   Map<String, ShoppingList>? shopping;
   Map<String, List<AgendaRow>>? today;
+  Map<String, Map<String, String>>? paused;
   Set<String>? hidden;
   Set<String>? starred;
   Set<String>? closed;
@@ -1356,7 +1624,7 @@ class _ListReads {
 
   /// Whether each Note's Kind ever merges (obf-1236).
   final merges = <String, bool>{};
-  final glances = <String, List<String>>{};
+  final glances = <String, CardGlance>{};
   Map<String, ({String id, String name})>? packFrom;
 
   /// The places the search [findQuery] found in each Note (obf-1047).

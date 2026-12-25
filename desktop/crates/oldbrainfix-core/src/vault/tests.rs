@@ -137,6 +137,8 @@ fn full(clock: &Arc<parking_lot::Mutex<DateTime<Utc>>>) -> Made<Store> {
     shopping.make(&shop.id)?;
     shopping.add(&shop.id, "Bread", &utc)?;
     let milk = shopping.add(&shop.id, "Milk", &utc)?;
+    // A time set, as a new Line is Once (obf-1356): Milk stays struck.
+    shopping.set_reappear(&milk, crate::shopping_lists::Reappear::FALLBACK)?;
     shopping.check(&milk, &utc)?;
     set(6, 7);
     let weight = notes.capture("Weight", Some(&health.id), None)?;

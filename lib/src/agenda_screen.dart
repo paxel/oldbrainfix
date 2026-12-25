@@ -1,9 +1,10 @@
+import 'dates.dart';
+
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart'
     show RenderAbstractViewport, RenderSliverMultiBoxAdaptor;
-import 'package:intl/intl.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import '../l10n/app_localizations.dart';
@@ -14,6 +15,7 @@ import 'agenda_rows.dart';
 import 'agenda_widget.dart';
 import 'agenda_reader.dart';
 import 'alarm_platform.dart';
+import 'ask_screen.dart' show openAsk;
 import 'alarm_sync.dart';
 import 'announcements.dart';
 import 'app_lock.dart';
@@ -441,6 +443,10 @@ class _AgendaScreenState extends State<AgendaScreen> with TicksAtOnce {
   /// one undoes what the first did.
   final _tapped = <String, bool>{};
 
+  /// The picks "Another one" swapped in until the next read is in, by
+  /// [_swapKey] of the pick the last read had there (obf-1367).
+  final _swapped = <String, SessionPick>{};
+
   /// The key of the box of a Routine's [occurrence], of one of its Lines
   /// with [line], a Frog's with [frog], or a list's Line with [line]
   /// alone.
@@ -512,6 +518,7 @@ class _AgendaScreenState extends State<AgendaScreen> with TicksAtOnce {
   /// Shows what [load] read.
   void _apply(AgendaLoad load) {
     _tapped.clear();
+    _swapped.clear();
     final frogs = _frogsToday = load.frogs;
     _show(
       _appointments.isEmpty
@@ -853,6 +860,10 @@ class _AgendaScreenState extends State<AgendaScreen> with TicksAtOnce {
         final mode = await widget.requests.take();
         if (mode == null || !mounted) return;
         _closeFan();
+        if (mode == CaptureMode.ask) {
+          await openAsk(context, widget.notes.store);
+          continue;
+        }
         await captureNote(
           context,
           widget.notes,
@@ -1083,17 +1094,11 @@ class _AgendaScreenState extends State<AgendaScreen> with TicksAtOnce {
   }
 
   /// Opens the Shopping List or Checklist of [note] in its editor, its
-  /// locked Area first; with [newLine] the cursor in a new Line after
-  /// the open ones (#276).
-  Future<void> _openList(Note note, {bool newLine = false}) async {
+  /// locked Area first, without a cursor and without the keyboard
+  /// (obf-1374).
+  Future<void> _openList(Note note) async {
     if (!await _openAreaOfNote(note) || !mounted) return;
-    await openNote(
-      context,
-      widget.notes,
-      widget.places,
-      note,
-      typeLines: newLine,
-    );
+    await openNote(context, widget.notes, widget.places, note);
     if (!mounted) return;
     _closeAreas();
     _reload();
@@ -1185,6 +1190,7 @@ class _AgendaScreenState extends State<AgendaScreen> with TicksAtOnce {
     final answers = occurrenceAnswerItems<Object>(
       t,
       (answer) => answer,
+      level: widget.notes.store.snoozeLevel,
       snooze: snooze,
       notToday: notToday,
       tomorrow: tomorrow,
@@ -1241,10 +1247,32 @@ class _AgendaScreenState extends State<AgendaScreen> with TicksAtOnce {
     _reload();
   }
 
-  void _anotherPick(SessionOccurrence today, SessionPick pick) {
-    _sessions.another(today.session.id, today.occurrence, pick.noteId);
+  /// "Another one" on the pick shown in place of the pick [read] of the
+  /// last read: the pick it swaps in shows at once, before the read off
+  /// the UI thread is in (obf-1367), as a tapped box does (#207).
+  void _anotherPick(SessionOccurrence today, SessionPick pick, String read) {
+    final next = _sessions.another(
+      today.session.id,
+      today.occurrence,
+      pick.noteId,
+    );
+    if (next != null) {
+      final store = widget.notes.store;
+      setState(
+        () => _swapped[_swapKey(today, read)] = SessionPick(
+          noteId: next,
+          note: widget.notes.byId(next),
+          tally: Tallies(store).byNote(next),
+          entries: const [],
+        ),
+      );
+    }
     _reload();
   }
+
+  /// The key of the pick [noteId] of [today] as the last read had it.
+  static String _swapKey(SessionOccurrence today, String noteId) =>
+      '${today.session.id}@${today.occurrence.key}/$noteId';
 
   /// An Occurrence's group (#208): its box, time and title as the
   /// heading, and under it a Session's picks or a Checklist Routine's
@@ -1349,33 +1377,35 @@ class _AgendaScreenState extends State<AgendaScreen> with TicksAtOnce {
     final (:today, masked: hidden, :opens, :swaps) = picks;
     final decimal = decimalSign(context);
     return [
-      for (final (i, pick) in agendaPicks(
-        picks,
-        hidesChecked: _hidesChecked,
-      )) ...[
-        AgendaEntry(
-          key: ValueKey('session-pick-${pick.noteId}'),
-          boxKey: ValueKey('session-check-${pick.noteId}'),
-          text: hidden[i] ? t.maskedTally : pickText(t, pick, _system, decimal),
-          checked: pick.done,
-          onBox: opens[i] ? () => _openPick(today, pick) : null,
-          onTap: opens[i] ? () => _openPick(today, pick) : null,
-        ),
-        // The control goes below its text.
-        if (swaps && !pick.done)
-          Padding(
-            padding: EdgeInsets.only(left: AgendaSizes.of(context).indent),
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton.icon(
-                key: ValueKey('session-another-${pick.noteId}'),
-                onPressed: () => _anotherPick(today, pick),
-                icon: const Icon(Icons.swap_horiz),
-                label: Text(t.sessionAnother),
+      for (final (i, read) in agendaPicks(picks, hidesChecked: _hidesChecked))
+        for (final pick in [
+          _swapped[_swapKey(today, read.noteId)] ?? read,
+        ]) ...[
+          AgendaEntry(
+            key: ValueKey('session-pick-${pick.noteId}'),
+            boxKey: ValueKey('session-check-${pick.noteId}'),
+            text: hidden[i]
+                ? t.maskedTally
+                : pickText(t, pick, _system, decimal),
+            checked: pick.done,
+            onBox: opens[i] ? () => _openPick(today, pick) : null,
+            onTap: opens[i] ? () => _openPick(today, pick) : null,
+          ),
+          // The control goes below its text.
+          if (swaps && !pick.done)
+            Padding(
+              padding: EdgeInsets.only(left: AgendaSizes.of(context).indent),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  key: ValueKey('session-another-${pick.noteId}'),
+                  onPressed: () => _anotherPick(today, pick, read.noteId),
+                  icon: const Icon(Icons.swap_horiz),
+                  label: Text(t.sessionAnother),
+                ),
               ),
             ),
-          ),
-      ],
+        ],
     ];
   }
 
@@ -1445,7 +1475,7 @@ class _AgendaScreenState extends State<AgendaScreen> with TicksAtOnce {
   /// no box, and its open Lines under it, then those checked today struck
   /// for the day (#276), each with its box, which checks or unchecks it;
   /// or, as chosen for it or Masked, the heading alone with how many are
-  /// open. A tap opens the list, on the heading in a new Line (#276).
+  /// open. A tap opens the list, without a cursor (obf-1374).
   Widget _shoppingRow(AppLocalizations t, ShoppingRow shopping) {
     final (:note, :area, :masked, :lines, :struck, :count, :checks) = shopping;
     final title = _listTitle(t, note, t.shoppingHeading);
@@ -1456,7 +1486,7 @@ class _AgendaScreenState extends State<AgendaScreen> with TicksAtOnce {
       title: lines.isNotEmpty
           ? title
           : t.shoppingRowOpen(masked ? t.maskedShoppingList : title, count),
-      onTap: () => _openList(note, newLine: true),
+      onTap: () => _openList(note),
       entries: [
         for (final line in lines)
           if (_tap(_boxKey(line: line.id)) ?? struck.contains(line.id)
@@ -1477,8 +1507,8 @@ class _AgendaScreenState extends State<AgendaScreen> with TicksAtOnce {
   /// the heading, with no box, and its open Lines under it with those
   /// checked today struck for the day (#276), each with its box; without
   /// Lines, as a Masked one, the heading alone with the count, "Private
-  /// Checklist: 3 of 7 open". A tap opens the list, on the heading in a
-  /// new Line (#276).
+  /// Checklist: 3 of 7 open". A tap opens the list, without a cursor
+  /// (obf-1374).
   Widget _checklistRow(AppLocalizations t, ChecklistRow row) {
     final (:note, :area, :masked, :list, :lines, :checks) = row;
     final title = _listTitle(t, note, t.checklistHeading);
@@ -1493,7 +1523,7 @@ class _AgendaScreenState extends State<AgendaScreen> with TicksAtOnce {
               list.openCount,
               list.count,
             ),
-      onTap: () => _openList(note, newLine: true),
+      onTap: () => _openList(note),
       entries: [
         for (final line in lines)
           if (_tap(_boxKey(line: line.id)) ?? line.checked case final checked)
@@ -1791,7 +1821,7 @@ class _AgendaScreenState extends State<AgendaScreen> with TicksAtOnce {
                   _Heading(t.justCaptured),
                   NoteCard(
                     note: captured.note,
-                    when: DateFormat.yMd(locale).add_Hm(),
+                    when: numericDate(locale).add_Hm(),
                     area: captured.area,
                     topic: captured.topic,
                     showPlace: true,
@@ -1830,7 +1860,7 @@ class _AgendaScreenState extends State<AgendaScreen> with TicksAtOnce {
                     login: widget.notes,
                     kind: () =>
                         NoteKinds(widget.notes.store).of(captured.note.id),
-                    glance: () => glances.of(captured.note.id),
+                    glance: () => glances.glance(captured.note.id),
                     boxes: boxTicks(widget.notes, captured, _reload),
                     onTable: tableEdit(widget.notes, captured, _reload),
                     onTap: () => setState(

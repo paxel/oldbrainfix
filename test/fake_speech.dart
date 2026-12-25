@@ -39,6 +39,8 @@ class FakeSpeech implements SpeechPlatform {
   final prompts = <TranscriptPrompts>[];
   var picks = 0;
   var cancels = 0;
+  var pauses = 0;
+  var resumes = 0;
   var discards = 0;
   var removes = 0;
   var idles = 0;
@@ -95,6 +97,12 @@ class FakeSpeech implements SpeechPlatform {
     cancels++;
     bring(null);
   }
+
+  @override
+  Future<void> pause() async => pauses++;
+
+  @override
+  Future<void> resume() async => resumes++;
 
   @override
   Future<bool> onMobileData() async => mobileData;

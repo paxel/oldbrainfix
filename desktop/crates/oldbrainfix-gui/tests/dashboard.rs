@@ -18,10 +18,11 @@ use oldbrainfix_core::account_notes::AccountNotes;
 use oldbrainfix_core::checklists::Checklists;
 use oldbrainfix_core::logins::Logins;
 use oldbrainfix_core::person_notes::PersonNotes;
+use oldbrainfix_core::places::{keys as place_keys, starter_id};
 use oldbrainfix_core::search::Search;
 use oldbrainfix_core::tallies::Tallies;
 use oldbrainfix_core::{
-    ClockTime, Day, Notes, Recurrence, Routines, Schedule, SigningKey, Store, parse_time,
+    ClockTime, Day, Notes, Places, Recurrence, Routines, Schedule, SigningKey, Store, parse_time,
 };
 use oldbrainfix_gui::app::open_note_groups;
 use oldbrainfix_gui::{App, Page, Selection};
@@ -220,11 +221,11 @@ fn the_kind_buttons_count_and_open_the_search_filtered_to_their_kind() -> TestRe
     assert!(shows(&harness, "Checklists, 1 Checklist"));
     assert!(shows(&harness, "Shopping Lists"));
     // As many as the search lists.
-    assert_eq!(Search::new(&store).notes("kind:login", None)?.len(), 2);
+    assert_eq!(Search::new(&store).notes("+kind:login", None)?.len(), 2);
 
     click(&mut harness, "Logins, 2 Logins");
     assert_eq!(harness.state().selection(), &Selection::All);
-    assert_eq!(harness.state().query(), "kind:login");
+    assert_eq!(harness.state().query(), "+kind:login");
     let mut shown = harness.state().shown_notes();
     shown.sort();
     let mut logins = vec![bank.clone(), mail];
@@ -232,7 +233,7 @@ fn the_kind_buttons_count_and_open_the_search_filtered_to_their_kind() -> TestRe
     assert_eq!(shown, logins);
 
     // With a word, the Logins holding it.
-    harness.state_mut().set_query("kind:login bank");
+    harness.state_mut().set_query("+kind:login bank");
     harness.run();
     assert_eq!(harness.state().shown_notes(), vec![bank]);
 
@@ -246,8 +247,44 @@ fn the_kind_buttons_count_and_open_the_search_filtered_to_their_kind() -> TestRe
     app.select(Selection::Dashboard);
     let mut harness = self::harness(app);
     click(&mut harness, "Zugänge, 2 Zugänge");
-    assert_eq!(harness.state().query(), "art:zugang");
+    assert_eq!(harness.state().query(), "+art:zugang");
     assert_eq!(harness.state().shown_notes().len(), 2);
+    Ok(())
+}
+
+/// The search's Area filter (obf-1360) knows a Starter Set Area by the
+/// name the app shows in German as well as by the one stored, beside the
+/// Kind filter a Kind button typed in; without its sign it is text.
+#[test]
+fn in_german_the_search_filters_by_an_area_named_as_shown() -> TestResult {
+    let store = Arc::new(store()?);
+    let places = Places::new(&store);
+    places.plant_starter_set(&["household", "car"])?;
+    let area = |slug: &str| starter_id(place_keys::TYPE_AREA, slug);
+    let notes = Notes::new(&store);
+    let home = notes.capture("Router", Some(&area("household")), None)?.id;
+    Logins::new(&store).make(&home)?;
+    let garage = notes.capture("Garage", Some(&area("car")), None)?.id;
+    Logins::new(&store).make(&garage)?;
+    let mut app = App::new(store, "de");
+    app.select(Selection::Dashboard);
+    let mut harness = harness(app);
+    click(&mut harness, "Zugänge, 2 Zugänge");
+    assert_eq!(harness.state().query(), "+art:zugang");
+    let mut search = |query: &str| {
+        harness.state_mut().set_query(query);
+        harness.run();
+        harness.state().shown_notes()
+    };
+    // The name shown and the one stored alike.
+    for query in [
+        "+art:zugang +bereich:Haushalt",
+        "+kind:login +area:household",
+    ] {
+        assert_eq!(search(query), vec![home.clone()], "{query}");
+    }
+    assert_eq!(search("+art:zugang -bereich:haushalt"), vec![garage]);
+    assert!(search("art:zugang").is_empty());
     Ok(())
 }
 

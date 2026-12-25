@@ -7,7 +7,9 @@
 //! button takes it away at once and Ctrl+Z makes it again; a Note this
 //! Device may not change shows neither Relate to… nor a remove button. A
 //! kind another app wrote shows by its name, and the AI review words a
-//! Relation it drafts.
+//! Relation it drafts. Change Relation sets its kind and note, the pencil
+//! opens the other Note on top, closing it coming back, and a Tally's row
+//! adds an entry (obf-1352).
 
 // A test may unwrap, expect, panic and index, its helpers too (#229).
 #![allow(
@@ -211,6 +213,103 @@ fn a_kind_another_app_wrote_shows_by_its_name() -> TestResult {
     Ok(())
 }
 
+#[test]
+fn change_relation_changes_its_kind_and_its_note_worded_from_the_note_open() -> TestResult {
+    // obf-1352: from the trip, which the day's Relation points at.
+    let (store, trip, day) = trip_and_day()?;
+    let id = Relations::new(&store).relate(&day, &trip, kinds::FOLLOWS, "After the flight")?;
+    let mut harness = window(&store, &trip);
+    click(&mut harness, Role::Button, "Change Relation")?;
+    assert!(says(&harness, "Change Relation"));
+    // Its own kind chosen, the kinds worded from the trip.
+    let picked = harness
+        .query_all_by_role_and_label(Role::RadioButton, "Followed by")
+        .last()
+        .and_then(|n| n.accesskit_node().toggled());
+    assert_eq!(picked, Some(egui::accesskit::Toggled::True));
+    click(&mut harness, Role::RadioButton, "Written about in")?;
+    // Its note in the field, replaced.
+    harness.key_press_modifiers(Modifiers::COMMAND, Key::A);
+    harness.get_by(|n| n.is_focused()).type_text("By train");
+    harness.run();
+    click(&mut harness, Role::Button, "Save")?;
+
+    let held = Relations::new(&store).held_by(&day)?;
+    assert_eq!(held.len(), 1);
+    assert_eq!(held[0].id, id);
+    assert_eq!(held[0].target, trip);
+    assert_eq!(held[0].kind, kinds::ABOUT);
+    assert_eq!(held[0].note, "By train");
+    assert!(has(
+        &harness,
+        Role::Link,
+        "Written about in: Day one in Paris"
+    ));
+    Ok(())
+}
+
+#[test]
+fn the_pencil_opens_the_other_note_on_top_and_closing_it_comes_back() -> TestResult {
+    // obf-1352.
+    let (store, trip, day) = trip_and_day()?;
+    Relations::new(&store).relate(&day, &trip, kinds::RELATED, "")?;
+    let mut harness = window(&store, &day);
+    click(&mut harness, Role::Button, "Open the other Note")?;
+    assert_eq!(harness.state().selected_note(), Some(trip.as_str()));
+    harness.state_mut().close_note();
+    harness.run();
+    assert_eq!(harness.state().selected_note(), Some(day.as_str()));
+    // Closed again, nothing comes back.
+    harness.state_mut().close_note();
+    harness.run();
+    assert_eq!(harness.state().selected_note(), None);
+    Ok(())
+}
+
+#[test]
+fn a_notes_own_window_changes_a_relation_too() -> TestResult {
+    // obf-1352: in a Note's own window as in the Note dialog.
+    let (store, trip, day) = trip_and_day()?;
+    Relations::new(&store).relate(&day, &trip, kinds::RELATED, "")?;
+    let app = App::for_note_window(store.clone(), "en", &day, true);
+    let mut harness = Harness::builder()
+        .with_accessibility_check(false)
+        .with_size(egui::vec2(900.0, 1200.0))
+        .build_ui_state(
+            |ui, app: &mut App| {
+                App::install(ui.ctx());
+                app.show_note_window(ui);
+            },
+            app,
+        );
+    harness.run();
+    assert!(has(&harness, Role::Button, "Open the other Note"));
+    click(&mut harness, Role::Button, "Change Relation")?;
+    click(&mut harness, Role::RadioButton, "Follows")?;
+    click(&mut harness, Role::Button, "Save")?;
+    let held = Relations::new(&store).held_by(&day)?;
+    assert_eq!(held.len(), 1);
+    assert_eq!(held[0].kind, kinds::FOLLOWS);
+    assert!(has(&harness, Role::Link, "Follows: Paris trip"));
+    Ok(())
+}
+
+#[test]
+fn a_tallys_row_adds_an_entry_to_it() -> TestResult {
+    // obf-1352.
+    use oldbrainfix_core::Tallies;
+    use oldbrainfix_core::person_notes::PersonNotes;
+    let store = Arc::new(store_of(9, "Desk")?);
+    let anna = PersonNotes::new(&store).add("Anna", None)?;
+    Tallies::new(&store).make_met_with_person(&anna, "Met with", "Met", None)?;
+    let mut harness = window(&store, &anna);
+    click(&mut harness, Role::Button, "Add entry")?;
+    assert!(has(&harness, Role::Button, "Save"));
+    // Still on the Person.
+    assert_eq!(harness.state().selected_note(), Some(anna.as_str()));
+    Ok(())
+}
+
 /// Ann's Home with her trip and day, the day part of the trip, shared
 /// with Ben as a Member: Ben's store, the trip's id and the day's.
 fn shared() -> Result<(Arc<Store>, String, String), Box<dyn std::error::Error>> {
@@ -257,6 +356,9 @@ fn a_note_this_device_may_not_change_shows_no_remove_and_no_relate_to() -> TestR
     let mut harness = window(&ben, &day);
     assert!(has(&harness, Role::Link, "Part of: Paris trip"));
     assert!(!has(&harness, Role::Button, "Remove Relation"));
+    // Nor Change Relation, but the pencil to the trip (obf-1352).
+    assert!(!has(&harness, Role::Button, "Change Relation"));
+    assert!(has(&harness, Role::Button, "Open the other Note"));
     assert!(!rail::shows_anywhere(&mut harness, "Relate to…"));
     // Nor on the trip, which shows the day as its part (obf-1238): Ann's
     // day holds it.
@@ -306,6 +408,10 @@ fn a_person_shows_the_last_tick_and_counts_of_the_tally_that_met_it() -> TestRes
     let ticked = std::collections::BTreeMap::from([(field, 1.0)]);
     let at = DateTime::parse_from_rfc3339("2026-12-03T12:00:00Z")?.with_timezone(&Utc);
     tallies.add(&met, &ticked, "", Some(at))?;
+    // Weeks from Sunday whatever this computer's region (obf-1376): the
+    // 3rd lies in the week before.
+    oldbrainfix_core::PersonSettings::new(&store)
+        .set_first_day(oldbrainfix_core::FirstDay::Sunday)?;
     let harness = window(&store, &anna);
     assert!(says(&harness, "Related"));
     assert!(says(&harness, "Last: 3 days ago"));
@@ -318,5 +424,55 @@ fn a_person_shows_the_last_tick_and_counts_of_the_tally_that_met_it() -> TestRes
     // The Tally names the Person, without counts of its own there.
     let harness = window(&store, &met);
     assert!(says(&harness, "Met: Anna"));
+    Ok(())
+}
+
+#[test]
+fn a_persons_detailed_card_shows_the_tally_it_met_with_its_entries() -> TestResult {
+    // obf-1353: the Tally's own detailed view under the Person's card.
+    use oldbrainfix_core::Tallies;
+    use oldbrainfix_core::person_notes::PersonNotes;
+    let store = Arc::new(store_of(9, "Desk")?);
+    let friends = Places::new(&store).add_area("Friends")?.id;
+    let anna = PersonNotes::new(&store).add("Anna", Some(&friends))?;
+    let tallies = Tallies::new(&store);
+    let met = tallies.make_met_with_person(&anna, "Met with", "Met", None)?;
+    let field = tallies.by_note(&met)?.ok_or("a Tally")?.fields[0]
+        .id
+        .clone();
+    let ticked = std::collections::BTreeMap::from([(field, 1.0)]);
+    tallies.add(&met, &ticked, "", None)?;
+    let mut app = App::new(store.clone(), "en");
+    app.select(Selection::Place(friends));
+    let mut harness = Harness::builder()
+        .with_accessibility_check(false)
+        .with_size(egui::vec2(1280.0, 1200.0))
+        .build_ui_state(
+            |ui, app: &mut App| {
+                App::install(ui.ctx());
+                app.show(ui);
+            },
+            app,
+        );
+    harness.run();
+    // Only Anna is listed: the Tally shows under her card.
+    assert!(says(&harness, "Met with Anna"));
+    // Its Check field's last tick, above its grid of the last three
+    // weeks with today ticked, as on its own card (obf-1375).
+    assert!(says(&harness, "Last: today"));
+    assert_eq!(
+        harness
+            .query_all_by_label_contains("Today, ")
+            .filter(|n| n
+                .accesskit_node()
+                .label()
+                .is_some_and(|l| l.ends_with(": ticked")))
+            .count(),
+        1
+    );
+    // Its "Add entry" opens the Tally's entry form, no Note opened.
+    click(&mut harness, Role::Button, "Add entry")?;
+    assert!(has(&harness, Role::Button, "Save"));
+    assert_eq!(harness.state().selected_note(), None);
     Ok(())
 }

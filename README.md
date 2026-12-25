@@ -28,44 +28,49 @@
 </div>
 
 <p align="center">
-  Note and reminder app for Android, with a desktop app for Linux, Windows and macOS.<br/>
+  A note and reminder app for Android and the iPhone, with a desktop app for Linux, Windows and macOS.<br/>
   No account, no server. Free and open source.
 </p>
 
 ---
 
-Notes are captured as text, photo or voice and filed into Areas and Topics.
-Routines and Reminders ring at the exact minute and repeat until they are
-marked Done. Phone and desktop sync over the local network or a shared folder.
-All data is stored on the user's devices. Ask sends the question
-and the Notes the model reads to the AI provider the user entered.
+You capture Notes as text, photo or voice and file them into Areas and Topics.
+Routines and Reminders ring at the exact minute and repeat until you mark them
+Done. Your phone and your computer sync over your local network or through a
+shared folder. All your data stays on your own devices. When you use Ask, the
+app sends your question, and the Notes the model reads, to the AI provider you
+entered.
 
 The documentation, in English and German, is at
 **[paxel.github.io/oldbrainfix](https://paxel.github.io/oldbrainfix/)**.
-The user guide is at [paxel.github.io/oldbrainfix/en/guide](https://paxel.github.io/oldbrainfix/en/guide/).
+The user guide starts at [paxel.github.io/oldbrainfix/en/guide](https://paxel.github.io/oldbrainfix/en/guide/).
 
-Work in progress. The domain language is in [CONTEXT.md](CONTEXT.md), the
-decisions in [docs/adr](docs/adr), the plan in the GitHub issues.
+Old Brain Fix is a work in progress. The domain language is in
+[CONTEXT.md](CONTEXT.md), the decisions are in [docs/adr](docs/adr), and the
+plan is in the GitHub issues.
 
 ## Install
 
-| Platform | Install                                                                                                               |
-|----------|-----------------------------------------------------------------------------------------------------------------------|
-| Android  | Add the F-Droid repository `https://paxel.github.io/fdroid/repo`, or the APK from the latest release                  |
-| Linux    | `brew install paxel/tap/oldbrainfix`, or the `.deb`, `.rpm` or `.AppImage` from the latest release                    |
-| macOS    | `brew install --cask paxel/tap/oldbrainfix`, or the `.dmg` from the latest release                                    |
-| Windows  | `scoop bucket add paxel https://github.com/paxel/scoop-bucket`, then `scoop install paxel/oldbrainfix`, or the `.zip` |
+| Platform | Install                                                                                                                                                                                    |
+|----------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Android  | [Google Play](https://play.google.com/store/apps/details?id=io.github.paxel.oldbrainfix), the F-Droid repository `https://paxel.github.io/fdroid/repo`, or the APK from the latest release |
+| iPhone   | [App Store](https://apps.apple.com/app/id6830820925), iOS 26 or newer                                                                                                                      |
+| Linux    | `brew install paxel/tap/oldbrainfix`, or the `.deb`, `.rpm` or `.AppImage` from the latest release                                                                                         |
+| macOS    | `brew install --cask paxel/tap/oldbrainfix`, or the `.dmg` from the latest release                                                                                                         |
+| Windows  | `scoop bucket add paxel https://github.com/paxel/scoop-bucket`, then `scoop install paxel/oldbrainfix`, or the `.zip`                                                                      |
 
-The macOS app is not signed with an Apple Developer certificate; on the first
-start, choose Open Anyway in System Settings, Privacy & Security. Details per
-platform are on the [install page](https://paxel.github.io/oldbrainfix/en/reference/install.html).
+The macOS app is not signed with an Apple Developer certificate, so macOS
+refuses it on the first start. To start it anyway, choose Open Anyway in System
+Settings, Privacy & Security. The [install page](https://paxel.github.io/oldbrainfix/en/reference/install.html)
+explains each platform step by step, including where to type the commands.
 
 ## License
 
-Dual-licensed under [Apache-2.0](LICENSE-APACHE) or [MIT](LICENSE-MIT), at
-your option.
-Every third-party component the apps ship or download, such as the PP-OCRv6
-text recognition models (Apache-2.0) and OpenAI's Whisper speech model (MIT),
-is listed with its licence in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md);
-the full texts are in [licenses/](licenses) and in each app's open-source
-licences.
+Old Brain Fix is dual-licensed: you may use it under [Apache-2.0](LICENSE-APACHE)
+or [MIT](LICENSE-MIT), at your option.
+
+The apps ship or download third-party components, such as the PP-OCRv6 text
+recognition models (Apache-2.0) and OpenAI's Whisper speech model (MIT).
+[THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) lists every one of them with
+its licence. The full texts are in [licenses/](licenses) and in each app's
+open-source licences.

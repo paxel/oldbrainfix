@@ -4,6 +4,7 @@ import 'package:meta/meta.dart';
 
 import 'account_categories.dart';
 import 'account_notes.dart';
+import 'account_statements.dart';
 import 'ask_changes.dart';
 import 'ask_guide.dart';
 import 'axt.dart';
@@ -20,6 +21,7 @@ import 'person_notes.dart';
 import 'person_settings.dart';
 import 'places.dart';
 import 'relations.dart';
+import 'routine_pauses.dart';
 import 'routines.dart';
 import 'schedule.dart';
 import 'search.dart';
@@ -139,8 +141,8 @@ Map<String, Object?> _rangeProperties(Map<String, Object?> extra) => {
 /// The tools Ask offers its model (#267, ADR 0051, 0058): finding and
 /// reading Notes, what is new, the Areas, Topics, tags and Routines with
 /// their check-offs, the Notes by title (obf-1224), a Tally's entries
-/// (obf-1225), an Account's Transactions (obf-1245) and the user guide
-/// (obf-1223). Every one only reads. No tool hands out every Note's text at once, nor a photo: only
+/// (obf-1225), an Account's Transactions (obf-1245), the user guide
+/// (obf-1223) and its compendium (obf-1336). Every one only reads. No tool hands out every Note's text at once, nor a photo: only
 /// what the model finds and reads is sent. Its `list_notes` is not the
 /// desktop's AI port's, which hands out the text: it gives titles, kinds,
 /// places and times only.
@@ -157,6 +159,7 @@ const askToolNames = [
   'read_tally_entries',
   'read_transactions',
   'read_guide',
+  'read_compendium',
 ];
 
 /// The tools of [askToolNames], in that order, with their input schemas.
@@ -165,7 +168,7 @@ List<Map<String, Object?>> askTools() {
   return [
     _tool(
       'read_note',
-      "Reads one Note in full: its text and its format (textFormat: plain, markdown for formatted text, or code for a text shown as written in a fixed-width font) with a Code text's language (codeLanguage: the scope of the grammar it is coloured by, such as source.rust, or null), Sections, Transcripts of its recordings, Photo Texts, photos, attached files (attachments: each file's hash, name, media type, size, pages when counted, and its Attachment Text, the text read out of it, cut after 4000 characters with its whole length in textLength; textState says read, empty when none was found, waiting while it is still to be read, fromComputer while the user's computer is still to read it, removed when the user removed it, or none for a kind of file without text; fileRemoved marks a file the user removed while its text stays), Capture Context, Boxes, Routines and Reminders with each Session's pool, count and picking rule, and its kind with its parts: for every kind but a plain Note its name (the text's first line, shown as its title) and description (the rest of the text, shown small under the name), a Tally's fields, a Session's setup (its pool, count, weekday counts and picking rule) with the Routines that run it, the Lines of a Checklist or Shopping List (on a Shopping List also those checked Once today, marked gone, as they stay struck through on the Agenda for the day), how a Shopping List or a Checklist without a Routine shows on the user's own Agenda (agenda: off, count or lines), a Login's username and addresses (web addresses and domains, apps as androidapp:// and their package) with whether it holds a password, a one-time code and a passkey, which are never read here, a Person's name parts (prefix, givenName, middleName, familyName, suffix; its display name is the name), birthday (YYYY-MM-DD, or --MM-DD without a year), phones, emails and postal addresses, each with its label, company, role, website and whether it has a picture (hasPhoto), an Account's currency, balance and how many transactions it holds (read_transactions reads them), and its Frogs. Its Relations to other Notes (relations): each with its id, its kind (axt.related, oldbrainfix.part_of, oldbrainfix.about, oldbrainfix.met, oldbrainfix.follows, or another app's kind, kept by its name), its note, the other Note's id (other) and title, and holds: true when this Note holds it, so it reads from this Note to the other (this Note is part of, about, met or follows the other), false when the other Note holds it and it reads from the other to this one. Its parts (parts): the ids of the Notes that are part of it, each holding an oldbrainfix.part_of Relation to it, in the order it shows them below itself as one document. A Note copied from a Pack another person sent, kept with its \"From\" badge, names that person under from. A Note an Import made names under importedFrom the path of its file inside the folder or export imported (path) and the Area that Import made (importArea), where a second Import of the same source adds only what is missing; it cannot be changed here. A Note taken from an AXT file another app or one of the user's Devices wrote names under axtFrom the key of the app that signed it (sender, hexadecimal), the record's id, its type and the version taken; it cannot be changed here.",
+      "Reads one Note in full: its text and its format (textFormat: plain, markdown for formatted text, or code for a text shown as written in a fixed-width font) with a Code text's language (codeLanguage: the scope of the grammar it is coloured by, such as source.rust, or null), Sections, Transcripts of its recordings, Photo Texts, photos, attached files (attachments: each file's hash, name, media type, size, pages when counted, and its Attachment Text, the text read out of it, cut after 4000 characters with its whole length in textLength; textState says read, empty when none was found, waiting while it is still to be read, fromComputer while the user's computer is still to read it, removed when the user removed it, or none for a kind of file without text; fileRemoved marks a file the user removed while its text stays), Capture Context, Boxes, Routines and Reminders with each Session's pool, count and picking rule, and its kind with its parts: for every kind but a plain Note its name (the text's first line, shown as its title) and description (the rest of the text, shown small under the name), a Tally's fields, a Session's setup (its pool, count, weekday counts and picking rule) with the Routines that run it, the Lines of a Checklist or Shopping List (on a Shopping List also those checked Once today, marked gone, as they stay struck through on the Agenda for the day), how a Shopping List or a Checklist without a Routine shows on the user's own Agenda (agenda: off, count or lines), a Login's username and addresses (web addresses and domains, apps as androidapp:// and their package) with whether it holds a password, a one-time code and a passkey, which are never read here, a Person's name parts (prefix, givenName, middleName, familyName, suffix; its display name is the name), birthday (YYYY-MM-DD, or --MM-DD without a year), phones, emails and postal addresses, each with its label, company, role, website and whether it has a picture (hasPhoto), an Account's currency, balance and how many transactions it holds (read_transactions reads them), its IBAN without spaces (iban; ibanValid false when its check fails, null without an IBAN), BIC, holder, and whether it is the user's own (mine: false for someone else's bank account, kept on their Person and left out of Finances), and its payment card (card, null without one: the last four digits of its number (last4) and whether the number passes its check (luhnValid), its expiry month (expiry, YYYY-MM) and whether it has passed (expired), the name on it (nameOnCard) and whether it holds a security code (hasCode); the whole number and the code are never read here), and its Frogs. Its Relations to other Notes (relations): each with its id, its kind (axt.related, oldbrainfix.part_of, oldbrainfix.about, oldbrainfix.met, oldbrainfix.follows, oldbrainfix.holds, or another app's kind, kept by its name), its note, the other Note's id (other) and title, and holds: true when this Note is the one holding the Relation, whatever its kind, so it reads from this Note to the other (this Note is part of, about, met or follows the other, or, for oldbrainfix.holds, is a Person holding the other, a bank account), false when the other Note holds it and it reads from the other to this one. Its parts (parts): the ids of the Notes that are part of it, each holding an oldbrainfix.part_of Relation to it, in the order it shows them below itself as one document. A Note copied from a Pack another person sent, kept with its \"From\" badge, names that person under from. A Note an Import made names under importedFrom the path of its file inside the folder or export imported (path) and the Area that Import made (importArea), where a second Import of the same source adds only what is missing; it cannot be changed here. A Note taken from an AXT file another app or one of the user's Devices wrote names under axtFrom the key of the app that signed it (sender, hexadecimal), the record's id, its type and the version taken; it cannot be changed here.",
       {'id': id('Note')},
       ['id'],
     ),
@@ -198,7 +201,7 @@ List<Map<String, Object?>> askTools() {
     ),
     _tool(
       'find_notes',
-      "Finds Notes by words, for asking about them (#267): each word is searched in the text, Sections, Transcripts, Photo Texts, attached files' names and Attachment Texts, Tally entries' lines, list Lines, a Login's username and addresses, never its password, and a Person's names, company, emails and phone numbers, ignoring case, and the Notes holding most of the words come first, then the newest. Each Note found names its id, title (its first line), capture time, Area or Topic, the words it holds and a short excerpt of its text; read_note reads it in full. Search again with other words, synonyms and spellings when little is found. Neither the trash nor merged Notes count.",
+      "Finds Notes by words, for asking about them (#267): each word is searched in the text, Sections, Transcripts, Photo Texts, attached files' names and Attachment Texts, Tally entries' lines, list Lines, a Login's username and addresses, never its password, and a Person's names, company, emails and phone numbers, and an Account's IBAN, with or without its spaces, and the last four digits of its card's number, never the whole number nor the card's code, and its transactions' payees and texts, ignoring case, and the Notes holding most of the words come first, then the newest. Each Note found names its id, title (its name as the app shows it), capture time, Area or Topic, the words it holds and a short excerpt of its text; read_note reads it in full. Search again with other words, synonyms and spellings when little is found. Neither the trash nor merged Notes count.",
       {
         'limit': _integer(
           "How many Notes at most, 20 when left out, at most 50",
@@ -217,7 +220,7 @@ List<Map<String, Object?>> askTools() {
     ),
     _tool(
       'list_new',
-      "Lists what is new since a time (#267): the Notes captured since then and those given an Amend or a merged Note since then, newest first, each with its id, title (its first line), capture time, when it was last amended, its Area or Topic or that it is Unsorted, and a short excerpt of its text; read_note reads it in full. Neither the trash nor merged Notes count.",
+      "Lists what is new since a time (#267): the Notes captured since then and those given an Amend or a merged Note since then, newest first, each with its id, title (its name as the app shows it), capture time, when it was last amended, its Area or Topic or that it is Unsorted, and a short excerpt of its text; read_note reads it in full. Neither the trash nor merged Notes count.",
       {
         'limit': _integer(
           "How many Notes at most, 50 when left out, at most 200",
@@ -230,7 +233,7 @@ List<Map<String, Object?>> askTools() {
     ),
     _tool(
       'list_notes',
-      "Lists Notes by title, without their text: all of them, those in one Area or Topic, or the Unsorted ones, newest capture first. Each names its id, title (its first line), kind (plain, checklist, shoppingList, tally, session, login, person or account), capture time, when it last changed after its capture (changed: its text edited, or an Amend or a merged Note added; null while never), its Area and Topic, each with its id and name, or that it is Unsorted. found counts them all; from and limit page through them. read_note reads one in full. Neither the trash nor merged Notes count.",
+      "Lists Notes by title, without their text: all of them, those in one Area or Topic, or the Unsorted ones, newest capture first. Each names its id, title (its name as the app shows it), kind (plain, checklist, shoppingList, tally, session, login, person or account), capture time, when it last changed after its capture (changed: its text edited, or an Amend or a merged Note added; null while never), its Area and Topic, each with its id and name, or that it is Unsorted. found counts them all; from and limit page through them. read_note reads one in full. Neither the trash nor merged Notes count.",
       {
         'from': _integer(
           "The Note to start at, counted from 0 in the order listed; 0 when left out",
@@ -278,17 +281,29 @@ List<Map<String, Object?>> askTools() {
     _tool(
       'read_transactions',
       _transactionsDescription,
-      _rangeProperties({'note': id('Note of the Account')}),
+      _rangeProperties({
+        'note': id('Note of the Account'),
+        'search': _string(_transactionsSearch),
+      }),
       ['note'],
     ),
     _tool(
       'read_guide',
-      "Reads the user guide, for a question about the app itself. Without a page it lists the pages by name and title; with a page it gives its boxes, each with its heading, link and purpose; with a page and a box that box's steps and details. In the language of the app.",
+      "Reads the user guide, for a question about the app itself. Without a page it lists the pages by name and title; with a page it gives its boxes, each with its heading, link and purpose; with a page and a box that box's steps. In the language of the app.",
       {
         'box': _string("A box's name, after # in its link"),
         'page': _string("A page's name, such as getting-started"),
       },
       [],
+    ),
+    _tool(
+      'read_compendium',
+      'Reads the details of a box of the guide, with examples, for when the box read_guide gave does not answer the question in enough detail. In the language of the app.',
+      {
+        'box': _string('The box, as read_guide took it'),
+        'page': _string('The page, as read_guide took it'),
+      },
+      ['page', 'box'],
     ),
   ];
 }
@@ -316,7 +331,12 @@ const _transactionsMax = 200;
 /// What `read_transactions` does, as the desktop core's AI port says it
 /// too (obf-1245, ADR 0078).
 const _transactionsDescription =
-    "Reads the transactions of an Account (a household book), newest first, everyone's, the latest 200 at most (found counts them all), only those of a range of days when one is given: each with its day, amount in the Account's currency (money out negative), payee, category by its name (transfer: true for money moved between the user's own Accounts) and text. Beside them the Account's currency and balance, and for each month of the range its income, spending and the sum of each category, reckoned for you. The range goes by the transaction's day.";
+    "Reads the transactions of an Account (a household book), newest first, everyone's, the latest 200 at most (found counts them all), only those of a range of days when one is given: each with its day, amount in the Account's currency (money out negative), payee, category by its name (transfer: true for money moved between the user's own Accounts) and text. Beside them the Account's currency and balance, and for each month of the range its income, spending and the sum of each category, reckoned for you. The range goes by the transaction's day. When the user lets the AI read bank details, each also has its details: the further columns of the bank's statement, each with its name and value.";
+
+/// What `read_transactions`' `search` takes, as the desktop core's AI
+/// port says it too (obf-1362, ADR 0090).
+const _transactionsSearch =
+    "Only the transactions holding every word of this in their payee, text, category, amount (such as 42.50) or, when the user lets the AI read bank details, reference and details, ignoring case";
 
 /// The characters of a title and an excerpt the asking tools give.
 const _titleChars = 100;
@@ -438,25 +458,50 @@ String _cutTo(String text, int most) {
 /// microseconds only when there are any.
 String _iso(DateTime at) => at.toUtc().toIso8601String();
 
-/// A Note as the asking tools list it (#267): its id, title, capture
-/// time and where it is filed, without its text.
-Map<String, Object?> _foundJson(Note note) {
-  String? title;
-  for (final line in _lines(_readsAs(note))) {
+/// The title the AI tools give [note]: its name as the app shows it
+/// (obf-1364), the first line of [Note.shownName], past the header of an
+/// Extracted text block. Without words, the English word the app shows
+/// there, as its `wordlessTitle` picks it by [Note.wordless], since the
+/// cores name built-in things by their English word (ADR 0079): "Photo",
+/// "Voice recording", a file by its name ([Note.wordlessName]) or
+/// "Attachment" when it has none, "Checklist", "Shopping List", "Login",
+/// "Person", "Account" for an Account, as its card names one without a
+/// name (obf-1245), "Tally" and "Session" (obf-1389), and "Plain Note"
+/// for a Note that holds nothing (obf-1395). As the desktop core's
+/// `note_title`.
+String _noteTitle(Note note) {
+  for (final line in _lines(note.shownName)) {
     final trimmed = _trimmed(line);
-    if (trimmed.isNotEmpty) {
-      title = trimmed;
-      break;
-    }
+    if (trimmed.isNotEmpty) return trimmed;
   }
-  return {
-    'captured': _iso(note.captured),
-    'id': note.id,
-    'place': note.place,
-    'title': _cutTo(title ?? '', _titleChars),
-    'unsorted': note.isUnsorted,
+  return switch (note.wordless) {
+    Wordless.photo => 'Photo',
+    Wordless.voiceRecording => 'Voice recording',
+    Wordless.file => switch (note.wordlessName) {
+      '' => 'Attachment',
+      final name => name,
+    },
+    Wordless.checklist => 'Checklist',
+    Wordless.shoppingList => 'Shopping List',
+    Wordless.login => 'Login',
+    Wordless.person => 'Person',
+    Wordless.account => 'Account',
+    Wordless.tally => 'Tally',
+    Wordless.session => 'Session',
+    Wordless.plain => 'Plain Note',
   };
 }
+
+/// A Note as the asking tools list it (#267): its id, title
+/// ([_noteTitle], obf-1364), capture time and where it is filed, without
+/// its text.
+Map<String, Object?> _foundJson(Note note) => {
+  'captured': _iso(note.captured),
+  'id': note.id,
+  'place': note.place,
+  'title': _cutTo(_noteTitle(note), _titleChars),
+  'unsorted': note.isUnsorted,
+};
 
 /// The lower case of the one character [c], its first character where
 /// it lowers to more.
@@ -738,8 +783,9 @@ extension AskTools on Store {
   /// 0051, 0058, 0063), as the AI sees the store ([forAi]): what is
   /// Hidden from AI does not exist. [wall] is this Device's clock, for
   /// the days of what is new and of the check-offs, and for a Shopping
-  /// List's struck Lines. `read_guide` reads the guide in [language],
-  /// the app's, English where the guide has none (obf-1223). A tool
+  /// List's struck Lines. `read_guide` and `read_compendium` read the
+  /// guide in [language], the app's, English where the guide has none
+  /// (obf-1223, obf-1336). A tool
   /// there is none of, or one that fails, says why in an output marked as
   /// an error. While the user lets Ask change the Notes ([mayChange],
   /// obf-1288), a change tool ([askChangeToolNames]) drafts its change
@@ -751,15 +797,17 @@ extension AskTools on Store {
     WallClock wall, {
     String language = 'en',
     bool mayChange = false,
+    List<String>? read,
   }) {
     if (mayChange && askChangeToolNames.contains(name)) {
-      return askChange(name, args);
+      return askChange(name, args, wall: wall, read: read);
     }
     if (!askToolNames.contains(name)) {
       return AskToolOutput.failed('no tool $name');
     }
     // The guide is none of the user's data.
     if (name == 'read_guide') return readGuide(args, language);
+    if (name == 'read_compendium') return readCompendium(args, language);
     try {
       // What is Hidden from AI does not exist for it (#267, ADR 0049).
       return forAi(() => _aiRead(name, args, wall));
@@ -825,11 +873,18 @@ extension AskTools on Store {
       };
 
   /// A Routine or Reminder as a tool hands it out, a Session with its
-  /// pool, count and picking rule.
-  Map<String, Object?> _routineValue(Routine routine) {
+  /// pool, count and picking rule, and while this person paused it, when
+  /// it comes back on [wall] (obf-1378).
+  Map<String, Object?> _routineValue(Routine routine, WallClock wall) {
     final out = _routineJson(routine);
+    final routines = Routines(this);
     // The user's own Heads-ups (obf-1046), as they ring here.
-    out['headsUpMinutes'] = Routines(this).headsUps(routine.id);
+    out['headsUpMinutes'] = routines.headsUps(routine.id);
+    // Their own pause, only while it holds: read, never set (ADR 0091).
+    if (routines.pauses.holding(routine, clock(), wall) case final pause?) {
+      out['paused'] = true;
+      if (pause.backOn case final day?) out['backOn'] = '$day';
+    }
     if (Sessions(this).byId(routine.id) case final session?) {
       out['session'] = _setupJson(_seenSetup(session.setup), null);
     }
@@ -850,9 +905,10 @@ extension AskTools on Store {
     heldBy: setup.heldBy,
   );
 
-  List<Map<String, Object?>> _routinesValue(List<Routine> routines) => [
-    for (final r in routines) _routineValue(r),
-  ];
+  List<Map<String, Object?>> _routinesValue(
+    List<Routine> routines,
+    WallClock wall,
+  ) => [for (final r in routines) _routineValue(r, wall)];
 
   /// The Lines of the Note [noteId], when it is a Checklist or Shopping
   /// List.
@@ -977,7 +1033,12 @@ extension AskTools on Store {
         if (words.isEmpty) throw const _Invalid('words holds no word');
         final place = _optionalText(args, 'place');
         final limit = _limitArg(args, _findLimit, _findMax);
-        final search = Search(this);
+        // A Transaction's bank details only while the person lets the AI
+        // read them (obf-1362, ADR 0090).
+        final search = Search(
+          this,
+          bankDetails: AccountStatements(this).aiReadsDetails,
+        );
         // By id: the Note and the words it holds, in the order asked.
         final found = <String, (Note, List<String>)>{};
         for (final word in words) {
@@ -1049,7 +1110,7 @@ extension AskTools on Store {
             : note != null
             ? routines.ofNote(note)
             : routines.all();
-        return AskToolOutput.json(_routinesValue(found));
+        return AskToolOutput.json(_routinesValue(found, wall));
       case 'read_check_offs':
         return AskToolOutput.json(_checkOffs(args));
       case 'read_tally_entries':
@@ -1160,7 +1221,7 @@ extension AskTools on Store {
           'transcripts': _textsOf(s.transcripts, 'recording'),
         },
     ];
-    final routines = _routinesValue(Routines(this).ofNote(id));
+    final routines = _routinesValue(Routines(this).ofNote(id), wall);
     final frogs = [
       for (final f in Frogs(this).ofNote(id))
         {
@@ -1255,7 +1316,10 @@ extension AskTools on Store {
     final person = kind.kind == _person ? PersonNotes(this).byNote(id) : null;
     out['person'] = person == null ? null : _personJson(person);
     // An Account's currency, balance and how many Transactions it holds
-    // (obf-1245, ADR 0078); read_transactions reads them.
+    // (obf-1245, ADR 0078); read_transactions reads them. Its IBAN, BIC,
+    // holder and whether it is the user's own, as a Person's phone
+    // numbers are read, not behind "AI reads the bank details" (obf-1363,
+    // ADR 0092).
     final accounts = AccountNotes(this);
     final account = kind.kind == _account ? accounts.byNote(id) : null;
     out['account'] = account == null
@@ -1265,7 +1329,13 @@ extension AskTools on Store {
               accounts.balance(id),
               account.currency,
             ),
+            'bic': account.bic,
+            'card': _cardJson(account.card, () => Day.today(clock(), wall)),
             'currency': account.currency,
+            'holder': account.holder,
+            'iban': account.iban,
+            'ibanValid': account.iban == null ? null : account.ibanValid,
+            'mine': account.isMine,
             'transactions': accounts.transactions(id).length,
           };
     out['photoTexts'] = _textsOf(note.photoTexts, 'photo');
@@ -1352,7 +1422,12 @@ extension AskTools on Store {
   /// are, the Account's currency and balance, and the months of the range
   /// reckoned here, as the desktop core's AI port reads them. Each
   /// category by the name shown, a built-in one by its English word
-  /// (obf-1246, ADR 0079); none for none and for "Transfer".
+  /// (obf-1246, ADR 0079); none for none and for "Transfer". Each with
+  /// its details while the user lets the AI read them (obf-1362, ADR
+  /// 0090). With `search`, only those holding every word of it
+  /// ([AccountNotes.transactionsMatching]), each category by its English
+  /// word as handed out, the details searched only while the AI may read
+  /// them; the months then reckon only those.
   Map<String, Object?> _transactions(Object? args) {
     final range = _Range.of(args);
     final note = _textArg(args, 'note');
@@ -1368,8 +1443,13 @@ extension AskTools on Store {
             category == AccountKeys.transferCategory
         ? null
         : categories.nameOf(category);
+    final details = AccountStatements(this).aiReadsDetails;
     final found = [
-      for (final t in accounts.transactions(note))
+      for (final t in accounts.transactionsMatching(
+        note,
+        _optionalText(args, 'search') ?? '',
+        bankDetails: details,
+      ))
         if (range.holds(t.date)) t,
     ];
     return {
@@ -1399,6 +1479,11 @@ extension AskTools on Store {
             'amount': amount(t.amount),
             'category': named(t.category),
             'date': '${t.date}',
+            if (details)
+              'details': [
+                for (final (name, value) in t.details)
+                  {'name': name, 'value': value},
+              ],
             'id': t.id,
             'payee': t.payee,
             'text': t.text,
@@ -1452,6 +1537,25 @@ extension AskTools on Store {
     return [for (final i in order) found[i].$2];
   }
 }
+
+/// The payment card [card] of an Account as `read_note` hands it out
+/// (obf-1379, ADR 0093), keys sorted: the last four digits of its number,
+/// whether that passes the Luhn check, its expiry and whether it has
+/// expired on [today], read only when it has one, the name on it and
+/// only whether it holds a security code. Never the whole number nor the
+/// code. Null for none.
+Map<String, Object?>? _cardJson(AccountCard? card, Day Function() today) =>
+    switch (card) {
+      null => null,
+      final c => {
+        'expired': c.expiry == null ? null : c.isExpired(today()),
+        'expiry': c.expiry,
+        'hasCode': c.code != null,
+        'last4': c.lastFour,
+        'luhnValid': c.number == null ? null : c.luhnValid,
+        'nameOnCard': c.nameOnCard,
+      },
+    };
 
 /// The Person [person] as `read_note` hands it out (obf-1241, ADR 0075),
 /// keys sorted, its picture only as whether it has one.

@@ -9,7 +9,7 @@
             {
               "id": "line:00000000000000000000000000000007",
               "text": "Passport",
-              "reappear": "none",
+              "reappear": "once",
               "struck": false,
               "checkedAt": null,
               "backOn": null,
@@ -20,29 +20,18 @@
             {
               "id": "line:00000000000000000000000000000008",
               "text": "Socks",
-              "reappear": "none",
+              "reappear": "once",
               "struck": false,
               "checkedAt": null,
               "backOn": null,
               "backIn": null,
               "cameBackOn": null,
               "order": "W"
-            },
-            {
-              "id": "line:00000000000000000000000000000009",
-              "text": "Tickets",
-              "reappear": "none",
-              "struck": true,
-              "checkedAt": "2026-01-01T10:00:31.000Z",
-              "backOn": null,
-              "backIn": null,
-              "cameBackOn": null,
-              "order": "X"
             }
           ],
-          "count": 3,
+          "count": 2,
           "openCount": 2,
-          "struckCount": 1
+          "struckCount": 0
         },
         "note:00000000000000000000000000000012": {
           "making": "00000000000000000000000000000019",
@@ -50,7 +39,7 @@
             {
               "id": "line:0000000000000000000000000000001a",
               "text": "Nails",
-              "reappear": "none",
+              "reappear": "once",
               "struck": false,
               "checkedAt": null,
               "backOn": null,
@@ -61,7 +50,7 @@
             {
               "id": "line:0000000000000000000000000000001b",
               "text": "Glue",
-              "reappear": "none",
+              "reappear": "once",
               "struck": false,
               "checkedAt": null,
               "backOn": null,
@@ -80,7 +69,7 @@
             {
               "id": "line:00000000000000000000000000000021",
               "text": "Flour",
-              "reappear": "none",
+              "reappear": "once",
               "struck": false,
               "checkedAt": null,
               "backOn": null,
@@ -91,7 +80,7 @@
             {
               "id": "line:00000000000000000000000000000022",
               "text": "Sugar",
-              "reappear": "none",
+              "reappear": "once",
               "struck": false,
               "checkedAt": null,
               "backOn": null,
@@ -110,36 +99,25 @@
             {
               "id": "line:00000000000000000000000000000025",
               "text": "Soap",
-              "reappear": "none",
+              "reappear": "once",
               "struck": false,
               "checkedAt": null,
               "backOn": null,
               "backIn": null,
               "cameBackOn": null,
               "order": "V"
-            },
-            {
-              "id": "line:00000000000000000000000000000026",
-              "text": "Sponge",
-              "reappear": "none",
-              "struck": true,
-              "checkedAt": "2026-01-01T10:03:12.000Z",
-              "backOn": null,
-              "backIn": null,
-              "cameBackOn": null,
-              "order": "W"
             }
           ],
-          "count": 2,
+          "count": 1,
           "openCount": 1,
-          "struckCount": 1
+          "struckCount": 0
         }
       },
       "plain": {
-        "note:00000000000000000000000000000001": "Trip\nfor the weekend\nPassport\nSocks\n✓ Tickets",
+        "note:00000000000000000000000000000001": "Trip\nfor the weekend\nPassport\nSocks",
         "note:00000000000000000000000000000012": "Hardware\nNails\nGlue",
         "note:0000000000000000000000000000001f": "Shopping:\nFlour\nSugar",
-        "note:00000000000000000000000000000023": "Soap\n✓ Sponge"
+        "note:00000000000000000000000000000023": "Soap"
       },
       "agenda": {
         "none": [
@@ -352,7 +330,7 @@
             {
               "id": "line:00000000000000000000000000000007",
               "text": "Passport",
-              "reappear": "none",
+              "reappear": "once",
               "struck": false,
               "checkedAt": null,
               "backOn": null,
@@ -363,29 +341,18 @@
             {
               "id": "line:00000000000000000000000000000008",
               "text": "Socks",
-              "reappear": "none",
+              "reappear": "once",
               "struck": false,
               "checkedAt": null,
               "backOn": null,
               "backIn": null,
               "cameBackOn": null,
               "order": "W"
-            },
-            {
-              "id": "line:00000000000000000000000000000009",
-              "text": "Tickets",
-              "reappear": "none",
-              "struck": true,
-              "checkedAt": "2026-01-01T10:00:31.000Z",
-              "backOn": null,
-              "backIn": null,
-              "cameBackOn": null,
-              "order": "X"
             }
           ],
-          "count": 3,
+          "count": 2,
           "openCount": 2,
-          "struckCount": 1
+          "struckCount": 0
         },
         "note:00000000000000000000000000000012": {
           "making": "00000000000000000000000000000019",
@@ -393,7 +360,7 @@
             {
               "id": "line:0000000000000000000000000000001a",
               "text": "Nails",
-              "reappear": "none",
+              "reappear": "once",
               "struck": false,
               "checkedAt": null,
               "backOn": null,
@@ -404,7 +371,7 @@
             {
               "id": "line:0000000000000000000000000000001b",
               "text": "Glue",
-              "reappear": "none",
+              "reappear": "once",
               "struck": false,
               "checkedAt": null,
               "backOn": null,
@@ -423,7 +390,7 @@
             {
               "id": "line:00000000000000000000000000000021",
               "text": "Flour",
-              "reappear": "none",
+              "reappear": "once",
               "struck": false,
               "checkedAt": null,
               "backOn": null,
@@ -434,7 +401,7 @@
             {
               "id": "line:00000000000000000000000000000022",
               "text": "Sugar",
-              "reappear": "none",
+              "reappear": "once",
               "struck": false,
               "checkedAt": null,
               "backOn": null,
@@ -453,36 +420,25 @@
             {
               "id": "line:00000000000000000000000000000025",
               "text": "Soap",
-              "reappear": "none",
+              "reappear": "once",
               "struck": false,
               "checkedAt": null,
               "backOn": null,
               "backIn": null,
               "cameBackOn": null,
               "order": "V"
-            },
-            {
-              "id": "line:00000000000000000000000000000026",
-              "text": "Sponge",
-              "reappear": "none",
-              "struck": true,
-              "checkedAt": "2026-01-01T10:03:12.000Z",
-              "backOn": null,
-              "backIn": null,
-              "cameBackOn": null,
-              "order": "W"
             }
           ],
-          "count": 2,
+          "count": 1,
           "openCount": 1,
-          "struckCount": 1
+          "struckCount": 0
         }
       },
       "plain": {
-        "note:00000000000000000000000000000001": "Trip\nfor the weekend\nPassport\nSocks\n✓ Tickets",
+        "note:00000000000000000000000000000001": "Trip\nfor the weekend\nPassport\nSocks",
         "note:00000000000000000000000000000012": "Hardware\nNails\nGlue",
         "note:0000000000000000000000000000001f": "Shopping:\nFlour\nSugar",
-        "note:00000000000000000000000000000023": "Soap\n✓ Sponge"
+        "note:00000000000000000000000000000023": "Soap"
       },
       "agenda": {
         "none": [
@@ -695,7 +651,7 @@
             {
               "id": "line:00000000000000000000000000000007",
               "text": "Passport",
-              "reappear": "none",
+              "reappear": "once",
               "struck": false,
               "checkedAt": null,
               "backOn": null,
@@ -706,29 +662,18 @@
             {
               "id": "line:00000000000000000000000000000008",
               "text": "Socks",
-              "reappear": "none",
+              "reappear": "once",
               "struck": false,
               "checkedAt": null,
               "backOn": null,
               "backIn": null,
               "cameBackOn": null,
               "order": "W"
-            },
-            {
-              "id": "line:00000000000000000000000000000009",
-              "text": "Tickets",
-              "reappear": "none",
-              "struck": true,
-              "checkedAt": "2026-01-01T10:00:31.000Z",
-              "backOn": null,
-              "backIn": null,
-              "cameBackOn": null,
-              "order": "X"
             }
           ],
-          "count": 3,
+          "count": 2,
           "openCount": 2,
-          "struckCount": 1
+          "struckCount": 0
         },
         "note:00000000000000000000000000000012": {
           "making": "00000000000000000000000000000019",
@@ -736,7 +681,7 @@
             {
               "id": "line:0000000000000000000000000000001a",
               "text": "Nails",
-              "reappear": "none",
+              "reappear": "once",
               "struck": false,
               "checkedAt": null,
               "backOn": null,
@@ -747,7 +692,7 @@
             {
               "id": "line:0000000000000000000000000000001b",
               "text": "Glue",
-              "reappear": "none",
+              "reappear": "once",
               "struck": false,
               "checkedAt": null,
               "backOn": null,
@@ -766,7 +711,7 @@
             {
               "id": "line:00000000000000000000000000000021",
               "text": "Flour",
-              "reappear": "none",
+              "reappear": "once",
               "struck": false,
               "checkedAt": null,
               "backOn": null,
@@ -777,7 +722,7 @@
             {
               "id": "line:00000000000000000000000000000022",
               "text": "Sugar",
-              "reappear": "none",
+              "reappear": "once",
               "struck": false,
               "checkedAt": null,
               "backOn": null,
@@ -796,36 +741,25 @@
             {
               "id": "line:00000000000000000000000000000025",
               "text": "Soap",
-              "reappear": "none",
+              "reappear": "once",
               "struck": false,
               "checkedAt": null,
               "backOn": null,
               "backIn": null,
               "cameBackOn": null,
               "order": "V"
-            },
-            {
-              "id": "line:00000000000000000000000000000026",
-              "text": "Sponge",
-              "reappear": "none",
-              "struck": true,
-              "checkedAt": "2026-01-01T10:03:12.000Z",
-              "backOn": null,
-              "backIn": null,
-              "cameBackOn": null,
-              "order": "W"
             }
           ],
-          "count": 2,
+          "count": 1,
           "openCount": 1,
-          "struckCount": 1
+          "struckCount": 0
         }
       },
       "plain": {
-        "note:00000000000000000000000000000001": "Trip\nfor the weekend\nPassport\nSocks\n✓ Tickets",
+        "note:00000000000000000000000000000001": "Trip\nfor the weekend\nPassport\nSocks",
         "note:00000000000000000000000000000012": "Hardware\nNails\nGlue",
         "note:0000000000000000000000000000001f": "Shopping:\nFlour\nSugar",
-        "note:00000000000000000000000000000023": "Soap\n✓ Sponge"
+        "note:00000000000000000000000000000023": "Soap"
       },
       "agenda": {
         "none": [
@@ -1038,7 +972,7 @@
             {
               "id": "line:00000000000000000000000000000007",
               "text": "Passport",
-              "reappear": "none",
+              "reappear": "once",
               "struck": false,
               "checkedAt": null,
               "backOn": null,
@@ -1049,29 +983,18 @@
             {
               "id": "line:00000000000000000000000000000008",
               "text": "Socks",
-              "reappear": "none",
+              "reappear": "once",
               "struck": false,
               "checkedAt": null,
               "backOn": null,
               "backIn": null,
               "cameBackOn": null,
               "order": "W"
-            },
-            {
-              "id": "line:00000000000000000000000000000009",
-              "text": "Tickets",
-              "reappear": "none",
-              "struck": true,
-              "checkedAt": "2026-01-01T10:00:31.000Z",
-              "backOn": null,
-              "backIn": null,
-              "cameBackOn": null,
-              "order": "X"
             }
           ],
-          "count": 3,
+          "count": 2,
           "openCount": 2,
-          "struckCount": 1
+          "struckCount": 0
         },
         "note:00000000000000000000000000000012": {
           "making": "00000000000000000000000000000019",
@@ -1079,7 +1002,7 @@
             {
               "id": "line:0000000000000000000000000000001a",
               "text": "Nails",
-              "reappear": "none",
+              "reappear": "once",
               "struck": false,
               "checkedAt": null,
               "backOn": null,
@@ -1090,7 +1013,7 @@
             {
               "id": "line:0000000000000000000000000000001b",
               "text": "Glue",
-              "reappear": "none",
+              "reappear": "once",
               "struck": false,
               "checkedAt": null,
               "backOn": null,
@@ -1109,7 +1032,7 @@
             {
               "id": "line:00000000000000000000000000000021",
               "text": "Flour",
-              "reappear": "none",
+              "reappear": "once",
               "struck": false,
               "checkedAt": null,
               "backOn": null,
@@ -1120,7 +1043,7 @@
             {
               "id": "line:00000000000000000000000000000022",
               "text": "Sugar",
-              "reappear": "none",
+              "reappear": "once",
               "struck": false,
               "checkedAt": null,
               "backOn": null,
@@ -1139,36 +1062,25 @@
             {
               "id": "line:00000000000000000000000000000025",
               "text": "Soap",
-              "reappear": "none",
+              "reappear": "once",
               "struck": false,
               "checkedAt": null,
               "backOn": null,
               "backIn": null,
               "cameBackOn": null,
               "order": "V"
-            },
-            {
-              "id": "line:00000000000000000000000000000026",
-              "text": "Sponge",
-              "reappear": "none",
-              "struck": true,
-              "checkedAt": "2026-01-01T10:03:12.000Z",
-              "backOn": null,
-              "backIn": null,
-              "cameBackOn": null,
-              "order": "W"
             }
           ],
-          "count": 2,
+          "count": 1,
           "openCount": 1,
-          "struckCount": 1
+          "struckCount": 0
         }
       },
       "plain": {
-        "note:00000000000000000000000000000001": "Trip\nfor the weekend\nPassport\nSocks\n✓ Tickets",
+        "note:00000000000000000000000000000001": "Trip\nfor the weekend\nPassport\nSocks",
         "note:00000000000000000000000000000012": "Hardware\nNails\nGlue",
         "note:0000000000000000000000000000001f": "Shopping:\nFlour\nSugar",
-        "note:00000000000000000000000000000023": "Soap\n✓ Sponge"
+        "note:00000000000000000000000000000023": "Soap"
       },
       "agenda": {
         "none": [
@@ -1381,7 +1293,7 @@
             {
               "id": "line:00000000000000000000000000000007",
               "text": "Passport",
-              "reappear": "none",
+              "reappear": "once",
               "struck": false,
               "checkedAt": null,
               "backOn": null,
@@ -1392,29 +1304,18 @@
             {
               "id": "line:00000000000000000000000000000008",
               "text": "Socks",
-              "reappear": "none",
+              "reappear": "once",
               "struck": false,
               "checkedAt": null,
               "backOn": null,
               "backIn": null,
               "cameBackOn": null,
               "order": "W"
-            },
-            {
-              "id": "line:00000000000000000000000000000009",
-              "text": "Tickets",
-              "reappear": "none",
-              "struck": true,
-              "checkedAt": "2026-01-01T10:00:31.000Z",
-              "backOn": null,
-              "backIn": null,
-              "cameBackOn": null,
-              "order": "X"
             }
           ],
-          "count": 3,
+          "count": 2,
           "openCount": 2,
-          "struckCount": 1
+          "struckCount": 0
         },
         "note:00000000000000000000000000000012": {
           "making": "00000000000000000000000000000019",
@@ -1422,7 +1323,7 @@
             {
               "id": "line:0000000000000000000000000000001a",
               "text": "Nails",
-              "reappear": "none",
+              "reappear": "once",
               "struck": false,
               "checkedAt": null,
               "backOn": null,
@@ -1433,7 +1334,7 @@
             {
               "id": "line:0000000000000000000000000000001b",
               "text": "Glue",
-              "reappear": "none",
+              "reappear": "once",
               "struck": false,
               "checkedAt": null,
               "backOn": null,
@@ -1452,7 +1353,7 @@
             {
               "id": "line:00000000000000000000000000000021",
               "text": "Flour",
-              "reappear": "none",
+              "reappear": "once",
               "struck": false,
               "checkedAt": null,
               "backOn": null,
@@ -1463,7 +1364,7 @@
             {
               "id": "line:00000000000000000000000000000022",
               "text": "Sugar",
-              "reappear": "none",
+              "reappear": "once",
               "struck": false,
               "checkedAt": null,
               "backOn": null,
@@ -1482,36 +1383,25 @@
             {
               "id": "line:00000000000000000000000000000025",
               "text": "Soap",
-              "reappear": "none",
+              "reappear": "once",
               "struck": false,
               "checkedAt": null,
               "backOn": null,
               "backIn": null,
               "cameBackOn": null,
               "order": "V"
-            },
-            {
-              "id": "line:00000000000000000000000000000026",
-              "text": "Sponge",
-              "reappear": "none",
-              "struck": true,
-              "checkedAt": "2026-01-01T10:03:12.000Z",
-              "backOn": null,
-              "backIn": null,
-              "cameBackOn": null,
-              "order": "W"
             }
           ],
-          "count": 2,
+          "count": 1,
           "openCount": 1,
-          "struckCount": 1
+          "struckCount": 0
         }
       },
       "plain": {
-        "note:00000000000000000000000000000001": "Trip\nfor the weekend\nPassport\nSocks\n✓ Tickets",
+        "note:00000000000000000000000000000001": "Trip\nfor the weekend\nPassport\nSocks",
         "note:00000000000000000000000000000012": "Hardware\nNails\nGlue",
         "note:0000000000000000000000000000001f": "Shopping:\nFlour\nSugar",
-        "note:00000000000000000000000000000023": "Soap\n✓ Sponge"
+        "note:00000000000000000000000000000023": "Soap"
       },
       "agenda": {
         "none": [
@@ -1724,7 +1614,7 @@
             {
               "id": "line:00000000000000000000000000000007",
               "text": "Passport",
-              "reappear": "none",
+              "reappear": "once",
               "struck": false,
               "checkedAt": null,
               "backOn": null,
@@ -1735,29 +1625,18 @@
             {
               "id": "line:00000000000000000000000000000008",
               "text": "Socks",
-              "reappear": "none",
+              "reappear": "once",
               "struck": false,
               "checkedAt": null,
               "backOn": null,
               "backIn": null,
               "cameBackOn": null,
               "order": "W"
-            },
-            {
-              "id": "line:00000000000000000000000000000009",
-              "text": "Tickets",
-              "reappear": "none",
-              "struck": true,
-              "checkedAt": "2026-01-01T10:00:31.000Z",
-              "backOn": null,
-              "backIn": null,
-              "cameBackOn": null,
-              "order": "X"
             }
           ],
-          "count": 3,
+          "count": 2,
           "openCount": 2,
-          "struckCount": 1
+          "struckCount": 0
         },
         "note:00000000000000000000000000000012": {
           "making": "00000000000000000000000000000019",
@@ -1765,7 +1644,7 @@
             {
               "id": "line:0000000000000000000000000000001a",
               "text": "Nails",
-              "reappear": "none",
+              "reappear": "once",
               "struck": false,
               "checkedAt": null,
               "backOn": null,
@@ -1776,7 +1655,7 @@
             {
               "id": "line:0000000000000000000000000000001b",
               "text": "Glue",
-              "reappear": "none",
+              "reappear": "once",
               "struck": false,
               "checkedAt": null,
               "backOn": null,
@@ -1795,7 +1674,7 @@
             {
               "id": "line:00000000000000000000000000000021",
               "text": "Flour",
-              "reappear": "none",
+              "reappear": "once",
               "struck": false,
               "checkedAt": null,
               "backOn": null,
@@ -1806,7 +1685,7 @@
             {
               "id": "line:00000000000000000000000000000022",
               "text": "Sugar",
-              "reappear": "none",
+              "reappear": "once",
               "struck": false,
               "checkedAt": null,
               "backOn": null,
@@ -1825,36 +1704,25 @@
             {
               "id": "line:00000000000000000000000000000025",
               "text": "Soap",
-              "reappear": "none",
+              "reappear": "once",
               "struck": false,
               "checkedAt": null,
               "backOn": null,
               "backIn": null,
               "cameBackOn": null,
               "order": "V"
-            },
-            {
-              "id": "line:00000000000000000000000000000026",
-              "text": "Sponge",
-              "reappear": "none",
-              "struck": true,
-              "checkedAt": "2026-01-01T10:03:12.000Z",
-              "backOn": null,
-              "backIn": null,
-              "cameBackOn": null,
-              "order": "W"
             }
           ],
-          "count": 2,
+          "count": 1,
           "openCount": 1,
-          "struckCount": 1
+          "struckCount": 0
         }
       },
       "plain": {
-        "note:00000000000000000000000000000001": "Trip\nfor the weekend\nPassport\nSocks\n✓ Tickets",
+        "note:00000000000000000000000000000001": "Trip\nfor the weekend\nPassport\nSocks",
         "note:00000000000000000000000000000012": "Hardware\nNails\nGlue",
         "note:0000000000000000000000000000001f": "Shopping:\nFlour\nSugar",
-        "note:00000000000000000000000000000023": "Soap\n✓ Sponge"
+        "note:00000000000000000000000000000023": "Soap"
       },
       "agenda": {
         "none": [
@@ -2067,7 +1935,7 @@
             {
               "id": "line:00000000000000000000000000000007",
               "text": "Passport",
-              "reappear": "none",
+              "reappear": "once",
               "struck": false,
               "checkedAt": null,
               "backOn": null,
@@ -2078,29 +1946,18 @@
             {
               "id": "line:00000000000000000000000000000008",
               "text": "Socks",
-              "reappear": "none",
+              "reappear": "once",
               "struck": false,
               "checkedAt": null,
               "backOn": null,
               "backIn": null,
               "cameBackOn": null,
               "order": "W"
-            },
-            {
-              "id": "line:00000000000000000000000000000009",
-              "text": "Tickets",
-              "reappear": "none",
-              "struck": true,
-              "checkedAt": "2026-01-01T10:00:31.000Z",
-              "backOn": null,
-              "backIn": null,
-              "cameBackOn": null,
-              "order": "X"
             }
           ],
-          "count": 3,
+          "count": 2,
           "openCount": 2,
-          "struckCount": 1
+          "struckCount": 0
         },
         "note:00000000000000000000000000000012": {
           "making": "00000000000000000000000000000019",
@@ -2108,7 +1965,7 @@
             {
               "id": "line:0000000000000000000000000000001a",
               "text": "Nails",
-              "reappear": "none",
+              "reappear": "once",
               "struck": false,
               "checkedAt": null,
               "backOn": null,
@@ -2119,7 +1976,7 @@
             {
               "id": "line:0000000000000000000000000000001b",
               "text": "Glue",
-              "reappear": "none",
+              "reappear": "once",
               "struck": false,
               "checkedAt": null,
               "backOn": null,
@@ -2138,7 +1995,7 @@
             {
               "id": "line:00000000000000000000000000000021",
               "text": "Flour",
-              "reappear": "none",
+              "reappear": "once",
               "struck": false,
               "checkedAt": null,
               "backOn": null,
@@ -2149,7 +2006,7 @@
             {
               "id": "line:00000000000000000000000000000022",
               "text": "Sugar",
-              "reappear": "none",
+              "reappear": "once",
               "struck": false,
               "checkedAt": null,
               "backOn": null,
@@ -2168,36 +2025,25 @@
             {
               "id": "line:00000000000000000000000000000025",
               "text": "Soap",
-              "reappear": "none",
+              "reappear": "once",
               "struck": false,
               "checkedAt": null,
               "backOn": null,
               "backIn": null,
               "cameBackOn": null,
               "order": "V"
-            },
-            {
-              "id": "line:00000000000000000000000000000026",
-              "text": "Sponge",
-              "reappear": "none",
-              "struck": true,
-              "checkedAt": "2026-01-01T10:03:12.000Z",
-              "backOn": null,
-              "backIn": null,
-              "cameBackOn": null,
-              "order": "W"
             }
           ],
-          "count": 2,
+          "count": 1,
           "openCount": 1,
-          "struckCount": 1
+          "struckCount": 0
         }
       },
       "plain": {
-        "note:00000000000000000000000000000001": "Trip\nfor the weekend\nPassport\nSocks\n✓ Tickets",
+        "note:00000000000000000000000000000001": "Trip\nfor the weekend\nPassport\nSocks",
         "note:00000000000000000000000000000012": "Hardware\nNails\nGlue",
         "note:0000000000000000000000000000001f": "Shopping:\nFlour\nSugar",
-        "note:00000000000000000000000000000023": "Soap\n✓ Sponge"
+        "note:00000000000000000000000000000023": "Soap"
       },
       "agenda": {
         "none": [
@@ -2410,7 +2256,7 @@
             {
               "id": "line:00000000000000000000000000000007",
               "text": "Passport",
-              "reappear": "none",
+              "reappear": "once",
               "struck": false,
               "checkedAt": null,
               "backOn": null,
@@ -2421,29 +2267,18 @@
             {
               "id": "line:00000000000000000000000000000008",
               "text": "Socks",
-              "reappear": "none",
+              "reappear": "once",
               "struck": false,
               "checkedAt": null,
               "backOn": null,
               "backIn": null,
               "cameBackOn": null,
               "order": "W"
-            },
-            {
-              "id": "line:00000000000000000000000000000009",
-              "text": "Tickets",
-              "reappear": "none",
-              "struck": true,
-              "checkedAt": "2026-01-01T10:00:31.000Z",
-              "backOn": null,
-              "backIn": null,
-              "cameBackOn": null,
-              "order": "X"
             }
           ],
-          "count": 3,
+          "count": 2,
           "openCount": 2,
-          "struckCount": 1
+          "struckCount": 0
         },
         "note:00000000000000000000000000000012": {
           "making": "00000000000000000000000000000019",
@@ -2451,7 +2286,7 @@
             {
               "id": "line:0000000000000000000000000000001a",
               "text": "Nails",
-              "reappear": "none",
+              "reappear": "once",
               "struck": false,
               "checkedAt": null,
               "backOn": null,
@@ -2462,7 +2297,7 @@
             {
               "id": "line:0000000000000000000000000000001b",
               "text": "Glue",
-              "reappear": "none",
+              "reappear": "once",
               "struck": false,
               "checkedAt": null,
               "backOn": null,
@@ -2481,7 +2316,7 @@
             {
               "id": "line:00000000000000000000000000000021",
               "text": "Flour",
-              "reappear": "none",
+              "reappear": "once",
               "struck": false,
               "checkedAt": null,
               "backOn": null,
@@ -2492,7 +2327,7 @@
             {
               "id": "line:00000000000000000000000000000022",
               "text": "Sugar",
-              "reappear": "none",
+              "reappear": "once",
               "struck": false,
               "checkedAt": null,
               "backOn": null,
@@ -2511,36 +2346,25 @@
             {
               "id": "line:00000000000000000000000000000025",
               "text": "Soap",
-              "reappear": "none",
+              "reappear": "once",
               "struck": false,
               "checkedAt": null,
               "backOn": null,
               "backIn": null,
               "cameBackOn": null,
               "order": "V"
-            },
-            {
-              "id": "line:00000000000000000000000000000026",
-              "text": "Sponge",
-              "reappear": "none",
-              "struck": true,
-              "checkedAt": "2026-01-01T10:03:12.000Z",
-              "backOn": null,
-              "backIn": null,
-              "cameBackOn": null,
-              "order": "W"
             }
           ],
-          "count": 2,
+          "count": 1,
           "openCount": 1,
-          "struckCount": 1
+          "struckCount": 0
         }
       },
       "plain": {
-        "note:00000000000000000000000000000001": "Trip\nfor the weekend\nPassport\nSocks\n✓ Tickets",
+        "note:00000000000000000000000000000001": "Trip\nfor the weekend\nPassport\nSocks",
         "note:00000000000000000000000000000012": "Hardware\nNails\nGlue",
         "note:0000000000000000000000000000001f": "Shopping:\nFlour\nSugar",
-        "note:00000000000000000000000000000023": "Soap\n✓ Sponge"
+        "note:00000000000000000000000000000023": "Soap"
       },
       "agenda": {
         "none": [
@@ -2753,7 +2577,7 @@
             {
               "id": "line:00000000000000000000000000000007",
               "text": "Passport",
-              "reappear": "none",
+              "reappear": "once",
               "struck": false,
               "checkedAt": null,
               "backOn": null,
@@ -2764,29 +2588,18 @@
             {
               "id": "line:00000000000000000000000000000008",
               "text": "Socks",
-              "reappear": "none",
+              "reappear": "once",
               "struck": false,
               "checkedAt": null,
               "backOn": null,
               "backIn": null,
               "cameBackOn": null,
               "order": "W"
-            },
-            {
-              "id": "line:00000000000000000000000000000009",
-              "text": "Tickets",
-              "reappear": "none",
-              "struck": true,
-              "checkedAt": "2026-01-01T10:00:31.000Z",
-              "backOn": null,
-              "backIn": null,
-              "cameBackOn": null,
-              "order": "X"
             }
           ],
-          "count": 3,
+          "count": 2,
           "openCount": 2,
-          "struckCount": 1
+          "struckCount": 0
         },
         "note:00000000000000000000000000000012": {
           "making": "00000000000000000000000000000019",
@@ -2794,7 +2607,7 @@
             {
               "id": "line:0000000000000000000000000000001a",
               "text": "Nails",
-              "reappear": "none",
+              "reappear": "once",
               "struck": false,
               "checkedAt": null,
               "backOn": null,
@@ -2805,7 +2618,7 @@
             {
               "id": "line:0000000000000000000000000000001b",
               "text": "Glue",
-              "reappear": "none",
+              "reappear": "once",
               "struck": false,
               "checkedAt": null,
               "backOn": null,
@@ -2824,7 +2637,7 @@
             {
               "id": "line:00000000000000000000000000000021",
               "text": "Flour",
-              "reappear": "none",
+              "reappear": "once",
               "struck": false,
               "checkedAt": null,
               "backOn": null,
@@ -2835,7 +2648,7 @@
             {
               "id": "line:00000000000000000000000000000022",
               "text": "Sugar",
-              "reappear": "none",
+              "reappear": "once",
               "struck": false,
               "checkedAt": null,
               "backOn": null,
@@ -2854,36 +2667,25 @@
             {
               "id": "line:00000000000000000000000000000025",
               "text": "Soap",
-              "reappear": "none",
+              "reappear": "once",
               "struck": false,
               "checkedAt": null,
               "backOn": null,
               "backIn": null,
               "cameBackOn": null,
               "order": "V"
-            },
-            {
-              "id": "line:00000000000000000000000000000026",
-              "text": "Sponge",
-              "reappear": "none",
-              "struck": true,
-              "checkedAt": "2026-01-01T10:03:12.000Z",
-              "backOn": null,
-              "backIn": null,
-              "cameBackOn": null,
-              "order": "W"
             }
           ],
-          "count": 2,
+          "count": 1,
           "openCount": 1,
-          "struckCount": 1
+          "struckCount": 0
         }
       },
       "plain": {
-        "note:00000000000000000000000000000001": "Trip\nfor the weekend\nPassport\nSocks\n✓ Tickets",
+        "note:00000000000000000000000000000001": "Trip\nfor the weekend\nPassport\nSocks",
         "note:00000000000000000000000000000012": "Hardware\nNails\nGlue",
         "note:0000000000000000000000000000001f": "Shopping:\nFlour\nSugar",
-        "note:00000000000000000000000000000023": "Soap\n✓ Sponge"
+        "note:00000000000000000000000000000023": "Soap"
       },
       "agenda": {
         "none": [
@@ -3096,7 +2898,7 @@
             {
               "id": "line:00000000000000000000000000000007",
               "text": "Passport",
-              "reappear": "none",
+              "reappear": "once",
               "struck": false,
               "checkedAt": null,
               "backOn": null,
@@ -3107,29 +2909,18 @@
             {
               "id": "line:00000000000000000000000000000008",
               "text": "Socks",
-              "reappear": "none",
+              "reappear": "once",
               "struck": false,
               "checkedAt": null,
               "backOn": null,
               "backIn": null,
               "cameBackOn": null,
               "order": "W"
-            },
-            {
-              "id": "line:00000000000000000000000000000009",
-              "text": "Tickets",
-              "reappear": "none",
-              "struck": true,
-              "checkedAt": "2026-01-01T10:00:31.000Z",
-              "backOn": null,
-              "backIn": null,
-              "cameBackOn": null,
-              "order": "X"
             }
           ],
-          "count": 3,
+          "count": 2,
           "openCount": 2,
-          "struckCount": 1
+          "struckCount": 0
         },
         "note:00000000000000000000000000000012": {
           "making": "00000000000000000000000000000019",
@@ -3137,7 +2928,7 @@
             {
               "id": "line:0000000000000000000000000000001a",
               "text": "Nails",
-              "reappear": "none",
+              "reappear": "once",
               "struck": false,
               "checkedAt": null,
               "backOn": null,
@@ -3148,7 +2939,7 @@
             {
               "id": "line:0000000000000000000000000000001b",
               "text": "Glue",
-              "reappear": "none",
+              "reappear": "once",
               "struck": false,
               "checkedAt": null,
               "backOn": null,
@@ -3167,7 +2958,7 @@
             {
               "id": "line:00000000000000000000000000000021",
               "text": "Flour",
-              "reappear": "none",
+              "reappear": "once",
               "struck": false,
               "checkedAt": null,
               "backOn": null,
@@ -3178,7 +2969,7 @@
             {
               "id": "line:00000000000000000000000000000022",
               "text": "Sugar",
-              "reappear": "none",
+              "reappear": "once",
               "struck": false,
               "checkedAt": null,
               "backOn": null,
@@ -3197,36 +2988,25 @@
             {
               "id": "line:00000000000000000000000000000025",
               "text": "Soap",
-              "reappear": "none",
+              "reappear": "once",
               "struck": false,
               "checkedAt": null,
               "backOn": null,
               "backIn": null,
               "cameBackOn": null,
               "order": "V"
-            },
-            {
-              "id": "line:00000000000000000000000000000026",
-              "text": "Sponge",
-              "reappear": "none",
-              "struck": true,
-              "checkedAt": "2026-01-01T10:03:12.000Z",
-              "backOn": null,
-              "backIn": null,
-              "cameBackOn": null,
-              "order": "W"
             }
           ],
-          "count": 2,
+          "count": 1,
           "openCount": 1,
-          "struckCount": 1
+          "struckCount": 0
         }
       },
       "plain": {
-        "note:00000000000000000000000000000001": "Trip\nfor the weekend\nPassport\nSocks\n✓ Tickets",
+        "note:00000000000000000000000000000001": "Trip\nfor the weekend\nPassport\nSocks",
         "note:00000000000000000000000000000012": "Hardware\nNails\nGlue",
         "note:0000000000000000000000000000001f": "Shopping:\nFlour\nSugar",
-        "note:00000000000000000000000000000023": "Soap\n✓ Sponge"
+        "note:00000000000000000000000000000023": "Soap"
       },
       "agenda": {
         "none": [
@@ -3439,7 +3219,7 @@
             {
               "id": "line:00000000000000000000000000000007",
               "text": "Passport",
-              "reappear": "none",
+              "reappear": "once",
               "struck": false,
               "checkedAt": null,
               "backOn": null,
@@ -3450,29 +3230,18 @@
             {
               "id": "line:00000000000000000000000000000008",
               "text": "Socks",
-              "reappear": "none",
+              "reappear": "once",
               "struck": false,
               "checkedAt": null,
               "backOn": null,
               "backIn": null,
               "cameBackOn": null,
               "order": "W"
-            },
-            {
-              "id": "line:00000000000000000000000000000009",
-              "text": "Tickets",
-              "reappear": "none",
-              "struck": true,
-              "checkedAt": "2026-01-01T10:00:31.000Z",
-              "backOn": null,
-              "backIn": null,
-              "cameBackOn": null,
-              "order": "X"
             }
           ],
-          "count": 3,
+          "count": 2,
           "openCount": 2,
-          "struckCount": 1
+          "struckCount": 0
         },
         "note:00000000000000000000000000000012": {
           "making": "00000000000000000000000000000019",
@@ -3480,7 +3249,7 @@
             {
               "id": "line:0000000000000000000000000000001a",
               "text": "Nails",
-              "reappear": "none",
+              "reappear": "once",
               "struck": false,
               "checkedAt": null,
               "backOn": null,
@@ -3491,7 +3260,7 @@
             {
               "id": "line:0000000000000000000000000000001b",
               "text": "Glue",
-              "reappear": "none",
+              "reappear": "once",
               "struck": false,
               "checkedAt": null,
               "backOn": null,
@@ -3510,7 +3279,7 @@
             {
               "id": "line:00000000000000000000000000000021",
               "text": "Flour",
-              "reappear": "none",
+              "reappear": "once",
               "struck": false,
               "checkedAt": null,
               "backOn": null,
@@ -3521,7 +3290,7 @@
             {
               "id": "line:00000000000000000000000000000022",
               "text": "Sugar",
-              "reappear": "none",
+              "reappear": "once",
               "struck": false,
               "checkedAt": null,
               "backOn": null,
@@ -3540,36 +3309,25 @@
             {
               "id": "line:00000000000000000000000000000025",
               "text": "Soap",
-              "reappear": "none",
+              "reappear": "once",
               "struck": false,
               "checkedAt": null,
               "backOn": null,
               "backIn": null,
               "cameBackOn": null,
               "order": "V"
-            },
-            {
-              "id": "line:00000000000000000000000000000026",
-              "text": "Sponge",
-              "reappear": "none",
-              "struck": true,
-              "checkedAt": "2026-01-01T10:03:12.000Z",
-              "backOn": null,
-              "backIn": null,
-              "cameBackOn": null,
-              "order": "W"
             }
           ],
-          "count": 2,
+          "count": 1,
           "openCount": 1,
-          "struckCount": 1
+          "struckCount": 0
         }
       },
       "plain": {
-        "note:00000000000000000000000000000001": "Trip\nfor the weekend\nPassport\nSocks\n✓ Tickets",
+        "note:00000000000000000000000000000001": "Trip\nfor the weekend\nPassport\nSocks",
         "note:00000000000000000000000000000012": "Hardware\nNails\nGlue",
         "note:0000000000000000000000000000001f": "Shopping:\nFlour\nSugar",
-        "note:00000000000000000000000000000023": "Soap\n✓ Sponge"
+        "note:00000000000000000000000000000023": "Soap"
       },
       "agenda": {
         "none": [
@@ -3782,7 +3540,7 @@
             {
               "id": "line:00000000000000000000000000000007",
               "text": "Passport",
-              "reappear": "none",
+              "reappear": "once",
               "struck": false,
               "checkedAt": null,
               "backOn": null,
@@ -3793,29 +3551,18 @@
             {
               "id": "line:00000000000000000000000000000008",
               "text": "Socks",
-              "reappear": "none",
+              "reappear": "once",
               "struck": false,
               "checkedAt": null,
               "backOn": null,
               "backIn": null,
               "cameBackOn": null,
               "order": "W"
-            },
-            {
-              "id": "line:00000000000000000000000000000009",
-              "text": "Tickets",
-              "reappear": "none",
-              "struck": true,
-              "checkedAt": "2026-01-01T10:00:31.000Z",
-              "backOn": null,
-              "backIn": null,
-              "cameBackOn": null,
-              "order": "X"
             }
           ],
-          "count": 3,
+          "count": 2,
           "openCount": 2,
-          "struckCount": 1
+          "struckCount": 0
         },
         "note:00000000000000000000000000000012": {
           "making": "00000000000000000000000000000019",
@@ -3823,7 +3570,7 @@
             {
               "id": "line:0000000000000000000000000000001a",
               "text": "Nails",
-              "reappear": "none",
+              "reappear": "once",
               "struck": false,
               "checkedAt": null,
               "backOn": null,
@@ -3834,7 +3581,7 @@
             {
               "id": "line:0000000000000000000000000000001b",
               "text": "Glue",
-              "reappear": "none",
+              "reappear": "once",
               "struck": false,
               "checkedAt": null,
               "backOn": null,
@@ -3853,7 +3600,7 @@
             {
               "id": "line:00000000000000000000000000000021",
               "text": "Flour",
-              "reappear": "none",
+              "reappear": "once",
               "struck": false,
               "checkedAt": null,
               "backOn": null,
@@ -3864,7 +3611,7 @@
             {
               "id": "line:00000000000000000000000000000022",
               "text": "Sugar",
-              "reappear": "none",
+              "reappear": "once",
               "struck": false,
               "checkedAt": null,
               "backOn": null,
@@ -3883,36 +3630,25 @@
             {
               "id": "line:00000000000000000000000000000025",
               "text": "Soap",
-              "reappear": "none",
+              "reappear": "once",
               "struck": false,
               "checkedAt": null,
               "backOn": null,
               "backIn": null,
               "cameBackOn": null,
               "order": "V"
-            },
-            {
-              "id": "line:00000000000000000000000000000026",
-              "text": "Sponge",
-              "reappear": "none",
-              "struck": true,
-              "checkedAt": "2026-01-01T10:03:12.000Z",
-              "backOn": null,
-              "backIn": null,
-              "cameBackOn": null,
-              "order": "W"
             }
           ],
-          "count": 2,
+          "count": 1,
           "openCount": 1,
-          "struckCount": 1
+          "struckCount": 0
         }
       },
       "plain": {
-        "note:00000000000000000000000000000001": "Trip\nfor the weekend\nPassport\nSocks\n✓ Tickets",
+        "note:00000000000000000000000000000001": "Trip\nfor the weekend\nPassport\nSocks",
         "note:00000000000000000000000000000012": "Hardware\nNails\nGlue",
         "note:0000000000000000000000000000001f": "Shopping:\nFlour\nSugar",
-        "note:00000000000000000000000000000023": "Soap\n✓ Sponge"
+        "note:00000000000000000000000000000023": "Soap"
       },
       "agenda": {
         "none": [
@@ -4125,7 +3861,7 @@
             {
               "id": "line:00000000000000000000000000000007",
               "text": "Passport",
-              "reappear": "none",
+              "reappear": "once",
               "struck": false,
               "checkedAt": null,
               "backOn": null,
@@ -4136,29 +3872,18 @@
             {
               "id": "line:00000000000000000000000000000008",
               "text": "Socks",
-              "reappear": "none",
+              "reappear": "once",
               "struck": false,
               "checkedAt": null,
               "backOn": null,
               "backIn": null,
               "cameBackOn": null,
               "order": "W"
-            },
-            {
-              "id": "line:00000000000000000000000000000009",
-              "text": "Tickets",
-              "reappear": "none",
-              "struck": true,
-              "checkedAt": "2026-01-01T10:00:31.000Z",
-              "backOn": null,
-              "backIn": null,
-              "cameBackOn": null,
-              "order": "X"
             }
           ],
-          "count": 3,
+          "count": 2,
           "openCount": 2,
-          "struckCount": 1
+          "struckCount": 0
         },
         "note:00000000000000000000000000000012": {
           "making": "00000000000000000000000000000019",
@@ -4166,7 +3891,7 @@
             {
               "id": "line:0000000000000000000000000000001a",
               "text": "Nails",
-              "reappear": "none",
+              "reappear": "once",
               "struck": false,
               "checkedAt": null,
               "backOn": null,
@@ -4177,7 +3902,7 @@
             {
               "id": "line:0000000000000000000000000000001b",
               "text": "Glue",
-              "reappear": "none",
+              "reappear": "once",
               "struck": false,
               "checkedAt": null,
               "backOn": null,
@@ -4196,7 +3921,7 @@
             {
               "id": "line:00000000000000000000000000000021",
               "text": "Flour",
-              "reappear": "none",
+              "reappear": "once",
               "struck": false,
               "checkedAt": null,
               "backOn": null,
@@ -4207,7 +3932,7 @@
             {
               "id": "line:00000000000000000000000000000022",
               "text": "Sugar",
-              "reappear": "none",
+              "reappear": "once",
               "struck": false,
               "checkedAt": null,
               "backOn": null,
@@ -4226,36 +3951,25 @@
             {
               "id": "line:00000000000000000000000000000025",
               "text": "Soap",
-              "reappear": "none",
+              "reappear": "once",
               "struck": false,
               "checkedAt": null,
               "backOn": null,
               "backIn": null,
               "cameBackOn": null,
               "order": "V"
-            },
-            {
-              "id": "line:00000000000000000000000000000026",
-              "text": "Sponge",
-              "reappear": "none",
-              "struck": true,
-              "checkedAt": "2026-01-01T10:03:12.000Z",
-              "backOn": null,
-              "backIn": null,
-              "cameBackOn": null,
-              "order": "W"
             }
           ],
-          "count": 2,
+          "count": 1,
           "openCount": 1,
-          "struckCount": 1
+          "struckCount": 0
         }
       },
       "plain": {
-        "note:00000000000000000000000000000001": "Trip\nfor the weekend\nPassport\nSocks\n✓ Tickets",
+        "note:00000000000000000000000000000001": "Trip\nfor the weekend\nPassport\nSocks",
         "note:00000000000000000000000000000012": "Hardware\nNails\nGlue",
         "note:0000000000000000000000000000001f": "Shopping:\nFlour\nSugar",
-        "note:00000000000000000000000000000023": "Soap\n✓ Sponge"
+        "note:00000000000000000000000000000023": "Soap"
       },
       "agenda": {
         "none": [
@@ -4468,7 +4182,7 @@
             {
               "id": "line:00000000000000000000000000000007",
               "text": "Passport",
-              "reappear": "none",
+              "reappear": "once",
               "struck": false,
               "checkedAt": null,
               "backOn": null,
@@ -4479,29 +4193,18 @@
             {
               "id": "line:00000000000000000000000000000008",
               "text": "Socks",
-              "reappear": "none",
+              "reappear": "once",
               "struck": false,
               "checkedAt": null,
               "backOn": null,
               "backIn": null,
               "cameBackOn": null,
               "order": "W"
-            },
-            {
-              "id": "line:00000000000000000000000000000009",
-              "text": "Tickets",
-              "reappear": "none",
-              "struck": true,
-              "checkedAt": "2026-01-01T10:00:31.000Z",
-              "backOn": null,
-              "backIn": null,
-              "cameBackOn": null,
-              "order": "X"
             }
           ],
-          "count": 3,
+          "count": 2,
           "openCount": 2,
-          "struckCount": 1
+          "struckCount": 0
         },
         "note:00000000000000000000000000000012": {
           "making": "00000000000000000000000000000019",
@@ -4509,7 +4212,7 @@
             {
               "id": "line:0000000000000000000000000000001a",
               "text": "Nails",
-              "reappear": "none",
+              "reappear": "once",
               "struck": false,
               "checkedAt": null,
               "backOn": null,
@@ -4520,7 +4223,7 @@
             {
               "id": "line:0000000000000000000000000000001b",
               "text": "Glue",
-              "reappear": "none",
+              "reappear": "once",
               "struck": false,
               "checkedAt": null,
               "backOn": null,
@@ -4539,7 +4242,7 @@
             {
               "id": "line:00000000000000000000000000000021",
               "text": "Flour",
-              "reappear": "none",
+              "reappear": "once",
               "struck": false,
               "checkedAt": null,
               "backOn": null,
@@ -4550,7 +4253,7 @@
             {
               "id": "line:00000000000000000000000000000022",
               "text": "Sugar",
-              "reappear": "none",
+              "reappear": "once",
               "struck": false,
               "checkedAt": null,
               "backOn": null,
@@ -4569,36 +4272,25 @@
             {
               "id": "line:00000000000000000000000000000025",
               "text": "Soap",
-              "reappear": "none",
+              "reappear": "once",
               "struck": false,
               "checkedAt": null,
               "backOn": null,
               "backIn": null,
               "cameBackOn": null,
               "order": "V"
-            },
-            {
-              "id": "line:00000000000000000000000000000026",
-              "text": "Sponge",
-              "reappear": "none",
-              "struck": true,
-              "checkedAt": "2026-01-01T10:03:12.000Z",
-              "backOn": null,
-              "backIn": null,
-              "cameBackOn": null,
-              "order": "W"
             }
           ],
-          "count": 2,
+          "count": 1,
           "openCount": 1,
-          "struckCount": 1
+          "struckCount": 0
         }
       },
       "plain": {
-        "note:00000000000000000000000000000001": "Trip\nfor the weekend\nPassport\nSocks\n✓ Tickets",
+        "note:00000000000000000000000000000001": "Trip\nfor the weekend\nPassport\nSocks",
         "note:00000000000000000000000000000012": "Hardware\nNails\nGlue",
         "note:0000000000000000000000000000001f": "Shopping:\nFlour\nSugar",
-        "note:00000000000000000000000000000023": "Soap\n✓ Sponge"
+        "note:00000000000000000000000000000023": "Soap"
       },
       "agenda": {
         "none": [

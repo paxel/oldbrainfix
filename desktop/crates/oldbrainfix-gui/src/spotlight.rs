@@ -96,6 +96,8 @@ pub const IMPORTS: &str = "imports";
 pub const AXT: &str = "axt";
 /// The Sync dialog (obf-1298), as the phone's Sync page.
 pub const SYNC: &str = "sync";
+/// The page Running (obf-1078), as the phone's page.
+pub const RUNNING: &str = "running";
 
 /// Every screen's tips, in the order each tour shows them. A ticket that
 /// adds something to a screen adds its tip to that screen's list here
@@ -131,6 +133,12 @@ pub const MANIFEST: &[Screen] = &[
                 id: "dashboard-favourites",
                 anchor: "dashboard-favourites",
                 text: L10n::spot_dashboard_favourites,
+            },
+            // tip for obf-1329: on the phone a home screen widget opens one of these places.
+            Tip {
+                id: "dashboard-place-widget",
+                anchor: "dashboard-favourites",
+                text: L10n::spot_desk_dashboard_place_widget,
             },
         ],
     },
@@ -290,6 +298,13 @@ pub const MANIFEST: &[Screen] = &[
                 anchor: "note-split",
                 text: L10n::spot_desk_note_split,
             },
+            // tip for obf-1349: a Section's ⋮ deletes it or undoes its
+            // Merge.
+            Tip {
+                id: "note-section-more",
+                anchor: "note-section-more",
+                text: L10n::spot_desk_note_section_more,
+            },
             // tip for obf-1237: on Relate to… under Add, a Relation to another Note.
             Tip {
                 id: "note-relate",
@@ -331,6 +346,12 @@ pub const MANIFEST: &[Screen] = &[
                 id: "note-person-vcards",
                 anchor: "note-person",
                 text: L10n::spot_desk_note_person_vcards,
+            },
+            // tip for obf-1363: on Add bank account… of a Person, that its bank accounts are kept here with IBAN, BIC and holder.
+            Tip {
+                id: "note-person-bank-accounts",
+                anchor: "note-person-bank-accounts",
+                text: L10n::spot_person_bank_accounts,
             },
             // tip for obf-1245: on an Account's balance, that it keeps transactions in one currency with balance and monthly sums and that a transfer goes into both accounts.
             Tip {
@@ -451,6 +472,12 @@ pub const MANIFEST: &[Screen] = &[
                 anchor: "routine-renag",
                 text: L10n::spot_desk_routine_renag,
             },
+            // tip for obf-1378: Pause… stops a repeating Routine until a day or until Unpause.
+            Tip {
+                id: "routine-pause",
+                anchor: "routine-pause",
+                text: L10n::spot_routine_pause,
+            },
         ],
     },
     Screen {
@@ -478,6 +505,24 @@ pub const MANIFEST: &[Screen] = &[
                 anchor: "settings-tips-switch",
                 text: L10n::spot_settings_tips_switch,
             },
+            // tip for obf-1328: Date format writes every date in numbers as picked, on all the person's Devices.
+            Tip {
+                id: "settings-date-style",
+                anchor: "settings-date-style",
+                text: L10n::spot_settings_date_style,
+            },
+            // tip for obf-1339: longer Snooze choices for something put off until the evening.
+            Tip {
+                id: "settings-snooze-level",
+                anchor: "settings-snooze-level",
+                text: L10n::spot_settings_snooze_level,
+            },
+            // tip for obf-1376: First day of the week sets the day the weeks start on.
+            Tip {
+                id: "settings-first-day",
+                anchor: "settings-first-day",
+                text: L10n::spot_settings_first_day,
+            },
         ],
     },
     Screen {
@@ -494,7 +539,7 @@ pub const MANIFEST: &[Screen] = &[
     Screen {
         id: ASK,
         tips: &[
-            // tip for obf-1249: on the model box beside the question, picked from the provider's list or typed, kept for later questions.
+            // tip for obf-1249: on the model badge left of the question, picked from the provider's list or typed, kept for later questions.
             Tip {
                 id: "ask-model",
                 anchor: "ask-model",
@@ -511,6 +556,12 @@ pub const MANIFEST: &[Screen] = &[
                 id: "ask-review",
                 anchor: "ask-review",
                 text: L10n::spot_ask_review,
+            },
+            // tip for obf-1337: on the phone a home screen widget opens Ask with one tap.
+            Tip {
+                id: "ask-widget",
+                anchor: "ask-model",
+                text: L10n::spot_desk_ask_widget,
             },
         ],
     },
@@ -578,6 +629,12 @@ pub const MANIFEST: &[Screen] = &[
                 anchor: "settings-categories",
                 text: L10n::spot_settings_categories,
             },
+            // tip for obf-1379: Add card… keeps a payment card in an Account.
+            Tip {
+                id: "finances-add-card",
+                anchor: "finances-add-card",
+                text: L10n::spot_finances_add_card,
+            },
         ],
     },
     Screen {
@@ -588,6 +645,12 @@ pub const MANIFEST: &[Screen] = &[
                 id: "imports-nearby",
                 anchor: "imports-nearby",
                 text: L10n::spot_imports_nearby,
+            },
+            // tip for obf-1323: Mails forwarded to a mailbox of your own become Notes in the Area Mail.
+            Tip {
+                id: "imports-mail",
+                anchor: "imports-mail",
+                text: L10n::spot_desk_imports_mail,
             },
         ],
     },
@@ -610,6 +673,17 @@ pub const MANIFEST: &[Screen] = &[
                 id: "sync-now",
                 anchor: "sync-now",
                 text: L10n::spot_sync_now,
+            },
+        ],
+    },
+    Screen {
+        id: RUNNING,
+        tips: &[
+            // tip for obf-1325: on the first job's Pause or Resume, Pause holds a job where it is and Resume goes on from there.
+            Tip {
+                id: "running-pause",
+                anchor: "running-pause",
+                text: L10n::spot_running_pause,
             },
         ],
     },

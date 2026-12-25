@@ -394,6 +394,30 @@ fn enter_splits_a_line_at_the_cursor_into_its_group() -> TestResult {
 }
 
 #[test]
+fn lines_pasted_into_a_line_become_a_line_each_without_their_marks() -> TestResult {
+    let (store, note) = with_note()?;
+    Checklists::new(&store).make(&note)?;
+    let mut harness = window(&store, Some(&note));
+    into_line(&mut harness, "Ticket")?;
+    press(&mut harness, egui::Key::End);
+    // obf-1369: blank lines and list marks go, and "[x]" checks it.
+    harness.event(egui::Event::Paste("\n- Visa\n[x] Map\n\n• Pen".into()));
+    harness.run();
+    assert_eq!(
+        texts(&harness, &note)?,
+        ["Passport", "  Charger", "Ticket", "Visa", "Map", "Pen"]
+    );
+    let checked: Vec<bool> = list(&harness, &note)?
+        .lines
+        .iter()
+        .map(|l| l.checked)
+        .collect();
+    assert_eq!(checked, [false, false, false, false, true, false]);
+    assert_eq!(focused(&harness).as_deref(), Some("Pen"));
+    Ok(())
+}
+
+#[test]
 fn backspace_at_the_start_joins_with_the_line_above_which_keeps_its_box() -> TestResult {
     let (store, note) = with_note()?;
     let lists = Checklists::new(&store);

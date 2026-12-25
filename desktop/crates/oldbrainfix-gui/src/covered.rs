@@ -248,6 +248,7 @@ pub fn hide_in_job(job: &mut LayoutJob, text: &str, cursor: Option<(usize, usize
                 };
                 out.push(LayoutSection {
                     leading_space: lead,
+                    wrap_indent: 0.0,
                     byte_range: ByteIndex(a)..ByteIndex(b),
                     format,
                 });
@@ -284,6 +285,27 @@ pub fn visible_text(note: &Note) -> String {
 /// covered text of its own text as "•••".
 pub fn shown_name(note: &Note) -> String {
     note.shown_name()
+}
+
+/// From how many bytes on a Note's text counts as long for
+/// [`card_name`].
+const LONG: usize = 50_000;
+
+/// [`shown_name`] of `note` for its card: of a long text read once, and
+/// again only when the Note changed, not in each frame the card is drawn
+/// in (obf-1385).
+pub fn card_name(ctx: &Context, note: &Note) -> Arc<str> {
+    if note.text.len() < LONG {
+        return shown_name(note).into();
+    }
+    let id = Id::unique(("card name", &note.id));
+    let kept: Option<Arc<(Note, Arc<str>)>> = ctx.data(|d| d.get_temp(id));
+    if let Some(kept) = kept.filter(|k| k.0 == *note) {
+        return kept.1.clone();
+    }
+    let name: Arc<str> = shown_name(note).into();
+    ctx.data_mut(|d| d.insert_temp(id, Arc::new((note.clone(), name.clone()))));
+    name
 }
 
 /// The source `text` in `format` as written, each covered text, its

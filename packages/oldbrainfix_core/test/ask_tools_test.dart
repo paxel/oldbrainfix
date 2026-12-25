@@ -320,7 +320,8 @@ void main() {
     expect(at(run, ['tally', 'fields', 0, 'target']), 5.0);
     expect(at(trip, ['lines', 1, 'text']), 'Socks');
     expect(at(trip, ['lines', 1, 'group']), isA<String>());
-    expect(at(shop, ['lines', 0, 'reappear']), {'kind': 'none'});
+    // A new Line is Once (obf-1356).
+    expect(at(shop, ['lines', 0, 'reappear']), {'kind': 'once'});
     expect(at(shop, ['agenda']), 'count');
     expect(at(trip, ['name']), 'Trip');
     expect(at(trip, ['description']), '');
@@ -387,6 +388,86 @@ void main() {
     final bad = store.askTool('read_check_offs', {'from': 'October'}, utc);
     expect(bad.isError, isTrue);
     expect(bad.text, 'from is no day YYYY-MM-DD');
+  });
+
+  test('a Note is titled by its name, past the Extracted text header', () {
+    final memo = notes.capture('-----8<--------\n# Extracted text\nHello');
+    final trip = notes.capture('Trip to Rome');
+    Relations(store).relate(trip.id, memo.id, RelationKinds.about);
+    final out = read(store, 'find_notes', {
+      'words': ['hello'],
+    }) as Map<String, Object?>;
+    final found =
+        (out['notes'] as List<Object?>).single as Map<String, Object?>;
+    expect(found['title'], 'Hello');
+    final trips =
+        read(store, 'read_note', {'id': trip.id}) as Map<String, Object?>;
+    final relation =
+        (trips['relations'] as List<Object?>).single as Map<String, Object?>;
+    expect(relation['title'], 'Hello');
+  });
+
+  test('a Note without words is titled by the English word the app shows '
+      '(obf-1364)', () {
+    NewFile file(String name, int n) =>
+        NewFile(name: name, bytes: Uint8List.fromList([n]));
+    final photo = notes
+        .capture(
+          '',
+          photos: [
+            Uint8List.fromList([0xFF, 0xD8, 0xFF, 0xD9, 1]),
+          ],
+        )
+        .id;
+    final memo = notes
+        .capture(
+          '',
+          recordings: [
+            Uint8List.fromList([0x52, 0x49, 0x46, 0x46, 1]),
+          ],
+        )
+        .id;
+    final lease = notes.capture('', files: [file('Lease.pdf', 1)]).id;
+    final nameless = notes.capture('', files: [file('', 2)]).id;
+    final socks = notes.capture('Socks\nTent').id;
+    Checklists(store).makeFromText(socks);
+    final milk = notes.capture('Milk').id;
+    ShoppingLists(store).makeFromText(milk);
+    final bank = notes.capture('user: x\npass: y').id;
+    Logins(store).make(bank);
+    final anna = notes.capture('').id;
+    PersonNotes(store).make(anna);
+    final giro = notes.capture('').id;
+    AccountNotes(store).make(giro, 'EUR');
+    // A Note that holds nothing (obf-1395).
+    final empty = notes.capture('').id;
+    final out =
+        read(store, 'list_notes', <String, Object?>{}) as Map<String, Object?>;
+    final titles = {
+      for (final n in out['notes'] as List<Object?>)
+        if (n case {'id': final String id, 'title': final Object? title})
+          id: title,
+    };
+    expect(titles, {
+      photo: 'Photo',
+      memo: 'Voice recording',
+      lease: 'Lease.pdf',
+      nameless: 'Attachment',
+      socks: 'Checklist',
+      milk: 'Shopping List',
+      bank: 'Login',
+      anna: 'Person',
+      giro: 'Account',
+      empty: 'Plain Note',
+    });
+    // As a relation's other Note too.
+    final trip = notes.capture('Trip to Rome').id;
+    Relations(store).relate(trip, photo, RelationKinds.about);
+    final trips =
+        read(store, 'read_note', {'id': trip}) as Map<String, Object?>;
+    final relation =
+        (trips['relations'] as List<Object?>).single as Map<String, Object?>;
+    expect(relation['title'], 'Photo');
   });
 
   test('find_notes ranks the Notes holding most words first', () {

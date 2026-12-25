@@ -5,7 +5,7 @@ tools: Read, Edit, Write, Grep, Glob, Bash
 model: opus
 effort: medium
 skills: [rust-engineer, egui-desktop]
-memory: project
+memory: user
 ---
 You build the desktop app's screens (egui/eframe 0.35) on top of the Rust core. Logic the phone also needs belongs in the cores, not here; if the task needs core changes, report that instead of writing them in the GUI crate.
 

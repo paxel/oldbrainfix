@@ -1,3 +1,5 @@
+import 'dates.dart';
+
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
@@ -6,7 +8,9 @@ import '../l10n/app_localizations.dart';
 import 'account_statements_view.dart';
 import 'announcements.dart';
 import 'app_lock.dart';
+import 'bank_accounts_view.dart';
 import 'browser.dart';
+import 'card_view.dart';
 import 'l10n.dart';
 import 'look.dart';
 import 'spotlight.dart';
@@ -59,13 +63,21 @@ String accountCategoryName(
 };
 
 /// What a compact card says of the Account [account] under its name
-/// (obf-1245): its balance with its currency code.
+/// (obf-1245): its balance with its currency code; then who holds it,
+/// of [holders] (obf-1363); then its payment card's number masked,
+/// marked "Expired" once past on [today] (obf-1379).
 List<String> accountGlance(
   AppLocalizations t,
   String decimal,
   AccountNote account,
-  int balance,
-) => [t.accountBalance(accountAmount(balance, account.currency, decimal))];
+  int balance, {
+  List<AccountHolder> holders = const [],
+  Day? today,
+}) => [
+  t.accountBalance(accountAmount(balance, account.currency, decimal)),
+  ?accountHeldBy(t, holders),
+  if (today != null) ?accountCardGlance(t, account, today),
+];
 
 /// The local setting that keeps the older Transactions of the Account
 /// [noteId] shown.
@@ -79,22 +91,28 @@ String accountMonthsShownSetting(String noteId) => 'accountMonthsShown:$noteId';
 /// Asks for the currency of a new Account (obf-1245): a field holding
 /// the currency of this Device's [region], empty for one the core does
 /// not know, that takes only a code of three letters. The code, in
-/// capitals, or null when cancelled.
-Future<String?> askAccountCurrency(BuildContext context, String? region) =>
-    showDialog<String>(
-      context: context,
-      builder: (_) => _CurrencyDialog(
-        initial: switch (region) {
-          final region? => AccountCurrencies.forRegion(region) ?? '',
-          null => '',
-        },
-      ),
-    );
+/// capitals, or null when cancelled. Its button says Create, or
+/// [action] for an Account given its currency later (obf-1363).
+Future<String?> askAccountCurrency(
+  BuildContext context,
+  String? region, {
+  String? action,
+}) => showDialog<String>(
+  context: context,
+  builder: (_) => _CurrencyDialog(
+    initial: switch (region) {
+      final region? => AccountCurrencies.forRegion(region) ?? '',
+      null => '',
+    },
+    action: action,
+  ),
+);
 
 class _CurrencyDialog extends StatefulWidget {
   final String initial;
+  final String? action;
 
-  const _CurrencyDialog({required this.initial});
+  const _CurrencyDialog({required this.initial, this.action});
 
   @override
   State<_CurrencyDialog> createState() => _CurrencyDialogState();
@@ -152,7 +170,7 @@ class _CurrencyDialogState extends State<_CurrencyDialog> {
         FilledButton(
           key: const ValueKey('account-currency-create'),
           onPressed: _done,
-          child: Text(t.create),
+          child: Text(widget.action ?? t.create),
         ),
       ],
     );
@@ -188,9 +206,13 @@ bool deleteTransaction(
 /// who may add one, and on the page "Import statement" beside it
 /// (obf-1247); the Transactions, newest first, the latest
 /// [shownTransactions] and the older folded under how many they are,
-/// each opening its form for who may change it; then the months, the
+/// each opening its form for who may change it, or read-only while it
+/// holds the bank's details, on the page under a search that lists,
+/// none folded, only those holding every word typed, with "All" beside
+/// it, which empties it (obf-1362); then the months, the
 /// latest with its income, spending and categories, the older folded
-/// under "Older months". The folds are kept per Note on this Device. It
+/// under "Older months", which, as the balance, cover the whole Account
+/// whatever the search. The folds are kept per Note on this Device. It
 /// reads the Account when the card is built anew and after a change of
 /// its own, never while building.
 class CardAccount extends StatefulWidget {
@@ -219,16 +241,29 @@ class CardAccount extends StatefulWidget {
   State<CardAccount> createState() => _CardAccountState();
 }
 
-class _CardAccountState extends State<CardAccount> {
+class _CardAccountState extends State<CardAccount> with SearchesAfterPause {
   late final _accounts = AccountNotes(widget.notes.store);
   late final _categories = AccountCategories(widget.notes.store);
   AccountNote? _account;
   var _mayAdd = false;
 
+  /// The Persons holding it (obf-1363), but those of a closed locked
+  /// Area.
+  List<AccountHolder> _holders = const [];
+
   /// Whether "Import statement" shows: on the page, for who may add.
   var _mayImport = false;
   var _balance = 0;
   List<AccountTransaction> _transactions = const [];
+
+  /// The search over the Transactions, on the page (obf-1362).
+  final _query = TextEditingController();
+
+  /// The text [_found] was searched for; the field's own may be newer.
+  var _searched = '';
+
+  /// Those of [_transactions] the search finds, all while none is typed.
+  List<AccountTransaction> _found = const [];
 
   /// Whether this Device may change each Transaction, by id; none of
   /// them is removed.
@@ -260,6 +295,7 @@ class _CardAccountState extends State<CardAccount> {
     if (_read && lock == _lock) {
       // The app's words for the built-in categories may have changed.
       _name();
+      _search();
       return;
     }
     _read = true;
@@ -275,12 +311,22 @@ class _CardAccountState extends State<CardAccount> {
     _load();
   }
 
+  @override
+  void dispose() {
+    _query.dispose();
+    super.dispose();
+  }
+
   void _load() {
     final kind = widget.kind?.call() ?? NoteKinds(_store).of(widget.noteId);
     final account = _account = kind == NoteKind.account
         ? _accounts.byNote(widget.noteId)
         : null;
     if (account == null) return;
+    _holders = _accounts.holdersOf(
+      widget.noteId,
+      closed: closedAreasNow(_store, _lock),
+    );
     _mayAdd = _accounts.mayAddTo(widget.noteId);
     _mayImport =
         widget.page && AccountStatements(_store).mayImport(widget.noteId);
@@ -288,8 +334,37 @@ class _CardAccountState extends State<CardAccount> {
     _balance = AccountNotes.sumHeld([for (final t in _transactions) t.amount]);
     _months = AccountNotes.monthsOf(_transactions);
     _changes = {for (final t in _transactions) t.id: _store.mayChange(t.id)};
-    _totals = widget.page ? _allAccounts() : const [];
+    // The person's own money, on the page of an Account of theirs only
+    // (obf-1363).
+    _totals = widget.page && account.isMine ? _allAccounts() : const [];
     _name();
+    _search();
+  }
+
+  /// Reads which of [_transactions] the search finds: by payee, text,
+  /// reference, a bank detail's value, the category's name shown or the
+  /// amount (obf-1362, ADR 0090).
+  void _search() {
+    _searched = _query.text;
+    _found = _searched.trim().isEmpty
+        ? _transactions
+        : _accounts.transactionsMatching(
+            widget.noteId,
+            _searched,
+            shown: categoryWords(context.t),
+          );
+  }
+
+  /// A letter typed: the search runs once typing pauses.
+  void _typed(String _) => searchAfterPause(() => setState(_search));
+
+  /// The search set as a whole, or cleared, runs now.
+  void _set(String _) => searchNow(() => setState(_search));
+
+  /// All: the search emptied, every Transaction listed.
+  void _showAll() {
+    _query.clear();
+    _set('');
   }
 
   /// Reads the name shown for each category of [_transactions].
@@ -336,13 +411,32 @@ class _CardAccountState extends State<CardAccount> {
         : _store.removeLocalSetting(setting);
   }
 
+  /// Add transaction, the currency asked first where there is none
+  /// ([_currencyGiven]).
   Future<void> _add() async {
+    if (!await _currencyGiven()) return;
+    if (!mounted) return;
     await addTransaction(context, widget.notes, widget.noteId);
     if (!mounted) return;
     setState(_load);
   }
 
+  /// Asks an Account without a currency, as one a Person holds, for it
+  /// once before its first money comes in (obf-1363); whether to go on:
+  /// Cancel there adds nothing.
+  Future<bool> _currencyGiven() async {
+    if (_account?.currency != null ||
+        !_accounts.maySetCurrency(widget.noteId)) {
+      return true;
+    }
+    final given = await giveAccountCurrency(context, _store, widget.noteId);
+    if (mounted && !given) setState(_load);
+    return given;
+  }
+
   Future<void> _import() async {
+    if (!await _currencyGiven()) return;
+    if (!mounted) return;
     await importStatement(context, _store, widget.noteId);
     if (!mounted) return;
     setState(_load);
@@ -432,7 +526,10 @@ class _CardAccountState extends State<CardAccount> {
         accountSigned(transaction.amount, account.currency, decimal),
         style: Theme.of(context).textTheme.bodyLarge,
       ),
-      onTap: (_changes[transaction.id] ?? false)
+      // One with the bank's details opens read-only too, to show them
+      // (obf-1362).
+      onTap:
+          (_changes[transaction.id] ?? false) || transaction.details.isNotEmpty
           ? () => _edit(transaction)
           : null,
     );
@@ -490,10 +587,16 @@ class _CardAccountState extends State<CardAccount> {
     final theme = Theme.of(context);
     final decimal = decimalSign(context);
     final locale = Localizations.localeOf(context).toString();
-    final date = DateFormat.yMd(locale);
+    final date = numericDate(locale);
     final monthName = DateFormat.yMMMM(locale);
-    final older = _transactions.length - CardAccount.shownTransactions;
-    final transactions = older > 0 && !_allShown
+    // A search lists all it finds, nothing folded (obf-1362).
+    final searching = _searched.trim().isNotEmpty;
+    final older = searching
+        ? 0
+        : _transactions.length - CardAccount.shownTransactions;
+    final transactions = searching
+        ? _found
+        : older > 0 && !_allShown
         ? _transactions.take(CardAccount.shownTransactions).toList()
         : _transactions;
     final balance = Text(
@@ -515,6 +618,11 @@ class _CardAccountState extends State<CardAccount> {
                 ? Spotlight(id: 'editor-account', child: balance)
                 : balance,
           ),
+          if (accountHeldBy(t, _holders) case final held?)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(held, key: const ValueKey('account-held-by')),
+            ),
           if (_totals.isNotEmpty)
             Padding(
               key: const ValueKey('account-all'),
@@ -562,7 +670,43 @@ class _CardAccountState extends State<CardAccount> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               _heading(t.accountTransactions),
-              if (transactions.isEmpty) Text(t.accountNoTransactions),
+              // Over the list it searches, on a band as every list's
+              // search (UI laws, "The header band"), while there is one
+              // to search (obf-1362).
+              if (widget.page && (_transactions.isNotEmpty || searching))
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 4),
+                  child: SearchBand(
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: BrowserSearchField(
+                            key: const ValueKey('account-transactions-search'),
+                            controller: _query,
+                            hint: t.transactionsSearchHint,
+                            onChanged: _typed,
+                            onSet: _set,
+                          ),
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(0, 8, 16, 0),
+                          child: OutlinedButton(
+                            key: const ValueKey('account-transactions-all'),
+                            onPressed: _showAll,
+                            child: Text(t.peopleAll),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              if (_transactions.isEmpty)
+                Text(t.accountNoTransactions)
+              else if (transactions.isEmpty)
+                Text(
+                  t.transactionsSearchNone,
+                  key: const ValueKey('account-transactions-none'),
+                ),
               for (final transaction in transactions)
                 _row(transaction, account, date, decimal),
               // The older ones folded under the latest, as a Tally's
@@ -601,8 +745,10 @@ class _CardAccountState extends State<CardAccount> {
   }
 }
 
-/// The Account of [noteId] in its Note's editor (obf-1245): [CardAccount]
-/// as its page shows it, read again as the log changes.
+/// The Account of [noteId] in its Note's editor (obf-1245): its bank
+/// details ([AccountBankDetails], obf-1363), its payment card
+/// ([AccountCardSection], obf-1379), then [CardAccount] as its
+/// page shows it, read again as the log changes.
 class EditorAccount extends StatefulWidget {
   final Notes notes;
   final String noteId;
@@ -648,6 +794,29 @@ class _EditorAccountState extends State<EditorAccount> with ReloadsOnLogChange {
   @override
   Widget build(BuildContext context) => Padding(
     padding: EdgeInsets.only(bottom: _account ? 16 : 0),
-    child: _card,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // Its IBAN, BIC, holder and Mine above the card (obf-1363).
+        if (_account)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: AccountBankDetails(
+              notes: widget.notes,
+              noteId: widget.noteId,
+            ),
+          ),
+        // Its payment card under them (obf-1379).
+        if (_account)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: AccountCardSection(
+              notes: widget.notes,
+              noteId: widget.noteId,
+            ),
+          ),
+        _card,
+      ],
+    ),
   );
 }

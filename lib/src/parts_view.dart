@@ -1,5 +1,6 @@
+import 'dates.dart';
+
 import 'package:material_ui/material_ui.dart';
-import 'package:intl/intl.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import 'app_links.dart';
@@ -193,7 +194,7 @@ class _PartState extends State<_Part> with ReloadsOnLogChange {
     while (rest < text.length && (text[rest] == '\n' || text[rest] == '\r')) {
       rest++;
     }
-    final when = DateFormat.yMd(Localizations.localeOf(context).toString())
+    final when = numericDate(Localizations.localeOf(context).toString())
         .add_Hm();
     Widget words({required int start, int? end, TextStyle? style}) =>
         MarkedText(

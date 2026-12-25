@@ -2,7 +2,78 @@
 
 Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `CHANGELOG.md` und `OLDER_CHANGES.md` im Wurzelverzeichnis, in einer Datei: die aktuelle Version oben ohne Datum, die veröffentlichten darunter mit dem Datum ihres Tags. Die Seite "Was ist neu" der Dokumentation wird daraus gebaut; eine englische Version ohne deutschen Abschnitt lässt den Bau fehlschlagen.
 
-## [1.2.2]
+## [1.3.0]
+
+### Hinzugefügt
+
+- Ein Datumsformat unter Einstellungen ▸ Aussehen schreibt Daten in Zahlen wie die Region oder als 15.12.2026, 15/12/2026, 2026-12-15 oder 12/15/2026, auf allen deinen Geräten. ([obf-1328](https://github.com/paxel/oldbrainfix/issues/659), [obf-1377](https://github.com/paxel/oldbrainfix/issues/713))
+- Pausieren und Fortsetzen auf der Seite „Im Hintergrund“ halten eine Synchronisierung, einen Import, das Lesen oder den Download des Sprachmodells an und machen dort weiter. ([obf-1325](https://github.com/paxel/oldbrainfix/issues/656))
+- Ein Widget auf dem Startbildschirm öffnet einen Bereich, ein Thema oder eine Notiz mit einem Tipp; aus einem gesperrten Bereich zeigt es nur „Gesperrt“. ([obf-1329](https://github.com/paxel/oldbrainfix/issues/660))
+- Ein Widget „Fragen“ öffnet Fragen mit einem Tipp, unter Android und auf dem iPhone als Wahl im Widget „Erfassen“ und im Kontrollzentrum. ([obf-1337](https://github.com/paxel/oldbrainfix/issues/673))
+- Längere Später-Zeiten in den Einstellungen, bis 8 Std., so braucht eine auf den Abend verschobene Routine kein Später jede Stunde. ([obf-1339](https://github.com/paxel/oldbrainfix/issues/675))
+- Mails, die du an ein eigenes IMAP- oder POP3-Postfach weiterleitest, kommen als Notizen in den Bereich „Mail“, abgeholt im Hintergrund und mit „Jetzt abholen“. ([obf-1323](https://github.com/paxel/oldbrainfix/issues/654), [obf-1372](https://github.com/paxel/oldbrainfix/issues/708))
+- Das ⋮ eines Abschnitts im Notiz-Editor löscht ihn in den Papierkorb, 30 Tage wiederherstellbar; bei einer zusammengeführten Notiz hebt es das Zusammenführen auch auf. ([obf-1349](https://github.com/paxel/oldbrainfix/issues/685))
+- Einstellungen ▸ Aussehen hat Erster Tag der Woche, anfangs nach der Region, für Diese Woche, die Wochen von Routinen und Einheiten und den Monatskalender. ([obf-1376](https://github.com/paxel/oldbrainfix/issues/712))
+- Pausieren… im Routinen-Editor hält eine wiederholte Routine bis zu einem gewählten Tag oder bis Fortsetzen an: solange kein Alarm, keine Agenda, nichts Verpasstes. ([obf-1378](https://github.com/paxel/oldbrainfix/issues/714))
+- Bankkonto hinzufügen… bei einer Person behält IBAN, BIC und Inhaber, von der Suche gefunden; ohne Meins bleibt ein Konto aus den Finanzen. ([obf-1363](https://github.com/paxel/oldbrainfix/issues/699))
+- Karte hinzufügen… in den Finanzen behält eine Zahlungskarte in einem Konto; Android füllt sie in Zahlformulare ein, sonst Kopierknöpfe. ([obf-1379](https://github.com/paxel/oldbrainfix/issues/715))
+
+### Geändert
+
+- Das Widget „Sprache, Text, Foto, Fragen“ unter Android hat einen vierten Knopf, Fragen, neben Sprache, Text und Foto. ([obf-1338](https://github.com/paxel/oldbrainfix/issues/674))
+- Ein Profil geht als AXT-Datei; persönlich tauschen zwei Geräte im selben Netz ihre Profile mit Bild, sobald eines den QR des anderen scannt. ([obf-1332](https://github.com/paxel/oldbrainfix/issues/663))
+- Eine Seite, „Persönlich austauschen“, zeigt deinen QR-Code über der Kamera, vom Profil und von „Menschen“ aus; wer zuerst scannt, startet den Austausch. ([obf-1331](https://github.com/paxel/oldbrainfix/issues/662))
+- Ein kleiner Kreis, der sich rechts in der Leiste dreht, ersetzt die laufende Linie, solange etwas läuft; ein Tippen öffnet „Im Hintergrund“. ([obf-1326](https://github.com/paxel/oldbrainfix/issues/657))
+- In Erweitert macht die Plakette Frosch unter Diese Notiz eine Notiz zum Frosch, mit Neuer Frosch bei einem gegessenen; „+“ bietet Erinnere mich und Einheit. ([obf-1327](https://github.com/paxel/oldbrainfix/issues/658))
+- Abbrechen auf der Seite „Im Hintergrund“ hält nur diese Synchronisierung an, bis „Jetzt synchronisieren“ oder zum nächsten Start; „Weiter“ entfällt. ([obf-1325](https://github.com/paxel/oldbrainfix/issues/656))
+- Die Seite „Im Hintergrund“ zeigt jede Synchronisierung in einer eigenen Zeile, solange Daten fließen, benannt nach ihrem Gegenüber, etwa „Desk“ oder „Familie: Anna, Ben“. ([obf-1324](https://github.com/paxel/oldbrainfix/issues/655), [obf-1368](https://github.com/paxel/oldbrainfix/issues/704))
+- Die Details der Anleitung stehen jetzt im neuen Kompendium, ein Abschnitt je Kasten mit Beispielen; jeder Kasten verlinkt ihn. ([obf-1334](https://github.com/paxel/oldbrainfix/issues/670))
+- Anleitung, Kompendium und die Seite Installieren sind in klaren Worten für alle geschrieben, jeder Begriff der App mit dem Glossar verlinkt. ([obf-1335](https://github.com/paxel/oldbrainfix/issues/671))
+- Fragen liest den Abschnitt des Kompendiums zu einer Funktion, wenn ihr Kasten der Anleitung eine Frage zur App nicht genau genug beantwortet. ([obf-1336](https://github.com/paxel/oldbrainfix/issues/672))
+- Ticks zeigen, Vor KI verborgen, Favorit und die Frosch-Plakette schalten mit einem Tippen um, ohne Dialog. ([obf-1347](https://github.com/paxel/oldbrainfix/issues/683))
+- Fragen wählt sein Modell und schaltet Änderungen an deinen Notizen mit zwei Plaketten über der Frage ein oder aus; auch der Desktop bekommt den Schalter. ([obf-1346](https://github.com/paxel/oldbrainfix/issues/682))
+- Das Kompendium zeigt Bilder der Handy- und Desktop-Bildschirme, die es beschreibt, hell und dunkel. ([obf-1344](https://github.com/paxel/oldbrainfix/issues/680))
+- Eine neue Zeile einer Einkaufsliste beginnt mit Einmal und ist abgehakt weg; eine andere Wiederkehr stellst du an ihrer Plakette ein. ([obf-1356](https://github.com/paxel/oldbrainfix/issues/692))
+- Suchfilter beginnen mit + zum Behalten oder - zum Weglassen: +art:, +bereich:, +thema:, +wort:; eine Liste unter der Suche bietet sie und ihre Namen an. ([obf-1360](https://github.com/paxel/oldbrainfix/issues/696), [obf-1361](https://github.com/paxel/oldbrainfix/issues/697))
+- Die Wiederkehr „Keine“ einer Zeile einer Einkaufsliste heißt jetzt „Manuell“: Die Zeile bleibt durchgestrichen, bis du den Haken entfernst. ([obf-1357](https://github.com/paxel/oldbrainfix/issues/693))
+- Eine Einkaufsliste hat die Plakette „Wiederkehr für neue Zeilen“: Die danach hinzugefügten Zeilen bekommen diese Wiederkehr. ([obf-1358](https://github.com/paxel/oldbrainfix/issues/694))
+- Ask auf dem Handy hat jedes Änderungswerkzeug des Desktops: Es legt auch Personen mit Adresse, Strichlisten, Listen, Frösche, Konten und Zusammenhänge an. ([obf-1355](https://github.com/paxel/oldbrainfix/issues/691))
+- „Zeilen auswählen“ im ⋮ einer Einkaufsliste hakt mehrere Zeilen an und stellt ihre Wiederkehr in einem Dialog ein. ([obf-1359](https://github.com/paxel/oldbrainfix/issues/695))
+- Zusammenführen mit … nimmt eine einfache Notiz auch in eine Checkliste oder Einkaufsliste: Jede Zeile ihres Textes wird eine Zeile der Liste. ([obf-1350](https://github.com/paxel/oldbrainfix/issues/686))
+- Die Zeilen unter „Zusammenhänge“ ändern Art und Anmerkung einer Beziehung, öffnen die andere Notiz mit dem Stift und tragen in eine Strichliste ein. ([obf-1352](https://github.com/paxel/oldbrainfix/issues/688))
+- Zusammenführen mit … nimmt auch eine Checkliste in eine Einkaufsliste und umgekehrt; Gruppen werden flache Zeilen, Haken abgehakte Zeilen. ([obf-1351](https://github.com/paxel/oldbrainfix/issues/687))
+- Die Detailansicht einer Person zeigt jede Strichliste, mit der ihr euch getroffen habt, mit Diagrammen, letzten Einträgen und „Eintrag hinzufügen“. ([obf-1353](https://github.com/paxel/oldbrainfix/issues/689))
+- Gekoppelte Geräte synchronisieren etwa einmal pro Minute, nur mit Geräten, die das Netz findet; eines unter einer eingetippten Adresse mit „Jetzt synchronisieren“. ([obf-1365](https://github.com/paxel/oldbrainfix/issues/701))
+- Mehrere in eine Checkliste oder Einkaufsliste eingefügte Zeilen werden je eine Zeile, auch auf dem Desktop, ohne Listenzeichen; „[x]“ hakt eine ab. ([obf-1369](https://github.com/paxel/oldbrainfix/issues/705))
+- Ablegen in … und Zusammenführen mit … klappen Bereiche in beiden Apps mit + oder − davor ein; Letzteres ordnet Notizen nach Bereich und Thema. ([obf-1371](https://github.com/paxel/oldbrainfix/issues/707))
+- Eine Liste öffnet sich von ihrer Überschrift in der Agenda ohne Tastatur und ohne neue Zeile; ein Tippen unter die Zeilen ersetzt Zeile hinzufügen. ([obf-1374](https://github.com/paxel/oldbrainfix/issues/710))
+- Ein Kontoauszug-Import behält jede Spalte als Bankdetails, die die Suche findet, wählt den Zahlungspartner nach dem Vorzeichen und lässt vorgemerkte Zeilen weg. ([obf-1362](https://github.com/paxel/oldbrainfix/issues/698))
+- Ein Abhakfeld einer Strichliste zeigt seine letzten drei Wochen als Raster mit einem X an jedem abgehakten Tag, statt seines Diagramms. ([obf-1375](https://github.com/paxel/oldbrainfix/issues/711))
+
+### Behoben
+
+- Desktop: Ein Buchstabe in einer sehr langen Notiz erscheint schneller. ([obf-1385](https://github.com/paxel/oldbrainfix/issues/721))
+- Desktop: „Fertig, prüfen“ lässt den KI-Port offen, sodass die Prüfung immer „KI-Port für die nächste Aufgabe offen lassen“ anbietet. ([obf-1388](https://github.com/paxel/oldbrainfix/issues/724))
+- Eine Strichliste oder eine Einheit ohne Text heißt in Listen, Alarmen und Fragen „Strichliste“ oder „Einheit“, nicht mehr „Foto“. ([obf-1389](https://github.com/paxel/oldbrainfix/issues/728))
+- Eine Notiz ohne Text hat im Baum eines Pakets und eines Backups einen Namen: ihre Art, etwa „Zugang“. ([obf-1393](https://github.com/paxel/oldbrainfix/issues/732))
+- Desktop: Ein Foto oder eine Sprachaufnahme bleibt nicht mehr ab und zu bis zum nächsten Start ungelesen. ([obf-1394](https://github.com/paxel/oldbrainfix/issues/733))
+- Eine jährliche, monatliche oder wöchentliche Routine aus einem Paket oder einer Sicherung behält ihren Tag, statt auf den Tag des Hinzufügens zu rücken. ([obf-1396](https://github.com/paxel/oldbrainfix/issues/735))
+- Eine Notiz ganz ohne Inhalt heißt in Listen, Alarmen und Fragen „Einfache Notiz“, nicht „Foto“, und beim Aufräumen auf dem Handy „Leere Notiz“. ([obf-1395](https://github.com/paxel/oldbrainfix/issues/734))
+- Bevor Fragen eine Notiz ändert, sucht und liest es sie, statt einen Namen zu erfinden; der KI-Port des Desktops nimmt auch den Titel einer Notiz. ([obf-1345](https://github.com/paxel/oldbrainfix/issues/681))
+- Jedes Telefon liest den Profil-QR: Er startet nur den Austausch und bleibt klein, wie lang der Name oder wie viele Geräte auch sind. ([obf-1330](https://github.com/paxel/oldbrainfix/issues/661))
+- Die Seite Installieren zeigt Google Play und den App Store mit Abzeichen und QR-Codes; die iPhone-App heißt nicht mehr nur für Testende. ([obf-1333](https://github.com/paxel/oldbrainfix/issues/669))
+- Unter Windows zeigt die Desktop-App ihr Symbol in der Taskleiste, im Startmenü und im Explorer. ([obf-1340](https://github.com/paxel/oldbrainfix/issues/676))
+- Unter macOS holt ein Klick auf das Dock-Symbol das Fenster der Desktop-App zurück, nachdem es geschlossen wurde. ([obf-1341](https://github.com/paxel/oldbrainfix/issues/677))
+- Eine über die Befehlszeile geöffnete Markdown-Datei zeigt ihren Betrachter vorne; hält das System ihn dahinter, blinkt sein Eintrag in der Taskleiste. ([obf-1342](https://github.com/paxel/oldbrainfix/issues/678), [obf-1348](https://github.com/paxel/oldbrainfix/issues/684))
+- Die Seite Sicherungen sagt, dass eine Sicherung die Sperren, die gekoppelten Geräte und die Ordner zurückbringt. ([obf-1343](https://github.com/paxel/oldbrainfix/issues/679))
+- Auf dem Desktop verdeckt das Bild einer Person nicht mehr das Feld Titel. ([obf-1354](https://github.com/paxel/oldbrainfix/issues/690))
+- Beim Verlassen der App schreibt das Handy nur deine Änderungen in den geteilten Ordner; es wartet nicht mehr auf gekoppelte Geräte, die nicht da sind. ([obf-1366](https://github.com/paxel/oldbrainfix/issues/702))
+- „Noch eine“ unter der Wahl einer Einheit in der Agenda zeigt die neue Wahl sofort, auch während die Agenda liest oder eine Synchronisierung läuft. ([obf-1367](https://github.com/paxel/oldbrainfix/issues/703))
+- Ein gespeichertes Paket heißt nach seinem Inhalt, mit Datum und Uhrzeit, sodass zwei Pakete eines Tages nicht mehr gleich heißen. ([obf-1370](https://github.com/paxel/oldbrainfix/issues/706))
+- Auf dem Desktop steht eine lange Notiz unter „Verlinkt von“ auf einer Zeile, mit „…“ gekürzt, und schiebt die Knöpfe nicht mehr aus dem Fenster. ([obf-1373](https://github.com/paxel/oldbrainfix/issues/709))
+- Fragen und der KI-Port benennen eine aus einer Datei gelesene Notiz nach ihrer ersten Zeile, wie die App, nicht nach der Scherenzeile. ([obf-1364](https://github.com/paxel/oldbrainfix/issues/700))
+
+## [1.2.2] - 2026-12-16
 
 ### Behoben
 

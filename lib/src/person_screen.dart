@@ -659,8 +659,9 @@ class _PersonScreenState extends State<PersonScreen> {
   }
 }
 
-/// The People of the Profile page (#52): "Add a person" from their
-/// Profile card (#107), then every Profile kept here, as the user sees
+/// The People of the Profile page (#52): "Exchange in person" with
+/// someone next to you (obf-1331) and "Add a person" from their Profile
+/// card (#107), then every Profile kept here, as the user sees
 /// them, each opening its Profile. The blocked people
 /// (#90) are left out and listed in a folded "Blocked" section below,
 /// closed until opened; whether it is open is a setting of this Device.
@@ -738,6 +739,15 @@ class _PeopleSectionState extends State<PeopleSection> {
     final blocked = _blocked;
     return SettingsSection(
       children: [
+        // The same page as the Profile's own entry (obf-1331): the own
+        // QR above the camera.
+        ListTile(
+          key: const ValueKey('peopleExchange'),
+          leading: const Icon(Icons.qr_code_scanner),
+          title: Text(t.profileExchangeInPerson),
+          subtitle: Text(t.profileExchangeInPersonDetail),
+          onTap: () => unawaited(showProfileExchange(context, widget.store)),
+        ),
         ListTile(
           key: const ValueKey('addPerson'),
           leading: const Icon(Icons.person_add_alt_1_outlined),

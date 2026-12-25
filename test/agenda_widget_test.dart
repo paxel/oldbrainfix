@@ -880,6 +880,11 @@ void main() {
       final shopping = ShoppingLists(store);
       final groceries = notes.capture('Groceries\nMilk').id;
       shopping.make(groceries);
+      // A week, as a new Line checked is gone (obf-1356).
+      shopping.setReappear(
+        shopping.byNote(groceries, deviceWallClock)!.lines.single.id,
+        Reappear.after(1, ReappearUnit.week),
+      );
       await start(tester);
       final today = alarms.agendas.last.days['2026-10-24'] ?? const [];
       final lines = [

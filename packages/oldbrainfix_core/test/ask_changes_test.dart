@@ -241,17 +241,14 @@ void main() {
       expect(store.localSetting('k'), isNull);
     });
 
-    test('a Note is made no list, only a Login', () {
+    test('a Note is made a list too, as on the desktop (obf-1355)', () {
       final note = notes.capture('Milk').id;
       final task = store.openAiTask();
-      expect(
-        () => store.drafting(
-          task,
-          () =>
-              store.append(note, ChecklistKeys.kind, ChecklistKeys.kindOf('x')),
-        ),
-        throwsA(isA<AiDraftRefused>()),
+      store.drafting(
+        task,
+        () => store.append(note, ChecklistKeys.kind, ChecklistKeys.kindOf('x')),
       );
+      expect(store.pendingSet(task)?.changes, hasLength(1));
     });
 
     test("a Member's phone may not manage the Shared Area", () {
@@ -333,11 +330,14 @@ void main() {
       );
       final plain = notes.capture('Eggs').id;
       expect(
-        refused(store, 'merge_notes', {'id': plain, 'into': list}),
+        refused(store, 'merge_notes', {'id': list, 'into': plain}),
         contains('does not merge into'),
       );
       final other = notes.capture('Bread').id;
       expect(change(store, 'merge_notes', {'id': plain, 'into': other}), plain);
+      // A plain Note goes into a list as its Lines (obf-1350).
+      final milk = notes.capture('Milk').id;
+      expect(change(store, 'merge_notes', {'id': milk, 'into': list}), milk);
     });
 
     test('a captured detail is removed, an unknown one refused', () {
@@ -500,6 +500,75 @@ void main() {
       );
     });
 
+    test('in a question, a Note is changed only once it was read or '
+        'shown there or drafted on in the AI Task (obf-1345)', () {
+      final wifi = notes.capture('Wifi at home\nuser: ada').id;
+      final router = notes.capture('Router in the hall').id;
+      final read = <String>[];
+      final shown = <String>[];
+      List<AskToolOutput> ask(List<(String, Map<String, Object?>)> calls) =>
+          store.askCalls(
+            [for (final (i, (n, a)) in calls.indexed) AskToolCall('c$i', n, a)],
+            utc,
+            mayChange: true,
+            read: read,
+            shown: shown,
+          );
+      final [unread] = ask([
+        ('make_login', {'id': 'Wifi at home'}),
+      ]);
+      expect(unread.isError, isTrue);
+      expect(
+        unread.text,
+        'not read yet: $wifi; call read_note {"id":"$wifi"} first, '
+        'then call make_login again by what it holds',
+      );
+      final [opened, made] = ask([
+        ('read_note', {'id': wifi}),
+        ('make_login', {'id': wifi}),
+      ]);
+      expect(opened.isError, isFalse);
+      expect(made.isError, isFalse, reason: made.text);
+      expect(read, [wifi]);
+      final [found, edited] = ask([
+        (
+          'find_notes',
+          {
+            'words': ['router'],
+          },
+        ),
+        ('edit_note', {'id': router, 'text': 'Router in the attic'}),
+      ]);
+      expect(found.isError, isFalse);
+      expect(edited.isError, isFalse, reason: edited.text);
+      expect(shown, contains(router));
+      // Without a title holding all its words, in a question: the one
+      // Note find_notes finds for them.
+      final [mended] = ask([
+        ('edit_note', {'id': 'wifi_login', 'text': 'Wifi at home\nuser: ann'}),
+      ]);
+      expect(mended.text, contains(wifi));
+      // Any tool that reads shows the Notes it lists: the Unsorted ones.
+      final lamp = notes.capture('Lamp in the hall').id;
+      final home = Places(store).addArea('Home').id;
+      final [listed, filed] = ask([
+        ('list_notes', {'which': 'unsorted'}),
+        ('file_note', {'id': lamp, 'place': home}),
+      ]);
+      expect(listed.isError, isFalse);
+      expect(filed.isError, isFalse, reason: filed.text);
+      expect(shown, contains(lamp));
+      final [captured] = ask([
+        ('capture_note', {'text': 'Router'}),
+      ]);
+      final fresh =
+          (jsonDecode(captured.text) as Map<String, Object?>)['id'] as String;
+      final [important] = ask([
+        ('set_importance', {'id': fresh, 'importance': 'important'}),
+      ]);
+      expect(important.isError, isFalse, reason: important.text);
+    });
+
     test('a Login is made and set, value by value', () {
       final note = notes.capture('Bank').id;
       change(store, 'make_login', {
@@ -513,6 +582,42 @@ void main() {
         refused(store, 'make_login', {'id': note}),
         contains('is a Login already'),
       );
+      // A made-up id names the tool that finds it (obf-1345).
+      expect(
+        refused(store, 'make_login', {'id': 'note:1234'}),
+        'not a Note: note:1234; find_notes finds its id',
+      );
+      // A Note's title, or its words, instead of its id: the one Note
+      // whose title holds them all.
+      final wifi = notes.capture('Wifi at home\nuser: ada').id;
+      expect(change(store, 'make_login', {'id': 'Wifi at home'}), wifi);
+      expect(
+        change(store, 'set_login', {'id': 'wifi_home', 'username': 'bob'}),
+        wifi,
+      );
+      // Without such a title, outside a question: none is taken.
+      expect(
+        refused(store, 'set_login', {'id': 'wifi_login', 'username': 'ann'}),
+        allOf(startsWith('not a Note: wifi_login; '), contains(wifi)),
+      );
+      // Several whose titles hold them: none is taken.
+      notes.capture('Wifi at home, the guest one');
+      expect(
+        refused(store, 'merge_notes', {'id': note, 'into': 'Wifi-Home'}),
+        contains(' found these, give one of their ids: {"found":2,'),
+      );
+      // Several found, no title holding all words: none is taken either.
+      expect(
+        refused(store, 'edit_note', {'id': 'wifi_office', 'text': 'x'}),
+        'not a Note: wifi_office; find_notes {"words":["wifi","office"]} '
+        'found these, give one of their ids: '
+        '${store.askTool('find_notes', {
+          'words': ['wifi', 'office'],
+        }, utc).text}',
+      );
+      // A Note this AI Task captured counts.
+      final fresh = change(store, 'capture_note', {'text': 'Router'});
+      change(store, 'set_importance', {'id': fresh, 'importance': 'important'});
       expect(
         refused(store, 'set_login', {'id': note}),
         contains('nothing to set'),

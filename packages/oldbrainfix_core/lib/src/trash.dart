@@ -8,18 +8,22 @@ import 'shared_areas.dart';
 import 'store.dart';
 import 'sync.dart';
 
-/// What "Empty the trash now" removes, or removed (obf-1095): the Notes
-/// and the Routines and Reminders by id, in the order they are purged,
+/// What "Empty the trash now" removes, or removed (obf-1095): the Notes,
+/// the Routines and Reminders and the Amends' Sections (obf-1349) by id, in the order they are purged,
 /// and the files of those Notes whose bytes left this Device.
 final class TrashEmptied {
   const TrashEmptied({
     this.notes = const [],
     this.routines = const [],
+    this.sections = const [],
     this.blobs = const [],
   });
 
   /// The Notes, merged ones not counted: they go with their target.
   final List<String> notes;
+
+  /// The Amends' Sections deleted on their own (obf-1349).
+  final List<String> sections;
 
   /// The Routines and Reminders, those trashed with their Note included.
   final List<String> routines;
@@ -30,7 +34,7 @@ final class TrashEmptied {
   final List<String> blobs;
 
   /// Whether nothing is, or was, removed.
-  bool get isEmpty => notes.isEmpty && routines.isEmpty;
+  bool get isEmpty => notes.isEmpty && routines.isEmpty && sections.isEmpty;
 }
 
 /// The trash emptied at once (obf-1095).
@@ -47,6 +51,7 @@ final class Trash {
   TrashEmptied toEmpty() => TrashEmptied(
     notes: Notes(store).purgeable(),
     routines: Routines(store).purgeable(),
+    sections: Notes(store).purgeableSections(),
   );
 
   /// How many Notes, or Routines and Reminders, [empty] purges in one
@@ -75,8 +80,9 @@ final class Trash {
     final refs = <String>{};
     final gone = <String>[];
     final goneRoutines = <String>[];
+    final goneSections = <String>[];
     try {
-      _purge(refs, gone, goneRoutines, progress, stop);
+      _purge(refs, gone, goneRoutines, goneSections, progress, stop);
     } catch (_) {
       // What went wrong is told; letting go of the bytes of what went
       // before is tried all the same.
@@ -88,16 +94,23 @@ final class Trash {
       rethrow;
     }
     final dropped = _drop(refs);
-    return TrashEmptied(notes: gone, routines: goneRoutines, blobs: dropped);
+    return TrashEmptied(
+      notes: gone,
+      routines: goneRoutines,
+      sections: goneSections,
+      blobs: dropped,
+    );
   }
 
-  /// The purge behind [empty]: adds the Notes and the Routines and
-  /// Reminders it purged to [gone] and [goneRoutines], and the files
-  /// they held to [refs], each once its batch is in.
+  /// The purge behind [empty]: adds the Notes, the Routines and
+  /// Reminders and the Amends' Sections it purged to [gone],
+  /// [goneRoutines] and [goneSections], and the files they held to
+  /// [refs], each once its batch is in.
   void _purge(
     Set<String> refs,
     List<String> gone,
     List<String> goneRoutines,
+    List<String> goneSections,
     MoveProgress? progress,
     Stopping? stop,
   ) {
@@ -174,6 +187,35 @@ final class Trash {
       });
       goneRoutines.addAll(purged);
       refs.addAll(held);
+    }
+    // An Amend's Section deleted on its own (obf-1349); one whose Note
+    // was purged above went with it.
+    final selectedSections = notes.purgeableSections();
+    for (var at = 0; at < selectedSections.length; at += perBatch) {
+      if (!next()) return;
+      final ids = selectedSections.sublist(
+        at,
+        math.min(at + perBatch, selectedSections.length),
+      );
+      final purged = store.batch(() {
+        final purged = [
+          for (final id in ids)
+            if (_stillPurgeable(
+              id,
+              (SectionKeys.type, SectionKeys.typeSection),
+              SectionKeys.trashed,
+              store.mayChange,
+            ))
+              id,
+        ];
+        for (final id in purged) {
+          store.append(id, SectionKeys.type, null);
+        }
+        // Its photos and recordings go as a Note's do.
+        return (purged, _refsOf(purged));
+      });
+      goneSections.addAll(purged.$1);
+      refs.addAll(purged.$2);
     }
   }
 

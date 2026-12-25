@@ -1,7 +1,8 @@
 //! A Routine's History on the desktop (Q400): opened from an
 //! Occurrence's menu and from the Routine's editor, its Streak, its
-//! Adherence with the week starting as the language has it, its Log with
-//! early, late and snoozed Occurrences, and the Settings' switch that
+//! Adherence with the week starting on the person's First day of the
+//! week, else as the region or the language has it (obf-1376), its Log
+//! with early, late and snoozed Occurrences, and the Settings' switch that
 //! hides the Streak; driven headless by egui_kittest on a European wall
 //! clock.
 
@@ -12,8 +13,8 @@ use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
 use oldbrainfix_core::alarms::Alarms;
 use oldbrainfix_core::{
-    ClockTime, Day, DeviceSettings, Occurrence, Recurrence, Routine, Routines, Schedule,
-    SigningKey, Store, parse_time,
+    ClockTime, Day, DeviceSettings, FirstDay, Occurrence, PersonSettings, Recurrence, Routine,
+    Routines, Schedule, SigningKey, Store, parse_time,
 };
 use oldbrainfix_gui::history_view;
 use oldbrainfix_gui::schedule_text::schedule_text;
@@ -78,6 +79,8 @@ fn store() -> Result<(Store, Routine), Box<dyn std::error::Error>> {
 
 fn window(mut app: App) -> Harness<'static, App> {
     app.set_wall_clock(Arc::new(berlin));
+    // No region, whatever this computer's: the language starts the week.
+    app.set_region(None);
     let mut harness = Harness::builder()
         .with_accessibility_check(false)
         .with_size(egui::vec2(1280.0, 2400.0))
@@ -184,7 +187,36 @@ fn the_german_week_starts_on_monday() -> TestResult {
     assert!(shows_exactly(&harness, "100\u{a0}%"));
     assert!(shows_exactly(&harness, &t.adherence_of(3, 4)));
     assert!(shows_exactly(&harness, "75\u{a0}%"));
-    assert_eq!(history_view::week_start(&t), 1);
+    assert_eq!(history_view::language_week_start(&t), 1);
+    Ok(())
+}
+
+#[test]
+fn the_first_day_of_the_week_starts_the_adherence_week() -> TestResult {
+    let (store, pills) = store()?;
+    PersonSettings::new(&store).set_first_day(FirstDay::Monday)?;
+    let mut app = App::new(store, "en");
+    app.select(Selection::History(pills.id.clone()));
+    let harness = window(app);
+    // From Monday the 26th, not the English Sunday: the 26th and the
+    // 27th count this week.
+    assert!(shows_exactly(&harness, "2 of 2 Done"));
+    assert!(shows_exactly(&harness, "100%"));
+    assert!(!shows_exactly(&harness, "2 of 3 Done"));
+    Ok(())
+}
+
+#[test]
+fn the_region_starts_the_adherence_week() -> TestResult {
+    let (store, pills) = store()?;
+    let mut app = App::new(store, "en");
+    app.select(Selection::History(pills.id.clone()));
+    let mut harness = window(app);
+    // In Germany the week starts on Monday, in English too.
+    harness.state_mut().set_region(Some("DE"));
+    harness.run();
+    assert!(shows_exactly(&harness, "2 of 2 Done"));
+    assert!(!shows_exactly(&harness, "2 of 3 Done"));
     Ok(())
 }
 

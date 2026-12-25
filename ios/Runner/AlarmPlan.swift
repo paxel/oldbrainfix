@@ -80,12 +80,27 @@ enum AlarmPlan {
   /// iOS keeps at most this many notification requests pending.
   static let windowSize = 64
 
-  /// The minutes the snooze on an AlarmKit alarm waits, the first of
-  /// the notification's three choices: its alert has room for one.
+  /// The minutes the snooze on an AlarmKit alarm waits at Normal, the
+  /// first of the notification's three choices: its alert has room for
+  /// one. A longer level waits its own first choice (obf-1339).
   static let alarmSnoozeMinutes = 10
 
-  /// The snooze choices of a notification, in minutes, as on Android.
+  /// The Nudge's snooze choices, in minutes, as on Android; an
+  /// Occurrence's are the Device's level's (`occurrenceSnoozes`).
   static let snoozeMinutes = [10, 30, 60]
+
+  /// Every choice a level offers (obf-1339): the only minutes a tapped
+  /// snooze may carry.
+  static let knownSnoozeMinutes: Set<Int> = [10, 30, 60, 120, 180, 240, 480]
+
+  /// An Occurrence's three snooze choices as the app handed them over
+  /// in `labels` (obf-1339); Normal's without them.
+  static func occurrenceSnoozes(_ labels: [String: Any]) -> [Int] {
+    let minutes = ((labels["snoozeMinutes"] as? String) ?? "")
+      .split(separator: ",").compactMap { Int($0) }
+    return minutes.count == 3 && minutes.allSatisfy(knownSnoozeMinutes.contains)
+      ? minutes : snoozeMinutes
+  }
 
   /// At most this many of the window's rings are Heads-ups (obf-1046),
   /// so they never crowd out the rings and Re-nags themselves.

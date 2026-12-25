@@ -646,9 +646,8 @@ void main() {
       await openEditor(tester);
       expect(find.textContaining('You, ', findRichText: true), findsNothing);
 
+      // One tap switches it (obf-1347).
       await tap(tester, key('badge-ticks'));
-      await tap(tester, key('badge-switch'));
-      await tap(tester, key('badge-close'));
       expect(showsTicks(store, id), isTrue);
       expect(
         find.textContaining(yours(now), findRichText: true),

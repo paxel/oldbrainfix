@@ -5,6 +5,7 @@ import 'app_lock.dart';
 import 'area_look.dart';
 import 'areas_screen.dart';
 import 'browser.dart';
+import 'fold_row.dart';
 import 'l10n.dart';
 import 'look.dart';
 import 'page_bar.dart';
@@ -16,8 +17,9 @@ import 'system_bars.dart';
 /// the top, and "New Area…" and "New Topic…", which make the place and
 /// pick it at once. The pick is kept as filed into last. The Areas are a
 /// tree (obf-1262): folded, but for the one the Note sits in; a tap on an
-/// Area's name files into it, its arrow shows or hides its Topics, and
-/// while the filter has text every Area it shows is open.
+/// Area's name files into it, the + or − in front of it shows or hides
+/// its Topics (obf-1371), and while the filter has text every Area it
+/// shows is open.
 class FileIntoScreen extends StatefulWidget {
   final Places places;
 
@@ -256,40 +258,36 @@ class _FileIntoScreenState extends State<FileIntoScreen> {
                   if ((filtering ? _openFiltered : _open).contains(area.id)
                       case final open)
                     card([
-                      ListTile(
-                        key: ValueKey('file-into-area-${area.id}'),
-                        leading: areaMark(area),
-                        title: Text(
-                          areaName(t, area),
-                          style: Theme.of(context).textTheme.titleMedium,
+                      FoldRow(
+                        fold: topics.isEmpty && !addsTopic
+                            ? null
+                            : foldButton(
+                                key: ValueKey('file-into-fold-${area.id}'),
+                                open: open,
+                                tooltip: open
+                                    ? t.fileIntoFold
+                                    : t.fileIntoUnfold,
+                                onPressed: () =>
+                                    _toggle(area.id, filtering: filtering),
+                              ),
+                        child: ListTile(
+                          key: ValueKey('file-into-area-${area.id}'),
+                          contentPadding: const EdgeInsets.only(right: 16),
+                          leading: areaMark(area),
+                          title: Text(
+                            areaName(t, area),
+                            style: Theme.of(context).textTheme.titleMedium,
+                          ),
+                          trailing: marked(area.id),
+                          onTap: () => _pick(area.id),
                         ),
-                        trailing: _AreaEnd(
-                          mark: marked(area.id),
-                          // No arrow where nothing would show under it.
-                          fold: topics.isEmpty && !addsTopic
-                              ? null
-                              : IconButton(
-                                  key: ValueKey('file-into-fold-${area.id}'),
-                                  tooltip: open
-                                      ? t.fileIntoFold
-                                      : t.fileIntoUnfold,
-                                  onPressed: () =>
-                                      _toggle(area.id, filtering: filtering),
-                                  icon: Icon(
-                                    open
-                                        ? Icons.expand_less
-                                        : Icons.expand_more,
-                                  ),
-                                ),
-                        ),
-                        onTap: () => _pick(area.id),
                       ),
                       if (open) ...[
                         for (final topic in topics)
                           ListTile(
                             key: ValueKey('file-into-topic-${topic.id}'),
                             contentPadding: const EdgeInsets.only(
-                              left: 72,
+                              left: foldWidth + 56,
                               right: 16,
                             ),
                             title: _TopicTitle(
@@ -303,7 +301,7 @@ class _FileIntoScreenState extends State<FileIntoScreen> {
                           ListTile(
                             key: ValueKey('file-into-new-topic-${area.id}'),
                             contentPadding: const EdgeInsets.only(
-                              left: 72,
+                              left: foldWidth + 56,
                               right: 16,
                             ),
                             title: Text(
@@ -349,17 +347,4 @@ class _TopicTitle extends StatelessWidget {
       Flexible(child: Text(name)),
     ],
   );
-}
-
-/// The end of an Area's row in File into: the mark of the place the Note
-/// sits in, then the arrow that shows or hides its Topics (obf-1262).
-class _AreaEnd extends StatelessWidget {
-  final Widget? mark;
-  final Widget? fold;
-
-  const _AreaEnd({required this.mark, required this.fold});
-
-  @override
-  Widget build(BuildContext context) =>
-      Row(mainAxisSize: MainAxisSize.min, children: [?mark, ?fold]);
 }

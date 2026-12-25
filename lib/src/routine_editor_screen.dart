@@ -318,8 +318,19 @@ class _RoutineEditorScreenState extends State<RoutineEditorScreen> {
   String? _ruleError;
   List<Occurrence> _next = const [];
 
+  /// [_next] as the preview shows it: of a saved Routine without what
+  /// starts in the person's pauses of it (obf-1378).
+  List<Occurrence> _shownNext = const [];
+
   /// The chips a new Reminder offers, at the last change (#271).
   List<QuickReminder> _quick = const [];
+
+  /// The pause the saved Routine is in now (obf-1378), read again when
+  /// the log changes; null while it runs, and always for a Reminder.
+  RoutinePause? _pause;
+
+  /// Whether a read of the pause waits for the next microtask.
+  var _pauseQueued = false;
 
   /// The schedule and the whole edit as the page opened, to tell on
   /// leaving whether anything changed (#275).
@@ -350,6 +361,7 @@ class _RoutineEditorScreenState extends State<RoutineEditorScreen> {
         _sound = null;
       }
       _headsUps = _routines.headsUps(routine.id);
+      _pause = _pauseNow();
       _load(routine.schedule);
     } else {
       final noteId = widget.noteId;
@@ -391,6 +403,8 @@ class _RoutineEditorScreenState extends State<RoutineEditorScreen> {
     final area = entity == null ? null : store.areaOf(entity);
     _shared = area != null && store.isShared(area);
     _text.addListener(_typed);
+    // A pause set or ended elsewhere, as on another Device, shows here.
+    if (routine != null) store.addListener(_pauseChanged);
     _update();
     _scheduleAsOpened = _scheduleKey();
     _asOpened = _editKey();
@@ -398,6 +412,7 @@ class _RoutineEditorScreenState extends State<RoutineEditorScreen> {
 
   @override
   void dispose() {
+    widget.notes.store.removeListener(_pauseChanged);
     _recordTick?.cancel();
     _recordStop?.cancel();
     // A recording still running when the page goes is not kept.
@@ -411,6 +426,72 @@ class _RoutineEditorScreenState extends State<RoutineEditorScreen> {
   }
 
   void _typed() => setState(() {});
+
+  /// The pause the saved Routine is in now, on this Device's wall clock
+  /// (obf-1378); null while it runs, for a Reminder and a new one.
+  RoutinePause? _pauseNow() => switch (_routine) {
+    final routine? when !routine.isReminder => _routines.pauseOf(
+      routine.id,
+      deviceWallClock,
+    ),
+    _ => null,
+  };
+
+  /// Reads the pause again after a change of the log, once with the next
+  /// microtask however many changes came, never while a frame builds; the
+  /// rest of the edit stays as it is.
+  void _pauseChanged() {
+    if (_pauseQueued) return;
+    _pauseQueued = true;
+    scheduleMicrotask(_readPause);
+  }
+
+  void _readPause() {
+    _pauseQueued = false;
+    if (!mounted) return;
+    final pause = _pauseNow();
+    final shown = _pause;
+    if (pause?.from == shown?.from &&
+        pause?.backOn == shown?.backOn &&
+        pause?.ended == shown?.ended) {
+      return;
+    }
+    setState(() {
+      _pause = pause;
+      _shownNext = _nextShown();
+    });
+  }
+
+  /// Pause… (obf-1378): asks for the first day it runs again, none to
+  /// pause it until Unpause, and pauses it at once, not by Save.
+  Future<void> _pickPause(Routine routine) async {
+    final today = Day.today(widget.notes.store.clock(), deviceWallClock);
+    final picked = await showDialog<_PausePick>(
+      context: context,
+      // Read now: a back-on day that came since is no pick any more.
+      builder: (_) => _PauseDialog(today: today, backOn: _pauseNow()?.backOn),
+    );
+    if (!mounted || picked == null) return;
+    try {
+      _routines.pause(routine.id, deviceWallClock, backOn: picked.backOn);
+    } on ArgumentError {
+      // Midnight passed while the dialog was open, or the Routine went
+      // to the trash elsewhere: nothing is paused.
+    }
+    setState(() {
+      _pause = _pauseNow();
+      _shownNext = _nextShown();
+    });
+  }
+
+  /// Unpause (obf-1378): ends the pause at once.
+  void _unpause(Routine routine) {
+    _routines.unpause(routine.id, deviceWallClock);
+    setState(() {
+      _pause = _pauseNow();
+      _shownNext = _nextShown();
+    });
+  }
 
   /// Shows [schedule]: in the simple editor when it can, else advanced.
   void _load(Schedule schedule) {
@@ -528,7 +609,27 @@ class _RoutineEditorScreenState extends State<RoutineEditorScreen> {
         ? null
         : Schedule(start: _start, times: _times, rule: rule);
     _next = _schedule?.next(_today, _preview) ?? const [];
+    _shownNext = _nextShown();
     _quick = _offersQuick ? quickReminders(_sentenceNow()) : const [];
+  }
+
+  /// The coming Occurrences of the edit as the preview shows them: of a
+  /// saved Routine, those that start in one of the person's pauses of it
+  /// left out, on this Device's wall clock (obf-1378); else [_next].
+  List<Occurrence> _nextShown() {
+    final routine = _routine;
+    final schedule = _schedule;
+    if (routine == null || schedule == null) return _next;
+    final pauses = _routines.pauses;
+    if (pauses.of(routine).isEmpty) return _next;
+    return pauses.nextOf(
+      routine,
+      schedule,
+      _today,
+      _preview,
+      deviceWallClock,
+      widget.notes.store.allDayFrom,
+    );
   }
 
   /// Now by the store's clock, with this Device's day start, for the
@@ -1065,7 +1166,7 @@ class _RoutineEditorScreenState extends State<RoutineEditorScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             if (_schedule != null && _next.isEmpty) Text(t.neverDue),
-            for (final o in _next)
+            for (final o in _shownNext)
               Text(
                 '${dayText(locale, o.day)}  '
                 '${occurrenceTime(t, locale, o)}',
@@ -1083,6 +1184,10 @@ class _RoutineEditorScreenState extends State<RoutineEditorScreen> {
             child: Text(t.onlyManagers),
           ),
         for (final part in schedule) shown(part),
+        // The person's own, as the Heads-ups: a Member who may not change
+        // the Routine still pauses it for themselves (ADR 0091).
+        if (routine != null && !routine.isReminder && !routine.isTrashed)
+          _pausePanel(t, locale, routine),
         Spotlight(id: 'routine-heads-ups', child: _headsUpsPanel(t)),
         // Locked, the Ring opens and plays, its choices take no touch;
         // its Re-nag and Escalation only in Advanced (obf-1257). Last, it
@@ -1098,6 +1203,62 @@ class _RoutineEditorScreenState extends State<RoutineEditorScreen> {
       ],
     );
   }
+
+  /// The pause of a saved repeating Routine (obf-1378): Pause… while it
+  /// runs; while paused its line, "Back on 11 Jan" or "Paused", Unpause,
+  /// and Pause… to change the day.
+  Widget _pausePanel(AppLocalizations t, String locale, Routine routine) {
+    final pause = _pause;
+    final pauseButton = Spotlight(
+      id: 'routine-pause',
+      child: OutlinedButton.icon(
+        key: const ValueKey('routine-pause'),
+        onPressed: () => _pickPause(routine),
+        icon: const Icon(Icons.pause_circle_outline),
+        label: Text(t.routinePause),
+      ),
+    );
+    return EditorPanel(
+      key: const ValueKey('routinePause'),
+      child: pause == null
+          ? pauseButton
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    const Icon(Icons.pause_circle_outline),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        pauseLine(t, locale, pause, _pauseToday()),
+                        key: const ValueKey('routine-pause-line'),
+                        style: Theme.of(context).textTheme.bodyLarge,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    OutlinedButton.icon(
+                      key: const ValueKey('routine-unpause'),
+                      onPressed: () => _unpause(routine),
+                      icon: const Icon(Icons.play_circle_outline),
+                      label: Text(t.routineUnpause),
+                    ),
+                    pauseButton,
+                  ],
+                ),
+              ],
+            ),
+    );
+  }
+
+  /// Today on this Device, for whether a back-on day needs its year.
+  Day _pauseToday() => Day.today(widget.notes.store.clock(), deviceWallClock);
 
   /// The Heads-ups (obf-1046): each one set, the earliest warning first,
   /// with its ✕, a custom one too, and Add heads-up with those not set
@@ -1885,6 +2046,107 @@ class _CustomHeadsUpDialogState extends State<_CustomHeadsUpDialog> {
           key: const ValueKey('customHeadsUp-add'),
           onPressed: minutes == null ? null : _add,
           child: Text(t.add),
+        ),
+      ],
+    );
+  }
+}
+
+/// What the dialog Pause this Routine hands back on OK (obf-1378): the
+/// first day it runs again, or null to pause it until Unpause.
+typedef _PausePick = ({Day? backOn});
+
+/// Pause this Routine (obf-1378): whether it comes back by itself, and a
+/// calendar from tomorrow on for the first day it runs again. No day is
+/// picked unless it is paused until one already; picking one turns the
+/// switch on, tapping it again or turning the switch off picks none.
+/// OK pauses it, until the day or until Unpause.
+class _PauseDialog extends StatefulWidget {
+  final Day today;
+
+  /// The back-on day it is paused until already; null for none.
+  final Day? backOn;
+
+  const _PauseDialog({required this.today, this.backOn});
+
+  @override
+  State<_PauseDialog> createState() => _PauseDialogState();
+}
+
+class _PauseDialogState extends State<_PauseDialog> {
+  late Day? _day = widget.backOn;
+
+  /// Rebuilds the calendar, which keeps its own pick, when the pick is
+  /// cleared or set from the switch.
+  int _shown = 0;
+
+  void _pick(Day? day) => setState(() {
+    _day = day;
+    _shown++;
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.t;
+    final today = widget.today;
+    final day = _day;
+    return AlertDialog(
+      // Narrower edges than a dialog's, so a phone's calendar keeps room.
+      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+      title: Text(t.routinePauseTitle),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // The switch alone toggles, below its question (UI laws).
+            ControlBelow(
+              padding: const EdgeInsets.only(bottom: 8),
+              title: Text(t.routinePauseBackOnAsk),
+              control: Switch(
+                key: const ValueKey('routine-pause-back-on'),
+                value: day != null,
+                // On, it offers tomorrow, which the calendar changes.
+                onChanged: (on) => _pick(on ? today.addDays(1) : null),
+              ),
+            ),
+            Text(t.routinePauseBackOnHint),
+            const SizedBox(height: 8),
+            // A tight width: the dialog asks its content how wide it is,
+            // which the calendar cannot tell.
+            SizedBox(
+              width: 320,
+              child: CalendarDatePicker(
+                key: ValueKey('routine-pause-calendar-$_shown'),
+                initialDate: day?.wall,
+                // Today shows, and is the first month, but cannot be
+                // picked: the first day it runs again is after today.
+                firstDate: today.wall,
+                lastDate: DateTime(2100, 12, 31),
+                currentDate: today.wall,
+                selectableDayPredicate: (date) => Day.of(date) > today,
+                onDateChanged: (date) {
+                  final picked = Day.of(date);
+                  if (picked == _day) {
+                    _pick(null);
+                  } else {
+                    setState(() => _day = picked);
+                  }
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(t.cancel),
+        ),
+        TextButton(
+          key: const ValueKey('routine-pause-ok'),
+          onPressed: () => Navigator.of(context).pop<_PausePick>((backOn: day)),
+          child: Text(MaterialLocalizations.of(context).okButtonLabel),
         ),
       ],
     );

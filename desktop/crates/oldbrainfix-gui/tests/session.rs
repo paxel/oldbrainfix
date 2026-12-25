@@ -1034,15 +1034,13 @@ fn plus_on_a_session_note_offers_no_session_and_its_routine_runs_it() -> TestRes
     let t = L10n::new("en");
     let mut harness = window(&device.store, Some(&device.sport));
     add_menu(&mut harness, &t);
-    for offered in [t.remind_me(), t.frog()] {
-        assert!(
-            harness
-                .query_all_by_role_and_label(Role::Button, offered)
-                .next()
-                .is_some(),
-            "{offered}"
-        );
-    }
+    assert!(
+        harness
+            .query_all_by_role_and_label(Role::Button, t.remind_me())
+            .next()
+            .is_some(),
+        "Remind me…"
+    );
     assert!(
         harness
             .query_all_by_role_and_label(Role::Button, t.spawn_session())
@@ -1162,7 +1160,7 @@ fn with_no_tally_a_session_is_offered_shows_the_hint_and_save_makes_nothing() ->
     let t = L10n::new("en");
     let mut harness = window(&store, Some(&legs));
     add_menu(&mut harness, &t);
-    for offered in [t.remind_me(), t.frog(), t.spawn_session()] {
+    for offered in [t.remind_me(), t.spawn_session()] {
         assert!(
             harness
                 .query_all_by_role_and_label(Role::Button, offered)

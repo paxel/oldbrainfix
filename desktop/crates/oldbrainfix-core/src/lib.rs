@@ -59,6 +59,7 @@ pub mod legacy;
 pub mod legacy_space;
 pub mod legacy_transfer;
 pub mod logins;
+pub mod mail;
 pub mod markdown;
 pub mod named_places;
 pub mod note_history;
@@ -83,6 +84,7 @@ pub mod profile;
 pub mod question_marks;
 pub mod recovery;
 pub mod relations;
+pub mod routine_pauses;
 pub mod routines;
 pub mod saturating;
 pub mod schedule;
@@ -151,11 +153,16 @@ pub use imports::{
     EarlierImport, ImportFile, ImportSourceKind, ImportSummary, ImportedFrom, ImportedLine,
     ImportedLogin, ImportedNote, Imports,
 };
+pub use mail::{
+    ImapMailServer, Mail, MailAfterFetch, MailFetch, MailFetchSummary, MailNote, MailProblem,
+    MailProtocol, MailServer, MailServerError, MailboxSetup, PopMailServer, TlsMailServer,
+    fetch_mail,
+};
 pub use named_places::{Coordinates, NamedPlace, NamedPlaces};
 pub use note_history::{NoteChange, NoteChangeKind, NoteHistory};
 pub use notes::{
     Attachment, Blob, CaptureContext, CapturedDetail, Importance, NewFile, Note, Notes, Section,
-    SourceApp, Wordless,
+    SourceApp, TrashedSection, Wordless,
 };
 pub use nudges::{PlannedChangesNudge, PlannedNudge, QuietHours};
 /// The text of a PDF and the scans of its pages without one (ADR 0047).
@@ -163,19 +170,22 @@ pub use oldbrainfix_pdf as pdf;
 pub use overrides::PersonOverride;
 pub use packs::{
     OpenedPack, Pack, PackAdded, PackError, PackFrom, PackItem, PackItemKind, PackNote,
-    PackRoutine, PackTicks,
+    PackRelation, PackRoutine, PackTicks,
 };
 pub use pairing::PairedDevice;
 pub use pending::{
     AcceptedChanges, KeptEdit, PendingChange, PendingDraft, PendingEntry, PendingSet,
 };
 pub use people::{NoteAccess, PersonFilter, PersonTaken};
-pub use person_settings::PersonSettings;
+pub use person_settings::{
+    DateStyle, FirstDay, PersonSettings, date_style_of_region, first_day_of_region,
+};
 pub use places::{
     AREA_ICON_GROUPS, AREA_ICONS, Area, MoveProgress, NotesGo, Places, STARTER_SET, StarterPlace,
     Stopping, Topic,
 };
 pub use profile::{OwnProfile, Profile, ProfileChoice, SentProfile};
+pub use routine_pauses::{RoutinePause, RoutinePauses};
 pub use routines::{Agenda, AgendaRow, HeadsUpUnit, NewerRoutine, Routine, Routines};
 pub use schedule::{
     ClockTime, Day, Occurrence, Recurrence, RepeatEnd, RepeatKind, RepeatUnit, Schedule,
@@ -186,7 +196,8 @@ pub use sessions::{
     Session, SessionMarks, SessionOccurrence, SessionPick, SessionRule, SessionSetup, Sessions,
 };
 pub use settings::{
-    DeviceSettings, QuickNoteControl, SpeechModelChoice, SpeechModelSource, TextSize, ThemeChoice,
+    DeviceSettings, QuickNoteControl, SnoozeLevel, SpeechModelChoice, SpeechModelSource, TextSize,
+    ThemeChoice,
 };
 pub use shared::{AreaAccess, AreaRole, Grant, Invite, Person};
 pub use shopping_lists::{

@@ -154,3 +154,31 @@ fn a_notes_own_window_lists_them_in_its_reading_view() -> TestResult {
     );
     Ok(())
 }
+
+#[test]
+fn a_long_paragraph_linking_stays_on_one_line_inside_the_window() -> TestResult {
+    let store = store()?;
+    let notes = Notes::new(&store);
+    let ann = notes.capture("Ann's number", None, None)?;
+    let long = format!(
+        "{} [her number]({}) {}",
+        "Call Ann about the garden and the fence and the shed ".repeat(20),
+        AppLink::Note(ann.id.clone()).url(),
+        "and the rest of the week ".repeat(20)
+    );
+    notes.capture_as(&long, MARKDOWN, None, None)?;
+    let harness = window(&store, Some(&ann.id));
+    assert!(headings(&harness) >= 1);
+    let row = harness
+        .query_all(
+            by().role(Role::Link)
+                .label_contains("Call Ann about the garden"),
+        )
+        .last()
+        .ok_or("the long row")?;
+    let rect = row.rect();
+    // One line, and not past the window's right edge (obf-1373).
+    assert!(rect.right() <= 1280.0, "{rect:?}");
+    assert!(rect.height() < 40.0, "{rect:?}");
+    Ok(())
+}

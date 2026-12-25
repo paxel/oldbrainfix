@@ -1,7 +1,9 @@
+import 'account_notes.dart';
 import 'logins.dart';
 import 'note_kinds.dart';
 import 'notes.dart';
 import 'one_time_codes.dart';
+import 'schedule.dart';
 import 'store.dart';
 
 /// A Login offered to fill a form of another app or a web page
@@ -25,6 +27,42 @@ class AutofillLogin {
     this.username,
     this.password,
     this.code,
+  });
+}
+
+/// A payment card offered to fill a payment form of another app or a
+/// web page (obf-1379, ADR 0093): what the phone's Autofill service fills
+/// in.
+class AutofillCard {
+  /// The Note that is the Account keeping the card.
+  final String noteId;
+
+  /// The Account's name, the first line of its Note.
+  final String name;
+
+  /// Its digits ([AccountCards.numberOf]).
+  final String number;
+
+  /// The month it expires, 1 to 12; null without an expiry.
+  final int? expiryMonth;
+
+  /// The year it expires, of four digits; null without an expiry.
+  final int? expiryYear;
+  final String? nameOnCard;
+  final String? code;
+
+  /// Whether it has expired on the day asked for.
+  final bool expired;
+
+  const AutofillCard({
+    required this.noteId,
+    required this.name,
+    required this.number,
+    this.expiryMonth,
+    this.expiryYear,
+    this.nameOnCard,
+    this.code,
+    this.expired = false,
   });
 }
 
@@ -107,6 +145,44 @@ abstract final class Autofill {
             code: _code(login.oneTimeCode, now),
           ),
     ];
+  }
+
+  /// The payment cards of [store] a payment form is offered (obf-1379,
+  /// ADR 0093): those of every Account neither trashed nor merged, Mine
+  /// or not, that keeps a card number; those not expired on [today]
+  /// first, then those expired, each newest capture first. Locked Areas
+  /// are not left out: the fill asks for the fingerprint or PIN before
+  /// it asks this, as for [matches].
+  static List<AutofillCard> cards(Store store, {required Day today}) {
+    final accounts = AccountNotes(store);
+    final notes = Notes(store);
+    final held = [for (final id in accounts.allAccounts()) ?notes.byId(id)]
+      ..sort((a, b) {
+        final by = b.captured.compareTo(a.captured);
+        return by != 0 ? by : a.id.compareTo(b.id);
+      });
+    final valid = <AutofillCard>[];
+    final expired = <AutofillCard>[];
+    for (final note in held) {
+      final card = accounts.byNote(note.id)?.card;
+      final number = card?.number;
+      if (card == null || number == null) continue;
+      final expiry = card.expiry;
+      final over = card.isExpired(today);
+      (over ? expired : valid).add(
+        AutofillCard(
+          noteId: note.id,
+          name: NoteKinds.name(note.text).trim(),
+          number: number,
+          expiryMonth: expiry == null ? null : int.parse(expiry.substring(5)),
+          expiryYear: expiry == null ? null : int.parse(expiry.substring(0, 4)),
+          nameOnCard: card.nameOnCard,
+          code: card.code,
+          expired: over,
+        ),
+      );
+    }
+    return [...valid, ...expired];
   }
 
   /// The local setting that holds a Login a save made as the first

@@ -1,3 +1,5 @@
+import 'dates.dart';
+
 import 'dart:async';
 
 import 'package:flutter/foundation.dart' show listEquals;
@@ -17,6 +19,7 @@ import 'areas_screen.dart';
 import 'attachment_views.dart';
 import 'axt_export.dart';
 import 'axt_nearby_screens.dart';
+import 'bank_accounts_view.dart';
 import 'big_screen.dart';
 import 'box_ids.dart';
 import 'capture_screen.dart' show insertAtCursor, pourIntoShopping;
@@ -85,7 +88,7 @@ import 'voice_recorder.dart';
 
 /// Opens the editor of [note]; returns once the user left it, or once it
 /// moved on to the next of [sorting]. With [typeLines] the cursor starts
-/// in a new Line of a list after its open ones (#161, #276). With [find]
+/// in the first, empty Line of a list just made (#161). With [find]
 /// it opens with its find bar finding the search's words, at the place
 /// the search found (obf-1047). [made] says the Note is being made
 /// (obf-1072). With [typeText] the cursor starts in its text, the
@@ -637,8 +640,7 @@ TableEditing? tableEdit(Notes notes, PlacedNote placed, VoidCallback changed) {
 /// A Note of a kind (#188), a Checklist, Shopping List or Tally, shows its
 /// text as its name, a heading, and its description under it, folded to
 /// one line until a tap, "Add a description" while it has none; then the
-/// kind's content in the same card (obf-1071), its Lines and "Add a Line"
-/// or its Tally, and the rest under it. Its kind badge changes the kind.
+/// kind's content in the same card (obf-1071), its Lines or its Tally, and the rest under it. Its kind badge changes the kind.
 ///
 /// Under each Transcript and Photo Text, "Replace Note text" and "Append
 /// to Note text" take it over into the text of its Note or Section, and
@@ -663,10 +665,8 @@ class NoteEditorScreen extends StatefulWidget {
   final Drafts drafts;
   final String noteId;
 
-  /// Whether the cursor starts in a new empty Line of a Checklist or
-  /// Shopping List after its open Lines: one just made from the
-  /// browser's "+" (#161), or one opened from its group on the Agenda
-  /// (#276).
+  /// Whether the cursor starts in the first, empty Line of a Checklist
+  /// or Shopping List just made from the browser's "+" (#161).
   final bool typeLines;
 
   /// Whether the cursor starts in the Note's text, the keyboard up: a
@@ -877,8 +877,13 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
   /// a closed locked Area's Notes and its parts.
   List<ShownRelation> _relations = const [];
 
-  /// The Notes holding those of [_relations] this Device may remove.
+  /// The Notes holding those of [_relations] this Device may remove and
+  /// change (obf-1352).
   Set<String> _relationsRemovable = const {};
+
+  /// The Tallies at the other end of [_relations] this Device may add an
+  /// entry to (obf-1352).
+  Set<String> _relationsAddEntry = const {};
 
   /// The parts of the Note shown below it as one document (obf-1238), in
   /// their order, but those of a closed locked Area.
@@ -915,6 +920,18 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
   /// How a Shopping List (#186) or a Checklist without a Routine (#219)
   /// shows on this person's Agenda; null for any other Note.
   ListOnAgendaChoice? _onAgenda;
+
+  /// The reappear time a Shopping List's new Lines get and whether this
+  /// Device may set it (obf-1358); null for any other Note.
+  ({Reappear reappear, bool changes})? _newReappear;
+
+  /// Whether the Shopping List has a Line this Device may change, for
+  /// "Select Lines" (obf-1359).
+  bool _selectsLines = false;
+
+  /// The Lines ticked while "Select Lines" is on, null while it is off
+  /// (obf-1359).
+  final _selectingLines = ValueNotifier<Set<String>?>(null);
 
   /// Whether the last Paste found nothing to paste, said above the text
   /// until the user types or pastes again.
@@ -1082,6 +1099,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     _name.dispose();
     _descriptionFocus.dispose();
     _pasteEmpty.dispose();
+    _selectingLines.dispose();
     _offersFormatting.dispose();
     _placedPhotos.dispose();
     _findWords.dispose();
@@ -1384,6 +1402,19 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     _onAgenda =
         checklistOnAgendaEntry(lists, widget.noteId, _reload) ??
         shoppingOnAgendaEntry(shopping, widget.noteId, _reload);
+    _newReappear = shopping.isShoppingList(widget.noteId)
+        ? (
+            reappear: shopping.newReappear(widget.noteId),
+            changes: shopping.maySetNewReappear(widget.noteId),
+          )
+        : null;
+    _selectsLines =
+        shopping
+            .byNote(widget.noteId, deviceWallClock)
+            ?.lines
+            .any((line) => shopping.mayEdit(line.id)) ??
+        false;
+    if (!_selectsLines) _selectingLines.value = null;
     _kind = NoteKinds(widget.notes.store).of(widget.noteId);
     final changes = _placed?.changes ?? false;
     // Back to a plain Note where its text may change, as the card's ⋮.
@@ -2042,6 +2073,13 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
       for (final shown in read.related)
         if (book.mayRemove(shown.relation.holder)) shown.relation.holder,
     };
+    final tallies = Tallies(widget.notes.store);
+    _relationsAddEntry = {
+      for (final shown in read.related)
+        if (tallies.isTally(shown.other.id) &&
+            widget.notes.store.mayWriteIn(shown.other.id))
+          shown.other.id,
+    };
     _parts = read.parts;
     _partsRemovable = {
       for (final shown in read.parts)
@@ -2095,6 +2133,24 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
   Future<void> _relate() async {
     _saveText();
     await relateNote(context, widget.notes, widget.places, widget.noteId);
+    if (!mounted) return;
+    _reload();
+  }
+
+  /// Change Relation (obf-1352): what is typed is saved first; the
+  /// Relation shows as changed.
+  Future<void> _editRelation(ShownRelation shown) async {
+    _saveText();
+    await editRelation(context, widget.notes.store, shown);
+    if (!mounted) return;
+    _reload();
+  }
+
+  /// "Add entry" on a Relation's row to a Tally (obf-1352): what is typed
+  /// is saved first; the row shows the Tally's counts with the entry.
+  Future<void> _addRelatedEntry(String tally) async {
+    _saveText();
+    await addTallyEntry(context, widget.notes, tally);
     if (!mounted) return;
     _reload();
   }
@@ -2278,6 +2334,37 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
       undo: () => _onAgenda?.choose(before),
       redo: () => _onAgenda?.choose(picked),
     );
+  }
+
+  /// The "Reappear time for new Lines" badge's editor of a Shopping List
+  /// (obf-1358): a Line's reappear time dialog, each pick written at
+  /// once; the Lines it has keep theirs. Undo takes back the whole visit.
+  Future<void> _editNewReappear() async {
+    final id = widget.noteId;
+    final shopping = ShoppingLists(widget.notes.store);
+    if (!shopping.maySetNewReappear(id)) return;
+    final before = shopping.newReappear(id);
+    void put(Reappear reappear) {
+      if (!shopping.maySetNewReappear(id)) return;
+      shopping.setNewReappear(id, reappear);
+    }
+
+    await showDialog<void>(
+      context: context,
+      builder: (_) => ReappearDialog(
+        current: before,
+        setting: context.t.shoppingNewLinesReappear,
+        // A sync while the dialog was open may have taken it away.
+        pick: (picked) {
+          if (mounted) put(picked);
+        },
+      ),
+    );
+    if (!mounted) return;
+    final after = shopping.newReappear(id);
+    _reload();
+    if (before == after) return;
+    _history.record(undo: () => put(before), redo: () => put(after));
   }
 
   void _setImportance(Importance picked) {
@@ -2859,21 +2946,6 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     return true;
   }
 
-  /// The editor of an on-or-off badge: its switch, writing at once.
-  Future<void> _editSwitch(
-    String setting,
-    IconData icon,
-    bool on,
-    VoidCallback toggle,
-  ) => showDialog<void>(
-    context: context,
-    builder: (context) => BadgeDialog(
-      setting: setting,
-      icon: icon,
-      content: BadgeSwitch(setting: setting, on: on, toggle: toggle),
-    ),
-  );
-
   /// Where the finger went down on the Add group's "+" last, for its
   /// menu to open there.
   Offset? _addAt;
@@ -2927,10 +2999,8 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
           // One way in for a Routine or Reminder, starting as a
           // Reminder (#344).
           (Spawn.remind, const Icon(Icons.notifications_outlined), t.remindMe),
-          // Frogs and Sessions are made only in Advanced (#197); a Note
-          // has one open Frog at a time (#259).
-          if (advanced && (_frog?.isDone ?? true))
-            (Spawn.frog, const FrogIcon(), t.frog),
+          // Sessions are made only in Advanced (#197); the Frog has its
+          // badge under This Note (obf-1327).
           // A Code text becomes no Session (#213).
           if (advanced &&
               _kind != NoteKind.session &&
@@ -3130,8 +3200,22 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
             icon: Icons.repeat,
             value: t.newerVersionNeeded,
           ),
-        // Its open Frog, or one eaten today or yesterday (#259).
-        if (_frog case final frog?) _frogBadge(frog),
+        // Its open Frog, or one eaten today or yesterday (#259); in
+        // Advanced, where Frogs are made (#197), the badge also when it has
+        // none, to make one (obf-1327).
+        if (_frog case final frog?)
+          _frogBadge(frog, makes: schedules)
+        else if (widget.notes.store.advanced && schedules && !note.isTrashed)
+          SettingBadge(
+            key: const ValueKey('badge-frog'),
+            setting: t.frog,
+            iconWidget: const FrogIcon(size: 18),
+            value: t.settingOff,
+            valueIcon: switchIcon(false),
+            // One tap makes the Frog (obf-1347); the badge's menu takes
+            // it off again.
+            onTap: (_) => unawaited(_spawn(Spawn.frog)),
+          ),
         // A Plain Note's text is plain, formatted or code (#213).
         if (_kind == NoteKind.plain && note.textEditable)
           _codeLanguageSpot(
@@ -3168,6 +3252,15 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
             valueIcon: listOnAgendaIcon(agenda.shows),
             onTap: (_) => _editOnAgenda(agenda),
           ),
+        // What a Shopping List's new Lines get (obf-1358).
+        if (_newReappear case (:final reappear, changes: final sets))
+          SettingBadge(
+            key: const ValueKey('badge-new-reappear'),
+            setting: t.shoppingNewLinesReappear,
+            icon: reappearIcon,
+            value: reappearWords(t, reappear),
+            onTap: sets ? (_) => _editNewReappear() : null,
+          ),
         if (_hasBoxes)
           SettingBadge(
             key: const ValueKey('badge-ticks'),
@@ -3175,12 +3268,8 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
             icon: Icons.history_toggle_off,
             value: ticks ? t.settingOn : t.settingOff,
             valueIcon: switchIcon(ticks),
-            onTap: (_) => _editSwitch(
-              t.boxShowTicks,
-              Icons.history_toggle_off,
-              ticks,
-              _toggleTicks,
-            ),
+            // One tap switches it (obf-1347).
+            onTap: (_) => _toggleTicks(),
           ),
         // Off in a Shared Area, where it is not offered (#267).
         if (_hiddenFromAi case (:final on, :final toggle))
@@ -3194,12 +3283,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                 ? t.hiddenFromAiByArea
                 : t.settingOff,
             valueIcon: switchIcon(on),
-            onTap: (_) => _editSwitch(
-              t.hiddenFromAi,
-              hiddenFromAiIcon,
-              on,
-              () => _toggleHiddenFromAi(toggle),
-            ),
+            onTap: (_) => _toggleHiddenFromAi(toggle),
           ),
         // Not offered for a Note in the trash (obf-1208).
         if (_star case (:final on, :final toggle))
@@ -3211,8 +3295,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
               icon: Icons.star_border,
               value: on ? t.settingOn : t.settingOff,
               valueIcon: switchIcon(on),
-              onTap: (_) =>
-                  _editSwitch(t.favourite, Icons.star_border, on, toggle),
+              onTap: (_) => toggle(),
             ),
           ),
       ],
@@ -3574,12 +3657,14 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
       : badge;
 
   /// The Frog's badge (#259): the frog, then Open, or Eaten today or
-  /// yesterday; a tap offers what this Device may do to it.
-  Widget _frogBadge(Frog frog) {
+  /// yesterday; a tap offers what this Device may do to it, and for one
+  /// eaten a new Frog in Advanced when it [makes] them (obf-1327).
+  Widget _frogBadge(Frog frog, {required bool makes}) {
     final t = context.t;
     final store = widget.notes.store;
     final eats = !frog.isDone && store.mayCheckOff(frog.id);
     final removes = store.mayManage(store.areaOf(frog.id));
+    final anew = frog.isDone && makes && store.advanced;
     final done = frog.done;
     return SettingBadge(
       key: const ValueKey('badge-frog'),
@@ -3591,8 +3676,9 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                 Day.today(store.clock(), deviceWallClock)
           ? t.frogEatenToday
           : t.frogEatenYesterday,
-      onTap: eats || removes
-          ? (at) => _frogMenu(frog, at, eats: eats, removes: removes)
+      onTap: eats || removes || anew
+          ? (at) =>
+                _frogMenu(frog, at, eats: eats, removes: removes, anew: anew)
           : null,
     );
   }
@@ -3600,24 +3686,39 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
   /// The Frog badge's menu at the finger [at]: Eat now while it is open
   /// and this Device may check it off, Move to trash for who may
   /// manage it (ADR 0013), which the announcement at the top undoes, as
-  /// in the Frog view (#268).
+  /// in the Frog view (#268); a new Frog for one eaten, when [anew]
+  /// (obf-1327).
   Future<void> _frogMenu(
     Frog frog,
     Offset at, {
     required bool eats,
     required bool removes,
+    required bool anew,
   }) async {
     final t = context.t;
     final overlay =
         Overlay.of(context).context.findRenderObject() as RenderBox?;
     if (overlay == null) return;
-    final picked = await showMenu<bool>(
+    final picked = await showMenu<bool?>(
       context: context,
       position: RelativeRect.fromRect(
         overlay.globalToLocal(at) & Size.zero,
         Offset.zero & overlay.size,
       ),
       items: [
+        if (anew)
+          PopupMenuItem(
+            key: const ValueKey('frog-new'),
+            value: null,
+            onTap: () => _spawn(Spawn.frog),
+            child: Row(
+              children: [
+                const FrogIcon(),
+                const SizedBox(width: 12),
+                Flexible(child: Text(t.newFrog)),
+              ],
+            ),
+          ),
         if (eats)
           PopupMenuItem(
             key: const ValueKey('frog-eat-now'),
@@ -4545,9 +4646,101 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
               icon: const Icon(textFormatBadgeIcon),
               onPressed: () => _editFormat(section: section.id),
             ),
+          // Delete, and for a merged Note Undo Merge, where this Device
+          // may change it (obf-1349).
+          // Its tip points at the first Section's alone.
+          if (!note.isTrashed && widget.notes.mayDeleteSection(section.id))
+            i == 0
+                ? Spotlight(
+                    id: 'editor-section-more',
+                    child: _sectionMenu(section),
+                  )
+                : _sectionMenu(section),
         ],
       ),
     ];
+  }
+
+  /// The ⋮ of the Section [section] (obf-1349): Delete, which moves an
+  /// Amend's Section, or a merged Note, to the trash, and for a merged
+  /// Note Undo Merge, which makes it a Note of its own again.
+  Widget _sectionMenu(Section section) {
+    final t = context.t;
+    final merged = section.id.startsWith('note:');
+    return PopupMenuButton<bool>(
+      key: ValueKey('section-more:${section.id}'),
+      tooltip: t.sectionMore,
+      icon: const Icon(Icons.more_vert),
+      onSelected: (unmerge) =>
+          unmerge ? _unmergeSection(section) : _deleteSection(section),
+      itemBuilder: (context) => [
+        PopupMenuItem(
+          key: ValueKey('section-delete:${section.id}'),
+          value: false,
+          child: Text(t.delete),
+        ),
+        if (merged)
+          PopupMenuItem(
+            key: ValueKey('section-unmerge:${section.id}'),
+            value: true,
+            child: Text(t.sectionUndoMerge),
+          ),
+      ],
+    );
+  }
+
+  /// Moves the Section [section] to the trash without asking, what is
+  /// typed kept first (obf-1349): an Amend's Section on its own, a merged
+  /// Note as the Note it is, its Merge undone. The announcement at the top
+  /// undoes it, as for a Note (#268).
+  void _deleteSection(Section section) {
+    _saveText();
+    final notes = widget.notes;
+    final id = section.id;
+    if (!notes.mayDeleteSection(id)) return;
+    final store = notes.store;
+    final void Function() undo;
+    if (id.startsWith('note:')) {
+      final into = notes.byId(id)?.mergedInto;
+      if (into == null) return;
+      final routines = Routines(store);
+      routines.trashMergedNote(id);
+      undo = () {
+        routines.restoreMergedNote(id, into);
+        if (mounted) _reload();
+      };
+    } else {
+      notes.deleteSection(id);
+      undo = () {
+        // The Trash, a purge or a sync may have got there first.
+        if (store.current(id, SectionKeys.trashed) == null) return;
+        if (!store.mayChange(id)) return;
+        notes.restoreSection(id);
+        if (mounted) _reload();
+      };
+    }
+    AnnouncementsScope.of(context)
+        ?.offerUndo(context.t.undoSectionDeleted, undo);
+    _reload();
+  }
+
+  /// Undoes the Merge of the merged Note shown as [section] (obf-1349),
+  /// what is typed kept first: it is a Note of its own again, where it
+  /// was filed. The announcement at the top merges it back.
+  void _unmergeSection(Section section) {
+    _saveText();
+    final notes = widget.notes;
+    final id = section.id;
+    final into = notes.byId(id)?.mergedInto;
+    if (into == null || !notes.mayUndoMerge(id)) return;
+    notes.undoMerge(id);
+    AnnouncementsScope.of(context)
+        ?.offerUndo(context.t.undoSectionUnmerged, () {
+          // A sync or another step may have got there first.
+          if (notes.mayMergeInto(id, into)) notes.merge(id, into);
+          if (mounted) _reload();
+        });
+    _reload();
   }
 
   /// The text of a Note of a kind (#188): its name as a heading, one line,
@@ -4685,13 +4878,20 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
           ),
         shown,
         // A Person's fields come under its description (obf-1241).
-        if (_kind == NoteKind.person)
+        if (_kind == NoteKind.person) ...[
           PersonSection(
             key: const ValueKey('person-fields'),
             notes: widget.notes,
             noteId: widget.noteId,
             typed: _lines,
           ),
+          // The bank accounts it holds under its fields (obf-1363).
+          PersonBankAccounts(
+            key: const ValueKey('person-bank-accounts-section'),
+            notes: widget.notes,
+            noteId: widget.noteId,
+          ),
+        ],
       ],
     );
   }
@@ -4776,6 +4976,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                   items: () => occurrenceAnswerItems(
                     t,
                     (answer) => answer,
+                    level: widget.notes.store.snoozeLevel,
                     snooze: true,
                     notToday: false,
                     tomorrow: false,
@@ -4833,7 +5034,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     final editable = changes && note.textEditable;
     // "Make a Login…" where the Kind badge offers a Login (obf-1287).
     final makesLogin = _kinds.contains(NoteKind.login);
-    final when = DateFormat.yMd(Localizations.localeOf(context).toString())
+    final when = numericDate(Localizations.localeOf(context).toString())
         .add_Hm();
     final colour = areaColour(area?.colour, Theme.of(context).brightness);
     final place = area == null
@@ -4895,6 +5096,16 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                       : null,
                   icon: Icons.settings_backup_restore,
                 ),
+                // A box on each Line this Device may change, to set their
+                // reappear time at once (obf-1359); always in ⋮.
+                if (_selectsLines)
+                  BarAction(
+                    key: const ValueKey('editor-select-lines'),
+                    label: t.shoppingSelectLines,
+                    onPressed: () => _selectingLines.value = {},
+                    icon: Icons.checklist,
+                    inMenu: true,
+                  ),
               ],
             ),
             body: Column(
@@ -5102,6 +5313,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                   noteId: widget.noteId,
                   typed: _lines,
                   startLine: widget.typeLines,
+                  selecting: _selectingLines,
                 ),
                 // A Tally's latest entries and charts above its setup
                 // (obf-1226).
@@ -5244,6 +5456,9 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
             removeRelation(context, widget.notes.store, relation);
             _reload();
           },
+          onEdit: (shown) => unawaited(_editRelation(shown)),
+          addsEntry: _relationsAddEntry,
+          onAddEntry: (tally) => unawaited(_addRelatedEntry(tally)),
         ),
         // At the Note's end, after its Sections (obf-1035).
         if (_linkedFrom.isEmpty)

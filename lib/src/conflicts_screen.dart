@@ -1,5 +1,6 @@
+import 'dates.dart';
+
 import 'package:material_ui/material_ui.dart';
-import 'package:intl/intl.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import '../l10n/app_localizations.dart';
@@ -101,7 +102,7 @@ class _ConflictCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.t;
     final locale = Localizations.localeOf(context).toString();
-    final when = DateFormat.yMd(locale).add_Hm();
+    final when = numericDate(locale).add_Hm();
     // What it belongs to: the Note of a Routine or of a Checklist's or a
     // Shopping List's Line.
     final lineNote = conflict.type == ChecklistKeys.typeLine

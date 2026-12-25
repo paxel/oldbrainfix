@@ -446,17 +446,29 @@ abstract class AppLocalizations {
   /// **'New Topic…'**
   String get fileIntoNewTopic;
 
-  /// Arrow beside a folded Area in File into… on the phone (obf-1262): shows the Area's Topics under it
+  /// The + in front of a folded Area in File into… (obf-1262, obf-1371): shows the Area's Topics under it
   ///
   /// In en, this message translates to:
   /// **'Show its Topics'**
   String get fileIntoUnfold;
 
-  /// Arrow beside an open Area in File into… on the phone (obf-1262): hides the Area's Topics again
+  /// The − in front of an open Area in File into… (obf-1262, obf-1371): hides the Area's Topics again
   ///
   /// In en, this message translates to:
   /// **'Hide its Topics'**
   String get fileIntoFold;
+
+  /// The + in front of a folded Area or Topic in Merge into… and Add to Note… (obf-1371): shows what is under it
+  ///
+  /// In en, this message translates to:
+  /// **'Show its Notes'**
+  String get mergeIntoUnfold;
+
+  /// The − in front of an open Area or Topic in Merge into… and Add to Note… (obf-1371): hides what is under it again
+  ///
+  /// In en, this message translates to:
+  /// **'Hide its Notes'**
+  String get mergeIntoFold;
 
   /// File into… when nothing matches the filter
   ///
@@ -625,6 +637,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Clear search'**
   String get clearSearch;
+
+  /// Beside a filter word such as +area: in the popup under a search field that completes a search filter (obf-1361): the filter keeps the Notes it names. {filter} is searchFilterKind, searchFilterArea, searchFilterTopic or searchFilterTag.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep: {filter}'**
+  String searchFilterKeep(String filter);
+
+  /// Beside a filter word such as -area: in the popup under a search field that completes a search filter (obf-1361): the filter leaves out the Notes it names. {filter} is searchFilterKind, searchFilterArea, searchFilterTopic or searchFilterTag.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave out: {filter}'**
+  String searchFilterLeaveOut(String filter);
+
+  /// What the filter word kind: looks at, in searchFilterKeep and searchFilterLeaveOut (obf-1361): a Note's Kind.
+  ///
+  /// In en, this message translates to:
+  /// **'Kind'**
+  String get searchFilterKind;
+
+  /// What the filter word area: looks at, in searchFilterKeep and searchFilterLeaveOut (obf-1361): a Note's Area.
+  ///
+  /// In en, this message translates to:
+  /// **'Area'**
+  String get searchFilterArea;
+
+  /// What the filter word topic: looks at, in searchFilterKeep and searchFilterLeaveOut (obf-1361): a Note's Topic.
+  ///
+  /// In en, this message translates to:
+  /// **'Topic'**
+  String get searchFilterTopic;
+
+  /// What the filter word tag: looks at, in searchFilterKeep and searchFilterLeaveOut (obf-1361): a Note's tags.
+  ///
+  /// In en, this message translates to:
+  /// **'Tag'**
+  String get searchFilterTag;
+
+  /// What a screen reader reads for the popup under a search field that completes a search filter (obf-1361).
+  ///
+  /// In en, this message translates to:
+  /// **'Search filters'**
+  String get searchFilterSuggestions;
 
   /// No description provided for @nothingFound.
   ///
@@ -1585,6 +1639,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'1 h'**
   String get snooze60;
+
+  /// A Snooze choice in whole hours (obf-1339), such as 2 h.
+  ///
+  /// In en, this message translates to:
+  /// **'{hours} h'**
+  String snoozeHours(int hours);
+
+  /// Settings row (obf-1339): how long Snooze's three choices wait.
+  ///
+  /// In en, this message translates to:
+  /// **'Snooze choices'**
+  String get snoozeLevel;
+
+  /// No description provided for @snoozeLevelDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'How long Snooze waits. Longer choices help when you put something off until the evening.'**
+  String get snoozeLevelDetail;
+
+  /// No description provided for @snoozeLevelNormal.
+  ///
+  /// In en, this message translates to:
+  /// **'Normal'**
+  String get snoozeLevelNormal;
+
+  /// No description provided for @snoozeLevelLazy.
+  ///
+  /// In en, this message translates to:
+  /// **'Lazy'**
+  String get snoozeLevelLazy;
+
+  /// No description provided for @snoozeLevelDepression.
+  ///
+  /// In en, this message translates to:
+  /// **'Depression'**
+  String get snoozeLevelDepression;
+
+  /// A Snooze level with its three choices, such as Lazy: 1 h, 2 h, 3 h (obf-1339).
+  ///
+  /// In en, this message translates to:
+  /// **'{level}: {choices}'**
+  String snoozeLevelChoice(String level, String choices);
 
   /// Beside Snooze on an Occurrence's notification, in the Agenda row's menu and in the Note editor's Due line (#269): opens Skip and Tomorrow. CONTEXT.md, Not today.
   ///
@@ -3134,6 +3230,60 @@ abstract class AppLocalizations {
   /// **'Look'**
   String get settingsLook;
 
+  /// Settings, under Look: how dates are written in numbers, on all of the person's Devices (obf-1328).
+  ///
+  /// In en, this message translates to:
+  /// **'Date format'**
+  String get dateStyle;
+
+  /// No description provided for @dateStyleDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'How dates show on all your Devices.'**
+  String get dateStyleDetail;
+
+  /// The first date format choice, the default, that writes dates as the region the phone reports does, naming 15 December 2026 written so, or as the language writes it without a region that has one of the other choices' forms (obf-1377).
+  ///
+  /// In en, this message translates to:
+  /// **'As the phone\'s region: {date}'**
+  String dateStyleRegion(String date);
+
+  /// Settings, under Look, below Date format: the day weeks start on wherever weeks are counted and in the Month calendar, on all of the person's Devices (obf-1376).
+  ///
+  /// In en, this message translates to:
+  /// **'First day of the week'**
+  String get firstDay;
+
+  /// Under First day of the week in the Settings (obf-1376).
+  ///
+  /// In en, this message translates to:
+  /// **'The day weeks begin on, on all your Devices.'**
+  String get firstDayDetail;
+
+  /// The first day of the week choice that follows the region the phone reports, naming that region's first day, or the language's without a region (obf-1376).
+  ///
+  /// In en, this message translates to:
+  /// **'As the phone\'s region: {day}'**
+  String firstDayRegion(String day);
+
+  /// A choice of First day of the week, and the day named in firstDayRegion (obf-1376).
+  ///
+  /// In en, this message translates to:
+  /// **'Monday'**
+  String get firstDayMonday;
+
+  /// A choice of First day of the week, and the day named in firstDayRegion (obf-1376).
+  ///
+  /// In en, this message translates to:
+  /// **'Sunday'**
+  String get firstDaySunday;
+
+  /// A choice of First day of the week, and the day named in firstDayRegion (obf-1376).
+  ///
+  /// In en, this message translates to:
+  /// **'Saturday'**
+  String get firstDaySaturday;
+
   /// No description provided for @themeSystem.
   ///
   /// In en, this message translates to:
@@ -3338,10 +3488,10 @@ abstract class AppLocalizations {
   /// **'Passwords and passkeys'**
   String get passwordsAndPasskeys;
 
-  /// Under the row 'passwordsAndPasskeys' in Settings, after what is on (obf-1215).
+  /// Under the row 'passwordsAndPasskeys' in Settings, after what is on (obf-1215); payment cards are filled by the same service (obf-1379).
   ///
   /// In en, this message translates to:
-  /// **'Your Logins fill passwords in other apps and the browser, and sites save their passkeys in them, after the fingerprint or screen lock.'**
+  /// **'Your Logins fill passwords in other apps and the browser, your cards fill payment forms, and sites save their passkeys in Logins, after the fingerprint or screen lock.'**
   String get passwordsAndPasskeysDetail;
 
   /// What the row 'passwordsAndPasskeys' says while the app is Android's Autofill service (obf-1215).
@@ -4031,7 +4181,7 @@ abstract class AppLocalizations {
   /// No description provided for @syncAutoIntro.
   ///
   /// In en, this message translates to:
-  /// **'Paired Devices on the same Wi-Fi sync on their own, while the app is open and every quarter of an hour in the background.'**
+  /// **'Paired Devices on the same Wi-Fi sync on their own about once a minute while the app is open, and every quarter of an hour in the background. On mobile data only the shared folder syncs.'**
   String get syncAutoIntro;
 
   /// No description provided for @conflictsTitle.
@@ -4694,7 +4844,7 @@ abstract class AppLocalizations {
   /// **'It becomes a Shopping List.'**
   String get sentItemMakesShoppingList;
 
-  /// Under a Line of a Shopping List in a Sent Item's preview; time is shoppingReappearNone, shoppingOnce, shoppingDays, shoppingWeeks, shoppingMonths or shoppingYears.
+  /// Under a Line of a Shopping List in a Sent Item's preview; time is shoppingReappearManual, shoppingOnce, shoppingDays, shoppingWeeks, shoppingMonths or shoppingYears.
   ///
   /// In en, this message translates to:
   /// **'Reappear time: {time}'**
@@ -4817,7 +4967,7 @@ abstract class AppLocalizations {
   /// No description provided for @backupsIntro.
   ///
   /// In en, this message translates to:
-  /// **'A Backup is an encrypted file of all your Areas, Notes, photos, voice recordings, Routines and their history. Only your passphrase, or the recovery key on the Recovery Sheet, opens it. It also holds this Device\'s settings and which speech model it uses, not the model itself. The App Lock, the Area Locks, the alarm sound, the paired Devices, the shared folder and the Backup folder stay out: set them again after a restore. All your Devices share one passphrase and one recovery key, and each writes Backups of its own.'**
+  /// **'A Backup is an encrypted file of all your Areas, Notes, photos, voice recordings, Routines and their history. Only your passphrase, or the recovery key on the Recovery Sheet, opens it. It also holds this Device\'s settings, the App Lock, the Area Locks, the paired Devices, the shared folder, the Backup folder and which speech model it uses, not the model itself. The alarm sound is not in it: set it again after a restore. All your Devices share one passphrase and one recovery key, and each writes Backups of its own.'**
   String get backupsIntro;
 
   /// No description provided for @backupPassphrase.
@@ -5954,6 +6104,18 @@ abstract class AppLocalizations {
   /// **'For someone next to you to scan.'**
   String get profileCardShowQrDetail;
 
+  /// On the Profile page, beside 'Send my Profile' and under People: opens the page to exchange Profiles with someone next to you, the own QR above the camera (obf-1331); also that page's title.
+  ///
+  /// In en, this message translates to:
+  /// **'Exchange in person'**
+  String get profileExchangeInPerson;
+
+  /// Under 'Exchange in person'.
+  ///
+  /// In en, this message translates to:
+  /// **'Your QR and the camera, for someone next to you.'**
+  String get profileExchangeInPersonDetail;
+
   /// The fix in the dialog behind 'profileCardNotMade': this Device's key is not bound to the Profile until it synced with another of the user's Devices.
   ///
   /// In en, this message translates to:
@@ -5993,16 +6155,16 @@ abstract class AppLocalizations {
   /// Under 'Add a person'.
   ///
   /// In en, this message translates to:
-  /// **'From their Profile link or QR.'**
+  /// **'From a QR in a picture or their link.'**
   String get personAddDetail;
 
   /// At the top of the 'Add a person' page.
   ///
   /// In en, this message translates to:
-  /// **'Ask the person for their Profile: as a file through a messenger, which opens in Old Brain Fix, or as a QR on their phone next to you. A QR scanned in person marks them verified at once.'**
+  /// **'Ask the person to send their Profile through a messenger; the file opens in Old Brain Fix. A QR in a picture or a pasted link adds them here too. Next to you, use Exchange in person.'**
   String get personAddIntro;
 
-  /// Takes a photo of the other person's Profile QR with the camera.
+  /// On Exchange in person, under the own QR: takes a photo of the other person's QR with the camera (obf-1331).
   ///
   /// In en, this message translates to:
   /// **'Scan their QR'**
@@ -6518,6 +6680,18 @@ abstract class AppLocalizations {
   /// **'This week {week} · this month {month} · this year {year}'**
   String tallyCheckCounts(int week, int month, int year);
 
+  /// Read out for a day of a Check field's grid of the last three weeks (obf-1375) on which the field was ticked; the day is its short weekday and date, such as 'Tue 20 Oct'.
+  ///
+  /// In en, this message translates to:
+  /// **'{day}: ticked'**
+  String tallyCheckDayTicked(String day);
+
+  /// Read out for a day up to today of a Check field's grid of the last three weeks (obf-1375) on which the field was not ticked; the day is its short weekday and date, such as 'Tue 20 Oct'.
+  ///
+  /// In en, this message translates to:
+  /// **'{day}: not ticked'**
+  String tallyCheckDayNotTicked(String day);
+
   /// A button at the top of the New Tally page opened from '+' (obf-1203): asks a person's name and makes a Tally of the times the user met them.
   ///
   /// In en, this message translates to:
@@ -6704,17 +6878,77 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{1 week} other{{count} weeks}}'**
   String shoppingWeeks(int count);
 
-  /// Reappear time of a Line without one (#195): once checked it stays struck through until a time is set. What a new Line has.
+  /// Reappear time of a Line without a time (#195, stored as none; obf-1357 named it Manual): once checked it stays struck through until it is unchecked by hand or a time is set. A choice in the reappear time dialog, and the words of the time on the badge and in a Sent Item's preview. A new Line is Once instead (obf-1356).
   ///
   /// In en, this message translates to:
-  /// **'None'**
-  String get shoppingReappearNone;
+  /// **'Manual'**
+  String get shoppingReappearManual;
 
   /// In the reappear time dialog of a Shopping List Line (#195), the choice whose number and unit follow below it: the Line comes back this long after it was checked.
   ///
   /// In en, this message translates to:
   /// **'After'**
   String get shoppingReappearAfter;
+
+  /// The setting badge of a Shopping List in the Note editor and the desktop's Note dialog, and the title of its dialog, a Line's reappear time dialog (obf-1358): the reappear time the Lines added to the list from now on get; the Lines it has keep theirs. Once until set (CONTEXT.md: Shopping List).
+  ///
+  /// In en, this message translates to:
+  /// **'Reappear time for new Lines'**
+  String get shoppingNewLinesReappear;
+
+  /// In the ⋮ of a Shopping List's Note editor on the phone and of its Note dialog on the desktop (obf-1359): puts a box on each Line this Device may change, to set the reappear time of the ticked ones in one dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Select Lines'**
+  String get shoppingSelectLines;
+
+  /// Screen-reader name of the box of a Shopping List Line while Select Lines is on (obf-1359); line is the Line's text.
+  ///
+  /// In en, this message translates to:
+  /// **'Select {line}'**
+  String shoppingSelectLine(String line);
+
+  /// The tooltip of the ⋮ beside a Section's format button in the phone's Note editor and the desktop's Note dialog and a Note's own window (obf-1349); it offers Delete and, for a merged Note, Undo Merge.
+  ///
+  /// In en, this message translates to:
+  /// **'More for this Section'**
+  String get sectionMore;
+
+  /// An entry of a merged Note's Section ⋮ in the Note editor (obf-1349): makes the merged Note a Note of its own again.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo Merge'**
+  String get sectionUndoMerge;
+
+  /// The announcement with Undo at the top after Delete in a Section's ⋮ on the phone (obf-1349).
+  ///
+  /// In en, this message translates to:
+  /// **'The Section was deleted'**
+  String get undoSectionDeleted;
+
+  /// The announcement with Undo at the top after Undo Merge in a Section's ⋮ on the phone (obf-1349).
+  ///
+  /// In en, this message translates to:
+  /// **'The Merge was undone'**
+  String get undoSectionUnmerged;
+
+  /// Under a deleted Section's text in the trash (obf-1349): the Note it comes back to when restored.
+  ///
+  /// In en, this message translates to:
+  /// **'Section of {note}'**
+  String trashedSectionOf(String note);
+
+  /// The heading of the desktop trash's box of Sections deleted on their own (obf-1349), beside the boxes of Routines and Frogs.
+  ///
+  /// In en, this message translates to:
+  /// **'Sections'**
+  String get trashedSectionsHeading;
+
+  /// A Spotlight (obf-1043) on the first Section's ⋮ in the Note editor (obf-1349): Delete moves the Section to the trash, Undo Merge makes a merged Note its own again. At most 15 words.
+  ///
+  /// In en, this message translates to:
+  /// **'A Section\'s ⋮ deletes it or undoes its Merge.'**
+  String get spotEditorSectionMore;
 
   /// Reappear time of a Line: it comes back this many days after it was checked (#195).
   ///
@@ -7703,7 +7937,7 @@ abstract class AppLocalizations {
   /// The fix in the dialog behind 'profileCardNotSent'.
   ///
   /// In en, this message translates to:
-  /// **'Show your QR for them to scan instead, or install a messenger and send it again.'**
+  /// **'Use Exchange in person with someone next to you instead, or install a messenger and send it again.'**
   String get profileCardNoAppFix;
 
   /// Announced when an opened Profile card added nobody to People; the tap opens the dialog with the cause and the fix.
@@ -7759,6 +7993,96 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Try a picture taken a little closer, or ask the person to send their Profile.'**
   String get cardNoQrFix;
+
+  /// On Exchange in person, under the own Profile's QR code for an exchange of Profiles nearby (obf-1332, obf-1331).
+  ///
+  /// In en, this message translates to:
+  /// **'Whoever scans first starts it: the other person scans this QR under Exchange in person, or you scan theirs. Both Profiles go both ways at once, pictures included, and the one who scans takes the other as verified.'**
+  String get profileExchangeHint;
+
+  /// Under the own Profile's QR code: an exchange of Profiles runs over the local network.
+  ///
+  /// In en, this message translates to:
+  /// **'Both Devices need the same network, such as the same Wi-Fi.'**
+  String get profileExchangeNetwork;
+
+  /// Announced when the page of the own Profile's QR code could not listen on the local network.
+  ///
+  /// In en, this message translates to:
+  /// **'Your Profile\'s code cannot be shown now.'**
+  String get profileExchangeNotListening;
+
+  /// On Exchange in person while the Profiles are exchanged with the phone whose code was scanned.
+  ///
+  /// In en, this message translates to:
+  /// **'Exchanging Profiles…'**
+  String get profileExchanging;
+
+  /// Announced when an exchange of Profiles nearby added the other person and the own Profile reached them.
+  ///
+  /// In en, this message translates to:
+  /// **'The other person has your Profile now too.'**
+  String get profileExchangeSent;
+
+  /// Announced when an exchange of Profiles nearby added the other person but the own Profile did not reach them.
+  ///
+  /// In en, this message translates to:
+  /// **'Your Profile did not reach the other person.'**
+  String get profileExchangeNotSent;
+
+  /// Announced when an exchange of Profiles nearby added nobody.
+  ///
+  /// In en, this message translates to:
+  /// **'The Profiles were not exchanged.'**
+  String get profileExchangeFailed;
+
+  /// Title of the dialog behind 'profileExchangeFailed'.
+  ///
+  /// In en, this message translates to:
+  /// **'Profiles not exchanged'**
+  String get profileExchangeFailedTitle;
+
+  /// The cause in the dialog behind 'profileExchangeFailed': no address of the scanned code answered.
+  ///
+  /// In en, this message translates to:
+  /// **'The other Device could not be reached.'**
+  String get profileExchangeNotConnected;
+
+  /// The cause in the dialog behind 'profileExchangeFailed': the connection ended before the other Profile came.
+  ///
+  /// In en, this message translates to:
+  /// **'The other Device\'s Profile did not come.'**
+  String get profileExchangeNothingCame;
+
+  /// The fix in the dialog behind 'profileExchangeFailed' when the other Device was not reached.
+  ///
+  /// In en, this message translates to:
+  /// **'Put both Devices on the same network, then scan the code again.'**
+  String get profileExchangeNetworkFix;
+
+  /// The cause in the dialog behind 'profileExchangeFailed': the code or the connection is one of the user's own Devices.
+  ///
+  /// In en, this message translates to:
+  /// **'The other side is one of your own Devices.'**
+  String get profileExchangeOwn;
+
+  /// The fix in the dialog behind 'profileExchangeFailed' for one of the user's own Devices.
+  ///
+  /// In en, this message translates to:
+  /// **'Exchange with the other person\'s Device instead.'**
+  String get profileExchangeOwnFix;
+
+  /// The cause in the dialog behind 'profileExchangeFailed': the scanned QR code is neither a Profile card nor a code to exchange Profiles.
+  ///
+  /// In en, this message translates to:
+  /// **'This QR code holds no Profile, or it was changed on the way.'**
+  String get profileExchangeNoCode;
+
+  /// The fix in the dialog behind 'profileExchangeFailed' for a QR code that holds no Profile.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan the QR code under Exchange in person on the other person\'s phone.'**
+  String get profileExchangeNoCodeFix;
 
   /// The fix in a failure dialog when something comes from a person the user blocked.
   ///
@@ -9860,6 +10184,18 @@ abstract class AppLocalizations {
   /// **'No transactions yet.'**
   String get accountNoTransactions;
 
+  /// Hint of the search field over an Account's Transactions on its page (obf-1362): it finds them by payee, text, reference, bank details, category and amount.
+  ///
+  /// In en, this message translates to:
+  /// **'Search transactions'**
+  String get transactionsSearchHint;
+
+  /// Said in place of an Account's Transactions while its search finds none of them (obf-1362).
+  ///
+  /// In en, this message translates to:
+  /// **'No transaction found'**
+  String get transactionsSearchNone;
+
   /// An Account's older Transactions folded under the latest five, how many (obf-1245); a tap shows or hides them.
   ///
   /// In en, this message translates to:
@@ -10213,12 +10549,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Name'**
   String get noteName;
-
-  /// The field under the Lines of a Checklist or Shopping List in the phone's Note editor (obf-1071): a tap puts the cursor into a new empty Line after the open Lines.
-  ///
-  /// In en, this message translates to:
-  /// **'Add a Line'**
-  String get addALine;
 
   /// Small text button under the name of a Checklist, Shopping List or Tally without a description in the phone's Note editor (obf-1071): opens the description's field.
   ///
@@ -12320,23 +12650,29 @@ abstract class AppLocalizations {
   /// **'Off asks the model to answer without thinking first. A model that always thinks, such as qwen3:4b, thinks anyway.'**
   String get phoneAskBotThinksDetail;
 
-  /// Switch on the provider's page of the Ask page (obf-1288): lets the model file, edit, merge, move to the trash and set up Notes, Areas, Topics, Routines, Reminders, Logins and Favourites, each change waiting for review.
+  /// Under the setting badges over the Ask page's question field while the Changes badge is On and the provider speaks the OpenAI protocol (obf-1288, obf-1346). OLLAMA_CONTEXT_LENGTH=16384 stays as it is.
   ///
   /// In en, this message translates to:
-  /// **'Let Ask change your Notes'**
-  String get phoneAskBotChanges;
-
-  /// Under the switch phoneAskBotChanges.
-  ///
-  /// In en, this message translates to:
-  /// **'Off, Ask only reads. On, the model may change Notes, Areas and Topics, Routines and Reminders, Logins and Favourites when you ask it to; nothing is kept until you accept it on the Ask page. It never sends, shares or changes settings, nor checks anything off.'**
-  String get phoneAskBotChangesDetail;
-
-  /// Under the switch phoneAskBotChanges while it is on and the provider speaks the OpenAI protocol (obf-1288). OLLAMA_CONTEXT_LENGTH=8192 stays as it is.
-  ///
-  /// In en, this message translates to:
-  /// **'Changes need a context of 8192 tokens or more. For Ollama, start it with OLLAMA_CONTEXT_LENGTH=8192: its default of 4096 cuts the request, and the model then gets nothing done.'**
+  /// **'Changes need a context of 16384 tokens or more. For Ollama, start it with OLLAMA_CONTEXT_LENGTH=16384: its default of 4096 cuts the request, and the model then gets nothing done.'**
   String get phoneAskBotChangesContext;
+
+  /// Name of the setting badge over the Ask page's question field that lets Ask change the Notes, On or Off with one tap (obf-1346, obf-1288); each change waits for review. A screen reader reads it as 'Changes: On'.
+  ///
+  /// In en, this message translates to:
+  /// **'Changes'**
+  String get phoneAskChanges;
+
+  /// Label of the field that ends the list the Ask page's model badge opens (obf-1346): a model's name typed there and sent is asked from then on.
+  ///
+  /// In en, this message translates to:
+  /// **'Other model…'**
+  String get phoneAskModelOther;
+
+  /// Value of the Ask page's model badge while no model is named yet (obf-1346).
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get phoneAskModelNoneYet;
 
   /// Line at the top of the Ask page while the AI Task of the phone's Ask waits for Accept or Reject (obf-1288).
   ///
@@ -13016,6 +13352,18 @@ abstract class AppLocalizations {
   /// **'After a sign-in in another app, Save puts its password into a Login.'**
   String get spotSettingsPasswordsSave;
 
+  /// A Spotlight (obf-1043) on Date format in the Settings under Look (obf-1328): one sentence of what it does. At most 15 words.
+  ///
+  /// In en, this message translates to:
+  /// **'Writes every date in numbers your way, on all your Devices.'**
+  String get spotSettingsDateStyle;
+
+  /// No description provided for @spotSettingsSnoozeLevel.
+  ///
+  /// In en, this message translates to:
+  /// **'Put something off until the evening? Longer Snooze choices spare you snoozing it every hour.'**
+  String get spotSettingsSnoozeLevel;
+
   /// A Spotlight (obf-1043) on the Calendar page's switch Show my calendar's appointments on the Agenda (obf-1248): one sentence of what it does.
   ///
   /// In en, this message translates to:
@@ -13124,17 +13472,35 @@ abstract class AppLocalizations {
   /// **'Stopping…'**
   String get jobsStopping;
 
+  /// Button on a job of the page Running: holds it where it is, until Resume or the end of the app (obf-1325).
+  ///
+  /// In en, this message translates to:
+  /// **'Pause'**
+  String get jobsPause;
+
+  /// Button on a paused job of the page Running: it goes on where it stopped (obf-1325).
+  ///
+  /// In en, this message translates to:
+  /// **'Resume'**
+  String get jobsResume;
+
+  /// On a job of the page Running that Pause holds (obf-1325).
+  ///
+  /// In en, this message translates to:
+  /// **'Paused'**
+  String get jobsPaused;
+
+  /// On a job of the page Running after Pause, until its step under way ended (obf-1325).
+  ///
+  /// In en, this message translates to:
+  /// **'Pausing…'**
+  String get jobsPausing;
+
   /// Heading over the jobs Abort stopped or paused, on the page Running (obf-1078).
   ///
   /// In en, this message translates to:
   /// **'Stopped'**
   String get jobsStopped;
-
-  /// Button of a paused job on the page Running: starts it again (obf-1078).
-  ///
-  /// In en, this message translates to:
-  /// **'Go on'**
-  String get jobsGoOn;
 
   /// A job on the page Running: this Device syncs with the shared folder or a paired Device (obf-1078).
   ///
@@ -13142,17 +13508,23 @@ abstract class AppLocalizations {
   /// **'Sync with a Device'**
   String get jobsSync;
 
+  /// A sync on the page Running, one row per counterpart: a paired Device by its name, or the shared folder by its Shared Areas and their people, "Family: Anna, Ben" (obf-1324).
+  ///
+  /// In en, this message translates to:
+  /// **'Sync · {who}'**
+  String jobsSyncWith(String who);
+
   /// Under the sync's Abort on the page Running: what Abort does (obf-1078).
   ///
   /// In en, this message translates to:
-  /// **'The sync under way ends first. Then this Device does not sync on its own until Sync now, Go on or the next start.'**
+  /// **'The sync under way ends first. Then there is no sync with it until Sync now or the next start.'**
   String get jobsSyncAbort;
 
-  /// On the page Running for the sync Abort paused (obf-1078).
+  /// Under a sync Abort stopped, on the page Running (obf-1325).
   ///
   /// In en, this message translates to:
-  /// **'Paused: this Device does not sync on its own until Sync now, Go on or the next start.'**
-  String get jobsSyncPaused;
+  /// **'Stopped: no sync with it until Sync now or the next start.'**
+  String get jobsSyncStopped;
 
   /// A job on the page Running: the Import of a folder (obf-1078).
   ///
@@ -13205,13 +13577,13 @@ abstract class AppLocalizations {
   /// Under the Abort of reading recordings, photos or files on the page Running (obf-1078).
   ///
   /// In en, this message translates to:
-  /// **'The one being read ends first. The others wait until Go on or the next start.'**
+  /// **'The one being read ends first. The others wait until the next start.'**
   String get jobsReadAbort;
 
   /// On the page Running for reading Abort stopped (obf-1078).
   ///
   /// In en, this message translates to:
-  /// **'Stopped: the others wait until Go on or the next start.'**
+  /// **'Stopped: the others wait until the next start.'**
   String get jobsReadStopped;
 
   /// A job on the page Running (obf-1078).
@@ -13255,6 +13627,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Emptying the trash'**
   String get jobsTrashEmptying;
+
+  /// A job on the page Running: a fetch of the Mailbox (obf-1323).
+  ///
+  /// In en, this message translates to:
+  /// **'Fetching Mail'**
+  String get jobsMail;
+
+  /// On the page Running: how far a fetch of the Mailbox is (obf-1323).
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{{done} of 1 Mail} other{{done} of {count} Mails}}'**
+  String jobsMailFetched(int done, int count);
+
+  /// Under the Abort of a fetch of the Mailbox on the page Running (obf-1323).
+  ///
+  /// In en, this message translates to:
+  /// **'The Mails taken so far stay Notes; the others stay in the Mailbox for the next fetch.'**
+  String get jobsMailAbort;
+
+  /// On the page Running for a fetch of the Mailbox Abort stopped (obf-1323).
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Stopped: {done} of 1 Mail fetched} other{Stopped: {done} of {count} Mails fetched}}'**
+  String jobsMailStopped(int done, int count);
 
   /// Screen reader hint on a Login's password shown after a tap (obf-1195): the action of a double tap, read as 'double tap to cover'. Lower case, a verb.
   ///
@@ -13561,6 +13957,246 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Each row of a CSV export of Chrome, Google Password Manager, Apple Passwords, Firefox, Bitwarden or KeePass becomes a Login in a new Area.'**
   String get importPasswordsDetail;
+
+  /// A row of the Imports page (obf-1323): opens the Mailbox page. 'Mail' as in CONTEXT.md.
+  ///
+  /// In en, this message translates to:
+  /// **'Mail'**
+  String get importMail;
+
+  /// Subtitle of 'importMail' (obf-1323).
+  ///
+  /// In en, this message translates to:
+  /// **'Mails you forward to a mailbox of your own come in as Notes in the Area Mail.'**
+  String get importMailDetail;
+
+  /// Entry of the Area Mail's ⋮ (obf-1323): opens the Mailbox page.
+  ///
+  /// In en, this message translates to:
+  /// **'Mailbox…'**
+  String get mailboxMenu;
+
+  /// Title of the Mailbox page (obf-1323).
+  ///
+  /// In en, this message translates to:
+  /// **'Mailbox'**
+  String get mailboxTitle;
+
+  /// First text of the Mailbox page (obf-1323). 'Old Brain Fix' is the folder's name and stays as it is.
+  ///
+  /// In en, this message translates to:
+  /// **'Forward the Mails you want to keep to a mailbox with IMAP or POP3. Each Mail fetched becomes a Note in the Area Mail. The setup goes to all your own Devices; each fetches for itself.'**
+  String get mailboxIntro;
+
+  /// Heading of the choice between IMAP and POP3 on the Mailbox page (obf-1372).
+  ///
+  /// In en, this message translates to:
+  /// **'How the Mailbox is reached'**
+  String get mailboxProtocol;
+
+  /// The IMAP choice on the Mailbox page (obf-1372); the protocol's name, kept as it is.
+  ///
+  /// In en, this message translates to:
+  /// **'IMAP'**
+  String get mailboxImap;
+
+  /// The POP3 choice on the Mailbox page (obf-1372); the protocol's name, kept as it is.
+  ///
+  /// In en, this message translates to:
+  /// **'POP3'**
+  String get mailboxPop3;
+
+  /// Under the POP3 choice on the Mailbox page (obf-1372).
+  ///
+  /// In en, this message translates to:
+  /// **'Each Mail fetched is deleted from the Mailbox once its Note is kept.'**
+  String get mailboxPop3Deletes;
+
+  /// Heading of what becomes of a Mail fetched over IMAP, on the Mailbox page (obf-1372).
+  ///
+  /// In en, this message translates to:
+  /// **'After fetching'**
+  String get mailboxAfterFetch;
+
+  /// IMAP: a Mail fetched moves into the Mailbox's folder Old Brain Fix (obf-1372). 'Old Brain Fix' is the folder's name and stays as it is.
+  ///
+  /// In en, this message translates to:
+  /// **'Move into Old Brain Fix'**
+  String get mailboxAfterMove;
+
+  /// IMAP: a Mail fetched is deleted from the Mailbox once its Note is kept (obf-1372).
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get mailboxAfterDelete;
+
+  /// Label of the Mailbox page's field for the IMAP server's name (obf-1323).
+  ///
+  /// In en, this message translates to:
+  /// **'Server'**
+  String get mailboxHost;
+
+  /// Hint in the Mailbox page's server field (obf-1323); an example host name.
+  ///
+  /// In en, this message translates to:
+  /// **'imap.example.org'**
+  String get mailboxHostHint;
+
+  /// Label of the Mailbox page's port field (obf-1323), 993 at first.
+  ///
+  /// In en, this message translates to:
+  /// **'Port'**
+  String get mailboxPort;
+
+  /// Label of the Mailbox page's username field (obf-1323).
+  ///
+  /// In en, this message translates to:
+  /// **'Username'**
+  String get mailboxUsername;
+
+  /// Label of the Mailbox page's password field (obf-1323).
+  ///
+  /// In en, this message translates to:
+  /// **'Password'**
+  String get mailboxPassword;
+
+  /// Help under the Mailbox page's password field while none is kept (obf-1323).
+  ///
+  /// In en, this message translates to:
+  /// **'An app password, where your provider offers one.'**
+  String get mailboxPasswordHelp;
+
+  /// Help under the Mailbox page's password field while one is kept (obf-1323); the password itself is never shown.
+  ///
+  /// In en, this message translates to:
+  /// **'A password is kept. Leave this empty to keep it.'**
+  String get mailboxPasswordKept;
+
+  /// Under the Mailbox page's fields when Save refused them (obf-1323).
+  ///
+  /// In en, this message translates to:
+  /// **'Fill in the server and the username; the port is a number from 1 to 65535.'**
+  String get mailboxRefused;
+
+  /// Under the Mailbox page's buttons after Save kept the setup (obf-1323).
+  ///
+  /// In en, this message translates to:
+  /// **'Saved.'**
+  String get mailboxSaved;
+
+  /// Button of the Mailbox page (obf-1323): saves what was typed, then fetches the Mails at once.
+  ///
+  /// In en, this message translates to:
+  /// **'Fetch now'**
+  String get mailboxFetchNow;
+
+  /// The Mailbox page's Fetch now while a fetch runs (obf-1323).
+  ///
+  /// In en, this message translates to:
+  /// **'Fetching…'**
+  String get mailboxFetching;
+
+  /// Button of the Mailbox page (obf-1323): asks, then the setup goes from all own Devices. As the desktop names it.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove the Mailbox…'**
+  String get mailboxRemove;
+
+  /// Title of the question of 'mailboxRemove' on the Mailbox page (obf-1323).
+  ///
+  /// In en, this message translates to:
+  /// **'Remove the Mailbox?'**
+  String get mailboxRemoveTitle;
+
+  /// Text of the question of 'mailboxRemove' (obf-1323).
+  ///
+  /// In en, this message translates to:
+  /// **'No Device of yours fetches from it any more, and its password is forgotten. The Area Mail, its Notes and the Mails in the Mailbox stay.'**
+  String get mailboxRemoveAsk;
+
+  /// On the Mailbox page above how the last fetch went (obf-1323).
+  ///
+  /// In en, this message translates to:
+  /// **'Last fetch at {time}'**
+  String mailboxLast(String time);
+
+  /// How a fetch of the Mailbox went (obf-1323): nothing came.
+  ///
+  /// In en, this message translates to:
+  /// **'No new Mails.'**
+  String get mailFetchedNone;
+
+  /// How a fetch of the Mailbox went (obf-1323): the Mails taken.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 Mail became a Note.} other{{count} Mails became Notes.}}'**
+  String mailFetchedTaken(int count);
+
+  /// How a fetch of the Mailbox went (obf-1323): Mails an own Device took before, moved all the same.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 Mail was a Note already.} other{{count} Mails were Notes already.}}'**
+  String mailFetchedHeld(int count);
+
+  /// How a fetch of the Mailbox went (obf-1323): Mails over 25 MiB.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 Mail is too large and stays in the Mailbox.} other{{count} Mails are too large and stay in the Mailbox.}}'**
+  String mailFetchedTooLarge(int count);
+
+  /// How a fetch of the Mailbox went (obf-1323): Mails that did not read.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 Mail could not be read and stays in the Mailbox.} other{{count} Mails could not be read and stay in the Mailbox.}}'**
+  String mailFetchedFailed(int count);
+
+  /// How a fetch of the Mailbox went (obf-1323): Mails left for the next one.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 Mail waits for the next fetch.} other{{count} Mails wait for the next fetch.}}'**
+  String mailFetchedLeft(int count);
+
+  /// How a fetch of the Mailbox went (obf-1323): it failed in the app.
+  ///
+  /// In en, this message translates to:
+  /// **'The fetch failed. The Mails stay in the Mailbox for the next one.'**
+  String get mailFetchFailed;
+
+  /// Why a fetch of the Mailbox did not run (obf-1323).
+  ///
+  /// In en, this message translates to:
+  /// **'No Mailbox with a password is set up.'**
+  String get mailProblemNotSetUp;
+
+  /// Why a fetch of the Mailbox did not run (obf-1323): the Area Mail became a Shared Area without the right to write.
+  ///
+  /// In en, this message translates to:
+  /// **'This Device may not write in the Area Mail.'**
+  String get mailProblemArea;
+
+  /// Why a fetch of the Mailbox ended (obf-1323).
+  ///
+  /// In en, this message translates to:
+  /// **'Cannot reach the server. Check the server, the port and the connection.'**
+  String get mailProblemUnreachable;
+
+  /// Why a fetch of the Mailbox ended (obf-1323).
+  ///
+  /// In en, this message translates to:
+  /// **'The server\'s certificate is not trusted.'**
+  String get mailProblemCertificate;
+
+  /// Why a fetch of the Mailbox ended (obf-1323).
+  ///
+  /// In en, this message translates to:
+  /// **'The server refused the username or password.'**
+  String get mailProblemLogin;
+
+  /// Why a fetch of the Mailbox ended (obf-1323).
+  ///
+  /// In en, this message translates to:
+  /// **'The server refused a command.'**
+  String get mailProblemServer;
 
   /// Subtitle of 'importPasswords' while the picked file is read and imported. Shared with the desktop.
   ///
@@ -14233,6 +14869,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, =1{1 empty Note} other{{count} empty Notes}}'**
   String groomingEmpty(int count);
+
+  /// What the card of a Note without any content shows in a group of the page Grooming, as on the desktop (obf-1395).
+  ///
+  /// In en, this message translates to:
+  /// **'Empty Note'**
+  String get groomingEmptyNote;
 
   /// The title of the group of Checklists whose every Line is checked on the page Grooming (obf-1209).
   ///
@@ -15032,6 +15674,60 @@ abstract class AppLocalizations {
   /// **'{count} not read'**
   String statementNotRead(int count);
 
+  /// A part of what is announced after a statement import (obf-1362): rows the bank marks as pending (Vorgemerkt), left out because they come again once booked.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} pending, left out'**
+  String statementPending(int count);
+
+  /// On the Import columns page (obf-1362): the column read as the payee when money goes out.
+  ///
+  /// In en, this message translates to:
+  /// **'Payee for money out'**
+  String get statementColumnPayeeOut;
+
+  /// On the Import columns page (obf-1362): the column read as the payee when money comes in; a bank with one name column picks it in both.
+  ///
+  /// In en, this message translates to:
+  /// **'Payee for money in'**
+  String get statementColumnPayeeIn;
+
+  /// On the Import columns page (obf-1362): the optional column whose Vorgemerkt or pending leaves a row out.
+  ///
+  /// In en, this message translates to:
+  /// **'Status'**
+  String get statementColumnStatus;
+
+  /// On the Import columns page (obf-1362): the optional column of the bank's reference of a booking, such as Kundenreferenz, that tells two equal bookings apart.
+  ///
+  /// In en, this message translates to:
+  /// **'Bank reference'**
+  String get statementColumnReference;
+
+  /// On the Import columns page (obf-1362): adds another column to the text; the texts are joined with a middle dot.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a text column'**
+  String get statementColumnTextAdd;
+
+  /// The heading over what the bank wrote about a Transaction beyond its day, amount, payee and text, each column with its value, read-only (obf-1362).
+  ///
+  /// In en, this message translates to:
+  /// **'Bank details'**
+  String get transactionDetails;
+
+  /// Switch on the Finances page (obf-1362), off by default, the person's own on all their Devices: Ask and the AI port see a Transaction's bank details.
+  ///
+  /// In en, this message translates to:
+  /// **'AI reads the bank details'**
+  String get financesAiReadsDetails;
+
+  /// Under the switch financesAiReadsDetails (obf-1362).
+  ///
+  /// In en, this message translates to:
+  /// **'Ask and the AI see the IBAN, mandate and the other columns of your statements. Off: only the day, amount, payee, category and text.'**
+  String get financesAiReadsDetailsDetail;
+
   /// Announced at the top when a statement import added nothing (obf-1247); details are the counts of statementThere and statementNotRead joined by commas.
   ///
   /// In en, this message translates to:
@@ -15068,19 +15764,19 @@ abstract class AppLocalizations {
   /// **'Import your bank\'s CAMT or CSV statement; transactions already there are skipped.'**
   String get spotEditorImportStatement;
 
-  /// Weak line in the Ask page's model box while the provider listed no models (obf-1249): not allowed yet, no reply, or none listed.
+  /// Weak line in the list the Ask page's model badge opens while the provider listed no models (obf-1249, obf-1346): not allowed yet, no reply, or none listed. The field Other model… is under it.
   ///
   /// In en, this message translates to:
   /// **'No list from the provider. Type the model\'s name.'**
   String get phoneAskModelsNone;
 
-  /// Tooltip and screen-reader label of the x beside a model in the Ask page's model box (obf-1249); it takes the model off the list on this phone only.
+  /// Tooltip and screen-reader label of the x beside a model in the list the Ask page's model badge opens (obf-1249, obf-1346); it takes the model off the list on this phone only.
   ///
   /// In en, this message translates to:
   /// **'Remove {model} from the list'**
   String phoneAskModelRemove(String model);
 
-  /// A Spotlight (obf-1043) on the model box above the Ask page's question field (obf-1249). At most 15 words.
+  /// A Spotlight (obf-1043) on the model badge over the Ask page's question field (obf-1249, obf-1346). At most 15 words.
   ///
   /// In en, this message translates to:
   /// **'Pick the model from the provider\'s list or type its name; it stays picked.'**
@@ -15115,6 +15811,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Each Device shows if it is reachable; Sync now syncs with that one at once.'**
   String get spotSyncNow;
+
+  /// A Spotlight (obf-1043) on the first job's Pause or Resume on the page Running, on the phone and the desktop (obf-1325): one sentence of what they do. At most 15 words.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause holds a job where it is; Resume goes on from there.'**
+  String get spotRunningPause;
 
   /// The title of the group of empty Areas and Topics on the page Grooming (obf-1250): those in which no Note outside the trash is filed; each is a row with a tick box.
   ///
@@ -15368,6 +16070,12 @@ abstract class AppLocalizations {
   /// **'Another app on the same Wi-Fi sends its records here by a code.'**
   String get spotImportsNearby;
 
+  /// A Spotlight (obf-1043) on Mail on the Imports page (obf-1323). At most 15 words.
+  ///
+  /// In en, this message translates to:
+  /// **'Forward Mails to a mailbox of your own, and they come in as Notes.'**
+  String get spotImportsMail;
+
   /// A Spotlight (obf-1043) on 'Always take from this sender' on the page of an AXT file (obf-1033). At most 15 words.
   ///
   /// In en, this message translates to:
@@ -15451,6 +16159,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Add to Favourites, in the ⋮ of an Area, Topic or card, lists it here.'**
   String get spotDashboardFavourites;
+
+  /// A Spotlight (obf-1043) on the Dashboard's Favourites (obf-1278): the home-screen widget that opens one Area, Topic or Note (obf-1329), added from the phone's widget list. At most 15 words.
+  ///
+  /// In en, this message translates to:
+  /// **'A home screen widget opens an Area, Topic or Note with one tap.'**
+  String get spotDashboardPlaceWidget;
+
+  /// A Spotlight (obf-1043) on Ask's model badge: the home-screen widget, and on the iPhone the Capture widget's choice and Control Center control, that opens Ask (obf-1337). At most 15 words.
+  ///
+  /// In en, this message translates to:
+  /// **'Put the Ask widget on your home screen to ask with one tap.'**
+  String get spotAskWidget;
 
   /// The Dashboard's button that opens the search over every Note filtered to the Logins (obf-1299).
   ///
@@ -15709,6 +16429,312 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Import a statement, sort by categories or make a New Account here.'**
   String get spotFinancesActions;
+
+  /// Tooltip of the tune button on a Relation's row in the Note editor (obf-1352), where this Device may change the Note holding it, and the title of its dialog: the kind of the Relation as radio buttons, worded from the Note open, and its note, with Save.
+  ///
+  /// In en, this message translates to:
+  /// **'Change Relation'**
+  String get editRelation;
+
+  /// Tooltip of the pencil on a Relation's row in the Note editor (obf-1352): opens the Note at the Relation's other end in its own editor on top of this one; Back comes back.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the other Note'**
+  String get relationOpenNote;
+
+  /// The button in the Routine editor of a saved repeating Routine (obf-1378) that opens the dialog Pause this Routine; never on a Reminder. While paused it changes the back-on day.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause…'**
+  String get routinePause;
+
+  /// Title of the dialog Pause… opens in the Routine editor (obf-1378): a calendar to pick the first day the Routine runs again, or none, with Cancel and OK.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause this Routine'**
+  String get routinePauseTitle;
+
+  /// In the dialog Pause this Routine (obf-1378): the switch that offers a day the Routine runs again by itself; off pauses it until Unpause.
+  ///
+  /// In en, this message translates to:
+  /// **'Come back by itself on a day?'**
+  String get routinePauseBackOnAsk;
+
+  /// In the dialog Pause this Routine (obf-1378), above the calendar: the day picked is the first day the Routine runs again; without one it stays paused until Unpause.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick the first day it runs again, or none to pause it until you unpause it.'**
+  String get routinePauseBackOnHint;
+
+  /// The line of a Routine paused until Unpause (obf-1378), in the Routine editor, in All Routines and Reminders and on its Note's card.
+  ///
+  /// In en, this message translates to:
+  /// **'Paused'**
+  String get routinePaused;
+
+  /// The line of a Routine paused until a day (obf-1378), in the Routine editor, in All Routines and Reminders and on its Note's card: the first day it runs again, a short date in words.
+  ///
+  /// In en, this message translates to:
+  /// **'Back on {day}'**
+  String routineBackOn(String day);
+
+  /// The button in the Routine editor of a paused Routine (obf-1378): ends the pause at once.
+  ///
+  /// In en, this message translates to:
+  /// **'Unpause'**
+  String get routineUnpause;
+
+  /// A Relation's kind holds in words from the Note that holds it (obf-1363): this Person holds the other, a bank account.
+  ///
+  /// In en, this message translates to:
+  /// **'Holds'**
+  String get relationHolds;
+
+  /// A Relation's kind holds in words from the Note it points at (obf-1363): this bank account is held by the other, a Person.
+  ///
+  /// In en, this message translates to:
+  /// **'Held by'**
+  String get relationHeldBy;
+
+  /// The heading of the bank accounts a Person holds, in the Person editor (obf-1363).
+  ///
+  /// In en, this message translates to:
+  /// **'Bank accounts'**
+  String get bankAccounts;
+
+  /// The button in the Person editor that makes a bank account the Person holds (obf-1363): it asks for the IBAN, BIC and holder.
+  ///
+  /// In en, this message translates to:
+  /// **'Add bank account…'**
+  String get bankAccountAdd;
+
+  /// The title of the dialog of Add bank account… (obf-1363).
+  ///
+  /// In en, this message translates to:
+  /// **'New bank account'**
+  String get bankAccountNew;
+
+  /// The field of a bank account's name, the bank's (obf-1363); it may stay empty.
+  ///
+  /// In en, this message translates to:
+  /// **'Bank'**
+  String get bankAccountBank;
+
+  /// The field of a bank account's IBAN (obf-1363).
+  ///
+  /// In en, this message translates to:
+  /// **'IBAN'**
+  String get bankAccountIban;
+
+  /// The field of a bank account's BIC (obf-1363).
+  ///
+  /// In en, this message translates to:
+  /// **'BIC'**
+  String get bankAccountBic;
+
+  /// The field of the name of a bank account's holder, as the bank has it (obf-1363).
+  ///
+  /// In en, this message translates to:
+  /// **'Account holder'**
+  String get bankAccountHolder;
+
+  /// Under an IBAN whose ISO 13616 check fails (obf-1363). It is kept anyway.
+  ///
+  /// In en, this message translates to:
+  /// **'Check this IBAN: its check digits do not match.'**
+  String get bankAccountIbanInvalid;
+
+  /// In the dialog New bank account while all its fields are empty (obf-1363).
+  ///
+  /// In en, this message translates to:
+  /// **'Type an IBAN, a BIC, a holder or a bank.'**
+  String get bankAccountNothing;
+
+  /// The line on a bank account's card and page naming the Persons who hold it (obf-1363); names are joined by commas.
+  ///
+  /// In en, this message translates to:
+  /// **'Held by {names}'**
+  String bankAccountHeldBy(String names);
+
+  /// The tooltip of the button beside an IBAN that copies it without spaces (obf-1363).
+  ///
+  /// In en, this message translates to:
+  /// **'Copy IBAN'**
+  String get bankAccountCopyIban;
+
+  /// The message after Copy IBAN (obf-1363).
+  ///
+  /// In en, this message translates to:
+  /// **'IBAN copied'**
+  String get bankAccountIbanCopied;
+
+  /// The switch of an Account (obf-1363): on, it is the person's own and counts in Finances' list and totals; off, it is someone else's, kept on their Person.
+  ///
+  /// In en, this message translates to:
+  /// **'Mine'**
+  String get accountMine;
+
+  /// The line under the switch Mine of an Account (obf-1363).
+  ///
+  /// In en, this message translates to:
+  /// **'Count it in Finances and its totals'**
+  String get accountMineDetail;
+
+  /// The heading of an Account's IBAN, BIC and holder in its editor (obf-1363).
+  ///
+  /// In en, this message translates to:
+  /// **'Account details'**
+  String get accountDetails;
+
+  /// The heading of an Account's payment card in its editor (obf-1379): number, expiry, name on card and security code.
+  ///
+  /// In en, this message translates to:
+  /// **'Card'**
+  String get accountCard;
+
+  /// The button on the Finances page that makes a new Account holding a payment card (obf-1379).
+  ///
+  /// In en, this message translates to:
+  /// **'Add card…'**
+  String get cardAdd;
+
+  /// The title of the dialog of Add card… (obf-1379).
+  ///
+  /// In en, this message translates to:
+  /// **'New card'**
+  String get cardNew;
+
+  /// The field of the new card Account's name, such as the bank's or the card's (obf-1379); it may stay empty.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get cardTitle;
+
+  /// The field of a payment card's number (obf-1379).
+  ///
+  /// In en, this message translates to:
+  /// **'Card number'**
+  String get cardNumber;
+
+  /// The field of a payment card's expiry, month and year (obf-1379).
+  ///
+  /// In en, this message translates to:
+  /// **'Valid until (MM/YY)'**
+  String get cardExpiry;
+
+  /// The field of the name printed on a payment card (obf-1379).
+  ///
+  /// In en, this message translates to:
+  /// **'Name on card'**
+  String get cardNameOnCard;
+
+  /// The field of a payment card's security code, kept secret like a password (obf-1379).
+  ///
+  /// In en, this message translates to:
+  /// **'Security code'**
+  String get cardCode;
+
+  /// Under a card number whose Luhn check fails (obf-1379). It is kept anyway.
+  ///
+  /// In en, this message translates to:
+  /// **'Check this number: its check digit does not match.'**
+  String get cardNumberInvalid;
+
+  /// Under the card number field when it holds something else (obf-1379).
+  ///
+  /// In en, this message translates to:
+  /// **'A card number has 12 to 19 digits.'**
+  String get cardNumberBad;
+
+  /// Under the expiry field when it holds no month and year (obf-1379).
+  ///
+  /// In en, this message translates to:
+  /// **'Type the month and year, such as 08/27.'**
+  String get cardExpiryBad;
+
+  /// The mark of a payment card past its expiry month (obf-1379).
+  ///
+  /// In en, this message translates to:
+  /// **'Expired'**
+  String get cardExpired;
+
+  /// In the dialog New card while its fields are empty (obf-1379).
+  ///
+  /// In en, this message translates to:
+  /// **'Type a card number or a name.'**
+  String get cardNothing;
+
+  /// The tooltip of the button that shows a payment card's whole number (obf-1379).
+  ///
+  /// In en, this message translates to:
+  /// **'Show card number'**
+  String get cardShowNumber;
+
+  /// The tooltip of the button that hides a payment card's number again (obf-1379).
+  ///
+  /// In en, this message translates to:
+  /// **'Hide card number'**
+  String get cardHideNumber;
+
+  /// The tooltip of the button that shows a payment card's security code (obf-1379).
+  ///
+  /// In en, this message translates to:
+  /// **'Show security code'**
+  String get cardShowCode;
+
+  /// The tooltip of the button that hides a payment card's security code again (obf-1379).
+  ///
+  /// In en, this message translates to:
+  /// **'Hide security code'**
+  String get cardHideCode;
+
+  /// The tooltip of the button that copies a payment card's number without spaces (obf-1379).
+  ///
+  /// In en, this message translates to:
+  /// **'Copy card number'**
+  String get cardCopyNumber;
+
+  /// The tooltip of the button that copies a payment card's expiry as MM/YY (obf-1379).
+  ///
+  /// In en, this message translates to:
+  /// **'Copy expiry'**
+  String get cardCopyExpiry;
+
+  /// The tooltip of the button that copies the name on a payment card (obf-1379).
+  ///
+  /// In en, this message translates to:
+  /// **'Copy name on card'**
+  String get cardCopyName;
+
+  /// The tooltip of the button that copies a payment card's security code (obf-1379).
+  ///
+  /// In en, this message translates to:
+  /// **'Copy security code'**
+  String get cardCopyCode;
+
+  /// A Spotlight (obf-1043) on First day of the week in the Settings under Look (obf-1376): one sentence of what it does. At most 15 words.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick the day your weeks start on, for the Agenda, Routines and the Month calendar.'**
+  String get spotSettingsFirstDay;
+
+  /// A Spotlight (obf-1043) on Pause… in the Routine editor (obf-1378): one sentence of what it does. At most 15 words.
+  ///
+  /// In en, this message translates to:
+  /// **'On vacation? Pause… stops this Routine until a day you pick or until Unpause.'**
+  String get spotRoutinePause;
+
+  /// A Spotlight (obf-1043) on Add bank account… of a Person (obf-1363): one sentence of what it does. At most 15 words.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep this Person\'s bank accounts here, with IBAN, BIC and holder.'**
+  String get spotPersonBankAccounts;
+
+  /// A Spotlight (obf-1043) on Add card… on the Finances page (obf-1379): one sentence of what it does. At most 15 words.
+  ///
+  /// In en, this message translates to:
+  /// **'Add card… keeps a payment card in an Account, its number and code hidden.'**
+  String get spotFinancesAddCard;
 }
 
 class _AppLocalizationsDelegate

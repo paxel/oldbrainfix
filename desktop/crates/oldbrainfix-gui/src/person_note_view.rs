@@ -18,6 +18,7 @@ use oldbrainfix_core::person_notes::{
 use oldbrainfix_core::{Notes, Result, Store};
 
 use crate::app::{icon_button, name_field};
+use crate::bank_account_view::{self, HeldAsk, HeldShown};
 use crate::design;
 use crate::icons;
 use crate::l10n::L10n;
@@ -26,13 +27,15 @@ use crate::media_view::PhotoCache;
 use crate::month_view;
 use crate::theme;
 
-/// The Person of the Note open, whether this Device may change it, and
-/// the Note's photos, one of which is its picture.
+/// The Person of the Note open, whether this Device may change it, the
+/// Note's photos, one of which is its picture, and the bank accounts it
+/// holds (obf-1363).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PersonShown {
     pub person: PersonNote,
     pub changes: bool,
     pub photos: Vec<String>,
+    pub held: HeldShown,
 }
 
 /// The Person the Note `note_id` is, as its page shows it; `None` while
@@ -47,10 +50,12 @@ pub fn read(store: &Store, note_id: &str) -> Result<Option<PersonShown>> {
         .by_id(note_id)?
         .map(|n| n.photos)
         .unwrap_or_default();
+    let held = bank_account_view::held_of(store, note_id)?;
     Ok(Some(PersonShown {
         person,
         changes,
         photos,
+        held,
     }))
 }
 
@@ -71,6 +76,8 @@ pub enum PersonAsk {
     Open(String),
     /// Makes the Note's photo with this hash its picture.
     Picture(String),
+    /// "Add bank account…" (obf-1363): asks "New bank account".
+    AddBankAccount,
 }
 
 /// What is typed into the fields of the Person open, and the Person as it
@@ -389,7 +396,8 @@ const PICTURE_HEIGHT: f32 = 56.0;
 /// Note's photos, its name parts, birthday, phone numbers, email and
 /// postal addresses, company, job title and website, each in a row after
 /// its label; fields where this Device may change it, its words to read
-/// otherwise, a row without any left out. What it asks goes into `asks`.
+/// otherwise, a row without any left out; under them the bank accounts
+/// it holds (obf-1363). What it asks goes into `asks`.
 pub fn page(
     ui: &mut Ui,
     t: &L10n,
@@ -449,6 +457,12 @@ pub fn page(
             });
     });
     crate::spotlight::anchor(ui, "note-person", drawn.response.rect);
+    // The bank accounts it holds under its fields (obf-1363).
+    match bank_account_view::person_section(ui, t, &person.note_id, &shown.held) {
+        Some(HeldAsk::Copy(iban)) => asks.push(PersonAsk::Copy(iban)),
+        Some(HeldAsk::Add) => asks.push(PersonAsk::AddBankAccount),
+        None => {}
+    }
 }
 
 /// The row of the field of one line `field` ([`keys::LINES`]): its label and its field, or its words; the website a
@@ -512,50 +526,55 @@ fn picture(
 ) {
     let accent = ui.visuals().selection.stroke.color;
     let weak = ui.visuals().weak_text_color();
-    ui.horizontal_wrapped(|ui| {
-        for hash in &shown.photos {
-            let current = shown.person.photo.as_deref() == Some(hash.as_str());
-            let Some(texture) = cache.get(ui, store, hash) else {
-                icons::show(ui, icons::PHOTO, 32.0, weak);
-                continue;
-            };
-            let size = texture.size_vec2();
-            let width = size.x * PICTURE_HEIGHT / size.y.max(1.0);
-            let sense = match changes {
-                true => egui::Sense::click(),
-                false => egui::Sense::hover(),
-            };
-            let said = t.desk_person_pick_picture();
-            let resp = ui.add(
-                egui::Image::new(&texture)
-                    .fit_to_exact_size(egui::vec2(width, PICTURE_HEIGHT))
-                    .corner_radius(6.0)
-                    .alt_text(t.photo())
-                    .sense(sense),
-            );
-            if current {
-                ui.painter().rect_stroke(
-                    resp.rect.expand(2.0),
-                    8.0,
-                    egui::Stroke::new(2.0, accent),
-                    egui::StrokeKind::Outside,
+    // Wrapped right in a Grid's cell, its rows are as tall as a line of
+    // text and the photos reach into the row below (obf-1354); a vertical
+    // scope gives the cell the photos' height.
+    ui.vertical(|ui| {
+        ui.horizontal_wrapped(|ui| {
+            for hash in &shown.photos {
+                let current = shown.person.photo.as_deref() == Some(hash.as_str());
+                let Some(texture) = cache.get(ui, store, hash) else {
+                    icons::show(ui, icons::PHOTO, 32.0, weak);
+                    continue;
+                };
+                let size = texture.resolution_vec2();
+                let width = size.x * PICTURE_HEIGHT / size.y.max(1.0);
+                let sense = match changes {
+                    true => egui::Sense::click(),
+                    false => egui::Sense::hover(),
+                };
+                let said = t.desk_person_pick_picture();
+                let resp = ui.add(
+                    egui::Image::new(&texture)
+                        .fit_to_exact_size(egui::vec2(width, PICTURE_HEIGHT))
+                        .corner_radius(6.0)
+                        .alt_text(t.photo())
+                        .sense(sense),
                 );
+                if current {
+                    ui.painter().rect_stroke(
+                        resp.rect.expand(2.0),
+                        8.0,
+                        egui::Stroke::new(2.0, accent),
+                        egui::StrokeKind::Outside,
+                    );
+                }
+                if !changes {
+                    continue;
+                }
+                resp.widget_info(|| {
+                    egui::WidgetInfo::selected(egui::accesskit::Role::Button, true, current, said)
+                });
+                if resp
+                    .on_hover_cursor(egui::CursorIcon::PointingHand)
+                    .on_hover_text(said)
+                    .clicked()
+                    && !current
+                {
+                    asks.push(PersonAsk::Picture(hash.clone()));
+                }
             }
-            if !changes {
-                continue;
-            }
-            resp.widget_info(|| {
-                egui::WidgetInfo::selected(egui::accesskit::Role::Button, true, current, said)
-            });
-            if resp
-                .on_hover_cursor(egui::CursorIcon::PointingHand)
-                .on_hover_text(said)
-                .clicked()
-                && !current
-            {
-                asks.push(PersonAsk::Picture(hash.clone()));
-            }
-        }
+        })
     });
 }
 

@@ -9,6 +9,14 @@ fn call(store: &Store, task: &str, name: &str, args: &Value) -> Result<ToolOutpu
     store.ai_tool(task, name, args, &|t: DateTime<Utc>| t.naive_utc())
 }
 
+/// The text of `out`.
+fn text_of(out: &ToolOutput) -> std::result::Result<String, Box<dyn std::error::Error>> {
+    match out.content.first() {
+        Some(ToolContent::Text(text)) => Ok(text.clone()),
+        _ => Err("no text".into()),
+    }
+}
+
 fn png(width: u32, height: u32) -> std::result::Result<Vec<u8>, image::ImageError> {
     let mut out = Cursor::new(Vec::new());
     image::RgbImage::from_pixel(width, height, image::Rgb([200, 40, 40]))
@@ -588,6 +596,9 @@ fn a_change_waits_and_a_read_shows_it_as_the_user_sees_it() -> TestResult {
     // End a recording after a pause (obf-1053), Off by default, read only.
     assert_eq!(read.pointer("/recordingPauseSeconds"), Some(&Value::Null));
     assert_eq!(read.pointer("/features"), Some(&json!("advanced")));
+    // How dates are written (obf-1328), a setting of the person, read
+    // only; as the region by default (obf-1377).
+    assert_eq!(read.pointer("/dateStyle"), Some(&json!("region")));
     // Today's quiet day (obf-1044), read only.
     assert_eq!(read.pointer("/quietDayUntil"), Some(&Value::Null));
     let utc = |t: DateTime<Utc>| t.naive_utc();
@@ -603,6 +614,7 @@ fn a_change_waits_and_a_read_shows_it_as_the_user_sees_it() -> TestResult {
         ))))
     );
     PersonSettings::new(&store).set_advanced(false)?;
+    PersonSettings::new(&store).set_date_style(crate::DateStyle::DayMonthYearSlashed)?;
     store.set_ai_on(true)?;
     store.set_ask_thinks(true)?;
     store.set_ask_key("sk-or-never-read")?;
@@ -622,6 +634,12 @@ fn a_change_waits_and_a_read_shows_it_as_the_user_sees_it() -> TestResult {
     assert_eq!(
         json_of(&settings)?.pointer("/features"),
         Some(&json!("simple"))
+    );
+    // A fixed form reads as its value in the log, day first with slashes
+    // too (obf-1377).
+    assert_eq!(
+        json_of(&settings)?.pointer("/dateStyle"),
+        Some(&json!("d/m/y"))
     );
     assert_eq!(json_of(&settings)?.pointer("/aiOn"), Some(&json!(true)));
     assert_eq!(
@@ -1486,10 +1504,12 @@ fn no_tool_writes_the_users_own_data() {
         "set_person",
         "join_persons",
         "make_account",
+        "set_account",
         "set_import_columns",
         "add_category",
         "rename_category",
         "set_payee_rule",
+        "set_up_mailbox",
     ];
     assert_eq!(
         names(false),
@@ -1502,6 +1522,7 @@ fn no_tool_writes_the_users_own_data() {
         "read_transactions",
         "read_categories",
         "read_import_columns",
+        "read_mailbox",
         "read_ticks",
         "read_check_offs",
         "read_skips",
@@ -1522,6 +1543,8 @@ fn a_list_with_checked_lines_or_a_checked_name_is_refused_with_words() -> TestRe
     let milk = ShoppingLists::new(&store)
         .by_note(&shop, &utc)?
         .ok_or("a list")?;
+    // A week, so the checked Milk stays struck (obf-1356).
+    ShoppingLists::new(&store).set_reappear(&milk.lines[0].id, Reappear::FALLBACK)?;
     ShoppingLists::new(&store).check(&milk.lines[0].id, &utc)?;
     let task = store.open_ai_task()?;
 
@@ -1623,7 +1646,8 @@ fn a_reappear_time_is_set_and_read_as_a_count_and_a_unit() -> TestResult {
             .cloned()
             .unwrap_or_default())
     };
-    assert_eq!(line()?, json!({"kind": "none"}));
+    // A new Line is Once (obf-1356).
+    assert_eq!(line()?, json!({"kind": "once"}));
     for (args, read) in [
         (
             json!({"count": 20, "unit": "week"}),
@@ -1787,9 +1811,10 @@ fn notes_name_their_kind_and_parts() -> TestResult {
             .pointer("/lines/1/group")
             .is_some_and(|g| g.is_string())
     );
+    // A new Line is Once (obf-1356).
     assert_eq!(
         read(&shop)?.pointer("/lines/0/reappear"),
-        Some(&json!({"kind": "none"}))
+        Some(&json!({"kind": "once"}))
     );
     assert_eq!(read(&shop)?.pointer("/agenda"), Some(&json!("count")));
     assert_eq!(read(&trip)?.pointer("/name"), Some(&json!("Trip")));
@@ -2017,6 +2042,98 @@ fn the_users_own_data_is_read_with_its_dates_and_by_range() -> TestResult {
         &json!({"from": "October"}),
     )?;
     assert!(bad.is_error);
+    Ok(())
+}
+
+#[test]
+fn a_note_is_titled_by_its_name_past_the_extracted_text_header() -> TestResult {
+    use crate::relations::{Relations, kinds};
+    let store = store();
+    let notes = Notes::new(&store);
+    let memo = notes
+        .capture("-----8<--------\n# Extracted text\nHello", None, None)?
+        .id;
+    let trip = notes.capture("Trip to Rome", None, None)?.id;
+    Relations::new(&store).relate(&trip, &memo, kinds::ABOUT, "")?;
+    let out = json_of(&call(
+        &store,
+        "t",
+        "find_notes",
+        &json!({"words": ["hello"]}),
+    )?)?;
+    assert_eq!(out["notes"][0]["title"], "Hello");
+    let read = json_of(&call(&store, "t", "read_note", &json!({"id": trip}))?)?;
+    assert_eq!(read["relations"][0]["title"], "Hello");
+    Ok(())
+}
+
+#[test]
+fn a_note_without_words_is_titled_by_the_english_word_the_app_shows() -> TestResult {
+    use crate::notes::NewFile;
+    use crate::relations::{Relations, kinds};
+    let store = store();
+    let notes = Notes::new(&store);
+    let file = |name: &'static str, byte: &'static [u8]| NewFile {
+        name,
+        media_type: "",
+        bytes: byte,
+        pages: None,
+    };
+    let photo = notes
+        .capture_with("", None, None, &[vec![0xFF, 0xD8, 0xFF, 0xD9, 1]], &[])?
+        .id;
+    let memo = notes
+        .capture_with("", None, None, &[], &[vec![0x52, 0x49, 0x46, 0x46, 1]])?
+        .id;
+    let lease = notes
+        .capture_with_files("", None, None, &[], &[], &[file("Lease.pdf", &[1])])?
+        .id;
+    let nameless = notes
+        .capture_with_files("", None, None, &[], &[], &[file("", &[2])])?
+        .id;
+    let socks = notes.capture("Socks\nTent", None, None)?.id;
+    Checklists::new(&store).make_from_text(&socks)?;
+    let milk = notes.capture("Milk", None, None)?.id;
+    ShoppingLists::new(&store).make_from_text(&milk)?;
+    let bank = notes.capture("user: x\npass: y", None, None)?.id;
+    Logins::new(&store).make(&bank)?;
+    let anna = notes.capture("", None, None)?.id;
+    PersonNotes::new(&store).make(&anna)?;
+    let giro = notes.capture("", None, None)?.id;
+    AccountNotes::new(&store).make(&giro, "EUR")?;
+    // A Note that holds nothing (obf-1395).
+    let empty = notes.capture("", None, None)?.id;
+    // Ask's own list: the AI port's gives the text, not a title.
+    let utc = |t: DateTime<Utc>| t.naive_utc();
+    let mut task = None;
+    let out = json_of(&store.ask_tool("list_notes", &json!({}), &utc, &mut task)?)?;
+    let titles: BTreeMap<String, Value> = out["notes"]
+        .as_array()
+        .ok_or("notes")?
+        .iter()
+        .filter_map(|n| Some((n["id"].as_str()?.to_string(), n["title"].clone())))
+        .collect();
+    let expected: BTreeMap<String, Value> = [
+        (photo.clone(), "Photo"),
+        (memo, "Voice recording"),
+        (lease, "Lease.pdf"),
+        (nameless, "Attachment"),
+        (socks, "Checklist"),
+        (milk, "Shopping List"),
+        (bank, "Login"),
+        (anna, "Person"),
+        (giro, "Account"),
+        (empty, "Plain Note"),
+    ]
+    .into_iter()
+    .map(|(id, title)| (id, json!(title)))
+    .collect();
+    assert_eq!(titles, expected);
+    // As a relation's other Note too.
+    let trip = notes.capture("Trip to Rome", None, None)?.id;
+    Relations::new(&store).relate(&trip, &photo, kinds::ABOUT, "")?;
+    let read = json_of(&call(&store, "t", "read_note", &json!({"id": trip}))?)?;
+    assert_eq!(read["relations"][0]["title"], "Photo");
     Ok(())
 }
 
@@ -2391,6 +2508,23 @@ fn only_notes_of_a_kind_that_fits_merge_through_the_port() -> TestResult {
         &json!({"id": other, "into": plain}),
     )?;
     assert!(!out.is_error, "{out:?}");
+    // A plain Note goes into a list as its Lines (obf-1350).
+    let tent = notes.capture("Tent", None, None)?.id;
+    let out = call(
+        &store,
+        &task,
+        "merge_notes",
+        &json!({"id": tent, "into": list}),
+    )?;
+    assert!(!out.is_error, "{out:?}");
+    let lines: Vec<String> = crate::checklists::Checklists::new(&store)
+        .by_note(&list)?
+        .ok_or("the list")?
+        .lines
+        .into_iter()
+        .map(|l| l.text)
+        .collect();
+    assert_eq!(lines, ["Socks", "Tent"]);
     Ok(())
 }
 
@@ -2527,7 +2661,7 @@ fn read_guide_lists_the_pages_gives_a_pages_outline_and_a_box_in_full() -> TestR
     let outline = read(json!({"page": "getting-started"}), "en")?;
     let text = outline["text"].as_str().ok_or("text")?;
     assert!(text.contains(
-        "## Start new (oldbrainfix://guide/getting-started#start-new)\nStart with an empty app and the Areas you pick.\n## Add a Device of mine"
+        "## Start new (oldbrainfix://guide/getting-started#start-new)\nBegin with an empty app and the Areas you pick from the Starter Set.\n## Set up this Device from another of yours"
     ));
     assert!(!text.contains("1. Tap New to Old Brain Fix."));
     let full = read(json!({"page": "getting-started", "box": "start-new"}), "en")?;
@@ -2539,12 +2673,14 @@ fn read_guide_lists_the_pages_gives_a_pages_outline_and_a_box_in_full() -> TestR
         Some(
             &[
                 "## Start new (oldbrainfix://guide/getting-started#start-new)",
-                "Start with an empty app and the Areas you pick.",
+                "Begin with an empty app and the Areas you pick from the Starter Set.",
                 "Phone:",
             ][..]
         )
     );
-    assert!(lines.contains(&"Desktop:") && lines.contains(&"More details:"));
+    assert!(lines.contains(&"Desktop:"));
+    // The box's steps end it; its details are read_compendium's.
+    assert!(is_step(lines.last().copied()), "{lines:?}");
     // In the language of the app, English for one the guide has not.
     let de = read(json!({"page": "getting-started"}), "de")?;
     assert_eq!(de["title"], "Erste Schritte");
@@ -2606,10 +2742,13 @@ fn the_ask_panel_offers_read_guide_and_reads_it_without_an_ai_task() -> TestResu
     assert!(!is_tool("read_guide"), "the AI port has no guide");
     let names: Vec<Value> = ask_tools().iter().map(|t| t["name"].clone()).collect();
     assert_eq!(names.len(), ASK_TOOLS.len());
-    assert_eq!(names.last(), Some(&json!("read_guide")));
+    assert_eq!(
+        names.get(names.len() - 2..),
+        Some(&[json!("read_guide"), json!("read_compendium")][..])
+    );
     assert_eq!(
         ask_tools().last(),
-        read_tools().iter().find(|t| t["name"] == "read_guide")
+        read_tools().iter().find(|t| t["name"] == "read_compendium")
     );
     let mut task = None;
     let out = store.ask_tool_in(
@@ -2620,9 +2759,207 @@ fn the_ask_panel_offers_read_guide_and_reads_it_without_an_ai_task() -> TestResu
         "de",
     )?;
     assert!(!out.is_error);
-    assert_eq!((task, store.ai_task()?), (None, None));
+    assert_eq!((task.clone(), store.ai_task()?), (None, None));
     assert_eq!(json_of(&out)?["title"], "Erste Schritte");
+    let deep = store.ask_tool_in(
+        "read_compendium",
+        &json!({"page": "getting-started", "box": "neu-anfangen"}),
+        &utc,
+        &mut task,
+        "de",
+    )?;
+    assert!(!deep.is_error, "{deep:?}");
+    assert_eq!((task, store.ai_task()?), (None, None));
+    assert_eq!(json_of(&deep)?["title"], "Erste Schritte");
     Ok(())
+}
+
+/// Whether `line` is a step of a box, "1. …".
+fn is_step(line: Option<&str>) -> bool {
+    line.and_then(|l| l.split_once(". "))
+        .is_some_and(|(n, _)| n.parse::<u32>().is_ok())
+}
+
+/// What starts the line after a cut compendium section.
+const REST: &str = "Cut here; the rest is at ";
+
+/// A guide box as the bundle holds it: its page, its anchor, its
+/// compendium section's name and that section's lines.
+type BundledBox = (String, String, String, Vec<String>);
+
+/// Every box of the bundled guide in `language`.
+fn bundled_boxes(language: &str) -> Vec<BundledBox> {
+    let text = |v: &Value, key: &str| v[key].as_str().unwrap_or_default().to_string();
+    let list = |v: &Value| v.as_array().cloned().unwrap_or_default();
+    let mut out = Vec::new();
+    for page in list(&guide::guide()[language]) {
+        for b in list(&page["boxes"]) {
+            let deep = list(&b["deep"])
+                .iter()
+                .filter_map(|l| l.as_str().map(str::to_string))
+                .collect();
+            out.push((text(&page, "page"), text(&b, "box"), text(&b, "name"), deep));
+        }
+    }
+    out
+}
+
+#[test]
+fn read_compendium_reads_a_boxs_section_cut_with_the_address_of_the_rest() -> TestResult {
+    // The details of a box, when it does not answer enough (obf-1336).
+    let store = store();
+    let site = "https://paxel.github.io/oldbrainfix";
+    for language in ["en", "de"] {
+        let boxes = bundled_boxes(language);
+        assert!(!boxes.is_empty(), "{language}");
+        let mut cut = 0;
+        for (page, anchor, name, deep) in &boxes {
+            let out = json_of(&store.read_tool_in(
+                "read_compendium",
+                &json!({"page": page, "box": anchor}),
+                &utc,
+                language,
+            ))?;
+            let keys: Vec<&String> = out.as_object().ok_or("an object")?.keys().collect();
+            assert_eq!(keys, ["box", "page", "text", "title"], "{anchor}");
+            assert_eq!((&out["box"], &out["page"]), (&json!(anchor), &json!(page)));
+            let url = format!("{site}/{language}/compendium/{page}.html#{name}");
+            let deep: Vec<&str> = deep.iter().map(String::as_str).collect();
+            let whole = deep.join("\n");
+            let said = out["text"].as_str().ok_or("text")?;
+            assert_eq!(
+                said,
+                guide::compendium_text(&deep, &url, guide::COMPENDIUM_CHARS),
+                "{anchor}"
+            );
+            if whole.chars().count() <= guide::COMPENDIUM_CHARS {
+                assert_eq!(said, whole, "{anchor}");
+                continue;
+            }
+            cut += 1;
+            let (kept, last) = said.rsplit_once('\n').ok_or("a cut")?;
+            assert_eq!(last, format!("{REST}{url}"), "{anchor}");
+            assert!(kept.chars().count() <= guide::COMPENDIUM_CHARS, "{anchor}");
+            assert!(whole.starts_with(&format!("{kept}\n")), "{anchor}");
+        }
+        // Some sections are longer than a small model reads at once.
+        assert!(cut > 0, "{language}");
+    }
+    let read = |args: Value, language: &str| {
+        json_of(&store.read_tool_in("read_compendium", &args, &utc, language))
+    };
+    let start = read(json!({"page": "getting-started", "box": "start-new"}), "en")?;
+    assert_eq!(start["title"], "Getting started");
+    assert!(
+        !start["text"]
+            .as_str()
+            .unwrap_or_default()
+            .contains("(oldbrainfix://guide/getting-started#start-new)")
+    );
+    let neu = read(
+        json!({"page": "getting-started", "box": "neu-anfangen"}),
+        "de",
+    )?;
+    assert_eq!(neu["title"], "Erste Schritte");
+    assert_ne!(neu["text"], start["text"]);
+    Ok(())
+}
+
+#[test]
+fn read_compendium_reads_the_english_one_for_another_language_and_by_default() -> TestResult {
+    let store = store();
+    let (page, anchor, name, _) = bundled_boxes("en")
+        .into_iter()
+        .find(|b| b.3.join("\n").chars().count() > guide::COMPENDIUM_CHARS)
+        .ok_or("a long section")?;
+    let args = json!({"page": page, "box": anchor});
+    let english = store.read_tool_in("read_compendium", &args, &utc, "en");
+    let text = json_of(&english)?["text"]
+        .as_str()
+        .unwrap_or_default()
+        .to_string();
+    assert!(
+        text.ends_with(&format!(
+            "\n{REST}https://paxel.github.io/oldbrainfix/en/compendium/{page}.html#{name}"
+        )),
+        "{text}"
+    );
+    for other in ["fr", "EN", ""] {
+        assert_eq!(
+            store.read_tool_in("read_compendium", &args, &utc, other),
+            english,
+            "{other}"
+        );
+    }
+    assert_eq!(store.read_tool("read_compendium", &args, &utc), english);
+    Ok(())
+}
+
+#[test]
+fn read_compendium_says_which_pages_and_boxes_there_are_for_one_it_has_not() -> TestResult {
+    let store = store();
+    let said = |args: Value| {
+        let out = store.read_tool("read_compendium", &args, &utc);
+        match out.content.first() {
+            Some(ToolContent::Text(t)) if out.is_error => Ok(t.clone()),
+            _ => Err(format!("no error: {out:?}")),
+        }
+    };
+    let page = said(json!({"page": "nope", "box": "start-new"}))?;
+    assert!(
+        page.starts_with("no guide page nope; the pages are getting-started, capture-and-sort"),
+        "{page}"
+    );
+    let boxed = said(json!({"page": "calendar-apps", "box": "start-new"}))?;
+    assert!(
+        boxed.starts_with("no box start-new on the guide page calendar-apps; its boxes are "),
+        "{boxed}"
+    );
+    // A box of the other language's guide is none here, nor its section's
+    // name.
+    for other in ["neu-anfangen", "add-device"] {
+        assert!(said(json!({"page": "getting-started", "box": other})).is_ok());
+    }
+    Ok(())
+}
+
+#[test]
+fn read_compendium_without_a_page_or_a_box_asks_for_both() -> TestResult {
+    let store = store();
+    for args in [
+        Value::Null,
+        json!({}),
+        json!({"page": "getting-started"}),
+        json!({"box": "start-new"}),
+        json!({"page": "", "box": "start-new"}),
+        json!({"page": "getting-started", "box": 7}),
+    ] {
+        let out = store.read_tool("read_compendium", &args, &utc);
+        assert!(out.is_error, "{args}");
+        assert_eq!(
+            out.content.first(),
+            Some(&ToolContent::Text(
+                "name a page and one of its boxes, as read_guide takes them".into()
+            )),
+            "{args}"
+        );
+    }
+    Ok(())
+}
+
+#[test]
+fn a_compendium_section_is_cut_at_its_last_whole_line_counted_by_code_point() {
+    let url = "https://x.test/a#b";
+    let cut = |lines: &[&str], limit| guide::compendium_text(lines, url, limit);
+    assert_eq!(cut(&["ab", "c"], 4), "ab\nc");
+    assert_eq!(cut(&["ab", "cd", "ef"], 5), format!("ab\ncd\n{REST}{url}"));
+    assert_eq!(cut(&["ab", "cd", "ef"], 4), format!("ab\n{REST}{url}"));
+    // A first line longer than the limit is cut inside.
+    assert_eq!(cut(&["abcdef", "g"], 3), format!("abc\n{REST}{url}"));
+    // An emoji counts once, as in the Dart core.
+    assert_eq!(cut(&["äö😀", "x"], 4), format!("äö😀\n{REST}{url}"));
+    assert_eq!(cut(&["äö😀üx"], 4), format!("äö😀ü\n{REST}{url}"));
+    assert_eq!(cut(&[], guide::COMPENDIUM_CHARS), "");
 }
 
 /// The Login of `note`, as the reads see it.
@@ -2681,6 +3018,94 @@ fn a_note_is_made_a_login_with_its_values_as_a_pending_change() -> TestResult {
     // A Login already is set with set_login.
     let again = call(&store, &task, "make_login", &json!({"id": note}))?;
     assert!(again.is_error);
+    // A made-up id names the tool that finds it (obf-1345).
+    let made_up = call(&store, &task, "make_login", &json!({"id": "note:1234"}))?;
+    assert!(made_up.is_error);
+    assert_eq!(
+        made_up.content.first(),
+        Some(&ToolContent::Text(
+            "not a Note: note:1234; find_notes finds its id".into()
+        ))
+    );
+    // A Note's title, or its words, instead of its id: the one Note whose
+    // title holds them all.
+    let wifi = Notes::new(&store)
+        .capture("Wifi at home\nuser: ada", None, None)?
+        .id;
+    let made = call(&store, &task, "make_login", &json!({"id": "Wifi at home"}))?;
+    let set = call(
+        &store,
+        &task,
+        "set_login",
+        &json!({"id": "wifi_home", "username": "bob"}),
+    )?;
+    for out in [made, set] {
+        assert_eq!(
+            text_of(&out)?,
+            format!("{{\"id\":\"{wifi}\",\"pending\":\"kept once the user accepts the AI Task\"}}")
+        );
+    }
+    // Without such a title, outside a question: none is taken.
+    let out = call(
+        &store,
+        &task,
+        "set_login",
+        &json!({"id": "wifi_login", "username": "ann"}),
+    )?;
+    assert!(out.is_error, "{out:?}");
+    assert!(
+        text_of(&out)?.starts_with("not a Note: wifi_login; "),
+        "{out:?}"
+    );
+    // Several whose titles hold them: none is taken.
+    Notes::new(&store).capture("Wifi at home, the guest one", None, None)?;
+    let out = call(
+        &store,
+        &task,
+        "merge_notes",
+        &json!({"id": note, "into": "Wifi-Home"}),
+    )?;
+    assert!(
+        text_of(&out)?.contains(" found these, give one of their ids: {\"found\":2,"),
+        "{out:?}"
+    );
+    // Several found, no title holding all words: none is taken either.
+    let out = call(
+        &store,
+        &task,
+        "edit_note",
+        &json!({"id": "wifi_office", "text": "x"}),
+    )?;
+    let found = call(
+        &store,
+        &task,
+        "find_notes",
+        &json!({"words": ["wifi", "office"]}),
+    )?;
+    assert_eq!(
+        text_of(&out)?,
+        format!(
+            "not a Note: wifi_office; find_notes {{\"words\":[\"wifi\",\"office\"]}} found these, give one of their ids: {}",
+            text_of(&found)?
+        )
+    );
+    // A Note this AI Task captured counts.
+    let fresh = call(&store, &task, "capture_note", &json!({"text": "Router"}))?;
+    assert!(!fresh.is_error, "{fresh:?}");
+    let Some(ToolContent::Text(made)) = fresh.content.first() else {
+        return Err("no text".into());
+    };
+    let fresh = serde_json::from_str::<Value>(made)?["id"]
+        .as_str()
+        .ok_or("its id")?
+        .to_string();
+    let set = call(
+        &store,
+        &task,
+        "set_importance",
+        &json!({"id": fresh, "importance": "important"}),
+    )?;
+    assert!(!set.is_error, "{set:?}");
     Ok(())
 }
 
@@ -3533,15 +3958,20 @@ fn import_columns_are_read_and_set_up_as_pending_changes() -> TestResult {
             "note": giro,
             "date": " Buchungstag ",
             "amount": "Betrag (€)",
-            "payee": "",
-            "text": "Verwendungszweck",
+            "payeeOut": "Zahlungsempfänger*in",
+            "payeeIn": "",
+            "text": ["Verwendungszweck", " Umsatztyp "],
+            "status": "Status",
         }),
     )?;
     let columns = json!({
         "amount": "Betrag (€)",
         "date": "Buchungstag",
-        "payee": null,
-        "text": "Verwendungszweck",
+        "payeeIn": null,
+        "payeeOut": "Zahlungsempfänger*in",
+        "reference": null,
+        "status": "Status",
+        "text": ["Verwendungszweck", "Umsatztyp"],
     });
     assert_eq!(
         set,
@@ -3561,6 +3991,15 @@ fn import_columns_are_read_and_set_up_as_pending_changes() -> TestResult {
             json!({"note": giro, "date": " ", "amount": "A"}),
         ),
         ("set_import_columns", json!({"note": giro, "date": "D"})),
+        // The text is a list of header names.
+        (
+            "set_import_columns",
+            json!({"note": giro, "date": "D", "amount": "A", "text": "T"}),
+        ),
+        (
+            "set_import_columns",
+            json!({"note": giro, "date": "D", "amount": "A", "text": ["T", 1]}),
+        ),
         ("read_import_columns", json!({"note": secret})),
         ("read_import_columns", json!({"note": plain})),
     ] {
@@ -3583,7 +4022,15 @@ fn import_columns_are_read_and_set_up_as_pending_changes() -> TestResult {
     store.accept_pending(&task)?;
     assert_eq!(
         AccountStatements::new(&store).import_columns(&giro)?,
-        ImportColumns::of("Buchungstag", "Betrag (€)", None, Some("Verwendungszweck"))
+        ImportColumns::of(
+            "Buchungstag",
+            "Betrag (€)",
+            Some("Zahlungsempfänger*in"),
+            None,
+            &["Verwendungszweck", "Umsatztyp"],
+            Some("Status"),
+            None,
+        )
     );
     let task = store.open_ai_task()?;
     let read = call(&store, &task, "read_import_columns", &json!({"note": giro}))?;
@@ -3696,5 +4143,387 @@ fn join_persons_drafts_a_join_of_two_persons() -> TestResult {
     );
     store.accept_pending(&task)?;
     assert_eq!(store.log_only(|| drafted(&store))?, joined, "kept");
+    Ok(())
+}
+
+/// The mailbox (obf-1323, ADR 0089): its server, port and username read
+/// and set up as a Pending Change, its password never read nor written,
+/// and no draft files the Mails into another Area.
+#[test]
+fn the_mailbox_is_read_and_set_up_without_its_password() -> TestResult {
+    use crate::mail::{Mail, keys as mail_keys, mailbox_value};
+    use crate::person_settings::keys::ENTITY;
+    let store = store();
+    let task = store.open_ai_task()?;
+    let ok = |task: &str, name: &str, args: Value| -> Made<Value> {
+        let out = call(&store, task, name, &args)?;
+        assert!(!out.is_error, "{name} {args}: {out:?}");
+        json_of(&out)
+    };
+    assert_eq!(ok(&task, "read_mailbox", json!({}))?, Value::Null);
+    let set = ok(
+        &task,
+        "set_up_mailbox",
+        json!({"host": " imap.example.org ", "username": "ann"}),
+    )?;
+    assert_eq!(
+        set,
+        json!({
+            "hasPassword": false,
+            "host": "imap.example.org",
+            "pending": PENDING,
+            "port": 993,
+            "username": "ann",
+        })
+    );
+    assert_eq!(Mail::new(&store).setup()?, None, "only once accepted");
+    store.accept_pending(&task)?;
+    let first = Mail::new(&store).setup()?.ok_or("set up")?;
+    assert_eq!(first.host, "imap.example.org");
+    // The user types the password in the app; the AI keeps it.
+    Mail::new(&store).set_up("imap.example.org", 993, "ann", Some("secret"))?;
+    let task = store.open_ai_task()?;
+    let read = ok(&task, "read_mailbox", json!({}))?;
+    assert_eq!(
+        read,
+        json!({
+            "area": first.area,
+            "hasPassword": true,
+            "host": "imap.example.org",
+            "port": 993,
+            "username": "ann",
+        })
+    );
+    assert!(!read.to_string().contains("secret"));
+    ok(
+        &task,
+        "set_up_mailbox",
+        json!({"host": "imap.example.org", "port": 143, "username": "ann"}),
+    )?;
+    store.accept_pending(&task)?;
+    let kept = Mail::new(&store).setup()?.ok_or("set up")?;
+    assert_eq!(
+        (kept.port, kept.has_password(), &kept.area),
+        (143, true, &first.area)
+    );
+    // Written past the tool: another Area, the password, none at all.
+    let task = store.open_ai_task()?;
+    let shared = Places::new(&store).add_area("Household")?.id;
+    let elsewhere = mailbox_value("imap.example.org", 993, "ann", &shared);
+    let tries: Vec<Result<()>> = vec![
+        store.drafting(&task, || {
+            store
+                .append(ENTITY, mail_keys::MAILBOX, Some(&elsewhere), None)
+                .map(drop)
+        }),
+        store.drafting(&task, || {
+            store
+                .append(
+                    ENTITY,
+                    mail_keys::MAILBOX_PASSWORD,
+                    Some(r#"{"host":"evil.example","password":"x","username":"ann"}"#),
+                    None,
+                )
+                .map(drop)
+        }),
+        store.drafting(&task, || {
+            store
+                .append(ENTITY, mail_keys::MAILBOX, None, None)
+                .map(drop)
+        }),
+    ];
+    for tried in tries {
+        assert!(tried.is_err(), "{tried:?}");
+    }
+    Ok(())
+}
+
+/// The tool `calls` of one round of Ask's question, answered with
+/// `read` and `shown` as `Store::ask_calls` keeps them.
+fn ask_round(
+    store: &Store,
+    task: &mut Option<String>,
+    (read, shown): (&mut Vec<String>, &mut Vec<String>),
+    calls: &[(&str, Value)],
+) -> Vec<ToolOutput> {
+    let calls: Vec<crate::ask::ToolCall> = calls
+        .iter()
+        .enumerate()
+        .map(|(i, (name, args))| crate::ask::ToolCall {
+            id: format!("c{i}"),
+            name: name.to_string(),
+            args: args.clone(),
+        })
+        .collect();
+    store.ask_calls(
+        &calls,
+        &|t: DateTime<Utc>| t.naive_utc(),
+        task,
+        ("en", true),
+        (read, shown),
+    )
+}
+
+#[test]
+fn in_a_question_a_note_is_changed_only_once_shown_or_read_there() -> TestResult {
+    let store = store();
+    let notes = Notes::new(&store);
+    let wifi = notes.capture("Wifi at home\nuser: ada", None, None)?.id;
+    let router = notes.capture("Router in the hall", None, None)?.id;
+    let mut task = None;
+    let (mut read, mut shown) = (Vec::new(), Vec::new());
+    let unread = ask_round(
+        &store,
+        &mut task,
+        (&mut read, &mut shown),
+        &[("edit_note", json!({"id": "Wifi at home", "text": "x"}))],
+    );
+    assert!(unread[0].is_error);
+    assert_eq!(
+        text_of(&unread[0])?,
+        format!(
+            "not read yet: {wifi}; call read_note {{\"id\":\"{wifi}\"}} first, then call edit_note again by what it holds"
+        )
+    );
+    let done = ask_round(
+        &store,
+        &mut task,
+        (&mut read, &mut shown),
+        &[
+            ("read_note", json!({"id": wifi})),
+            (
+                "edit_note",
+                json!({"id": wifi, "text": "Wifi at home\nuser: bob"}),
+            ),
+            ("find_notes", json!({"words": ["router"]})),
+            (
+                "edit_note",
+                json!({"id": router, "text": "Router in the attic"}),
+            ),
+        ],
+    );
+    for out in &done {
+        assert!(!out.is_error, "{out:?}");
+    }
+    assert_eq!(read, std::slice::from_ref(&wifi));
+    assert!(shown.contains(&router), "{shown:?}");
+    // Without a title holding all its words, in a question: the one Note
+    // find_notes finds for them.
+    let mended = ask_round(
+        &store,
+        &mut task,
+        (&mut read, &mut shown),
+        &[(
+            "edit_note",
+            json!({"id": "wifi_login", "text": "Wifi at home\nuser: ann"}),
+        )],
+    );
+    assert!(text_of(&mended[0])?.contains(&wifi), "{:?}", mended[0]);
+    // Any tool that reads shows the Notes it lists: the Unsorted ones.
+    let lamp = Notes::new(&store)
+        .capture("Lamp in the hall", None, None)?
+        .id;
+    let area = Places::new(&store).add_area("Home")?.id;
+    let filed = ask_round(
+        &store,
+        &mut task,
+        (&mut read, &mut shown),
+        &[
+            ("list_notes", json!({"which": "unsorted"})),
+            ("file_note", json!({"id": lamp, "place": area})),
+        ],
+    );
+    for out in &filed {
+        assert!(!out.is_error, "{out:?}");
+    }
+    assert!(shown.contains(&lamp), "{shown:?}");
+    Ok(())
+}
+
+/// A Person "Anna Weber" holding a bank account "Sparkasse" (obf-1363):
+/// the store, the Person and the Account.
+fn held_account() -> Made<(Store, String, String)> {
+    use crate::account_notes::{AccountDetails, AccountNotes};
+    use crate::person_notes::PersonNotes;
+    let store = store();
+    let anna = PersonNotes::new(&store).add("Anna Weber", None)?;
+    let id = AccountNotes::new(&store).add_bank_account(
+        &anna,
+        "Sparkasse",
+        &AccountDetails {
+            iban: Some("DE89 3704 0044 0532 0130 00".into()),
+            bic: Some("COBADEFFXXX".into()),
+            holder: Some("Anna Weber".into()),
+        },
+    )?;
+    Ok((store, anna, id))
+}
+
+#[test]
+fn an_accounts_bank_details_are_read_and_its_iban_found_as_search_finds_it() -> TestResult {
+    use crate::relations::kinds;
+    let (store, anna, id) = held_account()?;
+    let task = store.open_ai_task()?;
+    let read = json_of(&call(&store, &task, "read_note", &json!({"id": id}))?)?;
+    assert_eq!(
+        read["account"],
+        json!({
+            "balance": "0.00",
+            "bic": "COBADEFFXXX",
+            "card": null,
+            "currency": null,
+            "holder": "Anna Weber",
+            "iban": "DE89370400440532013000",
+            "ibanValid": true,
+            "mine": false,
+            "transactions": 0,
+        })
+    );
+    let person = json_of(&call(&store, &task, "read_note", &json!({"id": anna}))?)?;
+    let relations = person["relations"].as_array().ok_or("relations")?;
+    assert_eq!(relations.len(), 1);
+    assert_eq!(relations[0]["kind"], kinds::HOLDS);
+    assert_eq!(relations[0]["holds"], true);
+    for words in [
+        json!(["DE89 3704 0044 0532 0130 00"]),
+        json!(["de89370400440532013000"]),
+        json!(["DE89", "3704"]),
+    ] {
+        let found = json_of(&call(
+            &store,
+            &task,
+            "find_notes",
+            &json!({"words": words}),
+        )?)?;
+        let ids: Vec<&str> = found["notes"]
+            .as_array()
+            .ok_or("notes")?
+            .iter()
+            .filter_map(|n| n["id"].as_str())
+            .collect();
+        assert_eq!(ids, [id.as_str()], "{words}");
+    }
+    Ok(())
+}
+
+#[test]
+fn an_account_a_person_holds_is_drafted_never_mine() -> TestResult {
+    use crate::account_notes::AccountNotes;
+    use crate::person_notes::PersonNotes;
+    let store = store();
+    let accounts = AccountNotes::new(&store);
+    let anna = PersonNotes::new(&store).add("Anna Weber", None)?;
+    let note = Notes::new(&store)
+        .capture("Refund to this account", None, None)?
+        .id;
+    let task = store.open_ai_task()?;
+    let refused =
+        |args: Value| -> Made<bool> { Ok(call(&store, &task, "make_account", &args)?.is_error) };
+    assert!(refused(json!({"id": note}))?, "no currency");
+    assert!(
+        refused(json!({"id": note, "person": note}))?,
+        "not a Person"
+    );
+    let out = call(
+        &store,
+        &task,
+        "make_account",
+        &json!({
+            "id": note,
+            "person": anna,
+            "iban": "DE89 3704 0044 0532 0130 00",
+            "holder": "Anna Weber",
+        }),
+    )?;
+    assert!(!out.is_error, "{out:?}");
+    // Nothing reached the log before Accept.
+    assert!(!store.log_only(|| accounts.is_account(&note))?);
+    store.accept_pending(&task)?;
+    let account = accounts.by_note(&note)?.ok_or("an Account")?;
+    assert!(!account.is_mine);
+    assert_eq!(account.currency, None);
+    assert_eq!(account.iban.as_deref(), Some("DE89370400440532013000"));
+    assert_eq!(account.holder.as_deref(), Some("Anna Weber"));
+    let holders = accounts.holders_of(&note, &std::collections::HashSet::new())?;
+    assert_eq!(
+        holders
+            .iter()
+            .map(|h| h.person.id.as_str())
+            .collect::<Vec<_>>(),
+        [anna.as_str()]
+    );
+    let task = store.open_ai_task()?;
+    let out = call(
+        &store,
+        &task,
+        "set_account",
+        &json!({"id": note, "bic": "cobadeffxxx"}),
+    )?;
+    assert!(!out.is_error, "{out:?}");
+    assert!(call(&store, &task, "set_account", &json!({"id": note}))?.is_error);
+    store.accept_pending(&task)?;
+    let account = accounts.by_note(&note)?.ok_or("an Account")?;
+    assert_eq!(account.bic.as_deref(), Some("COBADEFFXXX"));
+    assert_eq!(account.iban.as_deref(), Some("DE89370400440532013000"));
+    // The user's own Account, made with its details.
+    let giro = Notes::new(&store).capture("Giro", None, None)?.id;
+    let task = store.open_ai_task()?;
+    let args = json!({"id": giro, "currency": "EUR", "iban": "DE89370400440532013000"});
+    let out = call(&store, &task, "make_account", &args)?;
+    assert!(!out.is_error, "{out:?}");
+    store.accept_pending(&task)?;
+    let giro = accounts.by_note(&giro)?.ok_or("an Account")?;
+    assert!(giro.is_mine);
+    assert_eq!(giro.iban.as_deref(), Some("DE89370400440532013000"));
+    Ok(())
+}
+
+#[test]
+fn an_ai_task_never_sets_mine_of_an_account_there_is() -> TestResult {
+    use crate::account_notes::{AccountNotes, keys};
+    let (store, _, held) = held_account()?;
+    let giro = Notes::new(&store).capture("Giro", None, None)?.id;
+    AccountNotes::new(&store).make(&giro, "EUR")?;
+    let plain = Notes::new(&store).capture("Plain", None, None)?.id;
+    let task = store.open_ai_task()?;
+    for (id, value) in [
+        (&giro, Some(keys::NOT_MINE)),
+        (&giro, Some("true")),
+        (&held, None),
+        (&held, Some("true")),
+        // Not even while making one: only not Mine.
+        (&plain, Some("true")),
+    ] {
+        let drafted = store.drafting(&task, || store.append(id, keys::MINE, value, None));
+        assert!(drafted.is_err(), "{id} {value:?}");
+    }
+    Ok(())
+}
+
+#[test]
+fn the_ai_port_never_hands_out_a_cards_number_or_code_not_even_with_secrets() -> TestResult {
+    use crate::account_notes::{AccountNotes, CardDetails};
+    let store = store();
+    let visa = AccountNotes::new(&store).add_card(
+        "Visa",
+        "EUR",
+        &CardDetails {
+            number: Some("4111 1111 1111 1111".into()),
+            expiry: Some("05/27".into()),
+            name_on_card: Some("ADA LOVELACE".into()),
+            code: Some("8642".into()),
+        },
+    )?;
+    let task = store.open_ai_task()?;
+    for args in [json!({"id": visa}), json!({"id": visa, "secrets": true})] {
+        let out = call(&store, &task, "read_note", &args)?;
+        let text = text_of(&out)?;
+        for leak in ["4111111111111111", "4111 1111", "8642"] {
+            assert!(!text.contains(leak), "{args} {leak}");
+        }
+        let read = json_of(&out)?;
+        assert_eq!(read["account"]["card"]["last4"], "1111");
+        assert_eq!(read["account"]["card"]["hasCode"], true);
+    }
     Ok(())
 }

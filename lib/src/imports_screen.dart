@@ -1,7 +1,8 @@
+import 'dates.dart';
+
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
-import 'package:intl/intl.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import '../l10n/app_localizations.dart';
@@ -22,6 +23,7 @@ import 'import_screen.dart';
 import 'keep_import.dart';
 import 'l10n.dart';
 import 'login_view.dart';
+import 'mailbox_screen.dart';
 import 'page_bar.dart';
 import 'password_import.dart';
 import 'people_cards.dart';
@@ -38,8 +40,9 @@ import 'tap_mark.dart';
 /// one card, beside the app in [ImportJobsScope] (obf-1061), and below
 /// them People in and out (obf-1242): the phone's contacts and vCard
 /// files into the Area for people, every Person into a vCard file or the
-/// phone's contacts, and last "Take from an app nearby" (obf-1033).
-/// Offered only
+/// phone's contacts, and last "Take from an app nearby" (obf-1033). Mail
+/// on the same card as the Imports opens the Mailbox (obf-1323), whose
+/// Mails come in as Notes. Offered only
 /// where a folder can be picked ([offered]).
 class ImportsScreen extends StatefulWidget {
   final Store store;
@@ -517,7 +520,7 @@ class _ImportsScreenState extends State<ImportsScreen> {
   ) {
     final context = navigator.context;
     final area = Places(store).areaById(earlier.areaId);
-    final date = DateFormat.yMd(Localizations.localeOf(context).toString())
+    final date = numericDate(Localizations.localeOf(context).toString())
         .format(earlier.at.toLocal());
     final ask = t.importFillInAsk(
       date,
@@ -769,6 +772,17 @@ class _ImportsScreenState extends State<ImportsScreen> {
                     reading: t.importPasswordsReading,
                     onTap: () => unawaited(_importPasswords(imports)),
                   ),
+                // Its tip (obf-1323) stands on the row.
+                Spotlight(
+                  id: 'imports-mail',
+                  child: ListTile(
+                    key: const ValueKey('importMail'),
+                    leading: const Icon(Icons.mail_outline),
+                    title: Text(t.importMail),
+                    subtitle: Text(t.importMailDetail),
+                    onTap: () => unawaited(openMailbox(context, widget.store)),
+                  ),
+                ),
               ],
             ),
           if (_peopleRows(context) case final rows when rows.isNotEmpty) ...[

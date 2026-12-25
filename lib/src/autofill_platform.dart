@@ -121,29 +121,50 @@ class AutofillScope extends InheritedWidget {
 /// (`autofillMain`, android/…/LoginFill.kt): asks [channel] for the
 /// form's app and web page, and answers with the Logins of the store
 /// [open] gives for them, locked Areas too, each with its name,
-/// username, password and one-time code at [now]. Without a store, a
-/// request or a Login, or when anything fails, it answers with none, so
-/// the fill never waits for nothing.
+/// username, password and one-time code at [now]. Where the form has
+/// fields of a payment card, the cards of [Autofill.cards] go first, by
+/// `cards` ([autofillCardValues]), on their own so a card that fails
+/// leaves the Logins be (obf-1379). Without a store, a request or a
+/// Login, or when anything fails, it answers with none, so the fill never
+/// waits for nothing.
 Future<void> answerAutofill({
   required Future<Store?> Function() open,
   DateTime Function() now = DateTime.now,
   MethodChannel channel = autofillChannel,
 }) async {
   var matches = const <Map<String, Object?>>[];
+  var cards = const <Map<String, Object?>>[];
+  var wantsCards = false;
   try {
     final request = await channel.invokeMapMethod<String, Object?>('request');
     final package = request?['package'];
+    wantsCards = request?['cards'] == true;
     if (package is String) {
       final webDomain = request?['webDomain'];
       final store = await open();
       if (store != null) {
         try {
+          final at = now();
+          if (wantsCards) {
+            try {
+              cards = [
+                for (final card in Autofill.cards(
+                  store,
+                  today: Day.of(at.toLocal()),
+                ))
+                  autofillCardValues(card),
+              ];
+            } catch (_) {
+              // No card to fill; the Logins still are.
+              cards = const [];
+            }
+          }
           matches = [
             for (final login in Autofill.matches(
               store,
               package: package,
               webDomain: webDomain is String ? webDomain : null,
-              now: now(),
+              now: at,
             ))
               {
                 'name': login.name,
@@ -162,12 +183,40 @@ Future<void> answerAutofill({
     matches = const [];
   }
   try {
+    if (wantsCards) await channel.invokeMethod<void>('cards', cards);
     await channel.invokeMethod<void>('matches', matches);
   } on PlatformException {
     // The fill gave up already.
   } on MissingPluginException {
     // As above.
   }
+}
+
+/// What the fill puts into a payment form of [card] (obf-1379): its row,
+/// `title` its Account's name and `detail` its number masked with its
+/// expiry, or the number masked as the title where the Account has no
+/// other name; and the values of its fields, `number` as digits,
+/// `expiry` as `MM/YY`, `month` as `MM`, `year` of four digits,
+/// `nameOnCard` and `code`, each null for none.
+Map<String, Object?> autofillCardValues(AutofillCard card) {
+  final masked = AccountCards.masked(card.number);
+  final month = card.expiryMonth;
+  final year = card.expiryYear;
+  final mm = month?.toString().padLeft(2, '0');
+  final expiry = mm == null || year == null
+      ? null
+      : '$mm/${(year % 100).toString().padLeft(2, '0')}';
+  final named = card.name.isNotEmpty && card.name != masked;
+  return {
+    'title': named ? card.name : masked,
+    'detail': [?(named ? masked : null), ?expiry].join(' · '),
+    'number': card.number,
+    'expiry': expiry,
+    'month': mm,
+    'year': year?.toString(),
+    'nameOnCard': card.nameOnCard,
+    'code': card.code,
+  };
 }
 
 /// One save in the engine a save starts after the fingerprint or PIN

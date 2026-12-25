@@ -184,6 +184,9 @@ void main() {
       addTearDown(tester.view.reset);
       tester.platformDispatcher.localesTestValue = const [Locale('de')];
       addTearDown(tester.platformDispatcher.clearLocalesTestValue);
+      // In Germany, which writes dates as German does (obf-1377).
+      tester.platformDispatcher.localeTestValue = const Locale('de', 'DE');
+      addTearDown(tester.platformDispatcher.clearLocaleTestValue);
       madeAt(DateTime(2026, 10, 21, 6), 'pills', daily([at(8)]));
       madeAt(
         DateTime(2026, 10, 21, 6),

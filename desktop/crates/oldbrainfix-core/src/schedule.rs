@@ -986,6 +986,35 @@ impl Schedule {
         out
     }
 
+    /// The next `n` Occurrences from `from` on that `keep` keeps, within
+    /// [`Schedule::LOOK_AHEAD_YEARS`] and not after `to` when given
+    /// (obf-1378); none when `to` lies before `from`.
+    pub fn next_kept(
+        &self,
+        from: Day,
+        n: usize,
+        to: Option<Day>,
+        mut keep: impl FnMut(&Occurrence) -> bool,
+    ) -> Vec<Occurrence> {
+        let mut out = Vec::new();
+        let last = Day::new(
+            from.year.saturating_add(Self::LOOK_AHEAD_YEARS),
+            i64::from(from.month),
+            i64::from(from.day),
+        );
+        let end = to.map_or(last, |to| to.min(last));
+        if n == 0 || end < from {
+            return out;
+        }
+        self.each(from, end, |o| {
+            if keep(&o) {
+                out.push(o);
+            }
+            out.len() < n
+        });
+        out
+    }
+
     /// Whether `occurrence` is one of this Schedule's.
     pub fn has(&self, occurrence: &Occurrence) -> bool {
         self.on(occurrence.day).contains(occurrence)

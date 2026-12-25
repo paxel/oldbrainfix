@@ -7,8 +7,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:oldbrainfix/l10n/app_localizations.dart';
 import 'package:oldbrainfix/src/l10n.dart';
 import 'package:oldbrainfix/src/look.dart';
+import 'package:oldbrainfix/src/import_run.dart';
 import 'package:oldbrainfix/src/page_bar.dart';
 import 'package:oldbrainfix/src/spotlight.dart';
+import 'package:oldbrainfix_core/oldbrainfix_core.dart';
+
+import 'fake_import.dart';
 
 /// The narrowest phone width Android supports.
 const _narrowest = 320.0;
@@ -76,7 +80,7 @@ List<String> _titles(AppLocalizations t) => [
   t.personAdd,
   t.photo,
   t.profileCropTitle,
-  t.profileQrTitle,
+  t.profileExchangeInPerson,
   t.profileTitle,
   t.reminder,
   t.restoreFoundTitle,
@@ -109,6 +113,7 @@ Future<void> _open(
   Locale locale = const Locale('en'),
   bool fatFingers = false,
   Widget? titleIcon,
+  ImportJobs? jobs,
 }) async {
   tester.view
     ..physicalSize = Size(width * 2, 1600)
@@ -125,6 +130,8 @@ Future<void> _open(
       localizationsDelegates: appLocalizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       home: const Scaffold(),
+      builder: (context, child) =>
+          jobs == null ? child! : ImportJobsScope(jobs: jobs, child: child!),
     ),
   );
   navigator.currentState!.push(
@@ -390,5 +397,44 @@ void main() {
       expect(mixed.take(3), [calendar, b, c]);
       expect(mixed, hasLength(4));
     });
+  });
+
+  testWidgets('the activity icon stands last; on a full bar the last '
+      'button goes into ⋮ only while it shows (obf-1326)', (tester) async {
+    final jobs = ImportJobs(
+      store: Store.inMemory(),
+      runner: InlineJobRunner(FakeImportFolders()),
+    );
+    addTearDown(jobs.dispose);
+    final labels = ['a', 'b', 'c', 'd', 'e', 'f'];
+    await _open(
+      tester,
+      360,
+      title: 'Note',
+      jobs: jobs,
+      actions: [
+        for (final label in labels)
+          BarAction(icon: Icons.star, label: label, onPressed: () {}),
+      ],
+    );
+    for (final label in labels) {
+      expect(find.byTooltip(label), findsOneWidget, reason: label);
+    }
+    expect(find.byKey(const Key('activityIcon')), findsNothing);
+
+    jobs.running.value = ImportJob(ImportKind.folder, name: 'Notes');
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+    final icon = tester.getRect(find.byKey(const Key('activityIcon')));
+    expect(icon.right, lessThanOrEqualTo(360));
+    expect(find.byTooltip('f'), findsNothing);
+    for (final label in labels.take(4)) {
+      expect(tester.getRect(find.byTooltip(label)).right, lessThan(icon.left));
+    }
+
+    jobs.running.value = null;
+    await tester.pump();
+    expect(find.byKey(const Key('activityIcon')), findsNothing);
+    expect(find.byTooltip('f'), findsOneWidget);
   });
 }

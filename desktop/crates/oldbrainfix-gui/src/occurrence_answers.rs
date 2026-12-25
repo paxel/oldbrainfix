@@ -1,7 +1,8 @@
 //! Snooze and Not today wherever the desktop answers an Occurrence
 //! (#269), as the phone's `occurrence_answers.dart`: the Agenda row's ⋮
 //! and right-click, and the Note dialog's Due line, as the notification
-//! does. Snooze waits 10 min, 30 min or 1 h; Not today offers Skip, and
+//! does. Snooze waits the three choices of this Device's Snooze level
+//! (obf-1339), 10 min, 30 min or 1 h at Normal; Not today offers Skip, and
 //! Tomorrow, which skips it and adds a one-time Occurrence of the same
 //! Routine the day after at the same time. Neither changes the schedule
 //! (ADR 0006).
@@ -11,7 +12,8 @@ use egui::{RichText, Ui};
 use oldbrainfix_core::alarms::open_occurrences;
 use oldbrainfix_core::person_settings::PersonSettings;
 use oldbrainfix_core::{
-    Alarms, Day, DeviceSettings, Occurrence, Result, Routine, Routines, Store, WallClock,
+    Alarms, Day, DeviceSettings, Occurrence, Result, Routine, Routines, SnoozeLevel, Store,
+    WallClock,
 };
 
 use crate::l10n::L10n;
@@ -29,6 +31,8 @@ pub struct Answers {
     pub not_today: bool,
     /// Not today's Tomorrow, only for an Occurrence of today or later.
     pub tomorrow: bool,
+    /// How long Snooze's choices wait on this Device (obf-1339).
+    pub level: SnoozeLevel,
 }
 
 impl Answers {
@@ -45,9 +49,6 @@ pub enum Answer {
     Skip,
     Tomorrow,
 }
-
-/// The snoozes offered, in minutes.
-pub const SNOOZES: [i64; 3] = [10, 30, 60];
 
 /// What can be answered for `occurrence` of `routine` at the store's
 /// now, as the log has it (the phone's `occurrenceAnswers`).
@@ -70,6 +71,7 @@ pub fn answers(
         wall,
         all_day_from,
         &quiet_days,
+        &*Routines::new(store).pauses()?,
     )
     .iter()
     .any(|o| !o.missed && o.occurrence == *occurrence);
@@ -79,15 +81,16 @@ pub fn answers(
         snooze,
         not_today,
         tomorrow,
+        level: DeviceSettings::new(store).snooze_level()?,
     })
 }
 
-/// The label of a snooze of `minutes`.
-fn snooze_label(t: &L10n, minutes: i64) -> &'static str {
-    match minutes {
-        10 => t.snooze10(),
-        30 => t.snooze30(),
-        _ => t.snooze60(),
+/// The label of a snooze of `minutes`: "10 min", "2 h" (obf-1339).
+pub fn snooze_label(t: &L10n, minutes: i64) -> String {
+    if minutes < 60 || minutes % 60 != 0 {
+        t.renag_minutes(minutes)
+    } else {
+        t.snooze_hours(minutes / 60)
     }
 }
 
@@ -101,7 +104,7 @@ pub fn entries(ui: &mut Ui, t: &L10n, answers: Answers) -> Option<Answer> {
     let mut picked = None;
     if answers.snooze {
         ui.label(RichText::new(t.snooze()).small().color(weak));
-        for minutes in SNOOZES {
+        for minutes in answers.level.minutes() {
             if crate::alt_keys::button(ui, snooze_label(t, minutes), text).clicked() {
                 picked = Some(Answer::Snooze(minutes));
             }

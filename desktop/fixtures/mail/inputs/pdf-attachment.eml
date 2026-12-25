@@ -1,0 +1,20 @@
+From: Office <office@example.com>
+To: ann@example.org
+Subject: Invoice December
+Date: Fri, 11 Dec 2026 08:15:00 +0000
+Message-ID: <pdf-5@example.com>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="mix"
+
+--mix
+Content-Type: text/plain; charset=utf-8
+
+The invoice is attached.
+--mix
+Content-Type: application/pdf; name="Invoice 2026-12.pdf"
+Content-Disposition: attachment; filename="Invoice 2026-12.pdf"
+Content-Transfer-Encoding: base64
+
+JVBERi0xLjQKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyA+PgplbmRvYmoKdHJhaWxlcgo8PCAv
+Um9vdCAxIDAgUiA+PgolJUVPRgo=
+--mix--

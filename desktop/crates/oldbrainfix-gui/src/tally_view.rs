@@ -10,7 +10,9 @@
 //! settings as badges, opening its field page for who may change the
 //! Note, and "Add field". The detailed card shows "Add entry"; in a Shared
 //! Area the choice of whose entries show, the user's own by default; one
-//! chart per field shown, a bar per the Tally's bar length; the
+//! chart per number field shown, a bar per the Tally's bar length, and
+//! for a Check field a grid of its ticks over the last three weeks
+//! (obf-1375); the
 //! entries, newest first, the older folded under the latest five until a
 //! click shows them, kept per Note on this Device, each clicked to edit
 //! it and right-clicked for a menu; and a folded "Removed entries" with
@@ -34,7 +36,7 @@ use crate::icons;
 use crate::l10n::L10n;
 use crate::leave_saves::Leaving;
 use crate::profile_view;
-use crate::schedule_text::{day_text, month_short};
+use crate::schedule_text::{day_text, month_short, short_day_text, weekday_text};
 use crate::setting_badges::BadgeValue::{self, Icon, Text};
 use crate::setting_badges::{badge, badge_row, switch_icon};
 use crate::tally_unit_match::{self, UnitNames};
@@ -89,6 +91,12 @@ const GAP: f32 = 4.0;
 /// How tall the bars of a chart are at most.
 const CHART_HEIGHT: f32 = 120.0;
 
+/// How many weeks a Check field's grid shows (obf-1375).
+const GRID_WEEKS: i64 = 3;
+
+/// How wide and tall a day of a Check field's grid is.
+const GRID_CELL: f32 = 28.0;
+
 /// Whose entries the table and the charts show in a Shared Area.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Whose {
@@ -131,11 +139,14 @@ pub struct TallyShown {
     pub entries: Vec<EntryShown>,
     /// The other people who wrote entries, for "Show entries".
     pub authors: Vec<Profile>,
-    /// The chart of each field shown, by field id.
+    /// The chart of each number field shown, by field id.
     pub charts: BTreeMap<String, Vec<TallyBucket>>,
     /// When each Check field shown was last ticked and how often this
     /// week, month and year (obf-1203), by field id.
     pub checks: BTreeMap<String, CheckSummary>,
+    /// The ticks of each Check field shown over the last three weeks
+    /// (obf-1375), by field id.
+    pub grids: BTreeMap<String, CheckGrid>,
     /// The removed entries, the last removed first.
     pub removed: Vec<EntryShown>,
     pub removed_open: bool,
@@ -188,9 +199,63 @@ impl CheckSummary {
     }
 }
 
+/// The days of the last three weeks a Check field was ticked on
+/// (obf-1375): a row per week from the first day of the week, today's
+/// week the last.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CheckGrid {
+    /// The first day of the top row.
+    pub first: Day,
+    pub today: Day,
+    /// The days of the grid up to today on which at least one entry
+    /// ticks the field.
+    pub ticked: BTreeSet<Day>,
+}
+
+impl CheckGrid {
+    /// The grid of the Check field `id` of `tally` over `entries`, on
+    /// `wall` at `now`, weeks from `week_start`, 1 for Monday to 7 for
+    /// Sunday. It counts the entries the counts line does: by the day
+    /// each counts for, a tick a value above 0, one after today not yet,
+    /// a removed one never.
+    pub fn of(
+        tally: &Tally,
+        id: &str,
+        entries: &[TallyEntry],
+        (now, wall): (DateTime<Utc>, &WallClock),
+        week_start: u32,
+    ) -> CheckGrid {
+        let today = Day::today(now, wall);
+        let week = today.add_days(
+            i64::from(today.weekday())
+                .saturating_sub(i64::from(week_start))
+                .rem_euclid(7)
+                .saturating_neg(),
+        );
+        let first = week.add_days(
+            GRID_WEEKS
+                .saturating_sub(1)
+                .saturating_mul(7)
+                .saturating_neg(),
+        );
+        let ticked = entries
+            .iter()
+            .filter(|e| !e.is_trashed() && tally.counted_micro(e, id).is_some_and(|m| m > 0))
+            .map(|e| Day::today(e.at, wall))
+            .filter(|day| first <= *day && *day <= today)
+            .collect();
+        CheckGrid {
+            first,
+            today,
+            ticked,
+        }
+    }
+}
+
 /// Reads the Tally of the Note `note_id`, with the entries of `whose`
 /// when picked, or `None` while it is no Tally; each Check field's
-/// summary of those entries, weeks from `week_start` (obf-1203).
+/// summary of those entries (obf-1203) and its grid of the last three
+/// weeks (obf-1375), weeks from `week_start`.
 pub fn read(
     store: &Store,
     note_id: &str,
@@ -246,12 +311,21 @@ pub fn read(
             (field.id.clone(), summary)
         })
         .collect();
+    let grids = tally
+        .checks()
+        .into_iter()
+        .map(|field| {
+            let grid = CheckGrid::of(&tally, &field.id, &listed, (now, wall), week_start);
+            (field.id.clone(), grid)
+        })
+        .collect();
     let mut entries = Vec::new();
     for entry in listed {
         entries.push(shown(entry)?);
     }
     let mut charts = BTreeMap::new();
-    for field in tally.counting() {
+    // A Check field shows its grid instead (obf-1375).
+    for field in tally.numbers() {
         let bars = tallies.chart(note_id, &field.id, None, wall, &filter)?;
         charts.insert(field.id.clone(), bars);
     }
@@ -273,6 +347,7 @@ pub fn read(
         authors,
         charts,
         checks,
+        grids,
         removed,
         removed_open: store.local_setting(REMOVED_OPEN)?.as_deref() == Some("true"),
         all_shown: store
@@ -429,12 +504,15 @@ fn values_lines(t: &L10n, tally: &Tally, entry: &TallyEntry, system: UnitSystem)
 
 /// The setup of a Tally in the Note dialog (#190), in the card of its
 /// name (obf-1071): the Tally's own
-/// settings as badges (#264), the length of a bar and its number of sets
-/// (obf-1159); then a row per field, its name and its settings as badges
-/// as on the New Tally page (#161), how several sets or entries in a bar
-/// count, its unit and its target with ` ×N` for N sets, a Check field its kind and its
-/// target, a field that counted sets as a multiplier did (#200) that it
-/// counts the sets of older entries, "Hidden" while it is hidden, a
+/// settings as badges (#264), the length of a bar, only while it has a
+/// number field shown that counts values of its own, as nothing else
+/// reads it (obf-1375), and its number of sets (obf-1159); then a row
+/// per field, its name and its settings as badges as on the New Tally
+/// page (#161), how several sets or entries in a bar
+/// count, its unit and its target with ` ×N` for N sets, a Check field
+/// its kind alone, as nothing reads its target (obf-1381), a field that
+/// counted sets as a multiplier did (#200) that it counts the sets of
+/// older entries, "Hidden" while it is hidden, a
 /// Check field shown when it was last ticked and its counts (obf-1203);
 /// a click on the name or a badge opens the field's
 /// page for who may change the Note, and "Add field" the page of a new
@@ -453,20 +531,24 @@ pub fn setup(
     ui.scope(|ui| {
         ui.label(RichText::new(t.tally_fields()).strong());
         badge_row(ui, |ui| {
-            let bar = Text(period_label(t, tally.bar));
             let look = (t, tones);
-            let setting = t.tally_period();
-            if badge(
-                ui,
-                look,
-                (icons::TALLY_BAR, None),
-                setting,
-                Some(bar),
-                shown.defines,
-            )
-            .clicked()
-            {
-                actions.push(TallyAction::Badge(TallyBadge::Bar));
+            // Only charts and totals of number fields count per bar; a
+            // Check field shows its grid for every length (obf-1375).
+            if !tally.numbers().is_empty() {
+                let bar = Text(period_label(t, tally.bar));
+                let setting = t.tally_period();
+                if badge(
+                    ui,
+                    look,
+                    (icons::TALLY_BAR, None),
+                    setting,
+                    Some(bar),
+                    shown.defines,
+                )
+                .clicked()
+                {
+                    actions.push(TallyAction::Badge(TallyBadge::Bar));
+                }
             }
             let count = tally.sets.to_string();
             let sets = Text(&count);
@@ -529,7 +611,9 @@ pub fn setup(
             if !field.check {
                 badges.push((icons::TALLY_UNIT, t.tally_unit(), Text(&unit_value)));
             }
-            if !counts_sets {
+            // A Check field shows ticked days, never against a target
+            // (obf-1381); one stored before stays unread.
+            if !counts_sets && !field.check {
                 let target = Text(&target_value);
                 badges.push((icons::TALLY_TARGET, t.tally_target_badge(), target));
             }
@@ -563,9 +647,10 @@ pub fn setup(
 
 /// A Tally on its Note's detailed card (#190): "Add entry" for who may
 /// add one; in a Shared Area the choice of whose entries show; one chart
-/// per field shown but those counting sets, a bar per the Tally's bar
-/// length (#264), a Check field's of its ticks under when it was last
-/// ticked and how often this week, month and year (obf-1203); the
+/// per number field shown but those counting sets, a bar per the Tally's
+/// bar length (#264); for a Check field, under when it was last ticked
+/// and how often this week, month and year (obf-1203), the grid of its
+/// ticks over the last three weeks whatever the bar length (obf-1375); the
 /// entries, newest
 /// first, each with its ticks and its sets, the
 /// older folded under the latest [`SHOWN_ENTRIES`]; and the folded
@@ -615,6 +700,12 @@ pub fn card(ui: &mut Ui, t: &L10n, shown: &TallyShown, actions: &mut Vec<TallyAc
                 for line in summary.lines(t) {
                     ui.label(RichText::new(line).color(text));
                 }
+            }
+            if field.check {
+                if let Some(grid) = shown.grids.get(&field.id) {
+                    check_grid(ui, t, grid);
+                }
+                continue;
             }
             let bars = shown.charts.get(&field.id).map_or(&[][..], Vec::as_slice);
             chart(ui, t, field, bars, (tally.bar, system));
@@ -748,10 +839,9 @@ fn entry_row(
 /// its year, or a year.
 fn bar_date(t: &L10n, day: Day, period: TallyPeriod) -> String {
     match period {
-        TallyPeriod::Day | TallyPeriod::Week => match t.locale() {
-            "de" => format!("{}.{}.{}", day.day, day.month, day.year),
-            _ => format!("{}/{}/{}", day.month, day.day, day.year),
-        },
+        TallyPeriod::Day | TallyPeriod::Week => {
+            crate::dates::numeric(t, day.year, day.month, day.day)
+        }
         TallyPeriod::Month => format!("{} {}", month_short(t, day.month), day.year),
         TallyPeriod::Year => day.year.to_string(),
     }
@@ -843,6 +933,98 @@ fn chart(
                 .small()
                 .color(text),
         );
+    }
+}
+
+/// A Check field's grid (obf-1375): the weekdays' short names over seven
+/// columns from the first day of the week, then a row per week, today's
+/// the last; one X on a day ticked however often, today outlined, the
+/// days still to come empty. It only shows: no click. A screen reader
+/// reads each day's date and, up to today, whether it was ticked.
+pub(crate) fn check_grid(ui: &mut Ui, t: &L10n, grid: &CheckGrid) {
+    let text = ui.visuals().text_color();
+    let weak = ui.visuals().weak_text_color();
+    let mark = ui.visuals().selection.bg_fill;
+    let week_start = grid.first.weekday();
+    ui.scope(|ui| {
+        ui.spacing_mut().item_spacing = egui::vec2(4.0, 4.0);
+        ui.horizontal(|ui| {
+            for column in 0..7_u32 {
+                let weekday =
+                    (week_start.saturating_sub(1).saturating_add(column) % 7).saturating_add(1);
+                let (rect, _) = ui.allocate_exact_size(egui::vec2(GRID_CELL, 16.0), Sense::hover());
+                ui.painter().text(
+                    rect.center(),
+                    egui::Align2::CENTER_CENTER,
+                    weekday_text(t, weekday),
+                    egui::FontId::proportional(12.0),
+                    weak,
+                );
+            }
+        });
+        for week in 0..GRID_WEEKS {
+            ui.horizontal(|ui| {
+                for column in 0..7_i64 {
+                    let day = grid
+                        .first
+                        .add_days(week.saturating_mul(7).saturating_add(column));
+                    grid_day(ui, t, grid, day, (text, weak, mark));
+                }
+            });
+        }
+    });
+}
+
+/// One day of a Check field's grid: framed up to today, an X when
+/// ticked, today's frame in `mark`.
+fn grid_day(
+    ui: &mut Ui,
+    t: &L10n,
+    grid: &CheckGrid,
+    day: Day,
+    (text, weak, mark): (egui::Color32, egui::Color32, egui::Color32),
+) {
+    let (rect, resp) = ui.allocate_exact_size(egui::vec2(GRID_CELL, GRID_CELL), Sense::hover());
+    let ticked = grid.ticked.contains(&day);
+    let date = short_day_text(t, day);
+    let date = if day == grid.today {
+        t.desk_tally_check_today(&date)
+    } else {
+        date
+    };
+    // A day still to come only its date.
+    let label = if day > grid.today {
+        date
+    } else if ticked {
+        t.tally_check_day_ticked(&date)
+    } else {
+        t.tally_check_day_not_ticked(&date)
+    };
+    resp.widget_info(|| WidgetInfo::labeled(Role::Image, true, &label));
+    if day > grid.today || !ui.is_rect_visible(rect) {
+        return;
+    }
+    let painter = ui.painter();
+    if day == grid.today {
+        painter.rect_stroke(
+            rect,
+            4.0,
+            egui::Stroke::new(2.0, mark),
+            egui::StrokeKind::Inside,
+        );
+    } else {
+        painter.rect_stroke(
+            rect,
+            4.0,
+            egui::Stroke::new(1.0, weak),
+            egui::StrokeKind::Inside,
+        );
+    }
+    if ticked {
+        let inner = rect.shrink(8.0);
+        let stroke = egui::Stroke::new(2.0, text);
+        painter.line_segment([inner.left_top(), inner.right_bottom()], stroke);
+        painter.line_segment([inner.right_top(), inner.left_bottom()], stroke);
     }
 }
 
@@ -938,17 +1120,19 @@ pub(crate) fn field_error(ui: &mut Ui, error: &str) {
 }
 
 /// One field of a Tally: its name; a new one's kind (#264), a number or a
-/// Check field, which has no unit and no rule, so they leave the page
-/// while it is picked; its unit, typed into one field under which the
-/// known units it may mean show as small buttons in this Device's system
-/// (#159), a known one or one as typed, only of its kind once entries
-/// hold values for it; its target, optional, per bar; and how several
-/// sets or entries in a bar count, which follows the kind of unit until
-/// it is picked. A field that counted sets as a multiplier did (#200) has
-/// no target and no rule. A field that exists has "Hide field", or "Show field again", at the
-/// bottom. Leaving without Save changes nothing. For the
-/// Note being captured (#113) Save hands the field back instead
-/// ([`FieldForm::choice`]), as the phone's `chooseTallyField`.
+/// Check field, which has no unit, no rule and no target, as nothing
+/// reads it (obf-1381), so they leave the page while it is picked, a
+/// target stored before staying as it was; its unit, typed into one
+/// field under which the known units it may mean show as small buttons
+/// in this Device's system (#159), a known one or one as typed, only of
+/// its kind once entries hold values for it; its target, optional, per
+/// bar; and how several sets or entries in a bar count, which follows
+/// the kind of unit until it is picked. A field that counted sets as a
+/// multiplier did (#200) has no target and no rule. A field that exists
+/// has "Hide field", or "Show field again", at the bottom. Leaving
+/// without Save changes nothing. For the Note being captured (#113) Save
+/// hands the field back instead ([`FieldForm::choice`]), as the phone's
+/// `chooseTallyField`.
 #[derive(Debug, Clone)]
 pub struct FieldForm {
     pub note_id: String,
@@ -1115,10 +1299,12 @@ impl FieldForm {
                 if unit_changed {
                     tallies.set_unit(note, &field.id, &unit)?;
                 }
-                // A field counting sets keeps its target and rule.
+                // A field counting sets keeps its target and rule, a
+                // Check field its target (obf-1381).
                 if !self.counts_sets {
                     // Read again in the unit now shown next to it.
-                    if unit_changed || target_text != self.target_as_opened {
+                    let retyped = unit_changed || target_text != self.target_as_opened;
+                    if !field.check && retyped {
                         tallies.set_target(note, &field.id, target)?;
                     }
                     if !field.check && self.rule != field.rule {
@@ -1140,7 +1326,8 @@ impl FieldForm {
         } else {
             self.chosen_unit()
         };
-        let target_text = if self.counts_sets {
+        // Neither takes a target: one typed before Check was picked goes.
+        let target_text = if self.counts_sets || self.check {
             String::new()
         } else {
             self.target.trim().to_string()
@@ -1303,15 +1490,12 @@ impl FieldForm {
                         }
                     });
                 }
-                if !self.counts_sets {
+                // A Check field's grid shows no target (obf-1381).
+                if !self.counts_sets && !self.check {
                     embossed(ui, tones, false, None, |ui| {
                         let label = ui.label(RichText::new(t.tally_target()).strong());
                         ui.horizontal(|ui| {
-                            let unit = if self.check {
-                                String::new()
-                            } else {
-                                tally_units::shown_unit(&self.chosen_unit(), self.system)
-                            };
+                            let unit = tally_units::shown_unit(&self.chosen_unit(), self.system);
                             let field = ui
                                 .add(
                                     crate::theme::field(ui, &mut self.target)

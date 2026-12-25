@@ -306,6 +306,66 @@ class PersonNote {
   ];
 }
 
+/// What of a Person only a Backup's Notes taken back and a Legacy
+/// space's Area taken over bring (obf-1382, obf-1390, ADR 0092): whether
+/// it is a Person, and its fields as they lie on its Note, those of a
+/// Note that was a Person once and lie there unseen too. It lies in a
+/// Pack read here alone: no Pack's file writes or reads it, so a Pack
+/// handed to others still carries a Person as a Plain Note of its text,
+/// its contact details home. The desktop core's `PersonWhole` is the
+/// same.
+class PersonWhole {
+  /// Whether the Note is a Person; false for one of another kind now that
+  /// was a Person once, whose fields lie on it unseen (obf-1390).
+  final bool isPerson;
+
+  /// Its fields that hold a value, by their keys in the order of
+  /// [PersonKeys.all], each as it is stored.
+  final List<(String, String)> fields;
+
+  const PersonWhole(this.fields, {this.isPerson = true});
+
+  /// What of a Person the Note [noteId] of [store] holds, a Person when
+  /// [isPerson]: its fields as they lie there. Null for a Note that is no
+  /// Person and holds no field of one.
+  static PersonWhole? of(Store store, String noteId, {required bool isPerson}) {
+    final held = store.currentFields(noteId);
+    final fields = [
+      for (final key in PersonKeys.all)
+        if (held[key] case final value?) (key, value),
+    ];
+    return isPerson || fields.isNotEmpty
+        ? PersonWhole(fields, isPerson: isPerson)
+        : null;
+  }
+
+  /// Makes the new Note [noteId] a Person of a new making, where it is
+  /// one, and writes its fields as they were, in the order of
+  /// [PersonKeys.all]; its picture only where the Note holds its photo,
+  /// written before. Not spawned, as a Login a Pack brings: the Note is
+  /// filed already. A Note that is no Person keeps them unseen, to come
+  /// back when it is made one (obf-1390). Its birthday writes no Routine,
+  /// as on a Device that hears of it by sync: its birthday Routine comes
+  /// as the Note's other Routines do, with the mark that ties it to the
+  /// birthday (obf-1390, ADR 0076).
+  void writeTo(Store store, String noteId) {
+    if (isPerson) {
+      store.append(
+        noteId,
+        ChecklistKeys.kind,
+        PersonKeys.kindOf(Store.newId()),
+      );
+    }
+    for (final (key, value) in fields) {
+      if (key == PersonKeys.photo &&
+          store.current(noteId, NoteKeys.photo(value)) == null) {
+        continue;
+      }
+      store.append(noteId, key, value);
+    }
+  }
+}
+
 /// Making Persons of Plain Notes and back, reading and setting their
 /// fields (obf-1241, ADR 0075). A Person's fields are changed as its
 /// Note is: by its author, or by a Manager of its Area (ADR 0013).

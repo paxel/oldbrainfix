@@ -197,6 +197,9 @@ class MainActivity : FlutterActivity() {
         if (intent.action == TallyShortcuts.ACTION && tallyRequested != null) {
             shortcutsChannel?.invokeMethod("requested", null)
         }
+        // A place widget asked for its place while the app runs
+        // (obf-1329); which one, PlaceTapActivity told already.
+        if (intent.action == PlaceWidget.ACTION && placeRequested != null) actionsArrived()
         if (!intent.getBooleanExtra(EXTRA_RING, false)) return
         showOverLockScreen(true)
         actionsArrived()
@@ -350,6 +353,14 @@ class MainActivity : FlutterActivity() {
                     "pick" -> pickModel(result)
                     "cancel" -> {
                         speech.cancel()
+                        result.success(null)
+                    }
+                    "pause" -> {
+                        speech.pause()
+                        result.success(null)
+                    }
+                    "resume" -> {
+                        speech.resume()
                         result.success(null)
                     }
                     "install" -> inBackground(result) { speech.install() }
@@ -719,6 +730,10 @@ class MainActivity : FlutterActivity() {
                     "pickOpened" -> {
                         result.success(pickOpened)
                         pickOpened = null
+                    }
+                    "placeOpened" -> {
+                        result.success(placeRequested)
+                        placeRequested = null
                     }
                     "occurrenceOpened" -> {
                         result.success(occurrenceOpened)
@@ -1554,6 +1569,18 @@ class MainActivity : FlutterActivity() {
          */
         fun tallyAsked(note: String) {
             tallyRequested = note
+        }
+
+        /** The place a place widget's tap asked for and the app has not opened yet (obf-1329). */
+        private var placeRequested: Map<String, String>? = null
+
+        /**
+         * A place widget asked for the place [id], whose link is of
+         * [kind], "note" or "area": only [PlaceTapActivity] tells, in the
+         * app's own process, so no other app's intent opens one.
+         */
+        fun placeAsked(kind: String, id: String) {
+            placeRequested = mapOf("kind" to kind, "id" to id)
         }
 
         /**

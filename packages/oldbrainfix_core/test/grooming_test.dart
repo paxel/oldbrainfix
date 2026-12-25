@@ -356,7 +356,10 @@ void main() {
       checklists.add(open, 'Socks');
       final struck = capture('Groceries');
       shopping.make(struck);
-      shopping.check(shopping.add(struck, 'Milk', wall), wall);
+      final milk = shopping.add(struck, 'Milk', wall);
+      // A time set, as a new Line is Once (obf-1356): Milk stays struck.
+      shopping.setReappear(milk, Reappear.after(1, ReappearUnit.week));
+      shopping.check(milk, wall);
       final reminded = capture('');
       Routines(store).spawn(reminded, Schedule(start: Day(2026, 11, 20)));
       final amended = capture('');

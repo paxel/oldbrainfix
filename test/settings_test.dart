@@ -326,6 +326,18 @@ void main() {
       expect(find.byKey(const ValueKey('shoppingAgenda')), findsNothing);
     });
 
+    testWidgets('pick how long Snooze waits on this Device (obf-1339)', (
+      tester,
+    ) async {
+      await start(tester);
+      await openPage(tester, SettingsPage.agenda);
+      expect(find.text('Normal: 10 min, 30 min, 1 h'), findsOneWidget);
+      await tap(tester, find.text('Depression: 2 h, 4 h, 8 h'));
+
+      expect(store.snoozeLevel, SnoozeLevel.depression);
+      expect(store.allEntries(), isEmpty, reason: 'settings are never logged');
+    });
+
     testWidgets('are kept on this Device and never logged', (tester) async {
       await start(tester);
       await openPage(tester, SettingsPage.look);

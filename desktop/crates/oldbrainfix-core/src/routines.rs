@@ -19,6 +19,7 @@ use crate::person_settings::PersonSettings;
 use crate::saturating::SaturatingAdd;
 use crate::schedule::{ClockTime, Day, Occurrence, Recurrence, Schedule, WallClock};
 use crate::sessions::{SessionMarks, keys as session_keys};
+use crate::settings::{DEFAULT_ALL_DAY_FROM, DeviceSettings};
 use crate::store::{Fields, Store, utf16_cmp};
 use crate::transcript_prompts::{dart_trim, lower};
 use crate::{Error, Result};
@@ -1213,6 +1214,48 @@ impl<'a> Routines<'a> {
         Ok(true)
     }
 
+    /// Deletes the Section of the Note `note_id` merged into another
+    /// (obf-1349), as the Dart core's `trashMergedNote`: its Merge undone
+    /// ([`Notes::undo_merge`]), a list's Lines going back with it, then
+    /// it goes to the trash as [`Routines::trash_note`] moves a Note, all
+    /// in one batch. Restored, it is a Note of its own. Refused unless
+    /// [`Notes::may_undo_merge`].
+    pub fn trash_merged_note(&self, note_id: &str) -> Result<()> {
+        let notes = Notes::new(self.store);
+        if !notes.may_undo_merge(note_id)? {
+            return Err(Error::Invalid(format!(
+                "the Section {note_id} may not be deleted here"
+            )));
+        }
+        self.store.batch(|| {
+            notes.undo_merge(note_id)?;
+            self.trash_note(note_id)
+        })
+    }
+
+    /// Takes back [`Routines::trash_merged_note`] (obf-1349): the Note
+    /// `note_id` out of the trash with what went there with it and merged
+    /// into `into_id` again, in one batch. Nothing is written where a
+    /// sync, the Trash or another step got there first: the Note not in
+    /// the trash, not this Device's to change, or no longer fit to merge
+    /// into `into_id`.
+    pub fn restore_merged_note(&self, note_id: &str, into_id: &str) -> Result<()> {
+        let notes = Notes::new(self.store);
+        let Some(note) = notes.by_id(note_id)? else {
+            return Ok(());
+        };
+        if note.trashed.is_none() || note.is_merged() || !self.store.may_change(note_id)? {
+            return Ok(());
+        }
+        self.store.batch(|| {
+            self.restore_note(note_id)?;
+            if notes.may_merge_into(note_id, into_id)? {
+                notes.merge(note_id, into_id)?;
+            }
+            Ok(())
+        })
+    }
+
     /// Brings the Note `note_id` back from the trash, with the Routines
     /// and Reminders that went there with it.
     pub fn restore_note(&self, note_id: &str) -> Result<()> {
@@ -1725,18 +1768,33 @@ impl<'a> Routines<'a> {
 
     /// The Agenda at the store's now, with days as `wall` shows them,
     /// over `days` days from today; never fewer than today and tomorrow.
+    /// An Occurrence that starts in a pause of its Routine is not on it
+    /// unless it is Done (obf-1378).
     pub fn agenda_over(&self, wall: &WallClock, days: usize) -> Result<Agenda> {
         let today = Day::today(self.store.now(), wall);
         let routines = self.all_with_notes()?;
+        let pauses = self.pauses()?;
+        let all_day = if pauses.by_routine.is_empty() {
+            DEFAULT_ALL_DAY_FROM
+        } else {
+            DeviceSettings::new(self.store).all_day_from()?
+        };
         let rows_on = |day: Day| {
             let mut rows: Vec<AgendaRow> = routines
                 .iter()
                 .flat_map(|(routine, note)| {
-                    routine.on(day).into_iter().map(|occurrence| AgendaRow {
-                        routine: routine.clone(),
-                        occurrence,
-                        note: note.clone(),
-                    })
+                    routine
+                        .on(day)
+                        .into_iter()
+                        .filter(|occurrence| {
+                            routine.done_at(occurrence).is_some()
+                                || !pauses.holds_occurrence(routine, occurrence, wall, all_day)
+                        })
+                        .map(|occurrence| AgendaRow {
+                            routine: routine.clone(),
+                            occurrence,
+                            note: note.clone(),
+                        })
                 })
                 .collect();
             rows.sort_by(agenda_order);
@@ -1756,11 +1814,23 @@ impl<'a> Routines<'a> {
     /// the Occurrences of the Routines and Reminders not due more than
     /// once a week ([`Schedule::more_than_weekly`]), those Tomorrow added
     /// among them, by day, each day's in the Agenda's order. A day with
-    /// nothing on it is left out. Each Routine's Occurrences are read once
-    /// for the month.
-    pub fn month_marks(&self, year: i64, month: i64) -> Result<BTreeMap<Day, Vec<AgendaRow>>> {
+    /// nothing on it is left out, and as on the Agenda an Occurrence that
+    /// starts in a pause of its Routine on `wall` unless it is Done
+    /// (obf-1378). Each Routine's Occurrences are read once for the month.
+    pub fn month_marks(
+        &self,
+        year: i64,
+        month: i64,
+        wall: &WallClock,
+    ) -> Result<BTreeMap<Day, Vec<AgendaRow>>> {
         let first = Day::new(year, month, 1);
         let last = Day::new(year, month.saturating_add(1), 1).add_days(-1);
+        let pauses = self.pauses()?;
+        let all_day = if pauses.by_routine.is_empty() {
+            DEFAULT_ALL_DAY_FROM
+        } else {
+            DeviceSettings::new(self.store).all_day_from()?
+        };
         let mut by_day: BTreeMap<Day, Vec<AgendaRow>> = BTreeMap::new();
         for routine in self.all()? {
             if routine.schedule.more_than_weekly() {
@@ -1772,6 +1842,11 @@ impl<'a> Routines<'a> {
             }
             let note = self.note(&routine)?;
             for occurrence in occurrences {
+                if routine.done_at(&occurrence).is_none()
+                    && pauses.holds_occurrence(&routine, &occurrence, wall, all_day)
+                {
+                    continue;
+                }
                 by_day.entry(occurrence.day).or_default().push(AgendaRow {
                     routine: routine.clone(),
                     occurrence,

@@ -388,3 +388,24 @@ fn a_pause_ends_a_recording_only_once_this_device_set_one() -> Result<()> {
     assert!(store.all_entries()?.is_empty(), "settings are never logged");
     Ok(())
 }
+
+#[test]
+fn snooze_waits_normal_until_this_device_picks_a_longer_level() -> Result<()> {
+    // obf-1339: under the Dart core's key and names.
+    let store = crate::store::tests::store();
+    let settings = DeviceSettings::new(&store);
+    assert_eq!(settings.snooze_level()?, SnoozeLevel::Normal);
+    for level in SnoozeLevel::ALL {
+        settings.set_snooze_level(level)?;
+        assert_eq!(settings.snooze_level()?, level);
+        assert_eq!(
+            store.local_setting(SNOOZE_LEVEL)?.as_deref(),
+            Some(level.name())
+        );
+    }
+    store.set_local_setting(SNOOZE_LEVEL, "garbled")?;
+    assert_eq!(settings.snooze_level()?, SnoozeLevel::Normal);
+    let minutes: Vec<[i64; 3]> = SnoozeLevel::ALL.iter().map(|l| l.minutes()).collect();
+    assert_eq!(minutes, [[10, 30, 60], [60, 120, 180], [120, 240, 480]]);
+    Ok(())
+}

@@ -1,11 +1,12 @@
 import 'package:meta/meta.dart';
 
+import 'account_notes.dart';
 import 'checklists.dart';
 import 'findings.dart';
 import 'kind_filter.dart';
-import 'note_kinds.dart';
 import 'notes.dart';
 import 'places.dart';
+import 'schedule.dart';
 import 'search_index.dart';
 import 'shopping_lists.dart';
 import 'store.dart';
@@ -17,12 +18,17 @@ import 'text_format.dart';
 /// Attachment Texts of their attached files (ADR 0047) and the same of
 /// their Sections (Amends and merged Notes), the text lines of the
 /// entries of a Tally and the Lines of a Checklist or a Shopping List,
-/// but those gone, and the username and the addresses of a Login, never
-/// its password or one-time code (ADR 0064). Capture Context joins
-/// later.
-/// A query may carry a Kind filter ([KindFilter], obf-1299), `kind:login
-/// bank`: then only the Notes of that Kind count, and the rest of the
-/// query is what their text is searched for.
+/// but those gone, the username and the addresses of a Login, never
+/// its password or one-time code (ADR 0064), and the IBAN of an Account,
+/// so one typed with or without its spaces finds it (obf-1363), and the
+/// last four digits of its card's number, never the whole number nor its
+/// code (obf-1379), and the payee, text, reference and the values of the
+/// bank details of each of an Account's Transactions but those removed,
+/// which find the Account, never the details' names (obf-1362, ADR 0090).
+/// Capture Context joins later.
+/// A query may carry filters ([SearchFilters], obf-1299, obf-1360),
+/// `+kind:login -area:Work bank`: then only the Notes they keep count,
+/// and the rest of the query is what their text is searched for.
 /// A formatted text counts as it reads without its marks (ADR 0033), a
 /// text in a format not known here as its source text.
 /// A text and a query are matched folded ([Findings.fold], obf-1047):
@@ -38,39 +44,60 @@ class Search {
   /// Whether the index is asked; else every Note is read.
   final bool _withIndex;
 
-  Search(this.store) : _withIndex = true;
+  /// The names the app shows for Areas and Topics, by id, where they
+  /// are not the stored ones (a Starter Set place in the app's language):
+  /// what `+area:` and `+topic:` know them by besides their stored names
+  /// (obf-1360). Asked only for a query that may hold a filter.
+  final Map<String, String> Function()? shownNames;
+
+  /// Whether the values of a Transaction's bank details are read
+  /// (obf-1362, ADR 0090): the AI's searches leave them out while the
+  /// person does not let it read them (`AccountStatements.aiReadsDetails`);
+  /// its payee, text and reference are read either way.
+  final bool bankDetails;
+
+  Search(this.store, {this.shownNames, this.bankDetails = true})
+    : _withIndex = true;
 
   /// A search that reads every Note, as before the index: what tests and
   /// measurements compare the index with.
   @visibleForTesting
-  Search.scanning(this.store) : _withIndex = false;
+  Search.scanning(this.store, {this.bankDetails = true})
+    : _withIndex = false,
+      shownNames = null;
+
+  /// [query] read into its filters and words, with the names of the
+  /// store when it may hold a filter.
+  (SearchFilters, FilterNames) _read(String query) {
+    final names = SearchFilters.mayFilter(query)
+        ? FilterNames.of(store, shown: shownNames?.call() ?? const {})
+        : const FilterNames();
+    return (SearchFilters.parse(query, names), names);
+  }
+
+  /// The words of [query] its text is searched for, without its filters:
+  /// what a search's cards mark and the find bar of a Note opened from
+  /// them finds (obf-1299).
+  String words(String query) => _read(query).$1.words;
 
   /// The Notes whose text, Transcripts, Photo Texts, file names or
   /// Attachment Texts, or those of one of
   /// their Sections, or the text line of an entry of their Tally, or a
-  /// Line of their Checklist or Shopping List, hold
+  /// Line of their Checklist or Shopping List, or what is read of a
+  /// Transaction of their Account ([bankDetails]), hold
   /// [query], ignoring case, accents and umlauts, newest capture first.
   /// The query counts as typed, inner spaces included; only its ends are
   /// trimmed, and a blank one finds everything, one that folds to
   /// nothing, such as an accent alone, nothing. With [within], only the
   /// Notes inside that Area or Topic count (an Area's Topics included).
+  /// Filters keep only the Notes they name or those they do not.
   List<Note> notes(String query, {String? within}) {
-    final filter = KindFilter.parse(query);
-    final found = _notes(filter.words, within);
-    return _ofKind(filter.kind, found);
+    final (filters, names) = _read(query);
+    final found = _notes(filters.words, within);
+    return SearchFilters.keep(store, filters.filters, names, found);
   }
 
-  /// Those of [found] of [kind], all of them without one, in their order.
-  List<Note> _ofKind(NoteKind? kind, List<Note> found) {
-    if (kind == null) return found;
-    final kinds = NoteKinds(store);
-    return [
-      for (final note in found)
-        if (kinds.ofNote(note) == kind) note,
-    ];
-  }
-
-  /// [notes] for the text [query], without a Kind filter.
+  /// [notes] for the text [query], without filters.
   List<Note> _notes(String query, String? within) {
     final notes = Notes(store);
     final typed = query.trim();
@@ -115,14 +142,17 @@ class Search {
 
   /// Those of [scope] that [query] finds, as [notes] finds them, in the
   /// order given: for a list the search does not read itself, such as the
-  /// trash (#274). A blank query keeps them all, a Kind filter alone
-  /// those of its Kind.
+  /// trash (#274). A blank query keeps them all, filters alone those
+  /// they keep.
   List<Note> among(String query, List<Note> scope) {
-    final filter = KindFilter.parse(query);
-    return _among(filter.words, _ofKind(filter.kind, scope));
+    final (filters, names) = _read(query);
+    return _among(
+      filters.words,
+      SearchFilters.keep(store, filters.filters, names, scope),
+    );
   }
 
-  /// [among] for the text [query], without a Kind filter.
+  /// [among] for the text [query], without filters.
   List<Note> _among(String query, List<Note> scope) {
     final typed = query.trim();
     if (typed.isEmpty) return scope;
@@ -173,6 +203,7 @@ class Search {
             SectionKeys.typeSection => fields[SectionKeys.note],
             TallyKeys.typeEntry => fields[TallyKeys.note],
             ChecklistKeys.typeLine => fields[ChecklistKeys.note],
+            TransactionKeys.typeTransaction => fields[TransactionKeys.note],
             _ => null,
           },
       }.nonNulls,
@@ -189,7 +220,8 @@ class Search {
           if (own.mergedInto case final into?) found.add(into);
         case SectionKeys.typeSection:
           final owner = fields[SectionKeys.note];
-          if (owner == null) continue;
+          // One in the trash is found there no more (obf-1349).
+          if (owner == null || fields[SectionKeys.trashed] != null) continue;
           if (holds(StoredText.read(fields[SectionKeys.text]).visible)) {
             found.add(shownUnder(owner));
           }
@@ -202,6 +234,11 @@ class Search {
             continue;
           }
           if (holds(line)) found.add(shownUnder(owner));
+        case TransactionKeys.typeTransaction:
+          final owner = fields[TransactionKeys.note];
+          final texts = _transactionTexts(fields);
+          if (owner == null || texts == null) continue;
+          if (texts.any(holds)) found.add(shownUnder(owner));
         case ChecklistKeys.typeLine:
           final owner = fields[ChecklistKeys.note];
           if (owner == null || fields[ChecklistKeys.trashed] != null) continue;
@@ -237,9 +274,11 @@ class Search {
   }
 
   /// Whether the Note's own text, Transcripts, Photo Texts, Attachment
-  /// Texts or file names, a Login's username or addresses, or a Person's
-  /// names, company, emails or phone numbers, [holds] the query; never a
-  /// Login's password (ADR 0064, 0075).
+  /// Texts or file names, a Login's username or addresses, a Person's
+  /// names, company, emails or phone numbers, or an Account's IBAN,
+  /// compact or in groups of four, or its card's last four digits,
+  /// [holds] the query; never a Login's password nor a card's whole
+  /// number or code (ADR 0064, 0075, 0092, 0093).
   static bool _holdsOwn(Note note, bool Function(String) holds) =>
       holds(note.visibleText) ||
       note.transcripts.values.any(holds) ||
@@ -247,7 +286,29 @@ class Search {
       note.attachmentTexts.values.any(holds) ||
       note.attachments.any((a) => holds(a.name)) ||
       note.loginTexts.any(holds) ||
-      note.personTexts.any(holds);
+      note.personTexts.any(holds) ||
+      note.accountTexts.any(holds);
+
+  /// What search reads of the Transaction of the current [fields]
+  /// (obf-1362, ADR 0090), as [AccountNotes.searchTextsOfTransaction]
+  /// gives it with [bankDetails]; null for one removed and for one the
+  /// Account's list leaves out, without its Account, a readable day or a
+  /// readable amount.
+  List<String>? _transactionTexts(Map<String, String?> fields) {
+    if (fields[TransactionKeys.note] == null ||
+        fields[TransactionKeys.trashed] != null ||
+        Day.tryParse(fields[TransactionKeys.date] ?? '') == null ||
+        AccountNotes.amountOf(fields[TransactionKeys.amount]) == null) {
+      return null;
+    }
+    return AccountNotes.searchTextsOfTransaction(
+      payee: fields[TransactionKeys.payee],
+      text: fields[TransactionKeys.text],
+      reference: fields[TransactionKeys.reference],
+      details: AccountNotes.detailsOf(fields[TransactionKeys.details]),
+      bankDetails: bankDetails,
+    );
+  }
 
   /// The making of the Checklist or Shopping List of each Note of
   /// [owners] whose Lines count now, and whether it is a Shopping List:
@@ -289,11 +350,13 @@ class Search {
     ];
   }
 
-  /// The texts of every Section, Tally entry and Line, by the Note they
-  /// show under, read in one pass: a merged Note's text, Transcripts and
-  /// Photo Texts under the end of its Merge chain, an Amend, the text
-  /// line of an entry not removed or a Line not deleted of the Checklist
-  /// its Note is now under its Note, or where that Note was merged into.
+  /// The texts of every Section, Tally entry, Line and Transaction, by
+  /// the Note they show under, read in one pass: a merged Note's text,
+  /// Transcripts and Photo Texts under the end of its Merge chain, an
+  /// Amend, the text line of an entry not removed, a Line not deleted of
+  /// the Checklist its Note is now under or what is read of a Transaction
+  /// not removed ([_transactionTexts]) under its Note, or where that Note
+  /// was merged into.
   Map<String, List<String>> _sectionTexts(Notes notes) {
     final texts = <String, List<String>>{};
     // Every Note, read in one pass (obf-1069): what [Notes.byId] gives
@@ -317,7 +380,7 @@ class Search {
     for (final id in store.entitiesOfType(SectionKeys.typeSection)) {
       final fields = store.currentFields(id);
       final owner = fields[SectionKeys.note];
-      if (owner == null) continue;
+      if (owner == null || fields[SectionKeys.trashed] != null) continue;
       (texts[shownUnder(owner)] ??= []).add(
         StoredText.read(fields[SectionKeys.text]).visible,
       );
@@ -330,6 +393,15 @@ class Search {
         continue;
       }
       (texts[shownUnder(owner)] ??= []).add(line);
+    }
+    // Every Transaction's fields, read at once: an Account may hold
+    // thousands (obf-1362).
+    for (final fields
+        in store.currentFieldsOfType(TransactionKeys.typeTransaction).values) {
+      final owner = fields[TransactionKeys.note];
+      final read = _transactionTexts(fields);
+      if (owner == null || read == null) continue;
+      (texts[shownUnder(owner)] ??= []).addAll(read);
     }
     // Every Line's fields, then the lists of their Notes, read at once.
     final lines = [

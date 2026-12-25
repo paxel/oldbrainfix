@@ -67,7 +67,8 @@ struct FieldDraft {
     picked: Option<&'static str>,
     rule: TallyRule,
     rule_picked: bool,
-    /// Whether it is a Check field (#264): no unit and no rule.
+    /// Whether it is a Check field (#264): no unit, no rule and no target
+    /// (obf-1381).
     check: bool,
     target: String,
     /// Set by a Save that found the target no number.
@@ -100,10 +101,11 @@ impl FieldDraft {
         }
     }
 
-    /// The target in the base unit; `None` for none or no number.
+    /// The target in the base unit; `None` for none or no number, and for
+    /// a Check field, which takes none (obf-1381).
     fn target(&self, system: UnitSystem) -> Option<f64> {
         let text = self.target.trim();
-        if text.is_empty() {
+        if self.check || text.is_empty() {
             return None;
         }
         tally_units::parse_shown(text, &self.unit(system), system)
@@ -119,10 +121,11 @@ impl FieldDraft {
             && self.target.trim().is_empty()
     }
 
-    /// Whether its target is typed but no number, for a field with a
-    /// name.
+    /// Whether its target is typed but no number, for a number field with
+    /// a name.
     fn target_wrong(&self, system: UnitSystem) -> bool {
-        !self.name.trim().is_empty()
+        !self.check
+            && !self.name.trim().is_empty()
             && !self.target.trim().is_empty()
             && self.target(system).is_none()
     }
@@ -545,13 +548,15 @@ impl TallyPage {
                                     BadgeValue::Text(&unit_value),
                                     Editing::Unit,
                                 ));
+                                // A Check field's grid shows no
+                                // target (obf-1381).
+                                badges.push((
+                                    icons::TALLY_TARGET,
+                                    t.tally_target_badge(),
+                                    BadgeValue::Text(&target_value),
+                                    Editing::Target,
+                                ));
                             }
-                            badges.push((
-                                icons::TALLY_TARGET,
-                                t.tally_target_badge(),
-                                BadgeValue::Text(&target_value),
-                                Editing::Target,
-                            ));
                             for (icon, setting, value, editing) in badges {
                                 if badge(ui, shown, (icon, None), setting, Some(value), true)
                                     .clicked()
@@ -563,7 +568,7 @@ impl TallyPage {
                         if let Some(editing) = opened {
                             opened_badge = Some((field.key, editing));
                         }
-                        if field.target_invalid {
+                        if field.target_invalid && !field.check {
                             ui.label(RichText::new(t.tally_not_a_number()).color(error));
                         }
                     });

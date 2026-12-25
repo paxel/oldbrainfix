@@ -133,7 +133,10 @@ impl<'a> Backlinks<'a> {
             match fields.get(keys::TYPE) {
                 Some(keys::TYPE_NOTE) => add(id)?,
                 Some(keys::TYPE_SECTION) => {
-                    if let Some(owner) = fields.get(keys::NOTE) {
+                    // One in the trash links from nowhere (obf-1349).
+                    if fields.get(keys::TRASHED).is_none()
+                        && let Some(owner) = fields.get(keys::NOTE)
+                    {
                         add(owner)?;
                     }
                 }

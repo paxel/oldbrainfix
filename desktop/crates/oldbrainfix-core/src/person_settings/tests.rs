@@ -130,6 +130,247 @@ fn it_travels_between_own_devices() -> TestResult {
 }
 
 #[test]
+fn dates_are_written_as_the_region_until_a_style_is_chosen() -> TestResult {
+    let ann = device(1, "Ann")?;
+    let settings = PersonSettings::new(&ann);
+    assert_eq!(settings.date_style()?, DateStyle::Region);
+    settings.set_date_style(DateStyle::YearMonthDay)?;
+    assert_eq!(settings.date_style()?, DateStyle::YearMonthDay);
+    assert_eq!(
+        ann.current(keys::ENTITY, keys::DATE_STYLE)?.as_deref(),
+        Some("ymd")
+    );
+    let written = ann.all_entries()?.len();
+    settings.set_date_style(DateStyle::YearMonthDay)?;
+    assert_eq!(ann.all_entries()?.len(), written);
+    settings.set_date_style(DateStyle::Region)?;
+    assert_eq!(ann.current(keys::ENTITY, keys::DATE_STYLE)?, None);
+    ann.append(keys::ENTITY, keys::DATE_STYLE, Some("dym"), None)?;
+    assert_eq!(settings.date_style()?, DateStyle::Region);
+    Ok(())
+}
+
+#[test]
+fn the_day_first_with_slashes_is_kept_apart_from_the_one_with_dots() -> TestResult {
+    // 15/12/2026 (obf-1377) is a value of its own; "dmy" stays the dots.
+    let ann = device(1, "Ann")?;
+    let settings = PersonSettings::new(&ann);
+    settings.set_date_style(DateStyle::DayMonthYearSlashed)?;
+    assert_eq!(settings.date_style()?, DateStyle::DayMonthYearSlashed);
+    assert_eq!(
+        ann.current(keys::ENTITY, keys::DATE_STYLE)?.as_deref(),
+        Some("d/m/y")
+    );
+    let written = ann.all_entries()?.len();
+    settings.set_date_style(DateStyle::DayMonthYearSlashed)?;
+    assert_eq!(ann.all_entries()?.len(), written);
+    settings.set_date_style(DateStyle::DayMonthYear)?;
+    assert_eq!(
+        ann.current(keys::ENTITY, keys::DATE_STYLE)?.as_deref(),
+        Some("dmy")
+    );
+    for odd in ["dmy/", "D/M/Y", "d/m/y ", "d.m.y"] {
+        ann.append(keys::ENTITY, keys::DATE_STYLE, Some(odd), None)?;
+        assert_eq!(settings.date_style()?, DateStyle::Region, "{odd}");
+    }
+    assert_eq!(DateStyle::ALL.len(), 5);
+    assert_eq!(DateStyle::DayMonthYearSlashed.pattern(), Some("%d/%m/%Y"));
+    Ok(())
+}
+
+#[test]
+fn as_the_language_written_before_reads_as_the_region() -> TestResult {
+    // "As the language" (obf-1328) was written as null, the default then;
+    // a choice made before stays (obf-1377).
+    let ann = device(1, "Ann")?;
+    let settings = PersonSettings::new(&ann);
+    ann.append(keys::ENTITY, keys::DATE_STYLE, Some("mdy"), None)?;
+    assert_eq!(settings.date_style()?, DateStyle::MonthDayYear);
+    ann.append(keys::ENTITY, keys::DATE_STYLE, None, None)?;
+    assert_eq!(settings.date_style()?, DateStyle::Region);
+    ann.append(keys::ENTITY, keys::DATE_STYLE, Some("language"), None)?;
+    assert_eq!(settings.date_style()?, DateStyle::Region);
+    Ok(())
+}
+
+#[test]
+fn each_regions_date_style_is_cldrs() {
+    for region in ["US", "PH", "PR", "GU", "PA"] {
+        assert_eq!(
+            date_style_of_region(Some(region)),
+            Some(DateStyle::MonthDayYear),
+            "{region}"
+        );
+    }
+    for region in ["CA", "CN", "JP", "KR", "TW", "HU", "LT", "SE", "ZA"] {
+        assert_eq!(
+            date_style_of_region(Some(region)),
+            Some(DateStyle::YearMonthDay),
+            "{region}"
+        );
+    }
+    for region in ["DE", "AT", "CH", "NO", "DK", "FI", "PL", "RU", "UA", "TR"] {
+        assert_eq!(
+            date_style_of_region(Some(region)),
+            Some(DateStyle::DayMonthYear),
+            "{region}"
+        );
+    }
+    // Day first with slashes (obf-1377), Arabic's too.
+    for region in [
+        "GB", "FR", "IN", "AU", "BR", "IE", "ES", "IT", "PT", "MX", "AR", "NZ", "BE", "LU", "GR",
+        "CY", "SG", "HK", "TH", "VN", "EG", "SA", "AE", "BZ", "FM", "HT", "PY",
+    ] {
+        assert_eq!(
+            date_style_of_region(Some(region)),
+            Some(DateStyle::DayMonthYearSlashed),
+            "{region}"
+        );
+    }
+    // Day first with dashes, CLDR at odds there, or a code of no country
+    // today: the language decides.
+    for region in [
+        "NL", "CL", "LK", "MT", "ET", "BI", "IQ", "MA", "DZ", "ML", "BF", "UK", "ZR", "ZZ",
+    ] {
+        assert_eq!(date_style_of_region(Some(region)), None, "{region}");
+    }
+    // In any case; no region, or none of two letters, leaves it open.
+    assert_eq!(
+        date_style_of_region(Some("de")),
+        Some(DateStyle::DayMonthYear)
+    );
+    assert_eq!(
+        date_style_of_region(Some("Us")),
+        Some(DateStyle::MonthDayYear)
+    );
+    assert_eq!(
+        date_style_of_region(Some("gB")),
+        Some(DateStyle::DayMonthYearSlashed)
+    );
+    for region in [
+        None,
+        Some(""),
+        Some("D"),
+        Some("DEU"),
+        Some("419"),
+        Some("D1"),
+        Some("ÜS"),
+    ] {
+        assert_eq!(date_style_of_region(region), None, "{region:?}");
+    }
+}
+
+#[test]
+fn the_date_style_travels_between_own_devices() -> TestResult {
+    let ann = device(1, "Ann")?;
+    let desk = device(3, "Ann at the desk")?;
+    exchange(&desk, &ann, false)?;
+    remember(&ann, &desk, false)?;
+    remember(&desk, &ann, false)?;
+    PersonSettings::new(&ann).set_date_style(DateStyle::DayMonthYear)?;
+    exchange(&desk, &ann, false)?;
+    assert_eq!(
+        PersonSettings::new(&desk).date_style()?,
+        DateStyle::DayMonthYear
+    );
+    Ok(())
+}
+
+#[test]
+fn the_first_day_is_the_regions_until_chosen_and_the_same_again_writes_nothing() -> TestResult {
+    let ann = device(1, "Ann")?;
+    let settings = PersonSettings::new(&ann);
+    assert_eq!(settings.first_day()?, FirstDay::Region);
+    settings.set_first_day(FirstDay::Saturday)?;
+    assert_eq!(settings.first_day()?, FirstDay::Saturday);
+    assert_eq!(
+        ann.current(keys::ENTITY, keys::FIRST_DAY)?.as_deref(),
+        Some("saturday")
+    );
+    let written = ann.all_entries()?.len();
+    settings.set_first_day(FirstDay::Saturday)?;
+    assert_eq!(ann.all_entries()?.len(), written);
+    settings.set_first_day(FirstDay::Region)?;
+    assert_eq!(ann.current(keys::ENTITY, keys::FIRST_DAY)?, None);
+    ann.append(keys::ENTITY, keys::FIRST_DAY, Some("Mon"), None)?;
+    assert_eq!(settings.first_day()?, FirstDay::Region);
+    Ok(())
+}
+
+#[test]
+fn the_first_day_travels_between_own_devices() -> TestResult {
+    let ann = device(1, "Ann")?;
+    let desk = device(3, "Ann at the desk")?;
+    exchange(&desk, &ann, false)?;
+    remember(&ann, &desk, false)?;
+    remember(&desk, &ann, false)?;
+    PersonSettings::new(&ann).set_first_day(FirstDay::Sunday)?;
+    exchange(&desk, &ann, false)?;
+    assert_eq!(PersonSettings::new(&desk).first_day()?, FirstDay::Sunday);
+    Ok(())
+}
+
+#[test]
+fn the_week_starts_as_chosen_else_as_the_region_else_unknown() -> TestResult {
+    let ann = device(1, "Ann")?;
+    let settings = PersonSettings::new(&ann);
+    assert_eq!(settings.week_start(Some("DE"))?, Some(1));
+    assert_eq!(settings.week_start(Some("us"))?, Some(7));
+    assert_eq!(settings.week_start(None)?, None);
+    settings.set_first_day(FirstDay::Saturday)?;
+    assert_eq!(settings.week_start(Some("DE"))?, Some(6));
+    assert_eq!(settings.week_start(None)?, Some(6));
+    settings.set_first_day(FirstDay::Monday)?;
+    assert_eq!(settings.week_start(Some("US"))?, Some(1));
+    Ok(())
+}
+
+#[test]
+fn each_regions_first_day_is_cldrs() {
+    for region in ["US", "CA", "JP", "BR", "MX", "IL", "IN", "ZA"] {
+        assert_eq!(first_day_of_region(Some(region)), Some(7), "{region}");
+    }
+    for region in ["AE", "EG", "IR", "QA"] {
+        assert_eq!(first_day_of_region(Some(region)), Some(6), "{region}");
+    }
+    for region in ["DE", "GB", "AU", "FR", "NZ", "CH", "ZZ"] {
+        assert_eq!(first_day_of_region(Some(region)), Some(1), "{region}");
+    }
+    // In any case; no region, or none of two letters, leaves it open.
+    assert_eq!(first_day_of_region(Some("us")), Some(7));
+    assert_eq!(first_day_of_region(Some("Eg")), Some(6));
+    for region in [
+        None,
+        Some(""),
+        Some("U"),
+        Some("USA"),
+        Some("419"),
+        Some("U1"),
+        Some("ÜS"),
+    ] {
+        assert_eq!(first_day_of_region(region), None, "{region:?}");
+    }
+}
+
+#[test]
+fn a_first_day_another_persons_device_wrote_counts_for_nothing() -> TestResult {
+    let (ann, ben, _) = household()?;
+    exchange(&ben, &ann, true)?;
+    let forged = ben.append(
+        keys::ENTITY,
+        keys::FIRST_DAY,
+        Some(FirstDay::Saturday.wire()),
+        None,
+    )?;
+    let mut report = ImportReport::default();
+    ann.apply_entries(&[forged.wire()], &[], Some(&ben.device_id()?), &mut report)?;
+    assert!(ann.all_entries()?.iter().any(|e| e.id() == forged.id()));
+    assert_eq!(PersonSettings::new(&ann).first_day()?, FirstDay::Region);
+    assert_eq!(PersonSettings::new(&ann).week_start(Some("DE"))?, Some(1));
+    Ok(())
+}
+
+#[test]
 fn it_never_reaches_another_person() -> TestResult {
     let (ann, ben, area) = household()?;
     PersonSettings::new(&ann).set_trashes_done_reminder(true)?;

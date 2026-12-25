@@ -1,0 +1,1217 @@
+<!-- page: title="Formatierter Text, Transkripte und Fototexte" track="compendium" order=5 summary="Formate, Code, Tabellen, Statuskästchen und #Wörter im Text einer Notiz, Transkripte von Aufnahmen, Fototexte, angehängte Dateien und die Suche, ausführlich mit Beispielen." -->
+<p class="lede">
+  Diese Seite erklärt ausführlich, was die
+  <a href="../guide/formatted-text-transcripts-photo-texts.html">Seite der Anleitung</a> zum selben
+  Thema kurz zeigt: wie du den Text einer <a href="../reference/glossary.html#note">Notiz</a>
+  formatierst, ein Skript als Code behältst und <a href="../reference/glossary.html#table">Tabellen</a>, <a href="../reference/glossary.html#box">Statuskästchen</a> und #Wörter hineinsetzt;
+  wie die App die Wörter aus Aufnahmen, Fotos und Dateien in die Notiz liest; und wie die Suche sie
+  findet. Jeder Teil dieser Seite gehört zu einem Kasten der Anleitung und hat denselben Namen.
+</p>
+
+<compendium-section name="format">
+<h2>Den Text einer Notiz formatieren</h2>
+<p>
+  Du kannst den Text einer Notiz und eines <a href="../reference/glossary.html#section">Abschnitts</a>
+  fett, kursiv, unterstrichen oder durchgestrichen machen. Du kannst ihm zwei Größen von
+  Überschriften geben, Aufzählungen und nummerierte Listen mit bis zu drei Ebenen, Zitate, Links,
+  Code, Codeblöcke und Tabellen. Du kannst auch Wörter einfärben, ihre Größe ändern, sie
+  hervorheben, die Fotos der Notiz in den Text setzen, Kreise und Pfeile darauf zeichnen und Wörter
+  wie ein Passwort <a href="../reference/glossary.html#covered-text">verdecken</a>. Ein solcher Text
+  ist ein <a href="../reference/glossary.html#formatted-text">Formatierter Text</a>.
+</p>
+<compendium-frame device="phone" frame="compendium/formatted-text-transcripts-photo-texts/more-formats" alt="Das Menü weiterer Formate der Formatleiste über einer Notiz">Die weiteren Formate bieten Links, Farben, Code, Listen, Tabellen, Bilder und „Verdecken“.</compendium-frame>
+<p>
+  Die App speichert einen formatierten Text als Markdown, genau so, wie er geschrieben ist. Markdown
+  schreibt Formate mit gewöhnlichen Zeichen: <code>**Dienstag**</code> ist „Dienstag“ in Fett. Du
+  musst diese Zeichen nie tippen; die <a href="../reference/glossary.html#format-bar">Formatleiste</a>
+  schreibt sie für dich. Karten, Abschnitte,
+  <a href="../reference/glossary.html#sent-item">gesendete Notizen</a> und
+  <a href="../reference/glossary.html#backup">Sicherungen</a> zeigen den Text formatiert.
+</p>
+<p>
+  Ein Text bleibt unformatiert, bis du ihn zum ersten Mal formatierst. Das geschieht, wenn du eine
+  Taste der Formatleiste tippst, ein Format als Markdown tippst, einen Text mit Formaten einfügst
+  oder <strong>Formatierter Text</strong> in der Plakette <strong>Textformat</strong> der Notiz
+  wählst. Ein formatierter Text wird nicht direkt wieder unformatiert. Er kann Code werden, und Code
+  kann wieder unformatiert werden (siehe
+  <a href="formatted-text-transcripts-photo-texts.html#code">Ein Skript als Code behalten</a>).
+</p>
+
+<h3>Beispiel: ein Wort fett machen</h3>
+<p>
+  Deine Notiz lautet <code>Wartung der Therme am Dienstag</code>. Drücke lange auf ihre Karte, wähle
+  „Dienstag“ aus und tippe <strong>Fett</strong>. „Dienstag“ erscheint fett, und die Taste
+  <strong>Fett</strong> ist hervorgehoben, solange der Cursor im Wort steht. Tippst du
+  <strong>Fett</strong> noch einmal, ist das Fett wieder weg. Ist nichts ausgewählt, wirkt
+  <strong>Fett</strong> auf das Wort am Cursor.
+</p>
+
+<h3>Beispiel: eine Liste tippen</h3>
+<p>
+  Tippe am Anfang einer leeren Zeile <code>-</code> und ein Leerzeichen, dann <code>Milch</code>. Die
+  Zeile wird ein Aufzählungspunkt. Drücke die Eingabetaste: Der nächste Punkt beginnt von selbst.
+  Tippe <code>Brot</code>, drücke die Eingabetaste und dann im leeren Punkt noch einmal. Die Liste
+  endet, und du schreibst als normaler Text weiter.
+</p>
+
+<h3>Die Formatleiste</h3>
+<p>
+  Die Formatleiste gibt es in Erweitert. In Einfach hat ein Feld keine, aber getipptes Markdown
+  formatiert den Text weiterhin, und ein formatierter Text erscheint weiterhin formatiert.
+</p>
+<p>
+  Auf dem Handy sitzt die Formatleiste auf der Tastatur, solange der Notiz-Editor oder
+  <strong>Teil hinzufügen</strong> offen ist. Die <a href="../reference/glossary.html#quick-note">Schnellnotiz</a> hat keine; ihr <strong>Im Editor
+  öffnen</strong> öffnet den Notiz-Editor. Die Tasten, in dieser Reihenfolge:
+</p>
+<ul>
+  <li>☐: <strong>☐ einfügen</strong> setzt ein Statuskästchen an den Cursor, im Notiz-Editor und in einer Tabellenzelle, nicht in Teil hinzufügen (siehe <a href="formatted-text-transcripts-photo-texts.html#box">Ein Statuskästchen im Text abhaken</a>).</li>
+  <li><strong>Fett</strong>, <strong>Kursiv</strong>, <strong>Durchstreichen</strong>, <strong>Unterstreichen</strong> und <strong>Code</strong>.</li>
+  <li><strong>Zeilenart</strong>: <strong>Normaler Text</strong>, <strong>Große Überschrift</strong>, <strong>Kleine Überschrift</strong>, <strong>Aufzählung</strong>, <strong>Nummerierte Liste</strong> oder <strong>Zitat</strong>. Die Taste zeigt die Art der Zeile am Cursor. Die gewählte Art kommt auf jede Zeile, die die Auswahl berührt; <strong>Normaler Text</strong> nimmt sie weg.</li>
+  <li><strong>Link</strong> und <strong>Link zu…</strong>.</li>
+  <li><strong>Textfarbe</strong>: Rot, Orange, Grün, Blau, Lila, Grau oder <strong>Keine Farbe</strong>. <strong>Hervorhebung</strong>: Gelb, Grün, Blau, Rosa, Orange, Lila oder <strong>Keine Hervorhebung</strong>. <strong>Schriftgröße</strong>: Klein, Normal, Groß oder Sehr groß. Jede öffnet ihre Auswahl am Finger; was die Wörter schon haben, hat einen Haken.</li>
+  <li><strong>Codeblock</strong>.</li>
+  <li><strong>Listenpunkt einrücken</strong> und <strong>Listenpunkt ausrücken</strong>.</li>
+  <li><strong>Tabelle</strong> (siehe <a href="formatted-text-transcripts-photo-texts.html#table">Eine Tabelle in eine Notiz setzen</a>).</li>
+  <li><strong>Einkreisen</strong> und <strong>Pfeil</strong> (siehe den Teil über Kreise und Pfeile unten).</li>
+  <li><strong>Verdecken</strong> (siehe den Teil über verdeckte Wörter unten).</li>
+</ul>
+<p>
+  Tasten, die keinen Platz finden, kommen in das ⋮ am Ende der Leiste, <strong>Weitere
+  Formate</strong>, das sich am Finger öffnet. Fett, kursiv, durchgestrichen und Code wirken auf die
+  Auswahl oder, wenn nichts ausgewählt ist, auf das Wort am Cursor. Die Zeilenarten wirken auf jede
+  Zeile, die die Auswahl berührt. Eine Taste ist hervorgehoben, solange der Cursor in ihrem Format
+  steht, und ein zweites Tippen nimmt das Format wieder weg. Diese Tasten sind anders:
+  <strong>Link</strong> fragt wieder nach der Adresse, <strong>Tabelle</strong> geht in die Tabelle,
+  und die beiden Listentasten bewegen den Punkt jeweils in eine Richtung. Eine Zeile behält ihre
+  Art, bis du eine andere Art oder <strong>Normaler Text</strong> wählst.
+</p>
+<p>
+  Auf dem Handy macht <strong>Code</strong> auch einen Codeblock. Wähle mehr als eine Zeile aus,
+  oder setz den Cursor in eine leere Zeile, und tippe es: Die Zeilen kommen in einen Block, oder ein
+  leerer Block öffnet sich mit dem Cursor darin. In einem Block nimmt <strong>Code</strong> dessen
+  Zäune weg.
+</p>
+<p>
+  <strong>In zwei Zeilen schreiben</strong>, in den Einstellungen unter „Schreiben“, ist an, bis du
+  es ausschaltest. Solange es an ist, zeigt das Feld den Text formatiert, ohne seine
+  Markdown-Zeichen, und eine Zeile über der Tastatur zeigt das Markdown der Zeile am Cursor, mit ◀
+  und ▶, um den Cursor zu bewegen. Ist es aus, zeigt das Feld die Zeichen gedämpft.
+</p>
+
+<h3>Markdown tippen</h3>
+<p>
+  Ein als Markdown getipptes Format wirkt schon beim Tippen. Auf einem Erfassungsbildschirm ohne
+  Formatleiste wird ein Text, der mit Markdown getippt oder eingefügt wird, als formatierter Text
+  gespeichert.
+</p>
+<ul>
+  <li>Am Anfang einer Zeile, gefolgt von einem Leerzeichen: <code>#</code> für eine große Überschrift, <code>##</code> für eine kleine, <code>-</code>, <code>*</code> oder <code>+</code> für einen Aufzählungspunkt, <code>1.</code> für einen nummerierten Punkt und <code>&gt;</code> für ein Zitat.</li>
+  <li>Innerhalb einer Zeile: <code>**fett**</code>, <code>*kursiv*</code> oder <code>_kursiv_</code>, <code>~~durchgestrichen~~</code>, <code>++unterstrichen++</code>, <code>`Code`</code> und <code>[Text](Adresse)</code>.</li>
+  <li>Eine Textfarbe oder Schriftgröße: <code>[Wörter]{.red}</code>, <code>[Wörter]{.large}</code> oder beides, <code>[Wörter]{.red .large}</code>. Eine Hervorhebung: <code>==Wörter==</code> in Gelb, <code>==Wörter=={.green}</code> in einer anderen ihrer Farben.</li>
+  <li>Ein Kreis oder Pfeil: <code>[Wörter]{.ring}</code> kreist die Wörter ein; <code>[Wörter]{.from-1}</code> und <code>[andere Wörter]{.to-1}</code> zeichnen Pfeil 1 von den ersten zu den zweiten. Eine Spanne kann mehrere tragen, <code>[Mama]{.ring .from-1}</code>.</li>
+  <li>Verdeckte Wörter: <code>||Wörter||</code>.</li>
+  <li>Auf einer eigenen Zeile: <code>```</code> oder <code>~~~</code> beginnt einen Codeblock, und derselbe Zaun auf einer späteren Zeile beendet ihn. Das Tippen des schließenden Zauns macht einen unformatierten Text formatiert.</li>
+</ul>
+
+<h3>Listen und Zeilenumbrüche</h3>
+<p>
+  Jeder Zeilenumbruch bleibt einer, sodass untereinander getippte Zeilen getrennt bleiben. Listen
+  haben bis zu drei Ebenen. Ein Punkt, der um zwei Leerzeichen oder mehr weiter eingerückt ist als
+  der Punkt darüber, steht eine Ebene weiter innen; noch tiefer erscheint auf der dritten Ebene.
+  Aufeinanderfolgende nummerierte Punkte zählen weiter, jede Ebene für sich: <code>1.</code> auf
+  jeder Zeile zeigt 1, 2, 3.
+</p>
+<p>
+  Die Eingabetaste in einem Listenpunkt beginnt den nächsten Punkt: in einer nummerierten Liste mit
+  der nächsten Zahl, nach einem Punkt mit Statuskästchen mit einem neuen ☐. In einem leeren Punkt
+  beendet sie die Liste; einen leeren Punkt weiter innen rückt sie eine Ebene aus. Auf dem Desktop
+  beginnt Umschalt+Eingabe eine neue Zeile ohne Punkt.
+</p>
+<p>
+  Die Rücktaste direkt nach dem Aufzählungszeichen oder der Zahl eines Punkts nimmt das Zeichen weg
+  und behält die Wörter. <strong>Listenpunkt einrücken</strong> und <strong>Listenpunkt
+  ausrücken</strong> rücken die Punkte, die die Auswahl berührt, eine Ebene ein oder aus, mit den
+  Punkten darunter. Auf dem Desktop tun Tab und Umschalt+Tab in einer Liste dasselbe.
+</p>
+
+<h3>Formatierten Text einfügen</h3>
+<p>
+  Fügst du Text ein, der in Word, Teams, einer Mail oder auf einer Webseite kopiert wurde, behält er,
+  was ein formatierter Text halten kann: Überschriften, Fett, Kursiv, Durchgestrichenes, Listen,
+  Tabellen, Links, Code und Codeblöcke. Farben, Schriftarten und andere Formate fallen weg.
+</p>
+<ul>
+  <li>In einen formatierten Text kommt das Eingefügte sofort formatiert.</li>
+  <li>Bei einem unformatierten Text fragt die App zuerst <strong>Daraus einen formatierten Text machen?</strong>. <strong>Ja</strong> macht den Text formatiert und fügt mit den Formaten ein. <strong>Nein</strong> fügt nur die Wörter ein, und der Text bleibt unformatiert.</li>
+  <li>Auf dem Handy gilt das für <strong>Einfügen</strong> im Menü des Texts. Die Zwischenablage-Leiste der Tastatur setzt immer nur die Wörter ein.</li>
+  <li>Auf dem Desktop fügt Strg+Umschalt+V (Cmd+Umschalt+V am Mac) immer nur die Wörter ein.</li>
+  <li>Ein <a href="../reference/glossary.html#code-text">Code-Text</a> übernimmt die kopierten Wörter genau. Ein Einfügen, das wie Code aussieht, bietet <strong>Als Code behalten</strong> an.</li>
+  <li>Aus einem formatierten Text von Old Brain Fix kopierter Text kommt als sein Markdown, mit allen Formaten.</li>
+</ul>
+
+<h3>Fotos im Text</h3>
+<p>
+  Ein Foto einer Notiz kann in ihrem Text stehen, als eigenes Bild zwischen zwei Zeilen. Es ist so
+  breit wie der Text oder schmaler, wenn das Foto kleiner ist. Es bleibt ein Foto der Notiz: Sein
+  <a href="../reference/glossary.html#photo-text">Fototext</a> steht darunter, es wird wie bisher
+  synchronisiert, und ein Tippen oder Klick öffnet es im Vollbild. Fotos, die nicht im Text stehen,
+  erscheinen unter dem Text. Nimmst du ein Foto aus dem Text, bleibt es bei der Notiz und erscheint
+  wieder unter dem Text.
+</p>
+<p>
+  Ein Foto, das aus der Notiz entfernt wurde, eines, das ein anderes
+  <a href="../reference/glossary.html#device">Gerät</a> noch nicht geschickt hat, oder eines, das die
+  Notiz nicht hat, zeigt an seiner Stelle „Foto noch nicht da“ oder die Wörter, die dafür
+  geschrieben sind.
+</p>
+
+<h3>Kreise und Pfeile</h3>
+<p>
+  Ein Kreis um einige Wörter oder ein Pfeil von einigen Wörtern zu anderen wird über den Text
+  gezeichnet, wie mit einem Stift auf Papier. Die App nennt sie
+  <a href="../reference/glossary.html#doodle">Kritzeleien</a>. Eine Kritzelei hängt an ihren Wörtern:
+  Bricht der Text anders um, auf einem anderen Bildschirm oder bei einer anderen Fensterbreite,
+  wandert sie mit ihnen. Freihand zeichnen geht nicht.
+</p>
+<ul>
+  <li><strong>Einkreisen</strong> kreist die Auswahl oder das Wort am Cursor ein. In eingekreisten Wörtern ist die Taste hervorgehoben, und ein Tippen nimmt den Kreis weg.</li>
+  <li><strong>Pfeil</strong> beginnt an der Auswahl oder dem Wort am Cursor. Die Wörter, die du danach wählst, sind sein Ende.</li>
+  <li>Werden die Wörter an einem Ende eines Pfeils gelöscht, wird der Pfeil nicht mehr gezeichnet; die Zeichen bleiben um die übrigen Wörter stehen.</li>
+  <li>Suche, Vorschauen und die KI sehen nur die Wörter. Die erste Zeile einer kompakten Karte zeigt keine Kritzeleien.</li>
+</ul>
+
+<h3>Verdeckte Wörter</h3>
+<p>
+  Du kannst Wörter wie ein Passwort verdecken, damit jemand, der auf deinen Bildschirm schaut, sie
+  nicht lesen kann. <strong>Verdecken</strong> verdeckt die Auswahl oder das Wort am Cursor; in
+  verdeckten Wörtern ist die Taste hervorgehoben, und ein Tippen hebt das Verdecken auf.
+</p>
+<ul>
+  <li>Verdeckte Wörter erscheinen nie als Wörter. Auf Karten, in der Notiz, in der Leseansicht und im Editor sind sie ein verdeckter Block. Eine Vorschau, ein Titel oder eine Listenzeile zeigt stattdessen „•••“.</li>
+  <li>Ein Tippen oder Klick zeigt sie. Ein zweites Tippen oder Klicken verdeckt sie wieder, ebenso das Verlassen der Seite und wenn die App in den Hintergrund geht.</li>
+  <li>Im Editor erscheinen sie, solange der Cursor in ihnen steht.</li>
+  <li>Ein Bildschirmleser sagt „Verdeckter Text“ statt der Wörter.</li>
+</ul>
+<p>
+  Verdecken ist keine Verschlüsselung. Die Suche findet verdeckte Wörter, und Kopieren, Teilen, die
+  KI und die Synchronisierung nehmen sie als gewöhnlichen Text. Eine Tabellenzelle kann keine
+  verdeckten Wörter enthalten.
+</p>
+
+<h3>Codeblöcke</h3>
+<p>
+  Ein Codeblock zeigt Zeilen genau so, wie sie geschrieben sind, in einer Schrift mit fester Breite
+  auf heller Tönung. Nichts darin ist ein Format, eine Tabelle, ein <a href="../reference/glossary.html#tag">#Wort</a> oder ein Statuskästchen.
+  Nennt der Block eine Sprache, die die App kennt, wird er nach ihrer Syntax eingefärbt (siehe
+  <a href="formatted-text-transcripts-photo-texts.html#code">Ein Skript als Code behalten</a>); ein
+  Block, der keine oder eine andere nennt, bleibt einfarbig.
+</p>
+<p>
+  <strong>Codeblock</strong> in der Formatleiste setzt die Zeilen, die die Auswahl berührt, in einen
+  Block, an einer leeren Zeile einen leeren. In einem Block nimmt es dessen Zäune weg. Auf einer
+  kompakten Karte zeigt ein Codeblock seine Zeilen ohne die Zäune.
+</p>
+
+<h3>Links</h3>
+<p>
+  <strong>Link</strong> fragt nach der „Web- oder E-Mail-Adresse“, eine vorhandene schon
+  eingetragen. <strong>Link setzen</strong> legt sie auf die Auswahl oder das Wort am Cursor. Lass
+  das Feld leer, um den Link zu entfernen. Eine Adresse ohne „https://“ gilt als Webadresse, oder als
+  E-Mail-Adresse, wenn sie ein „@“ und keinen „/“ enthält. Ein Tippen auf einen Link auf einer Karte
+  öffnet ihn im Browser oder in der Mail-App.
+</p>
+<p>
+  Nur Web- und E-Mail-Adressen und die eigenen Links der App öffnen sich. Jeder andere Link bleibt
+  Text, denn er kann von einer anderen Person in einem
+  <a href="../reference/glossary.html#shared-area">geteilten Bereich</a> kommen.
+</p>
+<p>
+  <strong>Link zu…</strong> verlinkt einen Ort in der App: eine Notiz, einen
+  <a href="../reference/glossary.html#area">Bereich</a> oder ein
+  <a href="../reference/glossary.html#topic">Thema</a>, oder eine Seite wie die
+  <a href="../reference/glossary.html#agenda">Agenda</a>,
+  <a href="../reference/glossary.html#unsorted">Unsortiert</a>, die Einstellungen oder einen ihrer
+  Abschnitte, Alle <a href="../reference/glossary.html#routine">Routinen</a> und
+  <a href="../reference/glossary.html#reminder">Erinnerungen</a>, Sicherungen, Synchronisieren, das
+  <a href="../reference/glossary.html#profile">Profil</a>, die
+  <a href="../reference/glossary.html#frog">Frösche</a>, Neue Einheit oder die Anleitung. Die Suche
+  über der Liste findet sie. Der Link kommt auf die Auswahl oder das Wort am Cursor; gibt es keines,
+  kommt der Name des Ziels als Wörter des Links hinein. Ein Tippen auf einen solchen
+  <a href="../reference/glossary.html#app-link">App-Link</a> öffnet den Ort ohne Rückfrage, auf jedem
+  Gerät. Wo das Ziel nicht zu sehen ist, etwa eine Notiz im Papierkorb oder eine, die nie hierher
+  synchronisiert wurde, sagt er „Hier nicht verfügbar“.
+</p>
+<p>
+  Eine Notiz, zu der andere Notizen verlinken, zeigt sie an ihrem Ende, nach ihren Abschnitten,
+  unter <strong>Verlinkt von</strong>: eine Zeile je Notiz, mit ihrer ersten Zeile. Ein Tippen öffnet
+  diese Notiz. Die Liste steht in der <a href="../reference/glossary.html#detailed-view">Detailansicht</a> der Karte und im Notiz-Editor; auf dem Desktop
+  im Notiz-Dialog und im eigenen Fenster einer Notiz, auch in seiner Leseansicht. Sie steht nicht auf
+  einer kompakten Karte oder einer Karte im Papierkorb. Es zählen nur Links zu einer Notiz, in ihrem
+  Text oder ihren Abschnitten. Notizen im Papierkorb, eines geteilten Bereichs, dessen <a href="../reference/glossary.html#member">Mitglied</a> du
+  nicht bist, und eines gesperrten Bereichs, solange er zu ist, bleiben weg.
+</p>
+<p>
+  Ein Link auf eine Datei des geteilten Ordners öffnet sie mit der App, die Handy oder Computer
+  dafür haben, nach einer Frage, die die Datei und diese App nennt. Dateien außerhalb des geteilten
+  Ordners (auf dem Desktop des synchronisierten Ordners) öffnen sich nie, und die Datei wird nicht in
+  die App kopiert. Auf dem iPhone öffnen sich Dateilinks noch nicht.
+</p>
+<p>
+  Eine Webadresse in einem Text, unformatiert oder formatiert, ist ebenfalls ein Link, wenn sie mit
+  „http://“ oder „https://“ beginnt. Ein Tippen darauf öffnet den Browser; ein Tippen daneben oder
+  langes Drücken bewirkt, was es sonst auf der Karte bewirkt. Satzzeichen direkt danach, etwa ein
+  Punkt, ein Komma oder eine schließende Klammer, gehören nicht dazu, und „www.“ allein ist kein
+  Link. Eine Adresse in Code, einem Codeblock, einem Code-Text oder einem Link bleibt, wie sie
+  geschrieben ist. Der Text selbst wird nicht verändert.
+</p>
+
+<h3>Auf dem Desktop</h3>
+<ul>
+  <li>Die Formatleiste sitzt über dem Textfeld des Notiz-Dialogs, mit denselben Tasten; jede zeigt ihren Namen als Tooltip. Tasten, die keinen Platz finden, kommen in eine weitere Zeile.</li>
+  <li>Strg+B, Strg+I und Strg+U sind beim Tippen fett, kursiv und unterstrichen, und Strg+K ist <strong>Link</strong>.</li>
+  <li>Ein formatierter Text erscheint so, wie er sich liest. Ein Klick darauf bearbeitet sein Markdown: die Zeichen gedämpft, unterstrichene Wörter unterstrichen, eingefärbte und vergrößerte Wörter in ihrer Farbe und Größe, hervorgehobene Wörter auf ihrer Hervorhebung. Das Feld zu verlassen oder Strg+Enter speichert ihn.</li>
+  <li><strong>Zeilenart</strong> zeigt die Art der Zeile am Cursor kurz, etwa „H1“ oder „• Liste“, oder „Gemischt“ bei Zeilen verschiedener Arten. Sie öffnet ein Menü unter der Taste, die Überschriften jede in ihrer Größe. Auf einem Codeblock, einer Tabelle oder einem Foto im Text ist sie ausgegraut.</li>
+  <li><strong>Textfarbe</strong>, <strong>Hervorhebung</strong> und <strong>Schriftgröße</strong> öffnen ein Menü unter der Taste: Farben und Hervorhebungen jede mit einem runden Farbfeld, Größen jede in ihrer Größe, die aktuelle markiert. Solange die Wörter eine Farbe oder Hervorhebung haben, zeigt eine Linie in ihr unter der Taste. Ein mit Esc geschlossenes Menü gibt dem Text seinen Cursor zurück.</li>
+  <li>Ein Rechtsklick auf Wörter, die in einem formatierten Text ausgewählt sind, bietet für sie <strong>Fett</strong>, <strong>Kursiv</strong>, <strong>Code</strong>, <strong>Link</strong> und <strong>Codeblock</strong> an, unter Ausschneiden, Kopieren, Einfügen und Alles auswählen.</li>
+  <li>Eine Stelle, die die Suchleiste oder eine Suche auf einer Hervorhebung gefunden hat, ist außer getönt auch unterstrichen, da die Tönung der gelben und der orangen Hervorhebung nahe ist.</li>
+  <li>Eine Markdown-Aufgabe wie <code>- [ ] Milch</code> wird im Notiz-Dialog zum Statuskästchen, sobald du das Leerzeichen nach <code>]</code> tippst. In der Schnellnotiz oder in Zur Notiz hinzufügen wird sie es beim Speichern des Textes.</li>
+  <li><strong>Teil hinzufügen</strong> im Notiz-Dialog öffnet Zur Notiz hinzufügen, das die Formatleiste ebenfalls hat, ohne ☐: Das setzt nur der eigene Text der Notiz ein. Eine Tabelle darin wird im Feld bearbeitet wie im Notiz-Editor. Vor einem Klick auf <strong>Zur Notiz hinzufügen</strong> wird nichts gespeichert.</li>
+  <li><strong>Link</strong> öffnet einen Dialog mit demselben Feld; Enter oder <strong>Link setzen</strong> übernimmt es. Ein Klick auf einen Link öffnet ihn im Browser oder im Mailprogramm, und die Maus darüber zeigt seine Adresse. Eine Webadresse in einem Text öffnet sich ebenfalls mit einem Klick.</li>
+  <li><strong>Link zu…</strong>, neben <strong>Link</strong>, öffnet dieselbe Auswahl mit ihrer Suche; ein Klick auf ein Ziel setzt den Link. Ein Klick auf einen App-Link öffnet seinen Ort im Fenster, die Einstellungen an ihrem Abschnitt oder eine Seite der Anleitung im Browser.</li>
+  <li><strong>Bild</strong>, nach <strong>Tabelle</strong>, öffnet ein Menü mit den Fotos der Notiz, die noch nicht im Text stehen, jedes mit einem kleinen Bild, und <strong>Foto hinzufügen…</strong>, das eine Bilddatei zur Notiz hinzufügt. Das gewählte Foto kommt am Cursor auf eine eigene Zeile. Im Text eines Abschnitts bietet es die Fotos dieses Abschnitts an.</li>
+  <li>Wo die Notiz bearbeitet wird, bietet ⋮ an der oberen rechten Ecke eines Fotos im Text <strong>Öffnen</strong>, <strong>Aus dem Text nehmen</strong>, <strong>Nach oben</strong> und <strong>Nach unten</strong>. Verschieben setzt es über die Zeile, Tabelle oder den Codeblock darüber oder darunter; <strong>Rückgängig</strong> nimmt jeden Schritt zurück. Während du das Markdown bearbeitest, bleibt die Zeile des Fotos, wie sie geschrieben ist, mit seinem Bild darunter.</li>
+  <li><strong>Einkreisen</strong> und <strong>Pfeil</strong> folgen auf <strong>Bild</strong>. Nach <strong>Pfeil</strong> sagt eine Zeile unter der Leiste „Wörter wählen, auf die der Pfeil zeigt“: Wähle sie aus oder setz den Cursor hinein, dann klicke <strong>Pfeil setzen</strong>. <strong>Abbrechen</strong>, Esc, Tippen oder das Verlassen des Textes verwirft den Pfeil. Zur Notiz hinzufügen und eine Tabellenzelle haben kein <strong>Einkreisen</strong> und keinen <strong>Pfeil</strong>.</li>
+  <li>Während du das Markdown bearbeitest, bietet ein Rechtsklick auf eingekreiste Wörter oder auf Wörter, an denen ein Pfeil beginnt oder endet, <strong>Kreis entfernen</strong> oder <strong>Pfeil entfernen</strong> an; die Wörter bleiben.</li>
+  <li>Kreise und Pfeile erscheinen auf vollen Karten, im Notiz-Dialog, im eigenen Fenster einer Notiz und seiner Leseansicht und über dem Markdown, während du es bearbeitest, außer in einer Tabelle, die als Raster bearbeitet wird.</li>
+  <li><strong>Verdecken</strong>, das durchgestrichene Auge, steht als Letztes in der Leiste, auch in Zur Notiz hinzufügen, und ist in einer Tabellenzelle ausgegraut. Verdeckte Wörter erscheinen als Punkte auf grauem Grund, einer je Zeichen. Ein Klick zeigt sie, ein zweiter Klick verdeckt sie wieder, und sie werden wieder verdeckt, wenn die Notiz sich schließt oder das Fenster in den Hintergrund geht. Während du das Markdown bearbeitest, bleiben sie verborgen, bis der Cursor in ihnen steht.</li>
+</ul>
+
+<h3>Technische Details</h3>
+<ul>
+  <li>Der Text wird als Markdown in der eigenen Auswahl der App gespeichert, genau so, wie er geschrieben ist. Überschriften tiefer als <code>##</code> (etwa <code>###</code>), Bilder von Webadressen und anderes Markdown erscheinen so, wie sie geschrieben sind.</li>
+  <li>Ein Codeblock sind die Zeilen zwischen zwei Zäunen aus drei Backticks (<code>```</code>) oder drei Tilden (<code>~~~</code>), jeder Zaun auf einer eigenen Zeile. Ein Wort nach dem öffnenden Zaun, etwa <code>```bash</code>, nennt die Sprache; es bleibt im Text, erscheint aber nicht. Ein Block endet erst an einem Zaun aus demselben Zeichen, der mindestens so lang ist wie der öffnende, sodass in einem mit vier Backticks begonnenen Block eine Zeile aus drei eine Zeile des Blocks ist. Ohne schließenden Zaun reicht der Block bis zum Ende des Texts. Die Zäune, die die Formatleiste schreibt, sind länger als jede Folge von Backticks darin.</li>
+  <li>Ein Foto im Text ist eine Zeile <code>![Wörter](photo:…)</code>. Die Suche und Bildschirmleser finden die Wörter; andere Markdown-Apps zeigen sie oder ein fehlendes Bild.</li>
+  <li>Kreise, Pfeile und verdeckte Wörter werden als Zeichen um ihre Wörter geschrieben, die andere Markdown-Apps so zeigen, wie sie sind; manche Chat-Apps zeigen <code>||Wörter||</code> als Spoiler. In einer Tabelle trennt <code>||</code> Zellen.</li>
+  <li>Die Adresse eines App-Links beginnt mit <code>oldbrainfix://</code>, etwa <code>oldbrainfix://settings/backups</code>; eine Datei des geteilten Ordners ist <code>oldbrainfix://file/Scans/steuer.pdf</code>. Andere Markdown-Apps zeigen die Wörter des Links.</li>
+  <li>Für <a href="../reference/glossary.html#linked-from">Verlinkt von</a> wird nichts gespeichert: Es wird aus den Texten gelesen.</li>
+  <li>Ein Gerät mit Old Brain Fix 0.1 zeigt das Markdown und kann es nicht ändern.</li>
+</ul>
+</compendium-section>
+
+<compendium-section name="code">
+<h2>Ein Skript als Code behalten</h2>
+<p>
+  Der ganze Text einer <a href="../reference/glossary.html#plain-note">einfachen Notiz</a> kann Code
+  sein, etwa ein Skript. Die App nennt das einen
+  <a href="../reference/glossary.html#code-text">Code-Text</a>. Er erscheint genau so, wie er
+  geschrieben ist, in einer Schrift mit fester Breite auf heller Tönung, und seine Zeilen brechen
+  nicht um. Nichts darin ist ein Format, eine Tabelle, ein #Wort oder ein Statuskästchen. Im
+  Notiz-Editor lässt sich eine lange Zeile mit dem Finger seitwärts schieben. Auf einer Karte wird
+  sie am Rand abgeschnitten; der Editor zeigt sie ganz.
+</p>
+
+<h3>So wechselst du das Format</h3>
+<p>
+  Die Plakette <strong>Textformat</strong> erscheint bei einer einfachen Notiz. Sie zeigt das Format
+  des Texts und wechselt es zwischen <strong>Unformatierter Text</strong>, <strong>Formatierter
+  Text</strong> und <strong>Code</strong>.
+</p>
+<ul>
+  <li>Ein unformatierter Text kann formatiert oder Code werden.</li>
+  <li>Ein formatierter Text kann Code werden, sein Markdown bleibt, wie es geschrieben ist, aber er wird nicht direkt wieder unformatiert.</li>
+  <li>Ein Code-Text kann unformatiert oder formatiert werden.</li>
+</ul>
+<p>
+  Fügst du einen Text, der wie ein Skript oder Code aussieht, in den Text der Notiz ein, sagt der
+  Editor unter dem Text „Das sieht nach Code aus.“, mit <strong>Als Code behalten</strong>. Das Kreuz
+  lässt das Eingefügte, wie es ist. Ein solches Einfügen formatiert den Text nicht. Das Erfassen
+  fragt nie.
+</p>
+
+<h3>Beispiel</h3>
+<p>
+  Füge diese zwei Zeilen in eine leere einfache Notiz ein:
+</p>
+<pre><code>#!/bin/bash
+rsync -a ~/Dokumente /mnt/sicherung</code></pre>
+<p>
+  Die erste Zeile beginnt mit <code>#!/</code>, also sagt der Editor „Das sieht nach Code aus.“ Tippe
+  <strong>Als Code behalten</strong>. Der Text erscheint nun in der Schrift mit fester Breite, und
+  unter <strong>Sprache</strong> ist Shell schon gewählt, weil die erste Zeile <code>bash</code>
+  nennt. Die Wörter sind als Shell-Code eingefärbt.
+</p>
+
+<h3>Sprachen und Farben</h3>
+<p>
+  Ein Code-Text mit einer Sprache wird nach deren Syntax eingefärbt: Schlüsselwörter, Zeichenketten,
+  Kommentare, Zahlen und Ähnliches je in einer eigenen Farbe, im hellen wie im dunklen Aussehen. Die
+  App kennt Shell, Python, JavaScript/TypeScript, Rust, Dart, Kotlin, Java, C/C++, Go, SQL, JSON,
+  YAML, XML/HTML, CSS und Markdown. Die Sprache bleibt bei der Notiz und wird synchronisiert.
+  <strong>Keine Sprache</strong> zeigt den Text einfarbig, ebenso ein Gerät, das die Sprache nicht
+  kennt.
+</p>
+<p>
+  Weitere Sprachen kannst du aus eigenen
+  <a href="../reference/glossary.html#grammar">Grammatik</a>-Dateien hinzufügen.
+  <strong>Codesprachen …</strong> unter <strong>Sprache</strong> im Dialog Textformat öffnet ihre
+  Seite. Dort wählt <strong>Grammatik hinzufügen …</strong> die Datei. Ihre Sprache steht dann unter
+  <strong>Sprache</strong> zur Wahl und färbt Codeblöcke, die sie nennen, auf all deinen Geräten.
+  Nur du siehst Code danach eingefärbt; andere in einem geteilten Bereich sehen ihn nach ihren
+  eigenen Grammatiken. Eine Grammatik für eine Sprache, die die App kennt, ersetzt die mitgelieferte,
+  und <strong>Entfernen</strong> bringt die mitgelieferte zurück.
+</p>
+
+<h3>Grenzen</h3>
+<ul>
+  <li>Ein Code-Text hat keine Formatleiste und kein ☐. Ein ☐ darin bleibt ein Zeichen. Wird ein Text mit Statuskästchen zu Code, behält jedes Statuskästchen den Zustand, den es zeigt, als sein Zeichen.</li>
+  <li>Die Suche findet die Wörter eines Code-Texts, wie sie geschrieben sind. Teilen und Text kopieren geben ihn, wie er geschrieben ist, ohne Farben.</li>
+  <li>Eine Notiz mit Code-Text ist keine <a href="../reference/glossary.html#checklist">Checkliste</a>, <a href="../reference/glossary.html#shopping-list">Einkaufsliste</a>, <a href="../reference/glossary.html#tally">Strichliste</a> oder <a href="../reference/glossary.html#session">Einheit</a>. Ihre Plakette <strong>Art</strong> zeigt die Art nur an und kann sie nicht ändern, bis du das Textformat zurückstellst.</li>
+  <li>Der Verlauf der Notiz nennt jede Änderung des Textformats.</li>
+</ul>
+
+<h3>Auf dem Desktop</h3>
+<p>
+  Die Plakette <strong>Textformat</strong> steht bei den Plaketten des Notiz-Dialogs und öffnet
+  einen Dialog mit den drei Möglichkeiten. Ein Code-Text lässt sich mit Umschalt und dem Mausrad
+  oder mit seiner Bildlaufleiste seitwärts schieben. „Als Code behalten“ erscheint nach einem
+  Einfügen, das wie Code aussieht, unter dem Text.
+</p>
+
+<h3>Technische Details</h3>
+<ul>
+  <li>Ein eingefügter Text sieht wie Code aus, wenn er mit <code>#!/</code> beginnt oder wenn mindestens die Hälfte seiner drei oder mehr Zeilen auf <code>;</code>, <code>{</code> oder <code>}</code> endet, mit <code>}</code> beginnt oder mit einem Tab oder vier Leerzeichen eingerückt ist, ohne einen Listenpunkt zu beginnen.</li>
+  <li>Grammatikdateien sind Sublime-Syntaxdefinitionen (<code>.sublime-syntax</code>). Die App liest sie als Daten; nichts darin wird ausgeführt.</li>
+  <li>Eine Datei über 256 KiB, mehr als 32 Grammatiken oder eine Grammatik mit etwas, das die App nicht liest, wird mit dem Grund abgelehnt, und nichts wird hinzugefügt.</li>
+</ul>
+</compendium-section>
+
+<compendium-section name="table">
+<h2>Eine Tabelle in eine Notiz setzen</h2>
+<p>
+  Eine <a href="../reference/glossary.html#table">Tabelle</a> hält Reihen und Spalten in einem
+  formatierten Text fest, etwa Zählerstände oder eine Preisliste. Im Notiz-Editor bearbeitest du sie
+  direkt im Text: Ihre Reihen sind nummeriert und ihre Spalten mit Buchstaben bezeichnet, wie in
+  einer Tabellenkalkulation. Eingefügte Markdown-Tabellen werden genauso bearbeitet.
+</p>
+<compendium-frame device="phone" frame="compendium/formatted-text-transcripts-photo-texts/table-column-menu" alt="Eine Tabelle in einer Notiz mit dem Menü ihrer Spalte B">Ein Tippen auf den Buchstaben einer Spalte bietet Einfügen, Verschieben, Ausrichten, „Zeilen sortieren“ und Löschen.</compendium-frame>
+<p>
+  <strong>Tabelle</strong> in der Formatleiste setzt eine neue Tabelle an den Cursor, auf eigene
+  Zeilen: zwei leere Spalten, eine Kopfreihe und eine weitere Reihe. Der Cursor kommt in ihre erste
+  Zelle.
+</p>
+
+<h3>Beispiel</h3>
+<p>
+  Doppelklicke am Desktop die Karte deiner Zählerstände, klicke in den Text und dann
+  <strong>Tabelle</strong>. Tippe <code>Monat</code>, drücke Tab, tippe <code>Wasser</code>. Drücke Tab
+  und tippe <code>Januar</code>, drücke Tab und tippe <code>12,4</code>. Klicke <strong>+</strong>
+  unter der letzten Reihe, klicke die erste Zelle der neuen Reihe, tippe <code>Februar</code>, drücke
+  Tab und tippe <code>11,9</code>. Klicke <strong>Speichern</strong>. Die Karte zeigt ein Raster mit
+  „Monat“ und „Wasser“ fett als Kopfreihe, darunter die zwei Monate.
+</p>
+<p>
+  Auf dem Handy geht ↵ stattdessen zur Zelle darunter, sodass du eine Spalte von oben nach unten
+  füllen kannst.
+</p>
+
+<h3>Von Zelle zu Zelle</h3>
+<ul>
+  <li>Ein Tippen oder Klick auf eine Zelle bearbeitet sie an ihrem Platz. Eine Zelle hält eine Zeile.</li>
+  <li>Tab und Umschalt+Tab gehen Reihe für Reihe zur nächsten und zur vorigen Zelle. ↵ geht zur Zelle darunter. Die Pfeiltasten am Rand einer Zelle gehen zur Zelle daneben.</li>
+  <li>Hinter der ersten oder der letzten Zelle geht der Cursor in den Text vor oder nach der Tabelle. Die Pfeiltasten (auf dem Handy auch ◀ und ▶) gehen aus dem Text in die Tabelle.</li>
+  <li>Während du eine Zelle bearbeitest, bietet die Formatleiste ☐, fett, kursiv, durchgestrichen, Link und Code für ihre Wörter; auf dem Handy auch unterstrichen, Textfarbe und Schriftgröße. Auf dem Desktop bietet sie auch unterstrichen, mit Zeilenart, Textfarbe, Hervorhebung und Schriftgröße ausgegraut.</li>
+</ul>
+
+<h3>Reihen und Spalten</h3>
+<ul>
+  <li><strong>+</strong> unter der letzten Reihe und neben der letzten Spalte fügt eine Reihe oder eine Spalte hinzu.</li>
+  <li>Ein Tippen oder Klick auf die Nummer einer Reihe öffnet <strong>Zeile darüber einfügen</strong>, <strong>Zeile darunter einfügen</strong>, <strong>Nach oben</strong>, <strong>Nach unten</strong> und <strong>Zeile löschen</strong>.</li>
+  <li>Der Buchstabe einer Spalte öffnet <strong>Einfügen</strong> ▸ (<strong>Spalte links einfügen</strong>, <strong>Spalte rechts einfügen</strong>), <strong>Verschieben</strong> ▸ (<strong>Nach links</strong>, <strong>Nach rechts</strong>), <strong>Ausrichten</strong> ▸ (<strong>Linksbündig</strong>, <strong>Zentriert</strong>, <strong>Rechtsbündig</strong>), <strong>Zeilen sortieren</strong> ▸ und <strong>Spalte löschen</strong>. Spalte A hat zusätzlich den Schalter <strong>Erste Spalte als Überschriften</strong>.</li>
+  <li>Eine Reihe oder Spalte zu löschen, die Wörter enthält, fragt einmal nach, „Diese Zeile löschen?“ oder „Diese Spalte löschen?“, mit „Die Wörter in ihren Zellen werden aus der Notiz gelöscht.“ Die letzte Reihe oder Spalte zu löschen, löscht die Tabelle und fragt „Die Tabelle löschen?“.</li>
+  <li><strong>Als Zeilen zeigen</strong> zeigt die Markdown-Zeilen der Tabelle, um sie als Text zu bearbeiten. <strong>Als Tabelle zeigen</strong>, den Cursor aus den Zeilen zu bewegen oder das Feld zu verlassen zeigt wieder die Tabelle.</li>
+</ul>
+
+<h3>Die Reihen sortieren</h3>
+<p>
+  <strong>Zeilen sortieren</strong> ▸ unter dem Buchstaben einer Spalte bietet <strong>Zeilen nach
+  dieser Spalte sortieren</strong> und <strong>Zeilen nach dieser Spalte absteigend sortieren</strong>.
+  Beide bringen die Reihen unter der Kopfreihe im Text der Notiz in diese Reihenfolge. Eine Spalte
+  aus Zahlen sortiert nach der Zahl, auch mit einer Einheit oder einem Währungszeichen wie
+  „12,50 €“. Eine Spalte mit Datumsangaben sortiert nach dem Datum, jede andere alphabetisch, ohne
+  Groß- und Kleinschreibung und Umlaute zu unterscheiden. Leere Zellen kommen zuletzt.
+  <strong>Rückgängig</strong> nimmt das zurück; Reihen, die schon so stehen, ändern sich nicht.
+</p>
+<p>
+  Wo du eine Tabelle nur liest, sortiert ein Tippen oder Klick auf eine Zelle der Kopfreihe
+  stattdessen die gezeigten Reihen nach dieser Spalte: aufsteigend, dann absteigend, dann wieder wie
+  geschrieben. Ein Pfeil in dieser Zelle zeigt, wie. Das geht auf einer Karte, in einem Text, der
+  gelesen wird, im Vollbild, wo die Tabelle nur gelesen wird, und am Desktop auch in der Leseansicht
+  und im Markdown-Betrachter. Es öffnet weder die Tabelle noch die Notiz, der Text der Notiz bleibt,
+  wie er geschrieben ist, und die Reihenfolge ist beim Verlassen vergessen. Eine Karte zeigt dann
+  ihre ersten 10 Reihen in dieser Reihenfolge.
+</p>
+<p>
+  Im Vollbild, wo die Tabelle bearbeitet wird, bearbeitet ein Tippen oder Klick auf eine Zelle der
+  Kopfreihe diese Zelle. Der Buchstabe der Spalte bietet dann <strong>Sortiert zeigen</strong> ▸
+  <strong>Aufsteigend sortiert zeigen</strong>, <strong>Absteigend sortiert zeigen</strong> und
+  <strong>Wie geschrieben zeigen</strong>. Eine Reihe oder Spalte dort einzufügen, zu verschieben oder
+  zu löschen, zeigt die Reihen wieder wie geschrieben.
+</p>
+
+<h3>Die ganze Tabelle</h3>
+<ul>
+  <li>Auf dem Handy bietet ⋮ an der oberen rechten Ecke der Tabelle im Editor <strong>Kopieren</strong>, <strong>Nach oben</strong>, <strong>Nach unten</strong> und <strong>Tabelle löschen</strong>. Verschieben setzt die ganze Tabelle über oder unter den Block darüber oder darunter: einen Absatz, eine Liste, ein Zitat, eine Überschrift, einen Codeblock oder eine andere Tabelle. Eine Tabelle, die Wörter enthält, zu löschen, fragt vorher „Die Tabelle löschen?“. <strong>Rückgängig</strong> nimmt jeden Schritt zurück.</li>
+  <li>Am Desktop sitzt dasselbe ⋮ an der oberen rechten Ecke der Tabelle im Notiz-Dialog und im eigenen Fenster einer Notiz, auch solange der Text dort nur gezeigt wird. <strong>Rückgängig</strong> in der Leiste des Dialogs nimmt jeden Schritt zurück.</li>
+  <li>Für den Text um sie herum ist eine Tabelle ein Block. Was du direkt vor ihr tippst, kommt auf eine eigene Zeile; was du direkt nach ihr tippst, kommt unter sie, mit einer Leerzeile dazwischen.</li>
+  <li>Die Rücktaste direkt nach einer Tabelle oder das Löschen einer Auswahl, die eine enthält, löscht die ganze Tabelle. Solange die Zellen Wörter enthalten, fragt sie vorher.</li>
+  <li>Auf dem Handy bewegt sich eine Tabelle, die breiter als das Feld ist, seitwärts, wenn du über sie ziehst, und die Zeile über der Tastatur ist verborgen, während du eine Zelle bearbeitest.</li>
+</ul>
+
+<h3>Eine Tabelle lesen</h3>
+<p>
+  Auf einer Karte und wo du die Notiz nur lesen darfst, erscheint eine Tabelle als Raster in der
+  Größe des Texts. Ihre Kopfreihe ist fett, und eine lange Zelle bricht auf mehrere Zeilen um. Die
+  Kopfreihe bleibt sichtbar, während die Reihen rollen. Eine Karte zeigt die ersten 10 Reihen unter
+  der Kopfreihe; ein Knopf wie <strong>Alle 200 zeigen</strong> darunter zeigt an Ort und Stelle den
+  Rest.
+</p>
+<p>
+  Eine Tabelle, die breiter als ihr Platz ist, bewegt sich darin seitwärts, und die erste Spalte
+  bleibt stehen, solange sie Überschriften enthält. Auf dem Handy ziehst du über ihre Zellen oder
+  nimmst <strong>Tabelle seitlich verschieben</strong> darüber. Am Desktop nimmst du den Balken
+  darunter oder Umschalt und das Mausrad.
+</p>
+<p>
+  Ein Tippen oder Klick auf eine Tabelle öffnet sie im Vollbild, um sie von der Karte aus zu
+  bearbeiten oder nur zu lesen. Die Kopfreihe bleibt sichtbar, während die Reihen rollen, und ebenso
+  die erste Spalte, solange sie Überschriften enthält. Am Desktop verlassen Alt+Links, die
+  Zurück-Taste der Maus, Esc oder der Pfeil oben das Vollbild.
+</p>
+<p>
+  <strong>Kopieren</strong> oben legt die Tabelle in die Zwischenablage. Eine App, die formatierten
+  Text nimmt, etwa eine Mail oder ein Dokument, fügt sie als Tabelle ein; jede andere fügt ihre
+  Markdown-Zeilen ein, die in einer Notiz wieder dieselbe Tabelle ergeben. Jedes Statuskästchen geht
+  so mit, wie es sich zeigt, abgehakt oder nicht. Auf dem Handy bietet ⋮ an der oberen rechten Ecke
+  einer Tabelle auf einer Karte, in einem Text, der gelesen wird, und im Vollbild dasselbe
+  <strong>Kopieren</strong>. Am Desktop bietet ⋮ neben der oberen rechten Ecke einer Tabelle es auf
+  einer Karte, in einem Abschnitt, in der Leseansicht, im Markdown-Betrachter und im Vollbild. Ein
+  Tippen oder Klick auf ⋮ öffnet weder die Tabelle noch die Notiz.
+</p>
+
+<h3>Einige Zellen kopieren</h3>
+<p>
+  Auf dem Handy wählt langes Drücken auf eine Zelle sie aus, im Text eines Abschnitts, der gelesen
+  wird, in der Tabelle im Notiz-Editor und im Vollbild, aber nicht auf einer Karte. Zieh weiter, ohne
+  den Finger zu heben, um alle Zellen von dort bis zu der unter dem Finger auszuwählen.
+  <strong>Kopieren</strong> über den Zellen legt sie als eigene Tabelle in die Zwischenablage, die
+  erste Reihe als ihre Kopfreihe; das geht auch mit einer einzelnen Zelle. Bei einer Zelle findet
+  <strong>In der Notiz suchen</strong> ihre Wörter in der Notiz. Ein Tippen beendet die Auswahl. Eine
+  Auswahl, die im Text vor einer Tabelle beginnt, läuft durch ihre Zellen und wird als Text kopiert.
+</p>
+<p>
+  Am Desktop wählt Ziehen, das auf einer Zelle beginnt, alle Zellen von dort bis zu der unter dem
+  Mauszeiger aus. Das geht in einem Text, der gelesen wird, in der Leseansicht, im
+  Markdown-Betrachter, in der Tabelle im Notiz-Editor und im Vollbild, aber nicht auf einer Karte.
+  Umschalt+Klick wählt von der zuerst ausgewählten Zelle bis zu der angeklickten aus. Strg+C (Cmd+C
+  auf macOS) oder <strong>Kopieren</strong> im Rechtsklick-Menü kopiert die Zellen als eigene
+  Tabelle; bei einer Zelle findet <strong>In der Notiz suchen</strong> dort ihre Wörter in der Notiz.
+  Ein Klick auf die Tabelle, ein Klick daneben oder Esc beendet die Auswahl und tut sonst nichts.
+  Ziehen, das im Text vor einer Tabelle beginnt, wählt ihre Wörter als Text aus.
+</p>
+
+<h3>Technische Details</h3>
+<ul>
+  <li>Tabellen sind Tabellen nach GitHub Flavored Markdown (GFM). Jede Änderung schreibt die ganze Tabelle neu, jede Reihe als <code>| a | b |</code>, und lässt die Wörter in ihren Zellen, wie sie waren. Die Tabelle aus dem Beispiel steht so im Text:
+<pre><code>| Monat | Wasser |
+| --- | --- |
+| Januar | 12,4 |
+| Februar | 11,9 |</code></pre></li>
+  <li>Der Trenner einer ausgerichteten Spalte ist <code>:--</code> (links), <code>:-:</code> (zentriert) oder <code>--:</code> (rechts). <strong>Erste Spalte als Überschriften</strong> schreibt die Zeile <code>&lt;!-- first column headings --&gt;</code> über die Tabelle.</li>
+  <li>Markdown kennt keine Spaltenbreiten. Am Desktop kannst du den Rand einer Spalte breiter oder schmaler ziehen, aber diese Breite wird nicht behalten.</li>
+  <li>Eine Zeile, die direkt unter das Markdown einer Tabelle getippt wird, ohne Leerzeile dazwischen, wird eine Reihe von ihr.</li>
+</ul>
+</compendium-section>
+
+<compendium-section name="box">
+<h2>Ein Statuskästchen im Text abhaken</h2>
+<p>
+  Ein ☐, ✅ oder ❌ irgendwo im Text einer Notiz oder eines Abschnitts ist ein
+  <a href="../reference/glossary.html#box">Statuskästchen</a>: offen, abgehakt oder gescheitert. Damit
+  markierst du einen Punkt in einem Text, etwa „✅ v2 beim Kunden unterstützt“. Es wird beim
+  Speichern des Textes zum Statuskästchen, und das Zeichen, das du geschrieben hast, ist der Zustand,
+  mit dem es beginnt.
+</p>
+<compendium-frame device="phone" frame="formatted-text-transcripts-photo-texts/box" alt="Der Verlauf eines Kästchens am Handy">Jede Änderung des Kästchens, die älteste zuerst.</compendium-frame>
+<p>
+  Ein Tippen auf ein Statuskästchen öffnet am Finger ein Menü mit <strong>Abhaken</strong>,
+  <strong>Als gescheitert markieren</strong> und <strong>Wieder öffnen</strong>, ohne den aktuellen
+  Zustand. Deine Wahl wird neben dem Text gespeichert, mit Person und Zeitpunkt, und auf jedes Gerät
+  synchronisiert. Der Text selbst bleibt, wie er ist.
+</p>
+
+<h3>Beispiel</h3>
+<p>
+  Vor dem Urlaub schreibst du eine Notiz und tippst am Anfang jeder Zeile ☐ in der Formatleiste:
+</p>
+<pre><code>☐ Wasser abdrehen
+☐ Pflanzen gießen</code></pre>
+<p>
+  Tippe Zurück. Tippe auf der Karte der Notiz das erste ☐ und wähle <strong>Als gescheitert
+  markieren</strong>: Es zeigt ❌, denn der Hahn klemmt. Fünf Minuten später lässt er sich drehen,
+  also tippst du das Statuskästchen noch einmal und wählst <strong>Abhaken</strong>: Es zeigt ✅.
+  Tippe es noch einmal und wähle <strong>Verlauf</strong>. Die Liste zeigt beide Änderungen, die
+  älteste zuerst, jede mit Zustand, Person und Zeitpunkt.
+</p>
+<p>
+  Tippen geht auch. Tippe in einem formatierten Text <code>- [ ] Milch</code>: Sobald du das
+  Leerzeichen nach <code>]</code> tippst, wird die Zeile ein Listenpunkt mit einem offenen ☐ vor
+  „Milch“. Drücke die Eingabetaste, und die nächste Zeile beginnt ebenfalls mit einem offenen ☐.
+</p>
+
+<h3>Wo ein Statuskästchen gilt</h3>
+<ul>
+  <li>Ein Statuskästchen kann mitten in einem Wort oder einer Zeile stehen, in einem Listenpunkt, einem Zitat, den Wörtern eines Links und einer Tabellenzelle.</li>
+  <li>In Code im Text, in einem Codeblock, in der Adresse eines Links oder in einer Webadresse ist es keines. Andere Kästchen und Haken wie ☑ oder ✓ sind ebenfalls keine.</li>
+  <li>Du hakst Statuskästchen auf der Karte der Notiz ab, in ihren Abschnitten, im Notiz-Editor und in einer Tabelle im Vollbild. Ein Statuskästchen, das du gerade tippst, lässt sich abhaken, sobald der Text gespeichert ist.</li>
+  <li>☐ in der Formatleiste setzt ☐ am Cursor ein, auch mitten in einem Wort.</li>
+  <li>Der Cursor springt über ein Statuskästchen wie über ein Zeichen. Wird sein Zeichen gelöscht, ist das Statuskästchen gelöscht.</li>
+</ul>
+
+<h3>Statuskästchen tippen</h3>
+<ul>
+  <li>In einem formatierten Text wird ein Listenpunkt, der als Markdown-Aufgabe geschrieben ist, etwa <code>- [ ] Milch</code> oder <code>1. [x] Brot</code>, zu einem Statuskästchen: <code>[ ]</code> wird ☐, und <code>[x]</code> oder <code>[X]</code> wird ✅. Das geschieht, sobald du das Leerzeichen nach <code>]</code> tippst, wenn du eine solche Liste einfügst und wenn du eine Markdown-Datei importierst. In Code, einem Codeblock, einem Code-Text oder einem unformatierten Text bleibt es, wie es geschrieben ist.</li>
+  <li>Die Eingabetaste in einer Zeile, die nach Leerzeichen oder <code>- </code> mit einem Statuskästchen beginnt, setzt an den Anfang der nächsten Zeile ein offenes ☐ mit denselben Leerzeichen und <code>- </code>; Wörter nach dem Cursor kommen mit. In einer Zeile, die nur ihr Statuskästchen hält, leert die Eingabetaste die Zeile, zweimal beendet sie also die Statuskästchen. Das geschieht nicht in einem Codeblock oder einem Code-Text; am Desktop geschieht es im Notiz-Dialog.</li>
+</ul>
+
+<h3>Wer es abgehakt hat</h3>
+<ul>
+  <li><strong>Ticks zeigen</strong> zeigt nach jedem abgehakten Statuskästchen klein und grau, wer es zuletzt wann geändert hat, etwa „Ann, Di. 14:02“, oder „Du“ bei deinen eigenen. Eine ältere Änderung zeigt ihr Datum. Du findest es unter Diese Notiz im ⋮ der Karte der Notiz und als Plakette im Notiz-Editor, solange die Notiz oder ein Abschnitt ein Statuskästchen enthält. Es gilt für diese Notiz auf diesem Gerät.</li>
+  <li>Sobald ein Statuskästchen geändert wurde, hat sein Menü auch <strong>Verlauf</strong>: jede Änderung, die älteste zuerst, mit Zustand, Person und Zeitpunkt.</li>
+</ul>
+
+<h3>In einem geteilten Bereich</h3>
+<p>
+  Jeder mit einer Rolle in einem geteilten Bereich hakt dort jedes Statuskästchen jeder Notiz und
+  jedes Abschnitts ab. Statuskästchen hinzufügen, verschieben und löschen ist eine Änderung des
+  Textes und bleibt der Person, die die Notiz geschrieben hat, und den
+  <a href="../reference/glossary.html#manager">Verwaltern</a>. Eine Notiz im Papierkorb wird nicht
+  abgehakt. Wo du nicht abhaken darfst, hat das Menü eines schon geänderten Statuskästchens nur
+  Verlauf.
+</p>
+
+<h3>Kopien und Exporte</h3>
+<p>
+  Kopien, Weitergaben, Markdown-Dateien und gesendete Notizen zeigen jedes Statuskästchen in seinem
+  jetzigen Zustand. Text kopieren, Teilen und Als Markdown speichern schreiben einen Listenpunkt
+  eines formatierten Textes, der mit einem Statuskästchen beginnt, als Markdown-Aufgabe, sodass
+  andere Markdown-Apps ein Ankreuzfeld zeigen: ☐ als <code>- [ ]</code>, ✅ als <code>- [x]</code>
+  und ❌ als <code>- [x]</code> mit dem Rest des Punkts durchgestrichen. Die formatierte Kopie daneben
+  zeigt die Statuskästchen, wie sie sind.
+</p>
+
+<h3>Auf dem Desktop</h3>
+<p>
+  Ein Klick auf ein Statuskästchen öffnet sein Menü darunter, auch im Feld, das gerade bearbeitet
+  wird: ☐ <strong>Wieder öffnen</strong>, ✅ <strong>Abhaken</strong> und ❌ <strong>Als gescheitert
+  markieren</strong>, ohne den aktuellen Zustand, und, sobald es einmal geändert wurde,
+  <strong>Verlauf</strong>. Im Feld, das gerade bearbeitet wird, springen die Pfeiltasten über ein
+  Statuskästchen wie über ein Zeichen, und die Rücktaste dahinter oder Entf davor entfernt es mit
+  seiner Kennung. <strong>Ticks zeigen</strong> steht im ⋮ der Karte und ist im Notiz-Dialog eine
+  Plakette, die ein Klick umschaltet.
+</p>
+
+<h3>Technische Details</h3>
+<ul>
+  <li>Jedes Statuskästchen trägt eine Kennung, die nie zu sehen ist: vier unsichtbare Unicode-Tag-Zeichen direkt nach seinem Zeichen, damit jede Änderung ihr Statuskästchen nennen kann.</li>
+  <li>Die Änderungen werden als eigene Einträge neben dem Text gespeichert; das Zeichen im Text ist nur der Zustand, mit dem das Statuskästchen beginnt.</li>
+</ul>
+</compendium-section>
+
+<compendium-section name="tag">
+<h2>Notizen an einem #Wort finden</h2>
+<p>
+  Ein Wort mit „#“ davor, etwa „#Garten“, ist ein <a href="../reference/glossary.html#tag">#Wort</a>.
+  Es erscheint in der Akzentfarbe, auf Karten, in Abschnitten und im Editor. Ein Tippen darauf auf
+  einer Karte, in einem Abschnitt oder in einer Tabelle öffnet die Suche in allen Notizen nach dem
+  #Wort, so wie es geschrieben ist. Das #Wort in die Suche zu tippen, findet dasselbe. Für ein #Wort
+  wird nichts gespeichert: Es ist ein Wort des Texts.
+</p>
+
+<h3>Beispiel</h3>
+<p>
+  Tippe <code>#Garten</code> in zwei Notizen, die Saatgutbestellung und den Heckenschnitt, und
+  <code>#Gartenarbeit</code> in eine dritte Notiz über Werkzeug. Tippe #Garten auf der Karte der Saatgutbestellung. Die
+  Suche in allen Notizen öffnet sich mit „#Garten“ und findet alle drei, weil „#Gartenarbeit“ mit
+  „#Garten“ beginnt. Eine Notiz, die „Garten“ ohne „#“ enthält, wird nicht gefunden.
+</p>
+
+<h3>Was als #Wort zählt</h3>
+<ul>
+  <li>Ein #Wort besteht aus Buchstaben, Ziffern, „_“ und „-“ und enthält mindestens einen Buchstaben. „#to-do“ und „#v2“ zählen; „#126“ ist eine Zahl.</li>
+  <li>Ein „/“ verschachtelt ein #Wort: „#leben/gesundheit/rücken“ ist ein #Wort, unter „#leben/gesundheit“ und „#leben“. Die Suche nach „#leben“ findet es auch (siehe <a href="formatted-text-transcripts-photo-texts.html#tag-tree">Deine #Wörter durchstöbern</a>).</li>
+  <li>„# Titel“ mit Leerzeichen, „C#“ und das „#“ in einer Webadresse zählen nicht. In einem formatierten Text zählt auch ein „#Wort“ in Code, in einem Codeblock oder in der Adresse eines Links nicht, und in einem Code-Text zählt keines.</li>
+  <li>Die Suche nach einem #Wort unterscheidet nicht nach Groß- und Kleinschreibung: „#garten“ findet „#Garten“.</li>
+</ul>
+
+<h3>Auf dem Desktop</h3>
+<p>
+  Ein Klick auf ein #Wort schließt den Notiz-Dialog und durchsucht alle Notizen, wie auf dem Handy.
+  Im Feld, das gerade bearbeitet wird, setzt ein Klick auf ein #Wort den Cursor.
+</p>
+</compendium-section>
+
+<compendium-section name="tag-tree">
+<h2>Deine #Wörter durchstöbern</h2>
+<p>
+  Die Liste der #Wörter zeigt die #Wörter aller Notizen und ihrer Abschnitte. Die oberste Ebene
+  erscheint so, wie sie geschrieben ist („#leben“), jede Ebene darunter mit ihrem eigenen Wort
+  („gesundheit“), eingerückt. Neben jedem #Wort steht, wie viele Notizen es oder eines darunter
+  tragen. Zuerst zeigt nur die oberste Ebene; der Pfeil neben einem #Wort klappt die Ebenen darunter
+  auf. Ein Tippen auf ein #Wort führt zurück in die Liste der Bereiche und sucht dort danach.
+</p>
+<compendium-frame device="phone" frame="formatted-text-transcripts-photo-texts/tag-tree" alt="Die #Wörter als Baum, #life aufgeklappt">Neben jedem #Wort steht die Zahl seiner Notizen.</compendium-frame>
+
+<h3>Beispiel</h3>
+<p>
+  Zwei Notizen tragen „#leben/gesundheit“ und eine trägt „#leben/rücken“. Die Liste zeigt „#leben“
+  mit 3. Tippe den Pfeil daneben, und „gesundheit“ mit 2 und „rücken“ mit 1 erscheinen eingerückt
+  darunter. Tippe „gesundheit“: Die Liste der Bereiche sucht nach „#leben/gesundheit“ und findet die
+  zwei Notizen.
+</p>
+
+<h3>Die Zeile der #Wörter</h3>
+<p>
+  Solange die Suche der Liste der Bereiche leer ist, zeigt eine Zeile darunter deine meistgenutzten
+  #Wörter als Knöpfe: höchstens zwölf, die auf den meisten Notizen zuerst. <strong>Alle #Wörter
+  …</strong> beginnt die Zeile. Ein Tippen auf ein #Wort sucht danach. Ist die Zeile breiter als der
+  Bildschirm, verschiebt sie sich seitwärts unter dem Finger.
+</p>
+<p>
+  Tippst du „#“ in die Suche der Liste der Bereiche, zeigen sich die #Wörter, die mit dem Getippten
+  beginnen, als Knöpfe unter dem Feld, höchstens zwölf. Ein Tippen setzt eines ein, sodass du ein
+  #Wort findest, ohne seine genaue Schreibweise zu kennen.
+</p>
+
+<h3>Grenzen</h3>
+<ul>
+  <li>Jede Notiz zählt für ein #Wort einmal, wie oft sie es auch enthält. Notizen im Papierkorb bleiben weg.</li>
+  <li>Ein #Wort, das verschieden geschrieben ist („#Leben“, „#leben“), zeigt sich so, wie die meisten seiner Notizen es schreiben.</li>
+  <li>Solange ein gesperrter Bereich zu ist, fehlen die #Wörter seiner Notizen in der Zeile der #Wörter, in der Liste der #Wörter und in den Knöpfen, wie seine Notizen in jeder Liste fehlen.</li>
+</ul>
+
+<h3>Auf dem Desktop</h3>
+<p>
+  Die Zeile der meistgenutzten #Wörter steht unter der Suche von Alle Notizen, solange diese Suche
+  leer ist; <strong>Alle #Wörter …</strong> beendet sie. Ein Klick auf ein #Wort sucht dort danach,
+  und <strong>Alle #Wörter …</strong> zeigt die Liste der #Wörter in der Liste. Ist die Zeile breiter
+  als das Fenster, fehlen die am wenigsten genutzten #Wörter. Ein Klick auf ein #Wort in der Liste
+  der #Wörter zeigt Alle Notizen mit der Suche danach.
+</p>
+<p>
+  Tippst du „#“ in die Suche einer Liste, außer der des Papierkorbs, zeigen sich die #Wörter, die mit
+  dem Getippten beginnen, unter dem Feld, höchstens zwölf; ein Klick setzt eines ein. Der Desktop
+  hat keine <a href="../reference/glossary.html#area-lock">Bereichssperren</a> und lässt daher kein
+  #Wort weg.
+</p>
+</compendium-section>
+
+<compendium-section name="transcript">
+<h2>Die Worte einer Sprachaufnahme bekommen</h2>
+<p>
+  Die App schreibt auf, was eine Sprachaufnahme sagt. Dieser Text ist das
+  <a href="../reference/glossary.html#transcript">Transkript</a> der Aufnahme. Es entsteht auf deinem
+  Gerät, durch eine Spracherkennung namens Whisper. Whisper erkennt Deutsch und Englisch, je
+  nachdem, wonach die Aufnahme eher klingt.
+</p>
+<p>
+  Transkripte brauchen ein Sprachmodell, das du einmal herunterlädst. Danach bekommt jede Aufnahme
+  ihr Transkript im Hintergrund, eine Aufnahme nach der anderen, sobald ihre Notiz gespeichert ist.
+  Aufnahmen, die du vor dem Sprachmodell erfasst hast, folgen. Solange es läuft, steht „Wird
+  transkribiert …“ unter der Aufnahme. Die Aufnahme selbst bleibt immer erhalten.
+</p>
+
+<h3>Beispiel</h3>
+<p>
+  Nimm eine Sprachnotiz auf und sag „Am Montag den Installateur wegen der Therme anrufen“. Speichere
+  sie. Etwas später lautet der Text der Notiz:
+</p>
+<pre><code>-----8&lt;--------
+# Extracted text
+Am Montag den Installateur wegen der Therme anrufen.</code></pre>
+<p>
+  Die genauen Wörter hängen davon ab, was Whisper hört. Du kannst sie nun wie getippten Text
+  berichtigen, und die Suche findet die Notiz an „Installateur“.
+</p>
+
+<h3>Wohin das Transkript kommt</h3>
+<p>
+  Das Transkript kommt ganz in den eigenen Text der Notiz, sobald es fertig ist. In einer Notiz, die
+  schon Text hat, kommt es als Block nach dem Text, mit einer Leerzeile dazwischen. In einer leeren
+  Notiz ist es der ganze Text. Der Block beginnt mit der Zeile <code>-----8&lt;--------</code>, dann
+  der Zeile <code># Extracted text</code>, dann den Wörtern.
+</p>
+<p>
+  In einen formatierten Text kommt es so geschrieben, dass es genau so dasteht, wie es erkannt
+  wurde: Ein Zeichen wie <code>*</code> darin formatiert nichts. Von da an ist es Teil des Textes
+  der Notiz: Bearbeite, formatiere oder lösche es wie getippten
+  Text. Unter der Aufnahme bleibt nichts stehen, und eine Aufnahme ohne Sprache fügt nichts an. In
+  der Schnellnotiz des Handys kommt das Transkript, sobald es fertig ist, unter denselben zwei Zeilen
+  in das Textfeld (siehe <a href="../guide/capture-and-sort.html">Erfassen und sortieren</a>).
+  Fototexte und <a href="../reference/glossary.html#attachment-text">Anhangtexte</a> kommen ebenso in
+  den Text.
+</p>
+<p>
+  In einem geteilten Bereich schreibt das Gerät eines
+  <a href="../reference/glossary.html#member">Mitglieds</a> keinen Text in die Notiz einer anderen
+  Person. Das Gerät der Person, der die Notiz gehört, liest die Datei und fügt den Text an.
+</p>
+
+<h3>Namen richtig geschrieben</h3>
+<p>
+  Whisper bekommt die Namen deiner Bereiche und Themen vorgegeben, bevor es zuhört. Bei deutscher
+  Sprache bekommt es auch die englischen Wörter, die im Deutschen üblich sind, und die Wörter der
+  App wie Unsortiert, Routine und Agenda. So werden sie geschrieben, wie man sie schreibt. Wo Whisper
+  diese Vorgabe nur wiederholt, oder eine Folge von drei oder mehr dieser Namen, wird die
+  Wiederholung aus dem Transkript genommen.
+</p>
+
+<h3>Die Sprachmodelle</h3>
+<p>
+  Das Handy bietet ein Sprachmodell nach dem ersten Start an (siehe
+  <a href="../guide/getting-started.html">Erste Schritte</a>). <strong>Sprachmodell</strong> in den
+  Einstellungen bietet es jederzeit an, auf dem Handy und dem Desktop. Unter „Modell“ wählst du:
+</p>
+<ul>
+  <li><strong>Basis, 148 MB</strong>: schneller und genug für Deutsch oder Englisch allein.</li>
+  <li><strong>Klein, 488 MB</strong>: besser mit englischen Wörtern in deutscher Sprache, aber langsamer, und es braucht mehr Arbeitsspeicher.</li>
+</ul>
+<p>
+  Ein Modell zu wählen, lädt es herunter, mit Fortschritt und <strong>Abbrechen</strong>. Nur das
+  gewählte Modell wird behalten: Das vorige wird gelöscht, sobald das neue bereit ist. Ein
+  abgebrochener oder nicht passender Download behält nichts und sagt das.
+</p>
+<p>
+  <strong>Eigene Datei verwenden</strong> nimmt eine Modelldatei, die du schon auf dem Gerät hast,
+  statt eine herunterzuladen (siehe die technischen Details unten).
+</p>
+
+<h3>Eine Aufnahme abspielen</h3>
+<p>
+  Eine Aufnahme spielt weiter, wenn du ihre Notiz verlässt. Solange sie spielt, zeigt oben auf jeder
+  Seite eine schmale Leiste den Namen der Notiz und <strong>Anhalten</strong>: auf dem Handy unter der
+  Statusleiste, auf dem Desktop unter der Menüleiste. Tippe oder klicke den Namen, um die Notiz zu
+  öffnen. Die Leiste geht, wenn die Aufnahme endet oder angehalten wird. Auf der Seite der Notiz
+  selbst erscheint sie nicht, denn dort ist ein eigener Knopf zum Anhalten.
+</p>
+<p>
+  Auf dem Handy erscheint eine Aufnahme aus einem gesperrten Bereich, oder jede Aufnahme, solange
+  die <a href="../reference/glossary.html#app-lock">App-Sperre</a> gesperrt ist, als „Private
+  Aufnahme“, und ein Tippen fragt zuerst nach deiner PIN.
+</p>
+
+<h3>Grenzen</h3>
+<ul>
+  <li>Auf dem iPhone wird eine Sprachnachricht, die auf einem Android-Handy als Ogg-Datei in die App geteilt wurde, wie WhatsApp sie schickt, weder abgespielt noch transkribiert: iOS kann kein Ogg lesen. Aufnahmen aus Old Brain Fix spielen auf jedem Gerät.</li>
+  <li>Auf dem Desktop entstehen Transkripte, solange die App läuft.</li>
+</ul>
+
+<h3>Auf dem Desktop</h3>
+<p>
+  Das Sprachmodell ist eine Karte im Dialog Einstellungen, nach „Schnellnotiz“, mit denselben
+  Möglichkeiten. Transkripte funktionieren wie auf dem Handy.
+</p>
+
+<h3>Technische Details</h3>
+<ul>
+  <li>Jeder Download eines Modells kommt nur aus der eigenen Veröffentlichung von Old Brain Fix auf GitHub und wird vor der Verwendung gegen eine feste Prüfsumme geprüft.</li>
+  <li><strong>Eigene Datei verwenden</strong> nimmt die mehrsprachige <code>ggml-base.bin</code> oder <code>ggml-small.bin</code> von whisper.cpp, erkannt an ihrer Prüfsumme, wie auch immer die Datei heißt. Jede andere Datei wird abgelehnt.</li>
+  <li>Texte, die frühere Versionen neben einer Aufnahme, einem Foto oder einer Datei aufbewahrt haben, auch einer inzwischen entfernten, kamen beim ersten Start nach dem Update einmal so in ihre Notizen.</li>
+</ul>
+</compendium-section>
+
+<compendium-section name="photo-text">
+<h2>Den Text eines Fotos bekommen</h2>
+<p>
+  Die App liest den Text auf einem Foto oder Bild, etwa einem Kassenbon, einem Schild oder einem
+  Brief. Dieser Text ist der <a href="../reference/glossary.html#photo-text">Fototext</a> des Fotos.
+  Er wird auf deinem Gerät gelesen, mit einer Texterkennung, die Teil der App ist: Nichts wird
+  heruntergeladen, und nichts verlässt das Gerät.
+</p>
+<p>
+  Das Lesen behält die Zeilen so, wie sie auf dem Foto liegen, sodass ein Preis auf der Zeile seines
+  Artikels bleibt. Es liest deutsche Buchstaben (ä, ö, ü, ß) und das Zeichen €. Fotos werden im
+  Hintergrund gelesen, eins nach dem anderen, sobald die Notiz gespeichert ist; das Erfassen wartet
+  nie darauf.
+</p>
+
+<h3>Beispiel</h3>
+<p>
+  Tippe auf der <a href="../reference/glossary.html#dashboard">Startseite</a> <strong>Foto</strong>
+  und fotografiere einen Beleg vom Bäcker. Tippe <strong>1 Std.</strong> Etwas später zeigt die Karte
+  der Notiz das Foto, und der Text der Notiz enthält:
+</p>
+<pre><code>-----8&lt;--------
+# Extracted text
+Roggenbrot 3,20 €
+2 Brezeln 1,80 €
+Summe 5,00 €</code></pre>
+<p>
+  Jeder Preis bleibt auf der Zeile seines Artikels, wie auf dem Papier. Du kannst die Zeilen nun wie
+  getippten Text berichtigen, und die Suche findet die Notiz an „Brezeln“.
+</p>
+
+<h3>Wohin der Fototext kommt</h3>
+<p>
+  Der Fototext kommt wie ein Transkript in den eigenen Text der Notiz, unter den Zeilen
+  <code>-----8&lt;--------</code> und <code># Extracted text</code>. Von da an bearbeitest du ihn wie
+  getippten Text, und unter dem Foto steht nichts. Eine Notiz, die nur aus einem Foto, einer Aufnahme
+  oder einer Datei gemacht wurde, beginnt daher mit der Zeile <code>-----8&lt;--------</code>. Wie
+  jede Notiz heißt sie nach ihrem eigenen Text: auf ihrer Karte, in der Agenda, in Benachrichtigungen
+  und im Kalender.
+</p>
+
+<h3>Grenzen</h3>
+<ul>
+  <li>Bei einer stark gewölbten Seite können Zeilen fehlen.</li>
+  <li>Auf dem Desktop werden Fototexte ebenso gelesen, solange die App läuft.</li>
+</ul>
+
+<h3>Technische Details</h3>
+<ul>
+  <li>Die Texterkennung ist RustO, mit den Modellen PP-OCRv6 Tiny von PaddleOCR, die mit der App kommen.</li>
+</ul>
+</compendium-section>
+
+<compendium-section name="attachment">
+<h2>Eine Datei an eine Notiz hängen</h2>
+<p>
+  Du kannst jede Datei an eine Notiz hängen: ein PDF, ein Word-Dokument, eine Tabellenkalkulation,
+  ein <code>.zip</code>. Die Datei ist ein <a href="../reference/glossary.html#attachment">Anhang</a>.
+  Sie bleibt, wie sie ist, mit Name, Art und Größe, auf all deinen Geräten und bei allen, mit denen
+  du den Bereich der Notiz teilst.
+</p>
+
+<h3>Wie eine Datei hereinkommt</h3>
+<ul>
+  <li><strong>Datei</strong> beim Erfassen und im Abschnitt „Schnell“ der Startseite.</li>
+  <li>Die Datei aus einer anderen App mit Old Brain Fix teilen.</li>
+  <li><strong>Datei anhängen …</strong> unter Hinzufügen auf der Leiste des Notiz-Editors.</li>
+</ul>
+<p>
+  Eine Datei, die größer als 256 MB ist, wird nicht angehängt, und die App sagt es oben. Eine Notiz,
+  die nur aus einer Datei gemacht wurde, zeigt die Datei als ihre Karte. Solange sie keinen Text hat,
+  heißt sie nach der Datei, auch in Alarmen.
+</p>
+
+<h3>Eine Datei öffnen</h3>
+<p>
+  Ein Tippen auf ein PDF zeigt es in der App, im Vollbild, wie ein Foto. Wische zur Seite, um seine
+  Seiten umzublättern, und zieh zwei Finger auseinander, um es zu vergrößern. Eine vergrößerte Seite
+  bewegt sich unter dem Finger und blättert erst wieder um, wenn sie ihre Größe zurückhat. „Seite 2
+  von 12“ oben sagt, welche Seite zu sehen ist. <strong>In anderer App öffnen</strong> in seinem ⋮
+  gibt es an die App des Handys für PDFs. Zurück schließt es. Ein PDF, das das Handy nicht zeigen
+  kann, etwa eines mit Passwort, öffnet sich stattdessen mit der App des Handys für PDFs.
+</p>
+<p>
+  Ein Tippen auf jeden anderen Anhang, etwa eine Word- oder Excel-Datei, öffnet ihn mit der App des
+  Handys für diese Art. Ein Anhang, der noch nicht auf das Handy synchronisiert ist oder den keine
+  App öffnet, wird oben gemeldet. Eine Android-App (<code>.apk</code>) fragt zuerst „Trotzdem
+  öffnen?“ und nennt, wer sie angehängt hat, wenn es eine andere Person war.
+</p>
+
+<h3>Der Text einer Datei</h3>
+<p>
+  Die App liest den Text aus einer Datei, wo ihr Format es erlaubt. Das ist der
+  <a href="../reference/glossary.html#attachment-text">Anhangtext</a> der Datei. Er kommt wie ein
+  Transkript in den eigenen Text der Notiz, unter den Zeilen <code>-----8&lt;--------</code> und
+  <code># Extracted text</code>, und du bearbeitest ihn wie getippten Text. Unter dem Anhang steht
+  nichts. Die Suche findet den Text in der Notiz, und sie findet auch den Namen der Datei.
+</p>
+<ul>
+  <li>Ein PDF gibt seinen eigenen Text, und seine gescannten Seiten werden mit derselben Texterkennung gelesen wie Fotos.</li>
+  <li><code>.docx</code>-, <code>.odt</code>-, <code>.xlsx</code>- und <code>.ods</code>-Dateien geben ihren Text, ebenso reine Text- und Markdown-Dateien.</li>
+  <li>Ein Word-Dokument und ein OpenDocument-Text behalten Überschriften, Fett, Kursiv, Listen, Tabellen und Links. Ein PDF behält Überschriften, Fett, Kursiv und Aufzählungen.</li>
+  <li>Ein altes <code>.doc</code> hat keinen Text, ebenso wenig andere Dateien wie ein <code>.zip</code>.</li>
+</ul>
+<p>
+  In einem formatierten Text zeigen sich die Formate sofort. In einem noch nicht formatierten Text
+  steht der Anhangtext mit seinen Zeichen da, etwa <code>**</code>. <strong>Als formatierten Text
+  zeigen</strong> unter dem Text im Notiz-Editor macht den Text der Notiz mit einem Tippen oder Klick
+  zu formatiertem Text.
+</p>
+<p>
+  Das Handy liest ein PDF bis zehn Seiten und andere Dateien bis 10 MB selbst, im Hintergrund. Ein
+  längeres PDF oder eine größere Datei überlässt es deinem Computer. Bis der Computer sie gelesen hat
+  und der Text der Notiz zurück synchronisiert ist, zeigt das Handy „Der Text folgt vom Computer.“
+</p>
+
+<h3>Beispiel</h3>
+<p>
+  Tippe auf dem Handy auf der Startseite <strong>Datei</strong> und wähle
+  <code>Mietvertrag 2026.pdf</code>, einen gescannten Mietvertrag mit 12 Seiten. Tippe <strong>30
+  Min.</strong> Die Karte zeigt die Datei mit Größe und Seiten. Da das PDF länger als zehn Seiten ist,
+  zeigt das Handy „Der Text folgt vom Computer.“ Sobald deine Desktop-App gelaufen ist und
+  synchronisiert hat, steht der Text des Mietvertrags im Text der Notiz, und eine Suche nach
+  „Kaution“ findet die Notiz, wenn der Vertrag dieses Wort enthält.
+</p>
+
+<h3>Erneut lesen oder entfernen</h3>
+<p>
+  Im Notiz-Editor liest <strong>Text erneut lesen</strong> unter jedem Anhang ihn neu und fügt dem
+  Text der Notiz einen weiteren Block an. <strong>Anhang entfernen</strong> fragt einmal und entfernt
+  die Datei von all deinen Geräten; der Text in der Notiz bleibt. Das ⋮ der Karte bietet Anhang
+  entfernen auch an, unter Aufräumen (siehe
+  <a href="formatted-text-transcripts-photo-texts.html#generated">Eine Aufnahme, ein Foto oder eine
+  Datei erneut lesen oder entfernen</a>).
+</p>
+
+<h3>Auf dem Desktop</h3>
+<ul>
+  <li>Eine Datei, die du auf das Fenster ziehst, wartet in der Schnellnotiz und wird mit dem, was du tippst, als eine Notiz gespeichert. Auf den Notiz-Dialog gezogen, kommt sie an diese Notiz.</li>
+  <li><strong>Datei anhängen …</strong> unter Hinzufügen im Notiz-Dialog und im ⋮ einer Karte ▸ Hinzufügen wählt Dateien im Dialog des Systems.</li>
+  <li>Ein Klick auf eine Datei öffnet eine Kopie mit dem Programm, das der Computer für ihre Art hat. Eine Datei, die noch nicht auf den Computer synchronisiert ist oder die kein Programm öffnet, wird oben gemeldet.</li>
+  <li>Eine Datei, die ein Programm starten könnte, etwa eine <code>.exe</code>, ein Skript oder eine Verknüpfung, fragt zuerst „Trotzdem öffnen?“ und nennt, wer sie angehängt hat, wenn es eine andere Person war. Dokumente, Bilder, Ton, Video und <code>.zip</code>-Dateien öffnen sofort.</li>
+  <li>Der Computer liest im Hintergrund den Text jeder wartenden Datei, auch ein längeres PDF oder eine größere Datei, die ein Handy ihm überlassen hat. Er fügt den Text der Notiz an, und die Notiz kommt mit dem Synchronisieren auf das Handy.</li>
+  <li>Eine Datei, deren Text sich nicht lesen lässt, bekommt keinen und wird erst wieder gelesen, wenn du <strong>Text erneut lesen</strong> klickst.</li>
+  <li>Der Notiz-Dialog hat unter jeder Datei dieselben Knöpfe wie der Notiz-Editor des Handys.</li>
+</ul>
+
+<h3>Technische Details</h3>
+<ul>
+  <li>Größte Datei: 256 MB.</li>
+  <li>Das Handy liest ein PDF bis 10 Seiten und andere Dateien bis 10 MB selbst; den Rest liest der Computer.</li>
+  <li>Formate mit Text: PDF (eigener Text, und gescannte Seiten per Texterkennung), <code>.docx</code>, <code>.odt</code>, <code>.xlsx</code>, <code>.ods</code>, reiner Text und Markdown.</li>
+</ul>
+</compendium-section>
+
+<compendium-section name="print-in">
+<h2>Eine Seite in eine Notiz drucken</h2>
+<p>
+  Manche Apps, etwa Banking-Apps, Dokumentbetrachter und Firmenprogramme, sperren Teilen und
+  Kopieren. Fast jede App kann aber drucken. Auf Android ist Old Brain Fix ein Drucker: Wenn du
+  dorthin druckst, öffnet sich das Erfassen mit den gedruckten Seiten als PDF-Anhang. Das PDF ist
+  nach dem Dokument benannt, genauso wie wenn du ein PDF mit der App teilst.
+</p>
+<p>
+  Tippe, lege die Notiz ab oder stelle eine Erinnerung wie gewohnt. Verlässt du das Erfassen, ohne
+  zu wählen, wird die Notiz mit dem <a href="../reference/glossary.html#nudge">Stupser</a> in 1 Std.
+  gespeichert. Ihr Text wird gelesen wie bei jedem angehängten PDF: Das Handy liest bis zu zehn
+  Seiten, und ein längeres PDF liest dein Computer, dessen Text dann zurück synchronisiert wird.
+</p>
+
+<h3>Beispiel</h3>
+<p>
+  Deine Banking-App zeigt den Kontoauszug für März, bietet aber kein Teilen. Tippe
+  <strong>Drucken</strong> in der Banking-App, wähle <strong>Old Brain Fix</strong> als Drucker und
+  tippe den Druckknopf. Das Erfassen öffnet sich mit <code>Kontoauszug März.pdf</code> als Anhang.
+  Tippe <strong>10 Min.</strong> Die Notiz hält das PDF, und sobald der Text gelesen ist, steht der
+  Text des Auszugs in der Notiz.
+</p>
+
+<h3>Den Drucker einschalten</h3>
+<p>
+  Einstellungen ▸ Erfassen ▸ <strong>An Old Brain Fix drucken</strong> sagt, ob der Drucker an ist.
+  Wo die Zeile schon Ein sagt, ist nichts einzuschalten. Android hat diesen Schalter in seinen
+  eigenen Druckeinstellungen, auf vielen Handys unter Verbundene Geräte ▸ Verbindungseinstellungen ▸
+  Drucken. Eine App kann ihn nicht selbst einschalten, daher bringt dich <strong>Druckeinstellungen
+  öffnen</strong> dorthin. Wo Android nicht sagt, ob er an ist, sagt die Zeile, wie er eingeschaltet
+  wird.
+</p>
+
+<h3>Grenzen</h3>
+<ul>
+  <li>Android sagt nicht, welche App gedruckt hat, daher nennt der <a href="../reference/glossary.html#capture-context">Erfassungskontext</a> der Notiz keine App.</li>
+  <li>Wo Android die App nicht von selbst nach vorn kommen lässt, warten die gedruckten Seiten. Das Erfassen öffnet sich mit ihnen, wenn du die App das nächste Mal öffnest.</li>
+</ul>
+
+<h3>Auf dem iPhone</h3>
+<p>
+  Das iPhone kennt keine Drucker anderer Apps. Tippe <strong>Drucken</strong>, zieh die Vorschau mit
+  zwei Fingern auf, damit sie sich als PDF öffnet, dann tippe Teilen ▸ <strong>Old Brain
+  Fix</strong>. Eine kleine Karte sagt, dass das PDF aufbewahrt wurde. Das Erfassen öffnet sich damit,
+  wenn die App das nächste Mal geöffnet wird oder zurückkommt.
+</p>
+
+<h3>Auf dem Desktop</h3>
+<p>
+  Der Druckdialog des Systems speichert eine Seite als PDF: „Microsoft Print to PDF“ unter Windows,
+  PDF ▸ „Als PDF sichern“ unter macOS, „In Datei drucken“ unter Linux. Zieh das PDF auf das Fenster
+  von Old Brain Fix. Es wartet in der Schnellnotiz wie jede andere Datei, und Strg+Enter speichert
+  die Notiz.
+</p>
+</compendium-section>
+
+<compendium-section name="generated">
+<h2>Eine Aufnahme, ein Foto oder eine Datei erneut lesen oder entfernen</h2>
+<p>
+  Ein Transkript, Fototext oder Anhangtext ist Teil des Textes der Notiz, sobald er gelesen ist;
+  unter der Datei bleibt nichts stehen. Du kannst eine Datei trotzdem neu lesen lassen, oder die
+  Datei entfernen und ihren Text behalten. Die Knöpfe stehen im Notiz-Editor unter jeder Aufnahme,
+  jedem Foto und jeder Datei, auch denen eines Abschnitts einer zusammengeführten Notiz.
+</p>
+
+<h3>Erneut lesen</h3>
+<p>
+  <strong>Erneut transkribieren</strong> unter einer Aufnahme und <strong>Text erneut lesen</strong>
+  unter einem Foto oder einer Datei lesen die Datei neu. Sie fügen nach dem Text der Notiz einen
+  weiteren Block an, der mit <code>-----8&lt;--------</code> und <code># Extracted text</code>
+  beginnt. Die früheren Blöcke bleiben, wie du sie bearbeitet hast.
+</p>
+<p>
+  Diese Knöpfe erscheinen, solange die Datei auf diesem Gerät ist, das Sprachmodell oder die
+  Texterkennung dort läuft und du die Notiz ändern darfst. Kommt nichts dabei heraus, sagt eine
+  Meldung oben das; tippe darauf, um den Grund zu sehen. Die Datei bleibt.
+</p>
+
+<h3>Entfernen</h3>
+<p>
+  <strong>Aufnahme entfernen</strong>, <strong>Foto entfernen</strong> und <strong>Anhang
+  entfernen</strong> fragen einmal nach: „Diese Aufnahme entfernen?“, „Dieses Foto entfernen?“ oder
+  „Diesen Anhang entfernen?“. Nach <strong>Entfernen</strong> verschwindet die Datei von all deinen
+  Geräten und bei allen, mit denen du den Bereich der Notiz teilst. Nur die Datei geht: Der Text, der
+  schon in der Notiz steht, bleibt, wie er ist.
+</p>
+<p>
+  Das ⋮ der Karte bietet die Knöpfe zum Entfernen auch an, unter Aufräumen, für die eigenen Dateien
+  der Notiz. In einem geteilten Bereich tut ein Mitglied all das nur bei seinen eigenen Notizen.
+</p>
+
+<h3>Beispiel</h3>
+<p>
+  Das Transkript einer Sprachnotiz lautet „Am Montag den Installateur wegen der Therme anrufen“,
+  aber du hast inzwischen das Modell <strong>Klein, 488 MB</strong> geladen und willst eine zweite
+  Lesung. Drücke lange auf die Karte und tippe <strong>Erneut transkribieren</strong>. Ein zweiter
+  Block mit <code>-----8&lt;--------</code> und <code># Extracted text</code> erscheint nach dem
+  ersten. Behalte den besseren und lösche den anderen. Tippe dann <strong>Aufnahme entfernen</strong>
+  und <strong>Entfernen</strong>: Die Aufnahme ist von jedem Gerät verschwunden, und der Text bleibt
+  in der Notiz.
+</p>
+
+<h3>Auf dem Desktop</h3>
+<p>
+  All diese Knöpfe stehen im Notiz-Dialog, unter jedem Foto, jeder Aufnahme und jeder Datei. Das ⋮
+  der Karte hat keinen davon.
+</p>
+</compendium-section>
+
+<compendium-section name="search">
+<h2>Deine Notizen durchsuchen</h2>
+<p>
+  Die Suche findet Notizen an jedem Wort darin. Sie sucht im Text einer Notiz und ihrer Abschnitte,
+  samt der Transkripte, Fototexte und Anhangtexte darin. Sie sucht auch in den Namen ihrer Anhänge,
+  in den Textzeilen der Einträge ihrer Strichliste und in den
+  <a href="../reference/glossary.html#line">Zeilen</a> ihrer Checkliste oder Einkaufsliste. Groß- und
+  Kleinschreibung spielen keine Rolle, Akzente und Umlaute auch nicht.
+</p>
+<compendium-frame device="phone" frame="compendium/formatted-text-transcripts-photo-texts/find-bar" alt="Die Suchleiste in einer offenen Notiz mit einem zweimal gefundenen Wort">„In der Notiz suchen“ markiert jede Stelle und geht mit den Pfeilen durch sie.</compendium-frame>
+
+<h3>Beispiel: ein Wort finden</h3>
+<p>
+  Tippe auf der Startseite <strong>Bereiche</strong> und tippe <code>muller</code> in <strong>Alle
+  Notizen durchsuchen</strong>. Die Suche findet jede Notiz, die „Müller“ enthält, weil Umlaute keine
+  Rolle spielen; „strasse“ findet ebenso „Straße“. Ein Tippfehler findet nichts.
+</p>
+
+<h3>Beispiel: eine Art von Notiz finden</h3>
+<p>
+  Tippe <code>+art:zugang bank</code>. Die Liste zeigt nur die
+  <a href="../reference/glossary.html#login">Zugänge</a>, die „bank“ enthalten. Tippe
+  <code>+art:zugang</code> allein, um jeden Zugang zu sehen.
+</p>
+
+<h3>Beispiel: Bereiche und ein Thema weglassen</h3>
+<p>
+  Tippe <code>-bereich:Auto,Arbeit -thema:Leute</code>. Die Liste zeigt jede Notiz, die weder im
+  Bereich Auto noch im Bereich Arbeit liegt und in keinem Thema namens Leute, in welchem Bereich auch
+  immer. Mit einem Wort dazu, etwa <code>-bereich:Auto,Arbeit milch</code>, findest du nur die
+  Notizen, die es enthalten.
+</p>
+
+<h3>Wo du suchst</h3>
+<p>
+  Der Notizbrowser hat auf jeder Ebene ein Suchfeld: „Alle Notizen durchsuchen“ in der Liste der
+  Bereiche, „Diesen Bereich durchsuchen“ und „Dieses Thema durchsuchen“ darunter. Auf dem Handy
+  scrollt das Feld mit der Liste weg und kommt wieder, sobald du ein wenig zurückscrollst; solange es
+  den Cursor oder eine Suche hat, bleibt es stehen. Die obere Leiste und der Streifen darunter haben
+  eine gemeinsame, von der Seite abgesetzte Farbe, mit einer Linie unter dem Streifen, und die
+  Notizen laufen unter ihm durch.
+</p>
+<p>
+  Ein formatierter Text wird so durchsucht, wie er sich liest: „fett“ findet „**fett**“, und die
+  Markdown-Zeichen werden nirgends gefunden. Auf dem Handy zeigen sich die Notizen eines gesperrten
+  Bereichs nur, solange er offen ist, wie bei jeder Suche.
+</p>
+
+<h3>Filter</h3>
+<p>
+  Ein Filter behält nur manche Notizen in der Liste oder lässt manche weg. Er beginnt mit
+  <code>+</code> zum Behalten oder <code>-</code> zum Weglassen, dann ein Filterwort, ein Doppelpunkt
+  und ein Name:
+</p>
+<ul>
+  <li><code>+art:</code> die <a href="../reference/glossary.html#kind">Art</a>, ihr Name in einem Wort, kleingeschrieben: <code>einfachenotiz</code>, <code>checkliste</code>, <code>einkaufsliste</code>, <code>strichliste</code>, <code>einheit</code>, <code>person</code>, <code>konto</code> oder <code>zugang</code>.</li>
+  <li><code>+bereich:</code> der Bereich, mit seinem Namen.</li>
+  <li><code>+thema:</code> das Thema, mit seinem Namen, in jedem Bereich.</li>
+  <li><code>+wort:</code> das #Wort, mit oder ohne #. <code>+wort:leben</code> findet auch <code>#leben/gesundheit</code>.</li>
+</ul>
+<p>
+  Mehrere Namen trennst du mit Kommas; jeder davon zählt. <code>+bereich:Auto,Arbeit</code> behält
+  die Notizen in Auto oder in Arbeit. Ein Name mit Leerzeichen oder Komma steht in
+  Anführungszeichen: <code>+bereich:"Altes Auto",Arbeit</code>. Verschiedene Filter müssen alle
+  gelten.
+</p>
+<ul>
+  <li>Allein zeigen Filter jede Notiz, die sie behalten. Mit Wörtern zeigen sie die, die sie enthalten, wo die Filter auch stehen.</li>
+  <li>Groß- und Kleinschreibung, Akzente und Umlaute zählen nicht. Ein Bereich oder Thema, das die App am Anfang angelegt hat, etwa Haushalt, gilt mit dem Namen, den du siehst, und mit seinem englischen Namen.</li>
+  <li>Die englischen Wörter gelten auch: <code>+kind:</code>, <code>+area:</code>, <code>+topic:</code> und <code>+tag:</code>, und für die Arten <code>plainnote</code>, <code>checklist</code>, <code>shoppinglist</code>, <code>tally</code>, <code>session</code>, <code>person</code>, <code>account</code> und <code>login</code>.</li>
+  <li>Jeder Filter zählt einmal mit + und einmal mit -; ein zweiter wird als Text gesucht.</li>
+  <li>Ein Wort ohne + oder -, etwa <code>art:zugang</code>, wird als Text gesucht. Ebenso ein Filter, dessen Name nichts trifft, etwa <code>+art:frosch</code> oder <code>+bereich:Boot</code>.</li>
+  <li><strong>Zugänge</strong>, <strong>Strichlisten</strong>, <strong>Einkaufslisten</strong> und <strong>Checklisten</strong> auf der Startseite öffnen diese Suche mit ihrem Filter. Auf dem Handy fragen sie zuerst nach Fingerabdruck oder PIN, um einen gesperrten Bereich zu öffnen.</li>
+</ul>
+<p>
+  Du musst die Wörter nicht kennen. In allen Notizen, einem Bereich oder einem Thema tippst du
+  <code>+</code> oder <code>-</code>, und eine Liste unter dem Feld bietet die vier Filter an. Nach
+  dem Doppelpunkt und nach jedem Komma bietet sie die Arten, Bereiche, Themen oder #Wörter an, die
+  mit dem Getippten beginnen. Ein Thema zeigt seinen Bereich daneben.
+</p>
+<ul>
+  <li>Tippe eine Zeile, um sie zu übernehmen. Mit einer Tastatur übernehmen Tab oder Enter die markierte Zeile, und die Pfeiltasten markieren eine andere.</li>
+  <li>Ein Name mit Leerzeichen oder Komma bekommt seine Anführungszeichen von selbst.</li>
+  <li>Escape schließt die Liste und behält, was du getippt hast. Ebenso Weitertippen über das Angebotene hinaus.</li>
+  <li>Die Liste bietet nur an, was du sehen kannst: nicht die Themen und #Wörter eines gesperrten Bereichs, solange er geschlossen ist, und nicht ihn selbst.</li>
+</ul>
+
+<h3>Die gefundenen Stellen</h3>
+<p>
+  Auf dem Handy listet jede Karte einer Suche die ersten drei Stellen, die in ihrer Notiz gefunden
+  wurden: in der Detailansicht über ihrem Text, in der <a href="../reference/glossary.html#compact-view">Kompaktansicht</a> darunter. Jede zeigt ihre Zeile
+  mit dem Wort auf einer Tönung, dann „+2 weitere“, wenn es mehr gibt. Ein Tippen auf eine Stelle
+  öffnet die Notiz dort; ein Tippen auf die Karte öffnet sie an ihrer ersten Stelle. Eine Tabelle mit
+  einer gefundenen Stelle zeigt alle ihre Reihen.
+</p>
+<p>
+  Die geöffnete Notiz zeigt jede Stelle auf einer Tönung und unter ihrer oberen Leiste die
+  Suchleiste: „3 von 12“, ↑ und ↓ zur Stelle davor und danach, die Wörter dort änderbar, und ✕, um
+  sie zu schließen. Auch das Verlassen der Notiz schließt sie. Sie findet im Text, der bearbeitet
+  wird, wie in einem, der nur gelesen wird. Die Lupe in der oberen Leiste der Notiz öffnet die
+  Suchleiste auch ohne Suche. <strong>Alle Notizen durchsuchen</strong> in der Suchleiste, zwischen ↓
+  und ✕, sucht ihre Wörter in allen Notizen; Zurück führt wieder zur Notiz.
+</p>
+<p>
+  Wörter, die du in einer Notiz durch langes Drücken auswählst, zeigen knapp darüber eine kleine
+  Leiste: <strong>Kopieren</strong>, <strong>Einfügen</strong>, wo der Text geändert werden darf und
+  etwas kopiert ist, und <strong>In der Notiz suchen</strong>, das die Suchleiste mit diesen Wörtern
+  öffnet. Langes Drücken auf eine leere Stelle des Texts zeigt nur <strong>Einfügen</strong>.
+</p>
+
+<h3>Auf dem Desktop</h3>
+<ul>
+  <li>Das Suchfeld sitzt über der Liste der Notizen: „Alle Notizen durchsuchen“ bei Alle Notizen, „In Unsortiert suchen“ bei Unsortiert, „Diesen Bereich durchsuchen“ bei einem Bereich, „Dieses Thema durchsuchen“ bei einem Thema und „Im Papierkorb suchen“ im Papierkorb. Die Suche im Papierkorb findet auch seine Routinen, Erinnerungen und Frösche über ihre Notiz. Die Agenda hat keine Suche.</li>
+  <li>Strg+F oder <strong>Bearbeiten ▸ Suchen</strong> setzt den Cursor in das Feld; wo die gezeigte Liste keines hat, in das von Alle Notizen. Pfeil runter im Feld geht zur ersten gefundenen Karte.</li>
+  <li>Am Ende jeder gefundenen Karte stehen die ersten drei Stellen, jede ein Link mit ihrer Zeile und dem Wort auf einer Tönung, dann „+2 weitere“, das die Notiz an der vierten Stelle öffnet. Ein Klick auf eine Stelle öffnet die Notiz dort. Die Karte per Doppelklick, Bearbeiten oder Eingabe zu öffnen, öffnet sie an ihrer ersten Stelle. Eine Tabelle mit einer Stelle unter ihren ersten Reihen zeigt auf der Karte alle.</li>
+  <li>Der Notiz-Dialog zeigt jede Stelle auf einer Tönung, die aktuelle kräftiger, und über der Notiz die Suchleiste: „3 von 12“, die Pfeile zur Stelle davor und danach (in ihrem Feld auch Eingabe und Umschalt+Eingabe), die Wörter dort änderbar, <strong>Alle Notizen durchsuchen</strong> und ✕. <strong>Alle Notizen durchsuchen</strong> durchsucht im Hauptfenster Alle Notizen nach den Wörtern und schließt den Notiz-Dialog. Esc schließt die Suchleiste vor der Notiz; auch das Verlassen der Notiz schließt sie.</li>
+  <li>Ist eine Notiz im Notiz-Dialog oder in einem eigenen Fenster offen, auch in dessen Leseansicht, öffnet Strg+F oder <strong>Bearbeiten ▸ In der Notiz suchen</strong> die Suchleiste ohne Suche oder setzt den Cursor wieder hinein. Ein Rechtsklick auf in der Notiz ausgewählte Wörter, dann <strong>In der Notiz suchen</strong>, öffnet sie mit diesen Wörtern.</li>
+</ul>
+<compendium-frame device="desktop" frame="formatted-text-transcripts-photo-texts/search" alt="Alle Notizen am Desktop nach einem Wort durchsucht">Jede gefundene Karte nennt die Stellen, an denen das Wort steht.</compendium-frame>
+</compendium-section>

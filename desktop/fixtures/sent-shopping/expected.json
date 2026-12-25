@@ -59,7 +59,7 @@
       {
         "id": "line:00000000000000000000000000000d01",
         "text": "Tea",
-        "reappear": "none"
+        "reappear": "once"
       }
     ],
     "linesRenamed": [
@@ -82,7 +82,7 @@
         {
           "id": "line:00000000000000000000000000000c01",
           "text": "Coffee",
-          "reappear": "none",
+          "reappear": "once",
           "struck": false,
           "checkedAt": null,
           "backOn": null,
@@ -93,7 +93,7 @@
         {
           "id": "line:00000000000000000000000000000e01",
           "text": "Tea",
-          "reappear": "none",
+          "reappear": "once",
           "struck": false,
           "checkedAt": null,
           "backOn": null,
@@ -138,7 +138,7 @@
         {
           "id": "line:00000000000000000000000000000c01",
           "text": "Coffee",
-          "reappear": "none",
+          "reappear": "once",
           "struck": false,
           "checkedAt": null,
           "backOn": null,

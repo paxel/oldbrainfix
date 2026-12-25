@@ -37,4 +37,15 @@
         android:padding="12dp"
         android:scaleType="fitCenter"
         android:src="@drawable/ic_capture_photo" />
+    <ImageView
+        android:id="@+id/capture_ask"
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_margin="2dp"
+        android:layout_weight="1"
+        android:background="@drawable/widget_capture_background"
+        android:contentDescription="@string/capture_ask"
+        android:padding="12dp"
+        android:scaleType="fitCenter"
+        android:src="@drawable/ic_capture_ask" />
 </LinearLayout>

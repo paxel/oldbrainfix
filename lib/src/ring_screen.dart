@@ -1,7 +1,9 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import 'alarm_platform.dart';
 import 'alarm_sync.dart';
+import 'snooze_choices.dart';
 import 'l10n.dart';
 import 'look.dart';
 
@@ -89,11 +91,10 @@ class _RingScreenState extends State<RingScreen> {
                         runSpacing: 8,
                         alignment: WrapAlignment.center,
                         children: [
-                          for (final (minutes, label) in [
-                            (10, t.snooze10),
-                            (30, t.snooze30),
-                            (60, t.snooze60),
-                          ])
+                          for (final (minutes, label) in snoozeChoices(
+                            t,
+                            widget.alarms.store.snoozeLevel,
+                          ))
                             OutlinedButton(
                               onPressed: _answered
                                   ? null

@@ -384,7 +384,8 @@ fn add_entry_prefills_the_targets_and_one_click_saves_them() -> TestResult {
     assert!(shows(&harness, "New entry"));
     assert_eq!(holds(&harness, "Push-ups").as_deref(), Some("20"));
     assert_eq!(holds(&harness, "Run").as_deref(), Some(""));
-    assert!(shows(&harness, "Mon, 3/2/2026"));
+    // English in Germany writes dates as Germany does (obf-1377).
+    assert!(shows(&harness, "Mon, 02.03.2026"));
     click_button(&mut harness, "Save");
     let entries = tallies.entries(&note, &Default::default())?;
     assert_eq!(entries.len(), 1);
@@ -400,7 +401,7 @@ fn add_entry_prefills_the_targets_and_one_click_saves_them() -> TestResult {
     assert!(shows_part(&harness, "Push-ups 20 times"));
     assert!(shows(&harness, "Chart of Push-ups, 1 bars"));
     assert!(shows(&harness, "Highest bar: 20 times"));
-    assert!(shows(&harness, "3/2/2026 to 3/2/2026"));
+    assert!(shows(&harness, "02.03.2026 to 02.03.2026"));
     // Run holds no value yet.
     assert!(shows(&harness, "No values yet."));
     Ok(())
@@ -501,7 +502,7 @@ fn editing_an_entry_writes_only_what_was_retyped_and_keeps_its_time_of_day() -> 
     assert_eq!(holds(&harness, "Lift").as_deref(), Some("82.5"));
     type_into(&mut harness, "Reps", "10");
     click_button(&mut harness, "Day before");
-    assert!(shows(&harness, "Sun, 3/1/2026"));
+    assert!(shows(&harness, "Sun, 01.03.2026"));
     click_button(&mut harness, "Save");
     let edited = tallies.entry_by_id(&entry.id)?.ok_or("the entry")?;
     assert_eq!(edited.values.get(&reps), Some(&10.0));
@@ -869,7 +870,7 @@ fn add_set_starts_with_the_set_before_and_each_field_totals_its_sets_by_its_rule
 }
 
 #[test]
-fn a_check_field_is_a_box_per_entry_and_charts_its_ticks() -> TestResult {
+fn a_check_field_is_a_box_per_entry_and_shows_its_ticks_in_a_grid() -> TestResult {
     let (store, note) = with_note()?;
     let mut harness = window(&store, Some(&note));
     click_button(&mut harness, "Make it a Tally");
@@ -900,7 +901,50 @@ fn a_check_field_is_a_box_per_entry_and_charts_its_ticks() -> TestResult {
     click_button(&mut card, "Save");
     assert_eq!(tallies.entries(&note, &Default::default())?.len(), 2);
     assert!(shows_part(&card, "✓ Wiped"));
-    assert!(shows(&card, "Highest bar: 2"));
+    // Two ticks today, one X in its grid in place of a chart (obf-1375).
+    assert!(shows(&card, "Today, Mon, Mar 2: ticked"));
+    assert!(!shows_part(&card, "Chart of Wiped"));
+    Ok(())
+}
+
+#[test]
+fn a_check_fields_page_offers_no_target_and_keeps_one_stored_before() -> TestResult {
+    let (store, note) = with_note()?;
+    let mut harness = window(&store, Some(&note));
+    click_button(&mut harness, "Make it a Tally");
+    type_into(&mut harness, "Name", "Wiped");
+    // A target typed before Check is picked leaves with its field.
+    type_into(&mut harness, "Target (optional)", "3");
+    click_radio(&mut harness, "Check field");
+    assert!(
+        harness
+            .query_all_by_role_and_label(Role::TextInput, "Target (optional)")
+            .next()
+            .is_none()
+    );
+    click_button(&mut harness, "Save");
+    let tallies = Tallies::new(&store);
+    let field = tallies.by_note(&note)?.ok_or("a Tally")?.fields[0].clone();
+    assert!(field.check);
+    assert_eq!(field.target, None);
+    // One an older version stored: no badge, no field, kept on Save.
+    tallies.set_target(&note, &field.id, Some(5.0))?;
+    let mut dialog = window(&store, Some(&note));
+    assert!(shows(&dialog, "Kind of field: Check field"));
+    assert!(!shows_part(&dialog, "Target:"));
+    click_button(&mut dialog, "Kind of field: Check field");
+    assert!(shows(&dialog, "Field"));
+    assert!(
+        dialog
+            .query_all_by_role_and_label(Role::TextInput, "Target (optional)")
+            .next()
+            .is_none()
+    );
+    type_into(&mut dialog, "Name", "Tidied");
+    click_button(&mut dialog, "Save");
+    let kept = tallies.by_note(&note)?.ok_or("a Tally")?.fields[0].clone();
+    assert_eq!(kept.name, "Tidied");
+    assert_eq!(kept.target, Some(5.0));
     Ok(())
 }
 

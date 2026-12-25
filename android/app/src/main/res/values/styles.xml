@@ -19,4 +19,10 @@
     <style name="CrashTheme" parent="@android:style/Theme.Material.Light.NoActionBar">
         <item name="android:colorAccent">@color/capture_teal</item>
     </style>
+    <!-- The place widget's picker (PlaceWidgetConfigure): plain Android,
+         no Flutter, its title at the top. -->
+    <style name="PlacePickTheme" parent="@android:style/Theme.Material.Light">
+        <item name="android:colorAccent">@color/capture_teal</item>
+        <item name="android:colorPrimary">@color/capture_teal</item>
+    </style>
 </resources>

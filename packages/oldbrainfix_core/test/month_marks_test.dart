@@ -4,6 +4,7 @@ import 'package:test/test.dart';
 /// The month calendar's rule and marks; `tool/gen_fixtures.dart` writes
 /// the same cases into `month_marks.json`, which the Rust core reads.
 void main() {
+  DateTime utc(DateTime at) => at;
   Schedule schedule(String start, List<String> times, String? rule) => Schedule(
     start: Day.tryParse(start) ?? (throw FormatException('start', start)),
     times: [
@@ -106,7 +107,7 @@ void main() {
       ..create('Rent', schedule('2026-01-01', [], 'FREQ=MONTHLY;BYMONTHDAY=1'))
       ..create('Last year', schedule('2025-11-10', [], null))
       ..create('Choir', schedule('2026-12-02', ['19:00'], 'FREQ=WEEKLY'));
-    final marks = routines.monthMarks(2026, 11);
+    final marks = routines.monthMarks(2026, 11, utc);
     expect(
       {
         for (final MapEntry(:key, :value) in marks.entries)
@@ -131,7 +132,7 @@ void main() {
       Schedule(start: Day(2026, 11, 3), rule: Recurrence.parse('FREQ=WEEKLY')),
     );
     routines.tomorrow(bins.id, Occurrence(Day(2026, 11, 10), null));
-    final marks = routines.monthMarks(2026, 11);
+    final marks = routines.monthMarks(2026, 11, utc);
     expect(marks[Day(2026, 11, 11)]?.single.moved, isTrue);
     expect(marks[Day(2026, 11, 10)]?.single.skipped, isNotNull);
   });

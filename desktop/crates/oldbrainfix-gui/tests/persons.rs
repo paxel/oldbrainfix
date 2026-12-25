@@ -323,3 +323,38 @@ fn a_person_goes_back_to_a_plain_note_its_fields_kept_unseen() -> TestResult {
     assert_eq!(stored.given_name.as_deref(), Some("Ann"));
     Ok(())
 }
+
+#[test]
+fn the_picture_does_not_overlap_the_prefix_field() -> TestResult {
+    let (store, elsewhere) = store()?;
+    let id = person(&store, "Ann Smith")?;
+    let image = image::RgbaImage::from_pixel(60, 90, image::Rgba([20, 120, 200, 255]));
+    let mut png = std::io::Cursor::new(Vec::new());
+    image::DynamicImage::ImageRgba8(image).write_to(&mut png, image::ImageFormat::Png)?;
+    let hash = Notes::new(&store).add_photo(&id, &png.into_inner())?;
+    PersonNotes::new(&store).set_photo(&id, Some(&hash))?;
+    let mut harness = dialog(&store, &elsewhere, &id);
+    harness.run();
+    if let Ok(dir) = std::env::var("OBF_SHOTS") {
+        harness
+            .render()?
+            .save(format!("{dir}/person-picture.png"))?;
+    }
+    let prefix = harness
+        .query_all_by_role_and_label(Role::TextInput, "Prefix")
+        .last()
+        .ok_or("the Prefix field")?
+        .rect();
+    let pictures: Vec<egui::Rect> = harness
+        .query_all_by_label("Use as picture")
+        .map(|n| n.rect())
+        .collect();
+    assert!(!pictures.is_empty(), "no picture shown");
+    for picture in pictures {
+        assert!(
+            !picture.intersects(prefix),
+            "picture {picture:?} overlaps Prefix {prefix:?}"
+        );
+    }
+    Ok(())
+}

@@ -424,18 +424,12 @@ fn each_badge_opens_its_small_editor_and_follows_the_change() -> TestResult {
     assert!(shows(&harness, "Area and Topic: Household"));
     let note = Notes::new(&store).by_id(&tap)?.ok_or("the Note")?;
     assert_eq!(note.place.as_deref(), Some(household.as_str()));
-    // Show ticks is a switch, written at once.
+    // Show ticks switches with the click, without a dialog (obf-1347).
     click(&mut harness, "Show ticks: Off");
-    assert!(shows(&harness, "Off"));
-    harness
-        .get_by_role_and_label(Role::CheckBox, "Show ticks")
-        .click_accesskit();
-    harness.run();
     assert_eq!(
         store.local_setting(&format!("showTicks:{tap}"))?.as_deref(),
         Some("true")
     );
-    click(&mut harness, "Close");
     assert!(shows(&harness, "Show ticks: On"));
     // Captured only shows its details.
     let captured = harness
@@ -497,7 +491,31 @@ fn a_lists_kind_badge_goes_back_to_a_plain_note_and_its_agenda_badge_switches() 
 }
 
 #[test]
-fn plus_badge_offers_remind_me_frog_and_session() -> TestResult {
+fn show_ticks_and_hidden_from_ai_switch_with_one_click() -> TestResult {
+    let (store, _) = store()?;
+    let note = Notes::new(&store).capture("☐ milk", None, None)?.id;
+    let mut harness = window(&store, Selection::All);
+    harness.state_mut().select_note(&note);
+    harness.run();
+    // No dialog: the click writes it and the badge shows it (obf-1347).
+    click(&mut harness, "Show ticks: Off");
+    assert!(shows(&harness, "Show ticks: On"));
+    assert_eq!(
+        store
+            .local_setting(&format!("showTicks:{note}"))?
+            .as_deref(),
+        Some("true")
+    );
+    click(&mut harness, "Hidden from AI: Off");
+    assert!(shows(&harness, "Hidden from AI: On"));
+    assert!(store.is_marked_hidden_from_ai(&note)?);
+    click(&mut harness, "Hidden from AI: On");
+    assert!(!store.is_marked_hidden_from_ai(&note)?);
+    Ok(())
+}
+
+#[test]
+fn plus_badge_offers_remind_me_and_session_and_the_frog_badge_a_frog() -> TestResult {
     let (store, _) = store()?;
     let tap = Notes::new(&store).capture("Fix the tap", None, None)?.id;
     let mut harness = window(&store, Selection::All);
@@ -508,24 +526,29 @@ fn plus_badge_offers_remind_me_frog_and_session() -> TestResult {
         .get_by_label("Routine, Reminder, Frog or Session")
         .click();
     harness.run();
-    // Session… as in every spawn menu (obf-1014, C11).
-    for label in ["Remind me…", "Frog", "Session…"] {
+    // Session… as in every spawn menu (obf-1014, C11); the Frog has its
+    // badge under This Note (obf-1327).
+    for label in ["Remind me…", "Session…"] {
         assert!(shows(&harness, label), "{label}");
     }
-    click(&mut harness, "Frog");
-    assert_eq!(Frogs::new(&store).of_note(&tap)?.len(), 1);
-    // A Note has one open Frog at a time.
-    harness
-        .get_by_label("Routine, Reminder, Frog or Session")
-        .click();
-    harness.run();
-    assert!(shows(&harness, "Remind me…"));
     assert_eq!(
         harness
             .query_all_by_role_and_label(Role::Button, "Frog")
             .count(),
         0
     );
+    harness.key_press(Key::Escape);
+    harness.run();
+    rail::reveal(&mut harness, "Frog: Off");
+    click(&mut harness, "Frog: Off");
+    assert_eq!(Frogs::new(&store).of_note(&tap)?.len(), 1);
+    // A Note has one open Frog at a time.
+    assert!(!shows(&harness, "Frog: Off"));
+    rail::reveal(&mut harness, "Routine, Reminder, Frog or Session");
+    harness
+        .get_by_label("Routine, Reminder, Frog or Session")
+        .click();
+    harness.run();
     click(&mut harness, "Remind me…");
     let editor = harness.state().routine_editor().ok_or("the editor")?;
     assert!(editor.once());
@@ -813,10 +836,11 @@ fn a_checklist_from_plus_is_named_then_typed_in_place_and_a_frog_only_named() ->
     assert_eq!(packing.place.as_deref(), Some(household.as_str()));
     assert!(Checklists::new(&store).by_note(&packing.id)?.is_some());
     assert_eq!(harness.state().selected_note(), Some(packing.id.as_str()));
-    // The cursor waits in its first Line.
+    // The cursor waits in its first Line, empty (#161, obf-1374).
     harness.run();
     let focused = harness.get_by(|n| n.is_focused());
     assert_eq!(focused.accesskit_node().role(), Role::TextInput);
+    assert_eq!(focused.value().as_deref(), Some(""));
     typed(&mut harness, "Socks");
     harness.state_mut().close_note();
     harness.run();
@@ -948,8 +972,10 @@ fn a_tally_with_its_fields_takes_one_page_and_one_save_in_their_order() -> TestR
         &harness,
         "Several sets or entries in a bar count: Largest"
     ));
-    // A row's kind (#264): a Check field has no unit and no rule.
+    // A row's kind (#264): a Check field has no unit, no rule and no
+    // target (obf-1381).
     let units = harness.query_all_by_label("Unit: No unit").count();
+    let targets = harness.query_all_by_label("Target: No target").count();
     harness
         .get_all_by_label("Kind of field: Number")
         .last()
@@ -961,6 +987,8 @@ fn a_tally_with_its_fields_takes_one_page_and_one_save_in_their_order() -> TestR
     assert!(shows(&harness, "Kind of field: Check field"));
     let left = harness.query_all_by_label("Unit: No unit").count();
     assert_eq!(left, units - 1);
+    let aimed = harness.query_all_by_label("Target: No target").count();
+    assert_eq!(aimed, targets - 1);
     click(&mut harness, "Save");
     let morning = Notes::new(&store)
         .all()?

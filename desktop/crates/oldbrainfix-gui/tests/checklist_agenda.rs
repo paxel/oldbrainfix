@@ -3,8 +3,8 @@
 //! Lines as a heading with its name, its open Lines indented under it,
 //! each with its box, after the Shopping Lists and before the timed
 //! Occurrences, oldest capture first; a click on a Line's words opens
-//! it, on the heading with the keyboard in a new empty Line after the
-//! open ones, which is dropped left unused (#276); a box checks its Line,
+//! it, as a click on the heading does, without a cursor and without a
+//! new Line (obf-1374, which replaces #276's); a box checks its Line,
 //! which stays struck for the day, its box unchecking it, unless this
 //! Device hides what is checked (#276); once every Line is checked it is
 //! gone the next day; "Show on the Agenda" in the card's ⋮ and in the editor offers
@@ -386,9 +386,8 @@ fn hiding_whats_checked_takes_a_checked_line_off_at_once() -> TestResult {
 }
 
 #[test]
-fn the_heading_opens_the_list_in_a_new_line_after_the_open_ones() -> TestResult {
+fn the_heading_opens_the_list_as_it_is_without_a_cursor() -> TestResult {
     let (store, note) = packing()?;
-    let other = Notes::new(&store).capture("Other", None, None)?.id;
     Checklists::new(&store).check(&line_id(&store, &note, "Ticket")?)?;
     let mut harness = window(&store, Selection::Agenda, None);
     harness
@@ -396,29 +395,12 @@ fn the_heading_opens_the_list_in_a_new_line_after_the_open_ones() -> TestResult 
         .click();
     harness.run();
     assert_eq!(harness.state().selected_note(), Some(note.as_str()));
-    // The keyboard in an empty Line after the open ones and their group,
-    // before the checked one.
-    assert_eq!(focused(&harness).as_deref(), Some(""));
-    let new = field_top(&harness, "")?;
-    assert!(field_top(&harness, "Charger")? < new);
-    assert!(new < field_top(&harness, "Ticket")?);
-    harness.get_by(|n| n.is_focused()).type_text("Socks");
-    harness.run();
-    harness.state_mut().select_note(&other);
-    harness.run();
-    assert_eq!(
-        texts(&store, &note)?,
-        ["Passport", "  Charger", "Socks", "x Ticket"]
-    );
-    // Left unused, by back too, it is dropped.
-    harness.state_mut().select(Selection::Agenda);
-    harness.run();
-    harness
-        .get_by_role_and_label(Role::Button, "Packing")
-        .click();
-    harness.run();
-    assert_eq!(focused(&harness).as_deref(), Some(""));
-    // The mouse's back button; Alt+Left rests while a Line is typed in.
+    // No new Line and no cursor (obf-1374): the person may only want to
+    // check a Line.
+    assert_eq!(focused(&harness), None);
+    assert!(field_top(&harness, "").is_err());
+    assert!(field_top(&harness, "Charger")? < field_top(&harness, "Ticket")?);
+    // Left, by the mouse's back button, it is as it was.
     for pressed in [true, false] {
         harness.event(egui::Event::PointerButton {
             pos: egui::Pos2::new(640.0, 700.0),
@@ -430,14 +412,11 @@ fn the_heading_opens_the_list_in_a_new_line_after_the_open_ones() -> TestResult 
     harness.run();
     assert_eq!(harness.state().selected_note(), None);
     assert!(group(&harness, "Packing"));
-    assert_eq!(
-        texts(&store, &note)?,
-        ["Passport", "  Charger", "Socks", "x Ticket"]
-    );
-    // A Line's words open the list as it is.
-    harness.state_mut().select(Selection::Agenda);
-    harness.run();
-    harness.get_by_role_and_label(Role::Button, "Socks").click();
+    assert_eq!(texts(&store, &note)?, ["Passport", "  Charger", "x Ticket"]);
+    // A Line's words open the list as it is too.
+    harness
+        .get_by_role_and_label(Role::Button, "Charger")
+        .click();
     harness.run();
     assert_eq!(harness.state().selected_note(), Some(note.as_str()));
     assert_eq!(focused(&harness), None);

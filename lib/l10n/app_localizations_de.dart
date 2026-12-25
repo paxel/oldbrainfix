@@ -220,6 +220,12 @@ class AppLocalizationsDe extends AppLocalizations {
   String get fileIntoFold => 'Themen darin ausblenden';
 
   @override
+  String get mergeIntoUnfold => 'Notizen darin zeigen';
+
+  @override
+  String get mergeIntoFold => 'Notizen darin ausblenden';
+
+  @override
   String get fileIntoNoMatch => 'Kein Bereich und kein Thema passt.';
 
   @override
@@ -304,6 +310,31 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get clearSearch => 'Suche leeren';
+
+  @override
+  String searchFilterKeep(String filter) {
+    return 'Behalten: $filter';
+  }
+
+  @override
+  String searchFilterLeaveOut(String filter) {
+    return 'Weglassen: $filter';
+  }
+
+  @override
+  String get searchFilterKind => 'Art';
+
+  @override
+  String get searchFilterArea => 'Bereich';
+
+  @override
+  String get searchFilterTopic => 'Thema';
+
+  @override
+  String get searchFilterTag => '#Wort';
+
+  @override
+  String get searchFilterSuggestions => 'Suchfilter';
 
   @override
   String get nothingFound => 'Keine Notiz passt.';
@@ -1006,6 +1037,32 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get snooze60 => '1 Std.';
+
+  @override
+  String snoozeHours(int hours) {
+    return '$hours Std.';
+  }
+
+  @override
+  String get snoozeLevel => 'Später-Zeiten';
+
+  @override
+  String get snoozeLevelDetail =>
+      'Wie lange Später wartet. Längere Zeiten helfen, wenn du etwas auf den Abend verschiebst.';
+
+  @override
+  String get snoozeLevelNormal => 'Normal';
+
+  @override
+  String get snoozeLevelLazy => 'Faul';
+
+  @override
+  String get snoozeLevelDepression => 'Depression';
+
+  @override
+  String snoozeLevelChoice(String level, String choices) {
+    return '$level: $choices';
+  }
 
   @override
   String get notToday => 'Nicht heute';
@@ -2011,6 +2068,39 @@ class AppLocalizationsDe extends AppLocalizations {
   String get settingsLook => 'Aussehen';
 
   @override
+  String get dateStyle => 'Datumsformat';
+
+  @override
+  String get dateStyleDetail =>
+      'Wie Daten auf allen deinen Geräten erscheinen.';
+
+  @override
+  String dateStyleRegion(String date) {
+    return 'Wie die Region des Telefons: $date';
+  }
+
+  @override
+  String get firstDay => 'Erster Tag der Woche';
+
+  @override
+  String get firstDayDetail =>
+      'Mit welchem Tag Wochen beginnen, auf allen deinen Geräten.';
+
+  @override
+  String firstDayRegion(String day) {
+    return 'Wie die Region des Telefons: $day';
+  }
+
+  @override
+  String get firstDayMonday => 'Montag';
+
+  @override
+  String get firstDaySunday => 'Sonntag';
+
+  @override
+  String get firstDaySaturday => 'Samstag';
+
+  @override
   String get themeSystem => 'Wie das System';
 
   @override
@@ -2127,7 +2217,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get passwordsAndPasskeysDetail =>
-      'Deine Zugänge füllen Passwörter in anderen Apps und im Browser aus, und Websites speichern ihre Passkeys darin, nach Fingerabdruck oder Displaysperre.';
+      'Deine Zugänge füllen Passwörter in anderen Apps und im Browser aus, deine Karten füllen Zahlungsformulare aus, und Websites speichern ihre Passkeys in Zugängen, nach Fingerabdruck oder Displaysperre.';
 
   @override
   String get passwordsOn => 'Passwörter an';
@@ -2570,7 +2660,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get syncAutoIntro =>
-      'Gekoppelte Geräte im selben WLAN synchronisieren sich von selbst: während die App offen ist und im Hintergrund jede Viertelstunde.';
+      'Gekoppelte Geräte im selben WLAN synchronisieren sich von selbst: etwa einmal pro Minute, während die App offen ist, und im Hintergrund jede Viertelstunde. Über mobile Daten synchronisiert nur der gemeinsame Ordner.';
 
   @override
   String get conflictsTitle => 'Konflikte';
@@ -3092,7 +3182,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get backupsIntro =>
-      'Eine Sicherung ist eine verschlüsselte Datei mit all deinen Bereichen, Notizen, Fotos, Sprachaufnahmen, Routinen und ihrem Verlauf. Nur deine Passphrase oder der Wiederherstellungsschlüssel auf dem Wiederherstellungsblatt öffnet sie. Sie enthält auch die Einstellungen dieses Geräts und welches Sprachmodell es verwendet, nicht das Modell selbst. Draußen bleiben die App-Sperre, die Bereichssperren, der Alarmton, die gekoppelten Geräte, der gemeinsame Ordner und der Ordner für Sicherungen: Stell sie nach einer Wiederherstellung neu ein. All deine Geräte teilen sich eine Passphrase und einen Wiederherstellungsschlüssel, und jedes schreibt eigene Sicherungen.';
+      'Eine Sicherung ist eine verschlüsselte Datei mit all deinen Bereichen, Notizen, Fotos, Sprachaufnahmen, Routinen und ihrem Verlauf. Nur deine Passphrase oder der Wiederherstellungsschlüssel auf dem Wiederherstellungsblatt öffnet sie. Sie enthält auch die Einstellungen dieses Geräts, die App-Sperre, die Bereichssperren, die gekoppelten Geräte, den gemeinsamen Ordner, den Ordner für Sicherungen und welches Sprachmodell es verwendet, nicht das Modell selbst. Der Alarmton ist nicht darin: Stell ihn nach einer Wiederherstellung neu ein. All deine Geräte teilen sich eine Passphrase und einen Wiederherstellungsschlüssel, und jedes schreibt eigene Sicherungen.';
 
   @override
   String get backupPassphrase => 'Passphrase';
@@ -3831,6 +3921,13 @@ class AppLocalizationsDe extends AppLocalizations {
   String get profileCardShowQrDetail => 'Zum Scannen für jemanden neben dir.';
 
   @override
+  String get profileExchangeInPerson => 'Persönlich austauschen';
+
+  @override
+  String get profileExchangeInPersonDetail =>
+      'Dein QR-Code und die Kamera, für jemanden neben dir.';
+
+  @override
   String get profileCardNotYet =>
       'Synchronisiere zuerst mit deinem anderen Gerät und versuche es dann noch einmal.';
 
@@ -3852,11 +3949,12 @@ class AppLocalizationsDe extends AppLocalizations {
   String get personAdd => 'Person hinzufügen';
 
   @override
-  String get personAddDetail => 'Über ihren Profil-Link oder QR-Code.';
+  String get personAddDetail =>
+      'Über einen QR-Code in einem Bild oder ihren Link.';
 
   @override
   String get personAddIntro =>
-      'Bitte die Person um ihr Profil: als Datei über einen Messenger, die sich in Old Brain Fix öffnet, oder als QR-Code auf ihrem Handy neben dir. Ein vor Ort gescannter QR-Code bestätigt sie sofort.';
+      'Bitte die Person, dir ihr Profil über einen Messenger zu schicken; die Datei öffnet sich in Old Brain Fix. Ein QR-Code in einem Bild oder ein eingefügter Link fügt sie auch hier hinzu. Ist sie neben dir, nimm „Persönlich austauschen“.';
 
   @override
   String get personAddScan => 'QR-Code der Person scannen';
@@ -4189,6 +4287,16 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
+  String tallyCheckDayTicked(String day) {
+    return '$day: angehakt';
+  }
+
+  @override
+  String tallyCheckDayNotTicked(String day) {
+    return '$day: nicht angehakt';
+  }
+
+  @override
   String get tallyMetWith => 'Treffen mit jemandem …';
 
   @override
@@ -4342,10 +4450,45 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
-  String get shoppingReappearNone => 'Keine';
+  String get shoppingReappearManual => 'Manuell';
 
   @override
   String get shoppingReappearAfter => 'Nach';
+
+  @override
+  String get shoppingNewLinesReappear => 'Wiederkehr für neue Zeilen';
+
+  @override
+  String get shoppingSelectLines => 'Zeilen auswählen';
+
+  @override
+  String shoppingSelectLine(String line) {
+    return '$line auswählen';
+  }
+
+  @override
+  String get sectionMore => 'Mehr zu diesem Abschnitt';
+
+  @override
+  String get sectionUndoMerge => 'Zusammenführen aufheben';
+
+  @override
+  String get undoSectionDeleted => 'Der Abschnitt wurde gelöscht';
+
+  @override
+  String get undoSectionUnmerged => 'Das Zusammenführen wurde aufgehoben';
+
+  @override
+  String trashedSectionOf(String note) {
+    return 'Abschnitt von $note';
+  }
+
+  @override
+  String get trashedSectionsHeading => 'Abschnitte';
+
+  @override
+  String get spotEditorSectionMore =>
+      'Das ⋮ eines Abschnitts löscht ihn oder hebt sein Zusammenführen auf.';
 
   @override
   String shoppingDays(int count) {
@@ -4960,7 +5103,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get profileCardNoAppFix =>
-      'Zeig stattdessen deinen QR-Code zum Scannen, oder installiere einen Messenger und sende sie noch einmal.';
+      'Nutze stattdessen „Persönlich austauschen“ mit jemandem neben dir, oder installiere einen Messenger und sende sie noch einmal.';
 
   @override
   String get cardNotAdded => 'Aus der Karte wurde niemand hinzugefügt.';
@@ -4993,6 +5136,63 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get cardNoQrFix =>
       'Versuch es mit einem Bild aus etwas größerer Nähe oder bitte die Person, dir ihr Profil zu schicken.';
+
+  @override
+  String get profileExchangeHint =>
+      'Wer zuerst scannt, startet den Austausch: Die andere Person scannt diesen QR-Code unter „Persönlich austauschen“, oder du scannst ihren. Beide Profile gehen in einem Schritt in beide Richtungen, mit Bild, und wer scannt, nimmt die andere Person als bestätigt.';
+
+  @override
+  String get profileExchangeNetwork =>
+      'Beide Geräte brauchen dasselbe Netzwerk, etwa dasselbe WLAN.';
+
+  @override
+  String get profileExchangeNotListening =>
+      'Der Code deines Profils kann gerade nicht gezeigt werden.';
+
+  @override
+  String get profileExchanging => 'Profile werden ausgetauscht…';
+
+  @override
+  String get profileExchangeSent =>
+      'Die andere Person hat jetzt auch dein Profil.';
+
+  @override
+  String get profileExchangeNotSent =>
+      'Dein Profil ist bei der anderen Person nicht angekommen.';
+
+  @override
+  String get profileExchangeFailed => 'Die Profile wurden nicht ausgetauscht.';
+
+  @override
+  String get profileExchangeFailedTitle => 'Profile nicht ausgetauscht';
+
+  @override
+  String get profileExchangeNotConnected =>
+      'Das andere Gerät war nicht erreichbar.';
+
+  @override
+  String get profileExchangeNothingCame =>
+      'Das Profil des anderen Geräts ist nicht angekommen.';
+
+  @override
+  String get profileExchangeNetworkFix =>
+      'Bring beide Geräte ins selbe Netzwerk und scanne den Code noch einmal.';
+
+  @override
+  String get profileExchangeOwn =>
+      'Die andere Seite ist eines deiner eigenen Geräte.';
+
+  @override
+  String get profileExchangeOwnFix =>
+      'Tausche stattdessen mit dem Gerät der anderen Person.';
+
+  @override
+  String get profileExchangeNoCode =>
+      'Dieser QR-Code enthält kein Profil, oder er wurde unterwegs verändert.';
+
+  @override
+  String get profileExchangeNoCodeFix =>
+      'Scanne den QR-Code unter „Persönlich austauschen“ auf dem Handy der anderen Person.';
 
   @override
   String get blockedFix =>
@@ -6267,6 +6467,12 @@ class AppLocalizationsDe extends AppLocalizations {
   String get accountNoTransactions => 'Noch keine Buchungen.';
 
   @override
+  String get transactionsSearchHint => 'Buchungen suchen';
+
+  @override
+  String get transactionsSearchNone => 'Keine Buchung gefunden';
+
+  @override
   String accountOlderTransactions(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -6456,9 +6662,6 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get noteName => 'Name';
-
-  @override
-  String get addALine => 'Zeile hinzufügen';
 
   @override
   String get addADescription => 'Beschreibung hinzufügen';
@@ -7740,15 +7943,17 @@ class AppLocalizationsDe extends AppLocalizations {
       'Aus bittet das Modell, ohne vorheriges Nachdenken zu antworten. Ein Modell, das immer nachdenkt, etwa qwen3:4b, denkt trotzdem nach.';
 
   @override
-  String get phoneAskBotChanges => 'Fragen darf deine Notizen ändern';
-
-  @override
-  String get phoneAskBotChangesDetail =>
-      'Aus liest Fragen nur. An darf das Modell Notizen, Bereiche und Themen, Routinen und Erinnerungen, Zugänge und Favoriten ändern, wenn du es darum bittest; nichts wird behalten, bevor du es auf der Fragen-Seite annimmst. Es sendet, teilt und ändert keine Einstellungen und hakt nichts ab.';
-
-  @override
   String get phoneAskBotChangesContext =>
-      'Änderungen brauchen einen Kontext von 8192 Token oder mehr. Starte Ollama mit OLLAMA_CONTEXT_LENGTH=8192: sein Standard von 4096 schneidet die Anfrage ab, und das Modell erledigt dann nichts.';
+      'Änderungen brauchen einen Kontext von 16384 Token oder mehr. Starte Ollama mit OLLAMA_CONTEXT_LENGTH=16384: sein Standard von 4096 schneidet die Anfrage ab, und das Modell erledigt dann nichts.';
+
+  @override
+  String get phoneAskChanges => 'Änderungen';
+
+  @override
+  String get phoneAskModelOther => 'Anderes Modell …';
+
+  @override
+  String get phoneAskModelNoneYet => 'Keins';
 
   @override
   String get phoneAskChangesWaiting =>
@@ -8166,6 +8371,14 @@ class AppLocalizationsDe extends AppLocalizations {
       'Nach einer Anmeldung in einer anderen App legt Speichern ihr Passwort in einen Zugang.';
 
   @override
+  String get spotSettingsDateStyle =>
+      'Schreibt jedes Datum in Zahlen nach deiner Wahl, auf allen deinen Geräten.';
+
+  @override
+  String get spotSettingsSnoozeLevel =>
+      'Etwas auf den Abend verschoben? Längere Später-Zeiten ersparen dir, es jede Stunde wieder zu verschieben.';
+
+  @override
   String get spotCalendarAgenda =>
       'Zeigt die Termine deines Kalenders bei deinen Routinen in der Agenda.';
 
@@ -8229,21 +8442,35 @@ class AppLocalizationsDe extends AppLocalizations {
   String get jobsStopping => 'Wird angehalten …';
 
   @override
-  String get jobsStopped => 'Angehalten';
+  String get jobsPause => 'Pausieren';
 
   @override
-  String get jobsGoOn => 'Weiter';
+  String get jobsResume => 'Fortsetzen';
+
+  @override
+  String get jobsPaused => 'Pausiert';
+
+  @override
+  String get jobsPausing => 'Wird pausiert …';
+
+  @override
+  String get jobsStopped => 'Angehalten';
 
   @override
   String get jobsSync => 'Synchronisierung mit einem Gerät';
 
   @override
-  String get jobsSyncAbort =>
-      'Die laufende Synchronisierung endet zuerst. Danach synchronisiert dieses Gerät nicht mehr von selbst, bis du „Jetzt synchronisieren“ oder „Weiter“ tippst oder die App neu startet.';
+  String jobsSyncWith(String who) {
+    return 'Synchronisierung · $who';
+  }
 
   @override
-  String get jobsSyncPaused =>
-      'Pausiert: Dieses Gerät synchronisiert nicht mehr von selbst, bis du „Jetzt synchronisieren“ oder „Weiter“ tippst oder die App neu startet.';
+  String get jobsSyncAbort =>
+      'Die laufende Synchronisierung endet zuerst. Danach gibt es keine Synchronisierung damit, bis du „Jetzt synchronisieren“ tippst oder die App neu startet.';
+
+  @override
+  String get jobsSyncStopped =>
+      'Angehalten: keine Synchronisierung damit bis „Jetzt synchronisieren“ oder zum nächsten Start.';
 
   @override
   String jobsImport(String name) {
@@ -8277,11 +8504,11 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get jobsReadAbort =>
-      'Was gerade gelesen wird, endet zuerst. Die übrigen warten bis „Weiter“ oder zum nächsten Start.';
+      'Was gerade gelesen wird, endet zuerst. Die übrigen warten bis zum nächsten Start.';
 
   @override
   String get jobsReadStopped =>
-      'Angehalten: Die übrigen warten bis „Weiter“ oder zum nächsten Start.';
+      'Angehalten: Die übrigen warten bis zum nächsten Start.';
 
   @override
   String get jobsModelDownload => 'Das Sprachmodell wird heruntergeladen';
@@ -8315,6 +8542,35 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get jobsTrashEmptying => 'Der Papierkorb wird geleert';
+
+  @override
+  String get jobsMail => 'Mails werden abgeholt';
+
+  @override
+  String jobsMailFetched(int done, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$done von $count Mails',
+      one: '$done von 1 Mail',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get jobsMailAbort =>
+      'Die schon abgeholten Mails bleiben Notizen; die anderen bleiben für das nächste Abholen im Postfach.';
+
+  @override
+  String jobsMailStopped(int done, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Angehalten: $done von $count Mails abgeholt',
+      one: 'Angehalten: $done von 1 Mail abgeholt',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get loginCover => 'verdecken';
@@ -8489,6 +8745,181 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get importPasswordsDetail =>
       'Jede Zeile eines CSV-Exports von Chrome, Google Passwortmanager, Apple Passwörter, Firefox, Bitwarden oder KeePass wird ein Zugang in einem neuen Bereich.';
+
+  @override
+  String get importMail => 'Mail';
+
+  @override
+  String get importMailDetail =>
+      'Mails, die du an ein eigenes Postfach weiterleitest, kommen als Notizen in den Bereich „Mail“.';
+
+  @override
+  String get mailboxMenu => 'Postfach…';
+
+  @override
+  String get mailboxTitle => 'Postfach';
+
+  @override
+  String get mailboxIntro =>
+      'Leite die Mails, die du behalten willst, an ein Postfach mit IMAP oder POP3 weiter. Jede abgeholte Mail wird eine Notiz im Bereich „Mail“. Die Einrichtung geht an alle deine eigenen Geräte; jedes holt selbst ab.';
+
+  @override
+  String get mailboxProtocol => 'So wird das Postfach erreicht';
+
+  @override
+  String get mailboxImap => 'IMAP';
+
+  @override
+  String get mailboxPop3 => 'POP3';
+
+  @override
+  String get mailboxPop3Deletes =>
+      'Jede abgeholte Mail wird aus dem Postfach gelöscht, sobald ihre Notiz gespeichert ist.';
+
+  @override
+  String get mailboxAfterFetch => 'Nach dem Abholen';
+
+  @override
+  String get mailboxAfterMove => 'In „Old Brain Fix“ verschieben';
+
+  @override
+  String get mailboxAfterDelete => 'Löschen';
+
+  @override
+  String get mailboxHost => 'Server';
+
+  @override
+  String get mailboxHostHint => 'imap.example.org';
+
+  @override
+  String get mailboxPort => 'Port';
+
+  @override
+  String get mailboxUsername => 'Benutzername';
+
+  @override
+  String get mailboxPassword => 'Passwort';
+
+  @override
+  String get mailboxPasswordHelp =>
+      'Ein App-Passwort, wo dein Anbieter eines anbietet.';
+
+  @override
+  String get mailboxPasswordKept =>
+      'Ein Passwort ist gespeichert. Lass das Feld leer, um es zu behalten.';
+
+  @override
+  String get mailboxRefused =>
+      'Fülle Server und Benutzernamen aus; der Port ist eine Zahl von 1 bis 65535.';
+
+  @override
+  String get mailboxSaved => 'Gespeichert.';
+
+  @override
+  String get mailboxFetchNow => 'Jetzt abholen';
+
+  @override
+  String get mailboxFetching => 'Wird abgeholt …';
+
+  @override
+  String get mailboxRemove => 'Postfach entfernen…';
+
+  @override
+  String get mailboxRemoveTitle => 'Postfach entfernen?';
+
+  @override
+  String get mailboxRemoveAsk =>
+      'Keines deiner Geräte holt dann noch daraus ab, und sein Passwort wird vergessen. Der Bereich „Mail“, seine Notizen und die Mails im Postfach bleiben.';
+
+  @override
+  String mailboxLast(String time) {
+    return 'Zuletzt abgeholt um $time';
+  }
+
+  @override
+  String get mailFetchedNone => 'Keine neuen Mails.';
+
+  @override
+  String mailFetchedTaken(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Mails wurden Notizen.',
+      one: '1 Mail wurde eine Notiz.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String mailFetchedHeld(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Mails waren schon Notizen.',
+      one: '1 Mail war schon eine Notiz.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String mailFetchedTooLarge(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Mails sind zu groß und bleiben im Postfach.',
+      one: '1 Mail ist zu groß und bleibt im Postfach.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String mailFetchedFailed(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Mails ließen sich nicht lesen und bleiben im Postfach.',
+      one: '1 Mail ließ sich nicht lesen und bleibt im Postfach.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String mailFetchedLeft(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Mails warten auf das nächste Abholen.',
+      one: '1 Mail wartet auf das nächste Abholen.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get mailFetchFailed =>
+      'Das Abholen ist fehlgeschlagen. Die Mails bleiben für das nächste Mal im Postfach.';
+
+  @override
+  String get mailProblemNotSetUp =>
+      'Kein Postfach mit Passwort ist eingerichtet.';
+
+  @override
+  String get mailProblemArea =>
+      'Dieses Gerät darf im Bereich „Mail“ nicht schreiben.';
+
+  @override
+  String get mailProblemUnreachable =>
+      'Der Server ist nicht erreichbar. Prüfe Server, Port und Verbindung.';
+
+  @override
+  String get mailProblemCertificate =>
+      'Dem Zertifikat des Servers wird nicht vertraut.';
+
+  @override
+  String get mailProblemLogin =>
+      'Der Server hat Benutzernamen oder Passwort abgelehnt.';
+
+  @override
+  String get mailProblemServer => 'Der Server hat einen Befehl abgelehnt.';
 
   @override
   String get importPasswordsReading => 'Die Passwörter werden gelesen …';
@@ -8980,6 +9411,9 @@ class AppLocalizationsDe extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get groomingEmptyNote => 'Leere Notiz';
 
   @override
   String groomingAllChecked(int count) {
@@ -9617,6 +10051,36 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
+  String statementPending(int count) {
+    return '$count vorgemerkt, nicht übernommen';
+  }
+
+  @override
+  String get statementColumnPayeeOut => 'Zahlungspartner bei Ausgang';
+
+  @override
+  String get statementColumnPayeeIn => 'Zahlungspartner bei Eingang';
+
+  @override
+  String get statementColumnStatus => 'Status';
+
+  @override
+  String get statementColumnReference => 'Bankreferenz';
+
+  @override
+  String get statementColumnTextAdd => 'Textspalte hinzufügen';
+
+  @override
+  String get transactionDetails => 'Bankdetails';
+
+  @override
+  String get financesAiReadsDetails => 'KI liest die Bankdetails';
+
+  @override
+  String get financesAiReadsDetailsDetail =>
+      'Fragen und die KI sehen IBAN, Mandat und die übrigen Spalten deiner Kontoauszüge. Aus: nur Tag, Betrag, Zahlungspartner, Kategorie und Text.';
+
+  @override
   String statementNothing(String details) {
     return 'Nichts importiert: $details.';
   }
@@ -9671,6 +10135,10 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get spotSyncNow =>
       'Jedes Gerät zeigt, ob es erreichbar ist; Jetzt synchronisieren gleicht sofort mit ihm ab.';
+
+  @override
+  String get spotRunningPause =>
+      'Pausieren lässt eine Arbeit warten, wo sie steht; Fortsetzen macht dort weiter.';
 
   @override
   String groomingEmptyPlaces(int count) {
@@ -9878,6 +10346,10 @@ class AppLocalizationsDe extends AppLocalizations {
       'Eine andere App im selben WLAN sendet ihre Einträge per Code hierher.';
 
   @override
+  String get spotImportsMail =>
+      'Leite Mails an ein eigenes Postfach weiter, und sie kommen als Notizen herein.';
+
+  @override
   String get spotAxtRemember =>
       'Angehakt kommen die späteren Dateien dieser App ohne Nachfrage.';
 
@@ -9942,6 +10414,14 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get spotDashboardFavourites =>
       '„Zu Favoriten hinzufügen“ im ⋮ eines Bereichs, Themas oder einer Karte listet es hier.';
+
+  @override
+  String get spotDashboardPlaceWidget =>
+      'Ein Widget auf dem Startbildschirm öffnet Bereich, Thema oder Notiz mit einem Tipp.';
+
+  @override
+  String get spotAskWidget =>
+      'Mit dem Widget „Fragen“ auf dem Startbildschirm fragst du mit einem Tipp.';
 
   @override
   String get dashboardLogins => 'Zugänge';
@@ -10117,4 +10597,169 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get spotFinancesActions =>
       'Importiere hier einen Kontoauszug, ordne Kategorien oder lege ein neues Konto an.';
+
+  @override
+  String get editRelation => 'Beziehung ändern';
+
+  @override
+  String get relationOpenNote => 'Die andere Notiz öffnen';
+
+  @override
+  String get routinePause => 'Pausieren…';
+
+  @override
+  String get routinePauseTitle => 'Diese Routine pausieren';
+
+  @override
+  String get routinePauseBackOnAsk =>
+      'An einem Tag von selbst wieder anfangen?';
+
+  @override
+  String get routinePauseBackOnHint =>
+      'Wähle den ersten Tag, an dem sie wieder läuft, oder keinen, um sie bis zum Fortsetzen zu pausieren.';
+
+  @override
+  String get routinePaused => 'Pausiert';
+
+  @override
+  String routineBackOn(String day) {
+    return 'Wieder ab $day';
+  }
+
+  @override
+  String get routineUnpause => 'Fortsetzen';
+
+  @override
+  String get relationHolds => 'Hält';
+
+  @override
+  String get relationHeldBy => 'Gehalten von';
+
+  @override
+  String get bankAccounts => 'Bankkonten';
+
+  @override
+  String get bankAccountAdd => 'Bankkonto hinzufügen…';
+
+  @override
+  String get bankAccountNew => 'Neues Bankkonto';
+
+  @override
+  String get bankAccountBank => 'Bank';
+
+  @override
+  String get bankAccountIban => 'IBAN';
+
+  @override
+  String get bankAccountBic => 'BIC';
+
+  @override
+  String get bankAccountHolder => 'Kontoinhaber';
+
+  @override
+  String get bankAccountIbanInvalid =>
+      'IBAN prüfen: Die Prüfziffern passen nicht.';
+
+  @override
+  String get bankAccountNothing =>
+      'Gib eine IBAN, eine BIC, einen Inhaber oder eine Bank ein.';
+
+  @override
+  String bankAccountHeldBy(String names) {
+    return 'Gehalten von $names';
+  }
+
+  @override
+  String get bankAccountCopyIban => 'IBAN kopieren';
+
+  @override
+  String get bankAccountIbanCopied => 'IBAN kopiert';
+
+  @override
+  String get accountMine => 'Meins';
+
+  @override
+  String get accountMineDetail => 'In den Finanzen und ihren Summen zählen';
+
+  @override
+  String get accountDetails => 'Kontodaten';
+
+  @override
+  String get accountCard => 'Karte';
+
+  @override
+  String get cardAdd => 'Karte hinzufügen…';
+
+  @override
+  String get cardNew => 'Neue Karte';
+
+  @override
+  String get cardTitle => 'Name';
+
+  @override
+  String get cardNumber => 'Kartennummer';
+
+  @override
+  String get cardExpiry => 'Gültig bis (MM/JJ)';
+
+  @override
+  String get cardNameOnCard => 'Name auf der Karte';
+
+  @override
+  String get cardCode => 'Prüfnummer';
+
+  @override
+  String get cardNumberInvalid => 'Nummer prüfen: Die Prüfziffer passt nicht.';
+
+  @override
+  String get cardNumberBad => 'Eine Kartennummer hat 12 bis 19 Ziffern.';
+
+  @override
+  String get cardExpiryBad => 'Gib Monat und Jahr ein, etwa 08/27.';
+
+  @override
+  String get cardExpired => 'Abgelaufen';
+
+  @override
+  String get cardNothing => 'Gib eine Kartennummer oder einen Namen ein.';
+
+  @override
+  String get cardShowNumber => 'Kartennummer zeigen';
+
+  @override
+  String get cardHideNumber => 'Kartennummer verbergen';
+
+  @override
+  String get cardShowCode => 'Prüfnummer zeigen';
+
+  @override
+  String get cardHideCode => 'Prüfnummer verbergen';
+
+  @override
+  String get cardCopyNumber => 'Kartennummer kopieren';
+
+  @override
+  String get cardCopyExpiry => 'Ablaufdatum kopieren';
+
+  @override
+  String get cardCopyName => 'Namen auf der Karte kopieren';
+
+  @override
+  String get cardCopyCode => 'Prüfnummer kopieren';
+
+  @override
+  String get spotSettingsFirstDay =>
+      'Wähle den Tag, an dem deine Wochen beginnen, für Agenda, Routinen und Monatskalender.';
+
+  @override
+  String get spotRoutinePause =>
+      'Im Urlaub? Pausieren… hält diese Routine an, bis zu einem Tag oder bis Fortsetzen.';
+
+  @override
+  String get spotPersonBankAccounts =>
+      'Halte hier die Bankkonten dieser Person fest, mit IBAN, BIC und Kontoinhaber.';
+
+  @override
+  String get spotFinancesAddCard =>
+      'Karte hinzufügen… legt eine Zahlungskarte in einem Konto ab, Nummer und Prüfnummer verborgen.';
 }

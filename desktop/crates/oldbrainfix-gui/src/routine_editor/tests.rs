@@ -325,3 +325,62 @@ fn a_capture_carries_a_sound_recorded_to_the_routine_made() -> oldbrainfix_core:
     assert!(silent.own_sound().is_none());
     Ok(())
 }
+
+#[test]
+fn a_paused_routine_previews_what_starts_after_its_pause() -> oldbrainfix_core::Result<()> {
+    // obf-1378: the preview leaves the pause out; `next`, which says
+    // Never due and lets leaving save, keeps all.
+    fn keys(occurrences: &[Occurrence]) -> Vec<String> {
+        occurrences.iter().map(Occurrence::key).collect()
+    }
+    let store = Store::in_memory(Box::new(now), || {
+        Ok(oldbrainfix_core::SigningKey::from_seed([1; 32]))
+    })?;
+    let schedule = Schedule {
+        start: Day::new(2026, 10, 1),
+        times: ClockTime::new(8, 0).into_iter().collect(),
+        rule: Recurrence::parse("FREQ=DAILY").ok(),
+    };
+    let routines = Routines::new(&store);
+    let routine = routines.create("Pills", &schedule)?;
+    let mut editor = RoutineEditor::edit(
+        &routine,
+        None,
+        Day::new(2026, 10, 24),
+        Duration::minutes(10),
+    );
+    let read = |editor: &mut RoutineEditor| -> oldbrainfix_core::Result<()> {
+        editor.set_paused(PausedPreview {
+            routine: routine.clone(),
+            pauses: Routines::new(&store).pauses()?,
+            wall: Arc::new(utc_wall),
+            all_day: DeviceSettings::new(&store).all_day_from()?,
+        });
+        Ok(())
+    };
+    read(&mut editor)?;
+    let running = ["2026-10-24T08:00", "2026-10-25T08:00", "2026-10-26T08:00"];
+    assert_eq!(keys(&editor.shown_next), running);
+
+    routines.pause(&routine.id, Some(Day::new(2026, 10, 27)), &utc_wall)?;
+    read(&mut editor)?;
+    assert_eq!(
+        keys(&editor.shown_next),
+        ["2026-10-27T08:00", "2026-10-28T08:00", "2026-10-29T08:00"]
+    );
+    assert_eq!(keys(&editor.next), running);
+    // An edit is previewed so too.
+    editor.times = ClockTime::new(9, 0).into_iter().collect();
+    editor.update();
+    assert_eq!(
+        keys(&editor.shown_next),
+        ["2026-10-27T09:00", "2026-10-28T09:00", "2026-10-29T09:00"]
+    );
+
+    // Until Unpause: none after it began, yet it still comes up.
+    routines.pause(&routine.id, None, &utc_wall)?;
+    read(&mut editor)?;
+    assert!(editor.shown_next.is_empty());
+    assert_eq!(editor.next.len(), 3);
+    Ok(())
+}

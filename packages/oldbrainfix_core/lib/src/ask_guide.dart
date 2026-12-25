@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'app_link.dart';
 import 'ask_tools.dart';
 import 'guide_text.dart';
 
@@ -9,7 +10,8 @@ import 'guide_text.dart';
 /// question about the app itself is answered from it, not from the
 /// Notes: `read_guide` lists the pages, gives a page's outline, or one
 /// of its boxes in full, in the language of the app, English where the
-/// guide has none.
+/// guide has none; `read_compendium` gives a box's section of the
+/// compendium, the guide's in-depth twin (obf-1336).
 
 /// The guide's text by language, read once.
 final Map<String, Object?> _guide = switch (jsonDecode(guideJson)) {
@@ -21,9 +23,24 @@ final Map<String, Object?> _guide = switch (jsonDecode(guideJson)) {
 /// link, and its purpose.
 const _outlineLines = 2;
 
+/// How many characters of a box's compendium section `read_compendium`
+/// gives at most, its last line not counted: a fixed cut, about a
+/// thousand tokens, so that one section does not flood a small local
+/// model's context (obf-1336).
+const compendiumChars = 4000;
+
+/// What starts the line after a compendium section cut, before the
+/// address of the rest.
+const _rest = 'Cut here; the rest is at ';
+
+/// The language the guide is read in for [language]: it, or English
+/// where the guide has none.
+String _shown(String language) =>
+    _guide.containsKey(language) ? language : 'en';
+
 /// The pages of the guide in [language], English where it has none.
 List<Map<String, Object?>> _pages(String language) {
-  final pages = _guide[language] ?? _guide['en'];
+  final pages = _guide[_shown(language)];
   return [
     if (pages is List)
       for (final page in pages)
@@ -57,6 +74,31 @@ String? _named(Object? args, String key) =>
       _ => null,
     };
 
+/// The one of [all] whose [key] is [name], or null.
+Map<String, Object?>? _find(
+  List<Map<String, Object?>> all,
+  String key,
+  String name,
+) => all.where((one) => one[key] == name).firstOrNull;
+
+/// The failure for the page [name] the guide has not, naming its [pages].
+AskToolOutput _noPage(List<Map<String, Object?>> pages, String name) =>
+    AskToolOutput.failed(
+      'no guide page $name; the pages are '
+      '${[for (final p in pages) _text(p, 'page')].join(', ')}',
+    );
+
+/// The failure for the box [name] the guide page [page] has not, naming
+/// its [boxes].
+AskToolOutput _noBox(
+  List<Map<String, Object?>> boxes,
+  String name,
+  String page,
+) => AskToolOutput.failed(
+  'no box $name on the guide page $page; its boxes are '
+  '${[for (final b in boxes) _text(b, 'box')].join(', ')}',
+);
+
 /// The answer of `read_guide` to [args] in [language] (obf-1223):
 /// without a page the pages with their titles; with a page
 /// its outline, the text before its boxes and each box's heading with its
@@ -72,13 +114,8 @@ AskToolOutput readGuide(Object? args, String language) {
       ],
     });
   }
-  final page = pages.where((p) => p['page'] == name).firstOrNull;
-  if (page == null) {
-    return AskToolOutput.failed(
-      'no guide page $name; the pages are '
-      '${[for (final p in pages) _text(p, 'page')].join(', ')}',
-    );
-  }
+  final page = _find(pages, 'page', name);
+  if (page == null) return _noPage(pages, name);
   final boxes = _boxes(page);
   final boxName = _named(args, 'box');
   if (boxName == null) {
@@ -91,17 +128,62 @@ AskToolOutput readGuide(Object? args, String language) {
       'title': _text(page, 'title'),
     });
   }
-  final box = boxes.where((b) => b['box'] == boxName).firstOrNull;
-  if (box == null) {
-    return AskToolOutput.failed(
-      'no box $boxName on the guide page $name; its boxes are '
-      '${[for (final b in boxes) _text(b, 'box')].join(', ')}',
-    );
-  }
+  final box = _find(boxes, 'box', boxName);
+  if (box == null) return _noBox(boxes, boxName, name);
   return AskToolOutput.json({
     'box': boxName,
     'page': name,
     'text': _lines(box, 'lines').join('\n'),
     'title': _text(page, 'title'),
   });
+}
+
+/// The answer of `read_compendium` to [args] in [language] (obf-1336):
+/// the compendium's section of the box `box` on the guide page `page`,
+/// named as `read_guide` takes them, cut by [compendiumText] with the
+/// address of the section on the website in the language read.
+AskToolOutput readCompendium(Object? args, String language) {
+  final pages = _pages(language);
+  final name = _named(args, 'page');
+  final boxName = _named(args, 'box');
+  if (name == null || boxName == null) {
+    return AskToolOutput.failed(
+      'name a page and one of its boxes, as read_guide takes them',
+    );
+  }
+  final page = _find(pages, 'page', name);
+  if (page == null) return _noPage(pages, name);
+  final boxes = _boxes(page);
+  final box = _find(boxes, 'box', boxName);
+  if (box == null) return _noBox(boxes, boxName, name);
+  final url =
+      '${AppLink.site}/${_shown(language)}/compendium/$name.html'
+      '#${_text(box, 'name')}';
+  return AskToolOutput.json({
+    'box': boxName,
+    'page': name,
+    'text': compendiumText(_lines(box, 'deep'), url),
+    'title': _text(page, 'title'),
+  });
+}
+
+/// The [lines] of a compendium section as one text: in full while it
+/// holds at most [limit] characters, else its whole lines that fit
+/// ([limit] characters of its first line when that alone is longer) and
+/// a line saying that the rest is at [url] (obf-1336). Characters are
+/// counted as the desktop core counts them, by code point.
+String compendiumText(
+  List<String> lines,
+  String url, [
+  int limit = compendiumChars,
+]) {
+  final text = lines.join('\n');
+  final runes = text.runes;
+  if (runes.length <= limit) return text;
+  final head = String.fromCharCodes(runes.take(limit + 1));
+  final end = head.lastIndexOf('\n');
+  final kept = end < 0
+      ? String.fromCharCodes(runes.take(limit))
+      : head.substring(0, end);
+  return '$kept\n$_rest$url';
 }

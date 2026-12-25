@@ -95,6 +95,13 @@ abstract interface class SpeechPlatform {
   /// Stops a download or copy running.
   Future<void> cancel();
 
+  /// Holds the download or copy running where it is, until [resume]
+  /// (obf-1325).
+  Future<void> pause();
+
+  /// Goes on with the download or copy [pause] held, where it stopped.
+  Future<void> resume();
+
   /// Whether the Device is online through mobile data now, where a
   /// download costs the user's data.
   Future<bool> onMobileData();
@@ -141,6 +148,12 @@ class NoSpeech implements SpeechPlatform {
 
   @override
   Future<void> cancel() async {}
+
+  @override
+  Future<void> pause() async {}
+
+  @override
+  Future<void> resume() async {}
 
   @override
   Future<bool> onMobileData() async => false;
@@ -202,6 +215,12 @@ class AndroidSpeech implements SpeechPlatform {
 
   @override
   Future<void> cancel() => _ask<void>('cancel');
+
+  @override
+  Future<void> pause() => _ask<void>('pause');
+
+  @override
+  Future<void> resume() => _ask<void>('resume');
 
   @override
   Future<bool> onMobileData() async =>
@@ -376,7 +395,29 @@ class SpeechModel extends ChangeNotifier {
   Future<void> cancel() async {
     if (_status != ModelStatus.fetching) return;
     _cancelling = true;
+    _paused = false;
     await platform.cancel();
+  }
+
+  /// Whether Pause on the page Running holds the download or copy
+  /// running (obf-1325).
+  bool get paused => _paused;
+  var _paused = false;
+
+  /// Holds the download or copy running where it is, until [resume].
+  Future<void> pause() async {
+    if (_status != ModelStatus.fetching || _cancelling || _paused) return;
+    _paused = true;
+    _changed();
+    await platform.pause();
+  }
+
+  /// Goes on with the download or copy [pause] held.
+  Future<void> resume() async {
+    if (!_paused) return;
+    _paused = false;
+    _changed();
+    await platform.resume();
   }
 
   /// Fetches a model to the side with [fetch] and keeps it when its
@@ -395,6 +436,7 @@ class SpeechModel extends ChangeNotifier {
     _target = target;
     _downloading = target != null;
     _cancelling = false;
+    _paused = false;
     _progress = (received: 0, total: null);
     _set(ModelStatus.fetching);
     final hash = await fetch();
@@ -417,6 +459,7 @@ class SpeechModel extends ChangeNotifier {
       await platform.discard();
     }
     _target = null;
+    _paused = false;
     _set(_current == null ? ModelStatus.missing : ModelStatus.ready);
     return outcome;
   }

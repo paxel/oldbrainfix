@@ -65,3 +65,11 @@ A payee rule is the field `payeeRule@` and the payee's key on the same entity, h
 - ADR 0040: the person's categories and payee rules are settings of the person, fields of `settings:person`.
 - ADR 0078: the person's list names the values; a renamed one shows by its new name, and `read_transactions` names categories as shown.
 - ADR 0026: the AI port writes `settings:person`'s `categories` and `payeeRule@` fields, and no other setting.
+
+## Amended by obf-1364: a Note without words
+
+The AI tools of both cores, in Ask and the AI port, title a Note without words by the English word the app shows for it, as they read a built-in category by its English word: "Photo", "Voice recording", a file by its name or "Attachment" when it has none, "Checklist", "Shopping List", "Login", "Person", and "Account" for an Account with no photo (`_noteTitle`, `note_title`, the fixture `ask-tools`).
+
+## Amended by obf-1395: a Note that holds nothing
+
+The AI tools title a Tally and a Session without words "Tally" and "Session" (obf-1389), and a Plain Note that holds nothing, no text, photo, recording or file, "Plain Note", as the apps name the kind, no longer "Photo" (`Wordless.plain`, `Wordless::Plain`).

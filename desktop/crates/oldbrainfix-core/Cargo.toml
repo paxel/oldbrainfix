@@ -67,13 +67,22 @@ ureq = { version = "3", default-features = false, features = ["rustls"] }
 # a backtracking engine with lookaround, as Dart's RegExp runs them.
 # yaml-rust2 MIT OR Apache-2.0, fancy-regex MIT.
 yaml-rust2 = { version = "0.13", default-features = false }
-fancy-regex = "0.20"
+fancy-regex = "0.21"
 # AXT files and apps nearby (obf-1144, ADR 0056; obf-1033, ADR 0085):
 # records exchanged with other apps, signed with the Profile's AXT key,
 # as the Dart core's `axt_protocol` reads and writes them; its live
 # connections bring `rustls` and `rcgen`, already used by the LAN.
 # Apache-2.0 OR MIT.
-axt-protocol = "0.2.0"
+axt-protocol = "0.5.0"
+# Mail from the person's mailbox (obf-1323, ADR 0089): an IMAP client
+# without its own TLS, run over the `rustls` above with the roots
+# `ureq` already brings, and a MIME reader for what it fetches.
+# imap MIT OR Apache-2.0, mail-parser Apache-2.0 OR MIT, webpki-roots
+# CDLA-Permissive-2.0. imap pinned to its 3 alpha: 2.4.1 pulls nom 5 and
+# lexical-core 0.7 (RUSTSEC-2023-0086).
+imap = { version = "=3.0.0-alpha.15", default-features = false }
+mail-parser = "1"
+webpki-roots = "1"
 
 [dev-dependencies]
 # A real zone for the fixtures' daylight-saving cases.

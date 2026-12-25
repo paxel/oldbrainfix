@@ -107,7 +107,8 @@ void main() {
 
     expect(mergeOn('Steps'), findsNothing);
     await tap(tester, mergeOn('more sauce'));
-    expect(offered(), ['sauce']);
+    // A Plain Note goes into a list as Lines too (obf-1350).
+    expect(offered(), unorderedEquals(['sauce', 'Packing']));
   });
 
   testWidgets('several ticked Notes are offered only what each may merge '
@@ -128,7 +129,10 @@ void main() {
     await tap(tester, find.byKey(ValueKey('select-$more')));
     await tap(tester, find.byKey(ValueKey('select-$salt')));
     await tap(tester, find.byKey(const ValueKey('selection-merge')));
-    expect(offered(), unorderedEquals(['salt', 'more sauce', 'sauce']));
+    expect(
+      offered(),
+      unorderedEquals(['salt', 'more sauce', 'sauce', 'Packing']),
+    );
     await tester.pageBack();
     await tester.pumpAndSettle();
 

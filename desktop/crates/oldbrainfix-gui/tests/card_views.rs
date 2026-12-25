@@ -23,8 +23,8 @@ use egui::accesskit::Role;
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use oldbrainfix_core::{
-    Checklists, Day, Notes, Recurrence, Schedule, SessionRule, Sessions, ShoppingLists, SigningKey,
-    Store, Tallies, parse_time,
+    Checklists, Day, Notes, Reappear, ReappearUnit, Recurrence, Schedule, SessionRule, Sessions,
+    ShoppingLists, SigningKey, Store, Tallies, parse_time,
 };
 use oldbrainfix_gui::theme;
 use oldbrainfix_gui::{App, Selection};
@@ -277,6 +277,39 @@ fn a_compact_session_shows_the_next_run_of_its_routines_and_their_week() -> Test
     Ok(())
 }
 
+/// A Session of "Sport" every day from tomorrow at 07:00, paused until
+/// `back_on` or, without, until Unpause (obf-1378): its window.
+fn paused_sport(back_on: Option<Day>) -> Result<Harness<'static, App>, Box<dyn std::error::Error>> {
+    let store = store()?;
+    let (pool, sport) = sport(&store)?;
+    let early = daily_at(Day::new(2026, 10, 27), 7)?;
+    let run = Sessions::new(&store).spawn(&sport, &early, &pool, 1, SessionRule::Rolling)?;
+    oldbrainfix_core::Routines::new(&store).pause(run.id(), back_on, &utc)?;
+    compact(&store)
+}
+
+#[test]
+fn a_paused_sessions_next_run_is_its_first_after_the_pause() -> TestResult {
+    let harness = paused_sport(Some(Day::new(2026, 10, 29)))?;
+    assert!(!shows(&harness, "Next: Tue, 10/27/2026 07:00"));
+    assert!(shows(&harness, "Next: Thu, 10/29/2026 07:00"));
+    assert!(shows(&harness, "done 0 / skipped 0 this week"));
+    Ok(())
+}
+
+#[test]
+fn a_session_paused_until_unpause_has_no_next_run() -> TestResult {
+    let harness = paused_sport(None)?;
+    assert!(
+        harness
+            .query_all_by_label_contains("Next: ")
+            .next()
+            .is_none()
+    );
+    assert!(shows(&harness, "done 0 / skipped 0 this week"));
+    Ok(())
+}
+
 #[test]
 fn a_sessions_skipped_runs_count_as_skipped_not_its_missed_ones() -> TestResult {
     let store = store()?;
@@ -302,6 +335,9 @@ fn a_detailed_session_shows_its_pool_todays_picks_of_each_routine_and_four_weeks
     let today = Day::new(2026, 10, 26);
     let morning = sessions.spawn(&sport, &daily_at(today, 7)?, &pool, 1, SessionRule::Rolling)?;
     oldbrainfix_core::Routines::new(&store).spawn(&sport, &daily_at(today, 18)?)?;
+    // Weeks from Sunday whatever this computer's region (obf-1376).
+    oldbrainfix_core::PersonSettings::new(&store)
+        .set_first_day(oldbrainfix_core::FirstDay::Sunday)?;
     let mut harness = window(&store);
 
     // Its name and description, then its pool and setup.
@@ -415,6 +451,8 @@ fn a_detailed_shopping_list_folds_its_struck_lines_until_a_click() -> TestResult
     shopping.make(&groceries)?;
     let milk = shopping.add(&groceries, "Milk", wall)?;
     shopping.add(&groceries, "Bread", wall)?;
+    // A week, as a new Line checked is gone (obf-1356).
+    shopping.set_reappear(&milk, Reappear::After(1, ReappearUnit::Week))?;
     shopping.check(&milk, wall)?;
     let mut harness = window(&store);
 

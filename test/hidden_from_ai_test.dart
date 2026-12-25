@@ -17,6 +17,7 @@ import 'bundle_test.dart' show FakeBundles;
 import 'card_menu.dart';
 import 'editor_actions.dart';
 import 'open_settings.dart';
+import 'unfold_merge.dart';
 
 /// Hidden from AI on the phone (#267, ADR 0049): the switch in a card's
 /// ⋮, an Area's menu and the Note editor's badge, a shield on what is
@@ -251,6 +252,7 @@ void main() {
           matching: find.byTooltip('Merge into…'),
         ),
       );
+      await unfoldMergeInto(tester);
       await tap(
         tester,
         find
@@ -292,6 +294,7 @@ void main() {
 
     Future<void> mergeTicked() async {
       await tap(tester, key('selection-merge'));
+      await unfoldMergeInto(tester);
       await tap(
         tester,
         find
@@ -396,13 +399,14 @@ void main() {
     final badge = key('badge-hidden-from-ai');
     String? shown() => tester.widget<SettingBadge>(badge).value;
     expect(shown(), 'Off');
+    // One tap switches it, no dialog (obf-1347).
     await tap(tester, badge);
-    await tap(tester, key('badge-switch'));
     expect(store.isMarkedHiddenFromAi(back), isTrue);
-    // Twice in the same dialog: back off.
-    await tap(tester, key('badge-switch'));
+    expect(shown(), 'On');
+    expect(key('badge-close'), findsNothing);
+    // A second tap: back off.
+    await tap(tester, badge);
     expect(store.isMarkedHiddenFromAi(back), isFalse);
-    await tap(tester, key('badge-close'));
 
     store.setHiddenFromAi(health.id, true);
     await tester.pageBack();

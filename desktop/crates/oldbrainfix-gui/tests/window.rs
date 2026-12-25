@@ -724,6 +724,23 @@ fn a_note_is_amended_weighed_trashed_restored_and_merged() -> TestResult {
     Ok(())
 }
 
+/// Opens every fold of the dialog open (obf-1371).
+fn unfold_all<S>(harness: &mut Harness<'_, S>, label: &str) {
+    loop {
+        let Some(fold) = harness
+            .query_all_by_role_and_label(Role::Button, label)
+            .next()
+        else {
+            break;
+        };
+        // Through AccessKit: with Areas open the last folds lie below the
+        // dialog's scrolled edge, where a pointer click lands on the Note
+        // dialog behind and closes File into….
+        fold.click_accesskit();
+        harness.run();
+    }
+}
+
 #[test]
 fn a_note_is_filed_from_its_editor_or_by_dragging_its_card() -> TestResult {
     let mut harness = harness("places", "en")?;
@@ -734,6 +751,7 @@ fn a_note_is_filed_from_its_editor_or_by_dragging_its_card() -> TestResult {
     harness.get_by_label("Area and Topic: Unsorted").click();
     // File into… over the Note dialog takes a few frames to settle.
     harness.run_steps(8);
+    unfold_all(&mut harness, "Show its Topics");
     right_of(&harness, "Kitchen", 300.0)?.click();
     harness.run();
     let filed = |h: &Harness<'_, App>| -> Result<_, Box<dyn std::error::Error>> {

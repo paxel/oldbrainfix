@@ -230,10 +230,11 @@ String backInWords(AppLocalizations t, BackIn back) => switch (back.unit) {
   ReappearUnit.year => t.shoppingBackYears(back.count),
 };
 
-/// A reappear time in words: "None", "Once", "3 months" (#195).
+/// A reappear time in words: "Manual" (obf-1357), "Once", "3 months"
+/// (#195).
 String reappearWords(AppLocalizations t, Reappear reappear) =>
     switch (reappear.unit) {
-      null => reappear.isOnce ? t.shoppingOnce : t.shoppingReappearNone,
+      null => reappear.isOnce ? t.shoppingOnce : t.shoppingReappearManual,
       ReappearUnit.day => t.shoppingDays(reappear.count),
       ReappearUnit.week => t.shoppingWeeks(reappear.count),
       ReappearUnit.month => t.shoppingMonths(reappear.count),
@@ -277,15 +278,23 @@ Widget reappearBadge(
 /// The choices of the reappear time dialog.
 enum _Kind { none, once, after }
 
-/// The reappear time dialog of a Line whose time is [current] (#195): None,
+/// The reappear time dialog of a Line whose time is [current] (#195): Manual,
 /// Once or After as radio buttons, After with its number from 1 to 99 and
 /// Day, Week, Month or Year under it. Each change goes to [pick] at once;
-/// Close closes it.
+/// Close closes it. Titled [setting], a Line's "Reappear time" unless
+/// given, as the Shopping List's "Reappear time for new Lines" gives it
+/// (obf-1358).
 class ReappearDialog extends StatefulWidget {
   final Reappear current;
   final ValueChanged<Reappear> pick;
+  final String? setting;
 
-  const ReappearDialog({super.key, required this.current, required this.pick});
+  const ReappearDialog({
+    super.key,
+    required this.current,
+    required this.pick,
+    this.setting,
+  });
 
   @override
   State<ReappearDialog> createState() => _ReappearDialogState();
@@ -315,7 +324,7 @@ class _ReappearDialogState extends State<ReappearDialog> {
   Widget build(BuildContext context) {
     final t = context.t;
     return BadgeDialog(
-      setting: t.shoppingReappear,
+      setting: widget.setting ?? t.shoppingReappear,
       icon: reappearIcon,
       content: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -334,7 +343,7 @@ class _ReappearDialogState extends State<ReappearDialog> {
               RadioOption(
                 key: const ValueKey('reappear-none'),
                 value: _Kind.none,
-                title: Text(t.shoppingReappearNone),
+                title: Text(t.shoppingReappearManual),
               ),
               RadioOption(
                 key: const ValueKey('reappear-once'),
@@ -406,10 +415,15 @@ class ShoppingSection extends StatefulWidget {
   /// Tells it when the editor saves and when it is left.
   final TypedLines? typed;
 
-  /// Whether the cursor starts in a new empty Line after the open ones:
-  /// the one of a new list (#161), or one opened from its group on the
-  /// Agenda (#276).
+  /// Whether the cursor starts in the first, empty Line of a list just
+  /// made (#161). Opened any other way, a list sets no cursor (obf-1374).
   final bool startLine;
+
+  /// The Lines ticked while "Select Lines" is on (obf-1359), null while
+  /// it is off: each Line this Device may change has a box in place of
+  /// its badge, and a bar over the Lines sets the reappear time of the
+  /// ticked ones or cancels. The section sets it null when it ends.
+  final ValueNotifier<Set<String>?>? selecting;
 
   const ShoppingSection({
     super.key,
@@ -417,6 +431,7 @@ class ShoppingSection extends StatefulWidget {
     required this.noteId,
     this.typed,
     this.startLine = false,
+    this.selecting,
   });
 
   @override
@@ -453,15 +468,17 @@ class _ShoppingSectionState extends State<ShoppingSection>
   @override
   bool get wantKeepAlive => true;
 
+  void _selectionChanged() => setState(() {});
+
   @override
   void initState() {
     super.initState();
     _load();
+    widget.selecting?.addListener(_selectionChanged);
     widget.typed?.listen(keepTyped);
     if (widget.startLine) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        // Before the struck Lines.
-        if (mounted) startRowAt(rows.lastIndexWhere(placesAmong) + 1);
+        if (mounted) focusEmptyRow();
       });
     }
   }
@@ -473,10 +490,15 @@ class _ShoppingSectionState extends State<ShoppingSection>
       old.typed?.forget(keepTyped);
       widget.typed?.listen(keepTyped);
     }
+    if (old.selecting != widget.selecting) {
+      old.selecting?.removeListener(_selectionChanged);
+      widget.selecting?.addListener(_selectionChanged);
+    }
   }
 
   @override
   void dispose() {
+    widget.selecting?.removeListener(_selectionChanged);
     widget.typed?.forget(keepTyped);
     super.dispose();
   }
@@ -484,11 +506,17 @@ class _ShoppingSectionState extends State<ShoppingSection>
   /// Whether the list was read once, to tell a list made in the editor.
   var _read = false;
 
+  /// The reappear time the list's new Lines get (obf-1358).
+  var _newReappear = Reappear.once;
+
   void _load() {
     final made = _read && _list == null;
     _read = true;
     final list = _list = _lists.byNote(widget.noteId, deviceWallClock);
     _checks = list != null && _lists.mayCheck(widget.noteId);
+    _newReappear = list == null
+        ? Reappear.once
+        : _lists.newReappear(widget.noteId);
     _editable = {
       for (final line in list?.lines ?? const <ShoppingLine>[])
         if (_lists.mayEdit(line.id)) line.id,
@@ -539,6 +567,15 @@ class _ShoppingSectionState extends State<ShoppingSection>
 
   /// Where it was typed among the open Lines; a name it has already
   /// brings that Line back.
+  @override
+  void checkPasted(String id) {
+    _lists.check(id, deviceWallClock);
+    recordLines(
+      undo: () => _checkAgain(id, false),
+      redo: () => _checkAgain(id, true),
+    );
+  }
+
   @override
   String addLine(String text, {required int at, required bool inGroup}) {
     final shown = _lists.byNote(widget.noteId, deviceWallClock);
@@ -597,6 +634,98 @@ class _ShoppingSectionState extends State<ShoppingSection>
   /// it: what Undo and Redo change (obf-1051).
   bool _changeable(String id) =>
       linesWritable && showsLine(id) && _lists.mayEdit(id);
+
+  /// Ends "Select Lines" (obf-1359).
+  void _endSelecting() => widget.selecting?.value = null;
+
+  /// Ticks or unticks the Line [id] while "Select Lines" is on.
+  void _select(String id, bool on) {
+    final selecting = widget.selecting;
+    final now = selecting?.value;
+    if (selecting == null || now == null) return;
+    selecting.value = on ? {...now, id} : ({...now}..remove(id));
+  }
+
+  /// The reappear time dialog of the Lines ticked (obf-1359): it starts
+  /// at the time of the first of them as they show, each pick goes to
+  /// all of them at once, and Close ends the selection. Undo gives each
+  /// back the time it had.
+  Future<void> _reappearSelected() async {
+    final ticked = widget.selecting?.value ?? const <String>{};
+    final list = _lists.byNote(widget.noteId, deviceWallClock);
+    final lines = [
+      for (final line in list?.lines ?? const <ShoppingLine>[])
+        if (ticked.contains(line.id) && _changeable(line.id)) line,
+    ];
+    if (lines.isEmpty) return;
+    final ids = [for (final line in lines) line.id];
+    final before = {for (final line in lines) line.id: line.reappear};
+    Reappear? last;
+    await showDialog<void>(
+      context: context,
+      builder: (_) => ReappearDialog(
+        current: lines.first.reappear,
+        pick: (picked) {
+          // A sync while the dialog was open may have taken it away.
+          if (!mounted || !linesWritable) return;
+          _lists.setReappearOf(ids, picked);
+          last = picked;
+        },
+      ),
+    );
+    if (!mounted) return;
+    _endSelecting();
+    final after = last;
+    if (after == null) return;
+    recordLines(
+      undo: () {
+        for (final MapEntry(key: id, value: time) in before.entries) {
+          if (_changeable(id)) _lists.setReappear(id, time);
+        }
+      },
+      redo: () => _lists.setReappearOf([
+        for (final id in ids)
+          if (_changeable(id)) id,
+      ], after),
+    );
+  }
+
+  /// The bar over the Lines while "Select Lines" is on (obf-1359): the
+  /// reappear time of the ticked Lines, and Cancel.
+  Widget _selectBar(AppLocalizations t, Set<String> ticked) => Padding(
+    key: const ValueKey('shopping-select-bar'),
+    padding: const EdgeInsets.only(bottom: 8),
+    child: Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        FilledButton.tonalIcon(
+          key: const ValueKey('shopping-select-reappear'),
+          onPressed: ticked.isEmpty
+              ? null
+              : () => unawaited(_reappearSelected()),
+          icon: const Icon(reappearIcon),
+          label: Text(t.shoppingReappear),
+        ),
+        TextButton(
+          key: const ValueKey('shopping-select-cancel'),
+          onPressed: _endSelecting,
+          child: Text(t.cancel),
+        ),
+      ],
+    ),
+  );
+
+  /// The box of the Line [line] while "Select Lines" is on (obf-1359).
+  Widget _selectBox(AppLocalizations t, ShoppingLine line, bool on) =>
+      Semantics(
+        label: t.shoppingSelectLine(line.text),
+        child: Checkbox(
+          key: ValueKey('shopping-select-${line.id}'),
+          value: on,
+          onChanged: (ticked) => _select(line.id, ticked ?? false),
+        ),
+      );
 
   void _deleteAgain(String id) {
     if (_changeable(id)) _lists.delete(id);
@@ -821,6 +950,9 @@ class _ShoppingSectionState extends State<ShoppingSection>
       );
     }
 
+    // "Select Lines" (obf-1359): a box on each Line this Device may
+    // change.
+    final ticked = widget.selecting?.value;
     // In the card of the Note, under its name (obf-1071), as the Lines
     // are under the name on a card.
     return Padding(
@@ -829,12 +961,15 @@ class _ShoppingSectionState extends State<ShoppingSection>
         key: const ValueKey('shopping'),
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          if (ticked != null) _selectBar(t, ticked),
           ChecklistLines(
             lines: [for (final row in rows) shownRow(row)],
             onCheck: _checks ? _check : null,
             onMenu: _menu,
             editable: withMenus(_editable),
             trailing: (shown) => switch (list.line(shown.id)) {
+              final line? when ticked != null && _editable.contains(line.id) =>
+                _selectBox(t, line, ticked.contains(line.id)),
               final line? => reappearBadge(
                 t,
                 line.id,
@@ -843,11 +978,12 @@ class _ShoppingSectionState extends State<ShoppingSection>
                     ? () => _reappear(shown.id)
                     : null,
               ),
-              // A new Line has none yet; a tap stores it first.
+              // A new Line gets the list's time for new Lines (obf-1358);
+              // a tap stores it first.
               null => reappearBadge(
                 t,
                 shown.id,
-                Reappear.unset,
+                _newReappear,
                 onTap: _checks ? () => _reappear(shown.id) : null,
               ),
             },
@@ -859,12 +995,8 @@ class _ShoppingSectionState extends State<ShoppingSection>
             ),
             compact: true,
           ),
-          // Before the struck Lines, as a new Line goes there.
-          ?addLineField(
-            prefix: 'shopping',
-            hint: t.addALine,
-            at: () => rows.lastIndexWhere(placesAmong) + 1,
-          ),
+          // A tap under the Lines: the cursor at the end of the last one.
+          ?belowLines(prefix: 'shopping', editable: _editable),
           if (_removed.isNotEmpty)
             RemovedLines(
               store: widget.notes.store,

@@ -11,6 +11,7 @@ import 'app_lock.dart';
 import 'appointments.dart';
 import 'calendar_screen.dart';
 import 'capture_choices.dart';
+import 'dates.dart';
 import 'l10n.dart';
 import 'note_card.dart';
 import 'note_editor_screen.dart';
@@ -29,12 +30,13 @@ Future<void> openMonth(BuildContext context, Notes notes, Places places) =>
       ),
     );
 
-/// The month calendar: a month's grid, Monday first, each day marked
-/// when something lies on it, the Reminders, the Routines due once a
-/// week or rarer ([Routines.monthMarks]) and the appointments of the
-/// calendars the Agenda shows; under it the day tapped, today at first,
-/// in the Agenda's form, with "+" for a new Reminder on that day. Its bar
-/// leads to the Calendar page where this Device has a calendar.
+/// The month calendar: a month's grid from the first day of the week
+/// (obf-1376), each day marked when something lies on it, the Reminders,
+/// the Routines due once a week or rarer ([Routines.monthMarks]) and the
+/// appointments of the calendars the Agenda shows; under it the day
+/// tapped, today at first, in the Agenda's form, with "+" for a new
+/// Reminder on that day. Its bar leads to the Calendar page where this
+/// Device has a calendar.
 class MonthScreen extends StatefulWidget {
   final Notes notes;
   final Places places;
@@ -74,10 +76,12 @@ class _MonthScreenState extends State<MonthScreen> with TicksAtOnce {
     unawaited(_readCalendar());
   }
 
-  /// Reads the month's marks; where this Device hides what is checked,
-  /// what is Done or skipped leaves as on the Agenda (#217).
+  /// Reads the month's marks, with days as this Device shows them, what
+  /// lies in a pause left out (obf-1378); where this Device hides what
+  /// is checked, what is Done or skipped leaves as on the Agenda (#217).
   void _read() {
-    final marks = Routines(_store).monthMarks(_month.year, _month.month);
+    final marks = Routines(_store)
+        .monthMarks(_month.year, _month.month, deviceWallClock);
     if (!_store.agendaHidesChecked) {
       _marks = marks;
       return;
@@ -395,9 +399,9 @@ class _MonthHeading extends StatelessWidget {
   }
 }
 
-/// The days of [month] in weeks, Monday first, under the weekdays'
-/// short names; today in a ring, the day picked filled, a dot under a
-/// day [marked].
+/// The days of [month] in weeks from the first day of the week
+/// (obf-1376), under the weekdays' short names; today in a ring, the day
+/// picked filled, a dot under a day [marked].
 class _Grid extends StatelessWidget {
   final Day month;
   final Day today;
@@ -419,11 +423,11 @@ class _Grid extends StatelessWidget {
     final locale = Localizations.localeOf(context).toString();
     final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
-    final lead = month.weekday - DateTime.monday;
+    final lead = (month.weekday - weekStartOf(context)) % 7;
     final length = month.daysUntil(Day(month.year, month.month + 1, 1));
     final weeks = ((lead + length) / 7).ceil();
-    // A week of Mondays to Sundays, for their names.
-    final monday = month.addDays(-lead);
+    // A week from its first day, for their names.
+    final first = month.addDays(-lead);
     Widget cell(Day day) {
       final isPicked = day == picked;
       final isToday = day == today;
@@ -489,7 +493,7 @@ class _Grid extends StatelessWidget {
                 Expanded(
                   child: ExcludeSemantics(
                     child: Text(
-                      DateFormat.E(locale).format(monday.addDays(i).wall),
+                      DateFormat.E(locale).format(first.addDays(i).wall),
                       textAlign: TextAlign.center,
                       style: text.labelLarge?.copyWith(
                         color: scheme.onSurfaceVariant,

@@ -1,5 +1,5 @@
 {
-  "now": "2026-01-03T10:07:27.000Z",
+  "now": "2026-01-03T10:07:28.000Z",
   "device": "65b60673d6ed884bf01c2c222d82ada0",
   "areas": [
     {
@@ -94,8 +94,7 @@
       "removedPhotos": [],
       "removedRecordings": [],
       "removedTranscripts": [],
-      "removedPhotoTexts": [],
-      "wordless": "photo"
+      "removedPhotoTexts": []
     },
     {
       "id": "note:00000000000000000000000000000006",
@@ -114,7 +113,7 @@
       },
       "place": "area:00000000000000000000000000000001",
       "importance": "normal",
-      "trashed": "2026-01-02T10:06:55.000Z",
+      "trashed": "2026-01-02T10:06:56.000Z",
       "mergedInto": null,
       "spawned": true,
       "photos": [],
@@ -124,8 +123,7 @@
       "removedPhotos": [],
       "removedRecordings": [],
       "removedTranscripts": [],
-      "removedPhotoTexts": [],
-      "wordless": "photo"
+      "removedPhotoTexts": []
     },
     {
       "id": "note:00000000000000000000000000000007",
@@ -154,8 +152,7 @@
       "removedPhotos": [],
       "removedRecordings": [],
       "removedTranscripts": [],
-      "removedPhotoTexts": [],
-      "wordless": "photo"
+      "removedPhotoTexts": []
     },
     {
       "id": "note:00000000000000000000000000000008",
@@ -174,7 +171,7 @@
       },
       "place": null,
       "importance": "normal",
-      "trashed": "2026-01-02T10:06:57.000Z",
+      "trashed": "2026-01-02T10:06:58.000Z",
       "mergedInto": null,
       "spawned": false,
       "photos": [],
@@ -184,8 +181,7 @@
       "removedPhotos": [],
       "removedRecordings": [],
       "removedTranscripts": [],
-      "removedPhotoTexts": [],
-      "wordless": "photo"
+      "removedPhotoTexts": []
     },
     {
       "id": "note:0000000000000000000000000000000a",
@@ -214,8 +210,7 @@
       "removedPhotos": [],
       "removedRecordings": [],
       "removedTranscripts": [],
-      "removedPhotoTexts": [],
-      "wordless": "photo"
+      "removedPhotoTexts": []
     },
     {
       "id": "note:0000000000000000000000000000000c",
@@ -244,8 +239,7 @@
       "removedPhotos": [],
       "removedRecordings": [],
       "removedTranscripts": [],
-      "removedPhotoTexts": [],
-      "wordless": "checklist"
+      "removedPhotoTexts": []
     },
     {
       "id": "note:00000000000000000000000000000010",
@@ -264,7 +258,7 @@
       },
       "place": null,
       "importance": "normal",
-      "trashed": "2026-01-02T10:06:59.000Z",
+      "trashed": "2026-01-02T10:07:00.000Z",
       "mergedInto": null,
       "spawned": true,
       "photos": [],
@@ -274,8 +268,7 @@
       "removedPhotos": [],
       "removedRecordings": [],
       "removedTranscripts": [],
-      "removedPhotoTexts": [],
-      "wordless": "checklist"
+      "removedPhotoTexts": []
     },
     {
       "id": "note:00000000000000000000000000000014",
@@ -304,8 +297,7 @@
       "removedPhotos": [],
       "removedRecordings": [],
       "removedTranscripts": [],
-      "removedPhotoTexts": [],
-      "wordless": "checklist"
+      "removedPhotoTexts": []
     },
     {
       "id": "note:00000000000000000000000000000018",
@@ -334,8 +326,7 @@
       "removedPhotos": [],
       "removedRecordings": [],
       "removedTranscripts": [],
-      "removedPhotoTexts": [],
-      "wordless": "login"
+      "removedPhotoTexts": []
     },
     {
       "id": "note:0000000000000000000000000000001a",
@@ -354,7 +345,7 @@
       },
       "place": null,
       "importance": "normal",
-      "trashed": "2026-01-02T10:07:01.000Z",
+      "trashed": "2026-01-02T10:07:02.000Z",
       "mergedInto": null,
       "spawned": true,
       "photos": [],
@@ -364,8 +355,7 @@
       "removedPhotos": [],
       "removedRecordings": [],
       "removedTranscripts": [],
-      "removedPhotoTexts": [],
-      "wordless": "login"
+      "removedPhotoTexts": []
     },
     {
       "id": "note:0000000000000000000000000000001c",
@@ -394,8 +384,7 @@
       "removedPhotos": [],
       "removedRecordings": [],
       "removedTranscripts": [],
-      "removedPhotoTexts": [],
-      "wordless": "login"
+      "removedPhotoTexts": []
     },
     {
       "id": "note:0000000000000000000000000000001e",
@@ -424,8 +413,7 @@
       "removedPhotos": [],
       "removedRecordings": [],
       "removedTranscripts": [],
-      "removedPhotoTexts": [],
-      "wordless": "login"
+      "removedPhotoTexts": []
     },
     {
       "id": "note:00000000000000000000000000000020",
@@ -454,8 +442,7 @@
       "removedPhotos": [],
       "removedRecordings": [],
       "removedTranscripts": [],
-      "removedPhotoTexts": [],
-      "wordless": "photo"
+      "removedPhotoTexts": []
     },
     {
       "id": "note:00000000000000000000000000000021",
@@ -484,8 +471,7 @@
       "removedPhotos": [],
       "removedRecordings": [],
       "removedTranscripts": [],
-      "removedPhotoTexts": [],
-      "wordless": "photo"
+      "removedPhotoTexts": []
     },
     {
       "id": "note:00000000000000000000000000000022",
@@ -514,8 +500,7 @@
       "removedPhotos": [],
       "removedRecordings": [],
       "removedTranscripts": [],
-      "removedPhotoTexts": [],
-      "wordless": "photo"
+      "removedPhotoTexts": []
     },
     {
       "id": "note:00000000000000000000000000000023",
@@ -544,8 +529,7 @@
       "removedPhotos": [],
       "removedRecordings": [],
       "removedTranscripts": [],
-      "removedPhotoTexts": [],
-      "wordless": "photo"
+      "removedPhotoTexts": []
     },
     {
       "id": "note:00000000000000000000000000000024",
@@ -564,7 +548,7 @@
       },
       "place": null,
       "importance": "normal",
-      "trashed": "2026-01-02T10:07:05.000Z",
+      "trashed": "2026-01-02T10:07:06.000Z",
       "mergedInto": null,
       "spawned": false,
       "photos": [],
@@ -575,7 +559,7 @@
       "removedRecordings": [],
       "removedTranscripts": [],
       "removedPhotoTexts": [],
-      "wordless": "photo"
+      "wordless": "plain"
     },
     {
       "id": "note:00000000000000000000000000000025",
@@ -594,7 +578,7 @@
       },
       "place": null,
       "importance": "normal",
-      "trashed": "2026-01-02T10:07:07.000Z",
+      "trashed": "2026-01-02T10:07:08.000Z",
       "mergedInto": null,
       "spawned": true,
       "photos": [],
@@ -624,7 +608,7 @@
       },
       "place": null,
       "importance": "normal",
-      "trashed": "2026-01-02T10:07:09.000Z",
+      "trashed": "2026-01-02T10:07:10.000Z",
       "mergedInto": null,
       "spawned": true,
       "photos": [],
@@ -634,8 +618,7 @@
       "removedPhotos": [],
       "removedRecordings": [],
       "removedTranscripts": [],
-      "removedPhotoTexts": [],
-      "wordless": "checklist"
+      "removedPhotoTexts": []
     },
     {
       "id": "note:0000000000000000000000000000002a",
@@ -664,8 +647,7 @@
       "removedPhotos": [],
       "removedRecordings": [],
       "removedTranscripts": [],
-      "removedPhotoTexts": [],
-      "wordless": "shoppingList"
+      "removedPhotoTexts": []
     },
     {
       "id": "note:0000000000000000000000000000002d",
@@ -673,7 +655,7 @@
       "textFormat": "plain",
       "textVersion": 1,
       "textEditable": true,
-      "captured": "2026-01-02T10:03:29.000Z",
+      "captured": "2026-01-02T10:03:30.000Z",
       "context": {
         "location": null,
         "namedPlace": null,
@@ -694,8 +676,7 @@
       "removedPhotos": [],
       "removedRecordings": [],
       "removedTranscripts": [],
-      "removedPhotoTexts": [],
-      "wordless": "photo"
+      "removedPhotoTexts": []
     },
     {
       "id": "note:0000000000000000000000000000002e",
@@ -703,7 +684,7 @@
       "textFormat": "plain",
       "textVersion": 1,
       "textEditable": true,
-      "captured": "2026-01-02T10:03:33.000Z",
+      "captured": "2026-01-02T10:03:34.000Z",
       "context": {
         "location": null,
         "namedPlace": null,
@@ -724,8 +705,7 @@
       "removedPhotos": [],
       "removedRecordings": [],
       "removedTranscripts": [],
-      "removedPhotoTexts": [],
-      "wordless": "photo"
+      "removedPhotoTexts": []
     },
     {
       "id": "note:00000000000000000000000000000030",
@@ -733,7 +713,7 @@
       "textFormat": "markdown",
       "textVersion": 1,
       "textEditable": true,
-      "captured": "2026-01-02T10:03:44.000Z",
+      "captured": "2026-01-02T10:03:45.000Z",
       "context": {
         "location": null,
         "namedPlace": null,
@@ -754,8 +734,7 @@
       "removedPhotos": [],
       "removedRecordings": [],
       "removedTranscripts": [],
-      "removedPhotoTexts": [],
-      "wordless": "photo"
+      "removedPhotoTexts": []
     },
     {
       "id": "note:00000000000000000000000000000031",
@@ -763,7 +742,7 @@
       "textFormat": "plain",
       "textVersion": 1,
       "textEditable": true,
-      "captured": "2026-01-02T10:03:48.000Z",
+      "captured": "2026-01-02T10:03:49.000Z",
       "context": {
         "location": null,
         "namedPlace": null,
@@ -784,8 +763,7 @@
       "removedPhotos": [],
       "removedRecordings": [],
       "removedTranscripts": [],
-      "removedPhotoTexts": [],
-      "wordless": "photo"
+      "removedPhotoTexts": []
     },
     {
       "id": "note:00000000000000000000000000000032",
@@ -793,7 +771,7 @@
       "textFormat": "plain",
       "textVersion": 1,
       "textEditable": true,
-      "captured": "2026-01-02T10:03:53.000Z",
+      "captured": "2026-01-02T10:03:54.000Z",
       "context": {
         "location": null,
         "namedPlace": null,
@@ -814,8 +792,7 @@
       "removedPhotos": [],
       "removedRecordings": [],
       "removedTranscripts": [],
-      "removedPhotoTexts": [],
-      "wordless": "photo"
+      "removedPhotoTexts": []
     },
     {
       "id": "note:00000000000000000000000000000033",
@@ -823,7 +800,7 @@
       "textFormat": "plain",
       "textVersion": 1,
       "textEditable": true,
-      "captured": "2026-01-02T10:03:57.000Z",
+      "captured": "2026-01-02T10:03:58.000Z",
       "context": {
         "location": null,
         "namedPlace": null,
@@ -844,8 +821,7 @@
       "removedPhotos": [],
       "removedRecordings": [],
       "removedTranscripts": [],
-      "removedPhotoTexts": [],
-      "wordless": "photo"
+      "removedPhotoTexts": []
     },
     {
       "id": "note:00000000000000000000000000000034",
@@ -853,7 +829,7 @@
       "textFormat": "plain",
       "textVersion": 1,
       "textEditable": true,
-      "captured": "2026-01-02T10:04:01.000Z",
+      "captured": "2026-01-02T10:04:02.000Z",
       "context": {
         "location": null,
         "namedPlace": null,
@@ -874,8 +850,7 @@
       "removedPhotos": [],
       "removedRecordings": [],
       "removedTranscripts": [],
-      "removedPhotoTexts": [],
-      "wordless": "photo"
+      "removedPhotoTexts": []
     },
     {
       "id": "note:00000000000000000000000000000035",
@@ -883,7 +858,7 @@
       "textFormat": "plain",
       "textVersion": 1,
       "textEditable": true,
-      "captured": "2026-01-02T10:04:05.000Z",
+      "captured": "2026-01-02T10:04:06.000Z",
       "context": {
         "location": null,
         "namedPlace": null,
@@ -904,8 +879,7 @@
       "removedPhotos": [],
       "removedRecordings": [],
       "removedTranscripts": [],
-      "removedPhotoTexts": [],
-      "wordless": "photo"
+      "removedPhotoTexts": []
     },
     {
       "id": "note:00000000000000000000000000000036",
@@ -913,7 +887,7 @@
       "textFormat": "plain",
       "textVersion": 1,
       "textEditable": true,
-      "captured": "2026-01-02T10:04:09.000Z",
+      "captured": "2026-01-02T10:04:10.000Z",
       "context": {
         "location": null,
         "namedPlace": null,
@@ -934,8 +908,7 @@
       "removedPhotos": [],
       "removedRecordings": [],
       "removedTranscripts": [],
-      "removedPhotoTexts": [],
-      "wordless": "photo"
+      "removedPhotoTexts": []
     },
     {
       "id": "note:00000000000000000000000000000037",
@@ -943,7 +916,7 @@
       "textFormat": "plain",
       "textVersion": 1,
       "textEditable": true,
-      "captured": "2026-01-02T10:04:13.000Z",
+      "captured": "2026-01-02T10:04:14.000Z",
       "context": {
         "location": null,
         "namedPlace": null,
@@ -964,8 +937,7 @@
       "removedPhotos": [],
       "removedRecordings": [],
       "removedTranscripts": [],
-      "removedPhotoTexts": [],
-      "wordless": "login"
+      "removedPhotoTexts": []
     },
     {
       "id": "note:00000000000000000000000000000039",
@@ -973,7 +945,7 @@
       "textFormat": "plain",
       "textVersion": 1,
       "textEditable": true,
-      "captured": "2026-01-02T10:04:23.000Z",
+      "captured": "2026-01-02T10:04:24.000Z",
       "context": {
         "location": null,
         "namedPlace": null,
@@ -994,8 +966,7 @@
       "removedPhotos": [],
       "removedRecordings": [],
       "removedTranscripts": [],
-      "removedPhotoTexts": [],
-      "wordless": "login"
+      "removedPhotoTexts": []
     },
     {
       "id": "note:0000000000000000000000000000003b",
@@ -1003,7 +974,7 @@
       "textFormat": "plain",
       "textVersion": 1,
       "textEditable": true,
-      "captured": "2026-01-02T10:04:33.000Z",
+      "captured": "2026-01-02T10:04:34.000Z",
       "context": {
         "location": null,
         "namedPlace": null,
@@ -1024,8 +995,7 @@
       "removedPhotos": [],
       "removedRecordings": [],
       "removedTranscripts": [],
-      "removedPhotoTexts": [],
-      "wordless": "checklist"
+      "removedPhotoTexts": []
     },
     {
       "id": "note:0000000000000000000000000000003e",
@@ -1033,7 +1003,7 @@
       "textFormat": "plain",
       "textVersion": 1,
       "textEditable": true,
-      "captured": "2026-01-02T10:04:47.000Z",
+      "captured": "2026-01-02T10:04:48.000Z",
       "context": {
         "location": null,
         "namedPlace": null,
@@ -1054,8 +1024,7 @@
       "removedPhotos": [],
       "removedRecordings": [],
       "removedTranscripts": [],
-      "removedPhotoTexts": [],
-      "wordless": "photo"
+      "removedPhotoTexts": []
     },
     {
       "id": "note:00000000000000000000000000000044",
@@ -1063,7 +1032,7 @@
       "textFormat": "plain",
       "textVersion": 1,
       "textEditable": true,
-      "captured": "2026-01-02T10:05:04.000Z",
+      "captured": "2026-01-02T10:05:05.000Z",
       "context": {
         "location": null,
         "namedPlace": null,
@@ -1074,7 +1043,7 @@
       },
       "place": null,
       "importance": "normal",
-      "trashed": "2026-01-02T10:05:09.000Z",
+      "trashed": "2026-01-02T10:05:10.000Z",
       "mergedInto": null,
       "spawned": false,
       "photos": [],
@@ -1084,8 +1053,7 @@
       "removedPhotos": [],
       "removedRecordings": [],
       "removedTranscripts": [],
-      "removedPhotoTexts": [],
-      "wordless": "photo"
+      "removedPhotoTexts": []
     },
     {
       "id": "note:00000000000000000000000000000046",
@@ -1093,7 +1061,7 @@
       "textFormat": "plain",
       "textVersion": 1,
       "textEditable": true,
-      "captured": "2026-01-02T10:05:13.000Z",
+      "captured": "2026-01-02T10:05:14.000Z",
       "context": {
         "location": null,
         "namedPlace": null,
@@ -1114,8 +1082,7 @@
       "removedPhotos": [],
       "removedRecordings": [],
       "removedTranscripts": [],
-      "removedPhotoTexts": [],
-      "wordless": "photo"
+      "removedPhotoTexts": []
     },
     {
       "id": "note:00000000000000000000000000000047",
@@ -1123,7 +1090,7 @@
       "textFormat": "plain",
       "textVersion": 1,
       "textEditable": true,
-      "captured": "2026-01-02T10:05:18.000Z",
+      "captured": "2026-01-02T10:05:19.000Z",
       "context": {
         "location": null,
         "namedPlace": null,
@@ -1144,8 +1111,7 @@
       "removedPhotos": [],
       "removedRecordings": [],
       "removedTranscripts": [],
-      "removedPhotoTexts": [],
-      "wordless": "photo"
+      "removedPhotoTexts": []
     },
     {
       "id": "note:00000000000000000000000000000049",
@@ -1153,7 +1119,7 @@
       "textFormat": "plain",
       "textVersion": 1,
       "textEditable": true,
-      "captured": "2026-01-02T10:05:28.000Z",
+      "captured": "2026-01-02T10:05:29.000Z",
       "context": {
         "location": null,
         "namedPlace": null,
@@ -1174,8 +1140,7 @@
       "removedPhotos": [],
       "removedRecordings": [],
       "removedTranscripts": [],
-      "removedPhotoTexts": [],
-      "wordless": "person"
+      "removedPhotoTexts": []
     },
     {
       "id": "note:0000000000000000000000000000004b",
@@ -1183,7 +1148,7 @@
       "textFormat": "plain",
       "textVersion": 1,
       "textEditable": true,
-      "captured": "2026-01-02T10:05:36.000Z",
+      "captured": "2026-01-02T10:05:37.000Z",
       "context": {
         "location": null,
         "namedPlace": null,
@@ -1194,7 +1159,7 @@
       },
       "place": null,
       "importance": "normal",
-      "trashed": "2026-01-02T10:07:03.000Z",
+      "trashed": "2026-01-02T10:07:04.000Z",
       "mergedInto": null,
       "spawned": true,
       "photos": [],
@@ -1204,8 +1169,7 @@
       "removedPhotos": [],
       "removedRecordings": [],
       "removedTranscripts": [],
-      "removedPhotoTexts": [],
-      "wordless": "person"
+      "removedPhotoTexts": []
     },
     {
       "id": "note:0000000000000000000000000000004d",
@@ -1213,7 +1177,7 @@
       "textFormat": "plain",
       "textVersion": 1,
       "textEditable": true,
-      "captured": "2026-01-02T10:05:44.000Z",
+      "captured": "2026-01-02T10:05:45.000Z",
       "context": {
         "location": null,
         "namedPlace": null,
@@ -1234,8 +1198,7 @@
       "removedPhotos": [],
       "removedRecordings": [],
       "removedTranscripts": [],
-      "removedPhotoTexts": [],
-      "wordless": "person"
+      "removedPhotoTexts": []
     },
     {
       "id": "note:0000000000000000000000000000004f",
@@ -1243,7 +1206,7 @@
       "textFormat": "plain",
       "textVersion": 1,
       "textEditable": true,
-      "captured": "2026-01-02T10:05:52.000Z",
+      "captured": "2026-01-02T10:05:53.000Z",
       "context": {
         "location": null,
         "namedPlace": null,
@@ -1264,8 +1227,7 @@
       "removedPhotos": [],
       "removedRecordings": [],
       "removedTranscripts": [],
-      "removedPhotoTexts": [],
-      "wordless": "person"
+      "removedPhotoTexts": []
     },
     {
       "id": "note:00000000000000000000000000000051",
@@ -1273,7 +1235,7 @@
       "textFormat": "plain",
       "textVersion": 1,
       "textEditable": true,
-      "captured": "2026-01-02T10:06:00.000Z",
+      "captured": "2026-01-02T10:06:01.000Z",
       "context": {
         "location": null,
         "namedPlace": null,
@@ -1294,8 +1256,7 @@
       "removedPhotos": [],
       "removedRecordings": [],
       "removedTranscripts": [],
-      "removedPhotoTexts": [],
-      "wordless": "person"
+      "removedPhotoTexts": []
     },
     {
       "id": "note:00000000000000000000000000000053",
@@ -1303,7 +1264,7 @@
       "textFormat": "plain",
       "textVersion": 1,
       "textEditable": true,
-      "captured": "2026-01-02T10:06:09.000Z",
+      "captured": "2026-01-02T10:06:10.000Z",
       "context": {
         "location": null,
         "namedPlace": null,
@@ -1324,8 +1285,7 @@
       "removedPhotos": [],
       "removedRecordings": [],
       "removedTranscripts": [],
-      "removedPhotoTexts": [],
-      "wordless": "person"
+      "removedPhotoTexts": []
     },
     {
       "id": "note:00000000000000000000000000000055",
@@ -1333,7 +1293,7 @@
       "textFormat": "plain",
       "textVersion": 1,
       "textEditable": true,
-      "captured": "2026-01-02T10:06:17.000Z",
+      "captured": "2026-01-02T10:06:18.000Z",
       "context": {
         "location": null,
         "namedPlace": null,
@@ -1354,8 +1314,7 @@
       "removedPhotos": [],
       "removedRecordings": [],
       "removedTranscripts": [],
-      "removedPhotoTexts": [],
-      "wordless": "person"
+      "removedPhotoTexts": []
     },
     {
       "id": "note:00000000000000000000000000000057",
@@ -1363,7 +1322,7 @@
       "textFormat": "plain",
       "textVersion": 1,
       "textEditable": true,
-      "captured": "2026-01-02T10:06:25.000Z",
+      "captured": "2026-01-02T10:06:26.000Z",
       "context": {
         "location": null,
         "namedPlace": null,
@@ -1384,8 +1343,7 @@
       "removedPhotos": [],
       "removedRecordings": [],
       "removedTranscripts": [],
-      "removedPhotoTexts": [],
-      "wordless": "person"
+      "removedPhotoTexts": []
     },
     {
       "id": "note:00000000000000000000000000000059",
@@ -1393,7 +1351,7 @@
       "textFormat": "plain",
       "textVersion": 1,
       "textEditable": true,
-      "captured": "2026-01-02T10:06:32.000Z",
+      "captured": "2026-01-02T10:06:33.000Z",
       "context": {
         "location": null,
         "namedPlace": null,
@@ -1414,8 +1372,7 @@
       "removedPhotos": [],
       "removedRecordings": [],
       "removedTranscripts": [],
-      "removedPhotoTexts": [],
-      "wordless": "person"
+      "removedPhotoTexts": []
     }
   ],
   "all": [
@@ -1511,7 +1468,7 @@
         "textFormat": "plain",
         "textVersion": 1,
         "textEditable": true,
-        "captured": "2026-01-02T10:05:13.000Z",
+        "captured": "2026-01-02T10:05:14.000Z",
         "context": {
           "location": null,
           "namedPlace": null,
@@ -1546,7 +1503,7 @@
         "textFormat": "plain",
         "textVersion": 1,
         "textEditable": true,
-        "captured": "2026-01-02T10:03:57.000Z",
+        "captured": "2026-01-02T10:03:58.000Z",
         "context": {
           "location": null,
           "namedPlace": null,
@@ -1575,7 +1532,7 @@
         "textFormat": "plain",
         "textVersion": 1,
         "textEditable": true,
-        "captured": "2026-01-02T10:03:53.000Z",
+        "captured": "2026-01-02T10:03:54.000Z",
         "context": {
           "location": null,
           "namedPlace": null,
@@ -1605,7 +1562,7 @@
         "textFormat": "plain",
         "textVersion": 1,
         "textEditable": true,
-        "captured": "2026-01-02T10:03:29.000Z",
+        "captured": "2026-01-02T10:03:30.000Z",
         "context": {
           "location": null,
           "namedPlace": null,
@@ -1661,7 +1618,7 @@
         "removedRecordings": [],
         "removedTranscripts": [],
         "removedPhotoTexts": [],
-        "modified": "2026-01-02T10:06:54.000Z",
+        "modified": "2026-01-02T10:06:55.000Z",
         "editedBy": null
       }
     ],
@@ -1733,7 +1690,7 @@
       "html": null,
       "photos": [],
       "recordings": [],
-      "text": "Bicycle repair\n\n2026-01-02T10:05:13.000Z\nTyre pressure"
+      "text": "Bicycle repair\n\n2026-01-02T10:05:14.000Z\nTyre pressure"
     },
     "note:0000000000000000000000000000003e": {
       "html": null,
@@ -1775,13 +1732,13 @@
       "html": null,
       "photos": [],
       "recordings": [],
-      "text": "Packing list 18-08-2026 (conflict 2)\nSocks\n\n2026-01-02T10:03:57.000Z\nPacking list\nSocks\nShirt"
+      "text": "Packing list 18-08-2026 (conflict 2)\nSocks\n\n2026-01-02T10:03:58.000Z\nPacking list\nSocks\nShirt"
     },
     "note:00000000000000000000000000000031": {
       "html": null,
       "photos": [],
       "recordings": [],
-      "text": "Recipes\nPancakes: flour, milk, eggs\n\n2026-01-02T10:03:53.000Z\nRecipes (conflicted copy 2026-08-18)\nPancakes: flour"
+      "text": "Recipes\nPancakes: flour, milk, eggs\n\n2026-01-02T10:03:54.000Z\nRecipes (conflicted copy 2026-08-18)\nPancakes: flour"
     },
     "note:00000000000000000000000000000030": {
       "html": "<p>See the plan</p>\n",
@@ -1793,7 +1750,7 @@
       "html": null,
       "photos": [],
       "recordings": [],
-      "text": "Garden plan\nTomatoes by the wall\nBeans along the fence\nHerbs\nWater at seven\n\n2026-01-02T10:03:29.000Z\nGarden plan\nTomatoes by the wall\nBeans along the fence\nHerbs"
+      "text": "Garden plan\nTomatoes by the wall\nBeans along the fence\nHerbs\nWater at seven\n\n2026-01-02T10:03:30.000Z\nGarden plan\nTomatoes by the wall\nBeans along the fence\nHerbs"
     },
     "note:0000000000000000000000000000002a": {
       "html": null,

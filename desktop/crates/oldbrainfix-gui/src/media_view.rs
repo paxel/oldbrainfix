@@ -126,7 +126,7 @@ pub fn thumbnails(
         for hash in hashes.iter().take(max) {
             match cache.get(ui, store, hash) {
                 Some(texture) => {
-                    let size = texture.size_vec2();
+                    let size = texture.resolution_vec2();
                     let width = size.x * height / size.y.max(1.0);
                     ui.add(
                         egui::Image::new(&texture)
@@ -242,7 +242,7 @@ pub fn photo_viewer(
             let size = cache
                 .size(store, &viewer.hash)
                 .map(|[w, h]| egui::vec2(w as f32, h as f32))
-                .or_else(|| texture.as_ref().map(TextureHandle::size_vec2))
+                .or_else(|| texture.as_ref().map(TextureHandle::resolution_vec2))
                 .filter(|s| s.x > 0.0 && s.y > 0.0);
             let Some(size) = size else {
                 let weak = ui.visuals().weak_text_color();
@@ -469,7 +469,7 @@ pub fn photos(
         let offered = offers(hash);
         match cache.get(ui, store, hash) {
             Some(texture) => {
-                let size = texture.size_vec2();
+                let size = texture.resolution_vec2();
                 let width = ui.available_width().min(size.x);
                 let photo = ui.add(
                     egui::Image::new(&texture)

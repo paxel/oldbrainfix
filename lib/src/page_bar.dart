@@ -1,9 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'activity_icon.dart';
 import 'l10n.dart';
 import 'look.dart';
 import 'spotlight.dart';
-import 'sync_line.dart';
 
 /// Width from which a screen counts as wide (UI laws, "The bar"): below
 /// it, a phone in either orientation, a title that does not fit beside
@@ -157,8 +157,9 @@ class _BarMore extends StatelessWidget {
 /// is read in full and the buttons have the whole width. A page with no
 /// button at all, neither a way back nor an action, keeps its title on
 /// the one row: an empty row above it would hold nothing. [titleIcon], at
-/// most 36 wide, stands before the title. The [SyncLine] runs along its
-/// bottom while this Device syncs (#225). [onBack] is the way back of a
+/// most 36 wide, stands before the title. The [ActivityIcon] stands at
+/// the very right end, after ⋮, while a job runs (obf-1326); a narrow bar
+/// without room to spare for it shows one button fewer meanwhile. [onBack] is the way back of a
 /// page that is no route of its own, the Agenda beside the Dashboard and
 /// the Areas list beside the Agenda (#258, obf-1311). [background], where given, fills the bar instead of the
 /// theme's colour: the pages with a search bar set their header off from
@@ -176,7 +177,7 @@ AppBar pageBar(
   final back = onBack != null || (ModalRoute.canPopOf(context) ?? false);
   final leading = onBack == null ? null : BackButton(onPressed: onBack);
   final width = MediaQuery.sizeOf(context).width;
-  AppBar oneRow(List<Widget> shown) => AppBar(
+  AppBar oneRow(List<Widget> bar) => AppBar(
     leading: leading,
     title: titleIcon == null
         ? Text(title, maxLines: 1, overflow: TextOverflow.ellipsis)
@@ -194,13 +195,15 @@ AppBar pageBar(
               ),
             ],
           ),
-    actions: shown,
+    actions: bar,
     backgroundColor: background,
-    flexibleSpace: const SyncLine(),
   );
   if (width >= wideScreenWidth || (actions.isEmpty && !back)) {
     // Room for all of them; only what stands in ⋮ always goes there.
-    return oneRow(barActions(actions, actions.length + 1));
+    return oneRow([
+      ...barActions(actions, actions.length + 1),
+      const ActivityIcon(),
+    ]);
   }
   final theme = Theme.of(context);
   // A button is 48 wide, grown with "Fat fingers" (#224); the way back
@@ -210,7 +213,8 @@ AppBar pageBar(
       width -
       MediaQuery.paddingOf(context).horizontal -
       (back ? theme.appBarTheme.leadingWidth ?? kToolbarHeight : 0);
-  final shown = barActions(actions, (room / slot).floor());
+  final slots = (room / slot).floor();
+  final shown = barActions(actions, slots);
   final style =
       (theme.appBarTheme.titleTextStyle ??
               theme.textTheme.titleLarge ??
@@ -233,7 +237,23 @@ AppBar pageBar(
       (titleIcon == null ? 0 : _iconRoom);
   final fits = line.width <= beside;
   line.dispose();
-  if (fits) return oneRow(shown);
+  // The activity icon at the very end (obf-1326): the buttons move one
+  // place left while it shows, the last into ⋮ only where the room left
+  // is too small for it.
+  final spare = room - _actionsWidth(shown, slot, theme, direction, scaler);
+  final bar = spare >= activityIconWidth
+      ? [...shown, const ActivityIcon()]
+      : [
+          ActivityBuilder(
+            builder: (context, running) => Row(
+              mainAxisSize: MainAxisSize.min,
+              children: running
+                  ? [...barActions(actions, slots - 1), const ActivityIcon()]
+                  : shown,
+            ),
+          ),
+        ];
+  if (fits) return oneRow(bar);
   // The line grows with a title that wraps, so the second line is not
   // cut off by the bar's edge. The bar keeps clear of a notch at the side.
   final measure =
@@ -261,9 +281,8 @@ AppBar pageBar(
   );
   return AppBar(
     leading: leading,
-    actions: shown,
+    actions: bar,
     backgroundColor: background,
-    flexibleSpace: const SyncLine(),
     bottom: PreferredSize(
       preferredSize: Size.fromHeight(height),
       child: SizedBox(

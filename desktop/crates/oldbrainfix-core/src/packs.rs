@@ -7,11 +7,14 @@
 //!
 //! What a Note brings is what it is: its text and Sections, its kind
 //! (the Lines of a Checklist unticked, a Shopping List's open with their
-//! reappear times, a Tally's fields, a Session's pool, counts and rule),
-//! its Routines and Reminders with their schedules, an open Frog, and
-//! those of its photos, recordings, attached files (ADR 0047), Photo
-//! Texts, Transcripts and Attachment Texts that are ticked. Never a Tally's entries, ticks, check-offs, its Capture
-//! Context or its history.
+//! reappear times, a Tally's fields, a Session's pool, counts and rule,
+//! an Account's IBAN, BIC, holder and currency), its Routines and
+//! Reminders with their schedules, an open Frog, and those of its photos,
+//! recordings, attached files (ADR 0047), Photo Texts, Transcripts and
+//! Attachment Texts that are ticked; and the Relations "holds" between
+//! two of the Pack's Notes (obf-1363). Never a Tally's entries, ticks,
+//! check-offs, an Account's Transactions, card or Mine, its Capture
+//! Context, its other Relations or its history.
 //!
 //! The file is one JSON object, keys sorted and no spaces, the same
 //! bytes from both cores:
@@ -27,9 +30,11 @@ use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD as BASE64;
-use chrono::{DateTime, Timelike, Utc};
+use chrono::{DateTime, Datelike, NaiveDateTime, Timelike, Utc};
 use serde_json::{Map, Value, json};
 
+use crate::account_notes::{AccountFields, AccountNotes, AccountWhole, transaction_keys};
+use crate::account_statements::AccountStatements;
 use crate::cards::check_profile_card;
 use crate::checklists::{
     Checklists, NewLine, keys as checklist_keys, order as line_order, write_line,
@@ -37,15 +42,18 @@ use crate::checklists::{
 use crate::entry::{Entry, dart_iso};
 use crate::file_text;
 use crate::frogs::{Frogs, keys as frog_keys};
+use crate::grooming::relinked_by;
 use crate::logins::{LoginFields, Logins};
 use crate::note_kinds::NoteKind;
 use crate::notes::{Attachment, Note, Notes, keys as note_keys};
+use crate::person_notes::{Birthday, PersonWhole, birthday_schedule};
 use crate::person_settings::PersonSettings;
 use crate::places::{Area, Places, keys as place_keys};
 use crate::profile::Profile;
+use crate::relations::{Relations, keys as relation_keys, kinds as relation_kinds};
 use crate::routines::{OWN_SOUND_KIND, RingCopy, Routines, keys as routine_keys, write_ring_copy};
 use crate::saturating::SaturatingAdd;
-use crate::schedule::{Day, Schedule, WallClock};
+use crate::schedule::{Day, Frequency, Recurrence, Schedule, WallClock};
 use crate::sent::{baked, object, times};
 use crate::sessions::{SessionRule, Sessions, keys as session_keys};
 use crate::shopping_lists::{Reappear, ShoppingLists, keys as shopping_keys};
@@ -82,13 +90,85 @@ pub fn pack_bytes(payload: &str) -> Vec<u8> {
     format!("oldbrainfix:pack:{payload}").into_bytes()
 }
 
-/// The name a Pack written on `day` goes by. It says nothing of what is
-/// in it.
-pub fn file_name(day: Day) -> String {
+/// The name the Pack `picked` goes by when written at `now`, local time
+/// (obf-1370), as the Dart core's `packFileName`: what it was made from,
+/// then the day and the minute, as `Groceries 2026-12-21 14-05.obfpack`.
+/// One Note gives its title; Notes all in one Topic that Topic, all in
+/// one Area that Area; else the first Note's title and "+N" for the
+/// others. Characters a file name cannot hold are dropped; with nothing
+/// left it is `oldbrainfix-pack`.
+pub fn file_name(picked: &Pack, now: NaiveDateTime) -> String {
+    let name = file_safe(&pack_title(picked));
     format!(
-        "oldbrainfix-pack-{}-{:02}-{:02}.{EXTENSION}",
-        day.year, day.month, day.day
+        "{} {}-{:02}-{:02} {:02}-{:02}.{EXTENSION}",
+        if name.is_empty() {
+            "oldbrainfix-pack"
+        } else {
+            &name
+        },
+        now.year(),
+        now.month(),
+        now.day(),
+        now.hour(),
+        now.minute()
     )
+}
+
+/// What `pack` was made from, as [`file_name`] names it.
+fn pack_title(pack: &Pack) -> String {
+    let notes: Vec<&PackNote> = pack.notes.iter().filter(|n| !n.outside).collect();
+    let [first, rest @ ..] = notes.as_slice() else {
+        return String::new();
+    };
+    if rest.is_empty() {
+        return note_title(&first.text);
+    }
+    if notes.iter().all(|n| n.area == first.area)
+        && let Some(area) = first.area.and_then(|a| pack.areas.get(a))
+    {
+        if notes.iter().all(|n| n.topic == first.topic)
+            && let Some(topic) = first.topic.and_then(|t| area.topics.get(t))
+        {
+            return topic.clone();
+        }
+        return area.name.clone();
+    }
+    format!("{} +{}", note_title(&first.text), rest.len())
+}
+
+/// The first line of `text` with words, without a heading's `#`.
+fn note_title(text: &str) -> String {
+    text.split('\n')
+        .map(|line| line.trim_start().trim_start_matches('#').trim())
+        .find(|words| !words.is_empty())
+        .unwrap_or_default()
+        .to_string()
+}
+
+/// `title` without what a file name cannot hold, its spaces single, at
+/// most 60 characters, and no dot or space at its end.
+fn file_safe(title: &str) -> String {
+    let mut kept = String::new();
+    let mut space = false;
+    for c in title.chars() {
+        if c < ' ' || c == '\u{7f}' || "\\/:*?\"<>|".contains(c) {
+            continue;
+        }
+        if c == ' ' {
+            space = !kept.is_empty();
+            continue;
+        }
+        if space {
+            kept.push(' ');
+        }
+        space = false;
+        kept.push(c);
+    }
+    let mut chars: Vec<char> = kept.chars().take(60).collect();
+    while chars.last().is_some_and(|&c| c == ' ' || c == '.') {
+        chars.pop();
+    }
+    chars.into_iter().collect()
 }
 
 /// Why a file was not opened as a Pack, the Dart core's exceptions.
@@ -204,6 +284,12 @@ pub struct PackRoutine {
     pub schedule: Schedule,
     /// Its Ring; `None` for none, as in a Pack of a version before.
     pub ring: Option<RingCopy>,
+    /// The birthday a Person's birthday Routine follows
+    /// ([`routine_keys::BIRTHDAY`], ADR 0076), as it is stored, on a
+    /// Backup's Notes taken back and a Legacy space's Area taken over
+    /// alone (obf-1390): no Pack's file writes or reads it. `None` for
+    /// any other Routine and any other Pack.
+    pub birthday: Option<String>,
 }
 
 impl PackRoutine {
@@ -253,6 +339,33 @@ pub struct PackNote {
     /// the password and one-time code only when the person said they go
     /// along; none for no Login.
     pub login: Option<LoginFields>,
+    /// The bank details of its Account (obf-1363, ADR 0092): the IBAN,
+    /// BIC, holder and currency, never Mine, its card or its
+    /// Transactions; none for no Account.
+    pub account: Option<AccountFields>,
+    /// What of its Account a Backup's Notes taken back and a Legacy
+    /// space's Area taken over bring beside `account` (obf-1383): Mine,
+    /// its card and its Transactions. Only a Pack read here holds it: no
+    /// Pack's file writes or reads it. `None` for any other Pack.
+    pub whole: Option<AccountWhole>,
+    /// What of its Person a Backup's Notes taken back and a Legacy
+    /// space's Area taken over bring (obf-1382): that it is a Person, and
+    /// its fields, or those a Note that was a Person once holds unseen
+    /// (obf-1390). Only a Pack read here holds it: no Pack's file writes
+    /// or reads it, so a Pack's file carries a Person as a Plain Note.
+    /// `None` for any other Pack.
+    pub person: Option<PersonWhole>,
+    /// The id its Note has where a Backup's Notes are taken back or a
+    /// Legacy space's Area is taken over (obf-1391): by it "Add" points an
+    /// app link to it, in the text of another Note that comes along, and
+    /// the order of the parts of another Note at its copy. No Pack's file
+    /// writes or reads it. `None` for any other Pack.
+    pub whole_id: Option<String>,
+    /// The ids of the Notes its parts' order names
+    /// ([`relation_keys::PARTS_ORDER`]), in their order, as it lies there,
+    /// on the same two ways alone (obf-1391); empty for none and for any
+    /// other Pack.
+    pub parts_order: Vec<String>,
 }
 
 impl PackNote {
@@ -264,6 +377,10 @@ impl PackNote {
             NoteKind::Session
         } else if self.login.is_some() {
             NoteKind::Login
+        } else if self.account.is_some() {
+            NoteKind::Account
+        } else if self.person.as_ref().is_some_and(|p| p.is_person) {
+            NoteKind::Person
         } else if self.lines.is_none() {
             NoteKind::Plain
         } else if self.shopping {
@@ -274,12 +391,46 @@ impl PackNote {
     }
 }
 
-/// What a Pack holds: Areas, Notes, and the sender's Profile card when
-/// it says who it is from.
+/// A Relation [`relation_kinds::HOLDS`] between two Notes of a Pack
+/// (obf-1363, ADR 0092): the Person `from` holds the bank account `to`,
+/// each the index of its Note among the Pack's. No other kind goes along
+/// (ADR 0072). Ordered by `from`, then `to`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct PackRelation {
+    pub from: usize,
+    pub to: usize,
+}
+
+/// A Relation of any kind but [`relation_kinds::HOLDS`] between two Notes
+/// of a Pack read from a Backup to take Notes back or from a Legacy space
+/// to take an Area over (obf-1390), or one of [`relation_kinds::HOLDS`]
+/// that has a note, for its note (obf-1391), as the Dart core's
+/// `WholeRelation`: the Note `from` holds it to the Note `to`, each the
+/// index of its Note among the Pack's, of `kind` with `note`, as the log
+/// held it. No Pack's file writes or reads it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WholeRelation {
+    pub from: usize,
+    pub to: usize,
+    pub kind: String,
+    pub note: String,
+}
+
+/// What a Pack holds: Areas, Notes, the Relations "holds" between them,
+/// and the sender's Profile card when it says who it is from.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Pack {
     pub areas: Vec<PackArea>,
     pub notes: Vec<PackNote>,
+    /// The Relations [`relation_kinds::HOLDS`] between its Notes, by
+    /// `from` then `to`, each once (obf-1363).
+    pub relations: Vec<PackRelation>,
+    /// The Relations of every other kind between its Notes, and those of
+    /// [`relation_kinds::HOLDS`] that have a note (obf-1391), by the Note
+    /// holding them in the Pack's order, then their id (obf-1390). Only a
+    /// Pack read here from a Backup or a Legacy space holds them: no
+    /// Pack's file writes or reads them. Empty for any other Pack.
+    pub whole_relations: Vec<WholeRelation>,
     /// The sender's Profile card, `<payload>.<signature>`, or none.
     pub card: Option<String>,
 }
@@ -760,7 +911,9 @@ impl Pack {
     /// ticked items, a file without its text or a text without its file
     /// as ticked; a Session's pool only its ticked Tallies, and a Session
     /// with none left out (the core needs at least one); the Areas and
-    /// Topics the Notes kept are filed into, in their order.
+    /// Topics the Notes kept are filed into, in their order; a Relation
+    /// "holds" only when both of its Notes are kept (obf-1363), and so a
+    /// Relation of another kind (obf-1390).
     pub fn picked(&self, ticks: &PackTicks) -> Pack {
         let ticked = |i: usize| ticks.contains(&item_keys::note(i));
         // A Session with none of its pool ticked goes neither.
@@ -897,11 +1050,41 @@ impl Pack {
                     })
                     .collect(),
                 login: n.login.clone(),
+                account: n.account.clone(),
+                whole: n.whole.clone(),
+                person: n.person.clone(),
+                whole_id: n.whole_id.clone(),
+                parts_order: n.parts_order.clone(),
+            })
+            .collect();
+        let relations = self
+            .relations
+            .iter()
+            .filter_map(|r| {
+                Some(PackRelation {
+                    from: *new_index.get(&r.from)?,
+                    to: *new_index.get(&r.to)?,
+                })
+            })
+            .collect();
+        // So does a Relation of another kind (obf-1390).
+        let whole_relations = self
+            .whole_relations
+            .iter()
+            .filter_map(|r| {
+                Some(WholeRelation {
+                    from: *new_index.get(&r.from)?,
+                    to: *new_index.get(&r.to)?,
+                    kind: r.kind.clone(),
+                    note: r.note.clone(),
+                })
             })
             .collect();
         Pack {
             areas,
             notes,
+            relations,
+            whole_relations,
             card: self.card.clone(),
         }
     }
@@ -985,6 +1168,9 @@ fn note_json(n: &PackNote, files: Option<&BytesOf>) -> Result<Value> {
         Ok(Value::Array(out))
     };
     let mut pairs = Vec::new();
+    if let Some(account) = &n.account {
+        pairs.push(("account", account.to_json()));
+    }
     if let Some(area) = n.area {
         pairs.push(("area", json!(area)));
     }
@@ -1116,7 +1302,9 @@ fn note_json(n: &PackNote, files: Option<&BytesOf>) -> Result<Value> {
     Ok(object(pairs))
 }
 
-/// The payload of `pack`, keys sorted and no spaces.
+/// The payload of `pack`, keys sorted and no spaces; its Relations
+/// "holds" as `{"from":<i>,"kind":"oldbrainfix.holds","to":<j>}`, none
+/// written while it has none (obf-1363).
 fn payload(pack: &Pack, bytes_of: &BytesOf) -> Result<String> {
     let areas = pack
         .areas
@@ -1134,6 +1322,20 @@ fn payload(pack: &Pack, bytes_of: &BytesOf) -> Result<String> {
     ];
     if let Some(card) = &pack.card {
         pairs.push(("profile", json!(card)));
+    }
+    if !pack.relations.is_empty() {
+        let relations = pack
+            .relations
+            .iter()
+            .map(|r| {
+                object(vec![
+                    ("from", json!(r.from)),
+                    ("kind", json!(relation_kinds::HOLDS)),
+                    ("to", json!(r.to)),
+                ])
+            })
+            .collect();
+        pairs.push(("relations", Value::Array(relations)));
     }
     Ok(object(pairs).to_string())
 }
@@ -1303,9 +1505,39 @@ fn pack_of(json: &Map<String, Value>, card: Option<&str>) -> Option<Pack> {
     let out = Pack {
         areas: areas.iter().map(area).collect::<Option<_>>()?,
         notes: notes.iter().map(note).collect::<Option<_>>()?,
+        relations: relations(json, notes.len())?,
+        // Never from a file: a Pack is anybody's (obf-1390).
+        whole_relations: Vec::new(),
         card: card.map(str::to_string),
     };
     check(&out).then_some(out)
+}
+
+/// The Relations "holds" of the payload `json` between its `count` Notes
+/// (obf-1363), by `from` then `to`, each once; an entry of another kind
+/// is left for a later version. None when `relations` is no list, an
+/// entry no object, or one of the kind "holds" names no Note of the Pack
+/// by `from` or `to`, or the same by both.
+fn relations(json: &Map<String, Value>, count: usize) -> Option<Vec<PackRelation>> {
+    let mut out = BTreeSet::new();
+    for r in optional_list(json, "relations")? {
+        let r = r.as_object()?;
+        if r.get("kind").and_then(Value::as_str) != Some(relation_kinds::HOLDS) {
+            continue;
+        }
+        let at = |key: &str| {
+            r.get(key)
+                .and_then(Value::as_i64)
+                .and_then(|i| usize::try_from(i).ok())
+                .filter(|i| *i < count)
+        };
+        let (from, to) = (at("from")?, at("to")?);
+        if from == to {
+            return None;
+        }
+        out.insert(PackRelation { from, to });
+    }
+    Some(out.into_iter().collect())
 }
 
 /// Whether every index of `pack` points at something.
@@ -1329,10 +1561,12 @@ fn check(pack: &Pack) -> bool {
             .fields
             .iter()
             .all(|f| f.multiplies.is_none_or(|m| m < n.fields.len()));
-        // A Login is no list, Tally or Session.
-        let login_ok =
-            n.login.is_none() || (n.lines.is_none() && n.fields.is_empty() && n.session.is_none());
-        area_ok && topic_ok && pool_ok && fields_ok && login_ok
+        // A Login is no list, Tally or Session, and an Account none of
+        // them nor a Login (obf-1363).
+        let other = n.lines.is_some() || !n.fields.is_empty() || n.session.is_some();
+        let login_ok = n.login.is_none() || !other;
+        let account_ok = n.account.is_none() || (!other && n.login.is_none());
+        area_ok && topic_ok && pool_ok && fields_ok && login_ok && account_ok
     })
 }
 
@@ -1449,6 +1683,10 @@ fn note(json: &Value) -> Option<PackNote> {
         None => None,
         Some(login) => Some(LoginFields::from_json(login)?),
     };
+    let account = match present(json, "account") {
+        None => None,
+        Some(account) => Some(AccountFields::from_json(account)?),
+    };
     Some(PackNote {
         area,
         topic,
@@ -1470,6 +1708,13 @@ fn note(json: &Value) -> Option<PackNote> {
         recordings,
         attachments,
         login,
+        account,
+        // Never from a file: a Pack is anybody's (obf-1383, obf-1382,
+        // obf-1391).
+        whole: None,
+        person: None,
+        whole_id: None,
+        parts_order: Vec::new(),
     })
 }
 
@@ -1544,7 +1789,12 @@ fn routine(json: &Value) -> Option<PackRoutine> {
         None | Some(Value::Null) => None,
         Some(ring) => Some(RingCopy::from_json(ring)?),
     };
-    Some(PackRoutine { schedule, ring })
+    Some(PackRoutine {
+        schedule,
+        ring,
+        // Never from a file: a Pack is anybody's (obf-1390).
+        birthday: None,
+    })
 }
 
 fn file(json: &Value) -> Option<PackFile> {
@@ -1612,6 +1862,18 @@ enum Hidden {
     Kept,
 }
 
+/// How much of an Account a Pack holds (obf-1383), as the Dart core's:
+/// its bank details alone in a Pack that goes out (`Details`); in one read
+/// here alone, its card and Transactions too, Mine as it was from the
+/// person's own Backup (`Own`), never Mine from another person's Legacy
+/// space (`Others`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Whole {
+    Details,
+    Own,
+    Others,
+}
+
 impl Store {
     /// The Pack of everything the tree may offer when exporting from the
     /// Area, Topic or Note `from` (Q468), as the Dart core's `packOf`:
@@ -1652,7 +1914,7 @@ impl Store {
                 .ok_or_else(|| Error::Invalid(format!("not an Area, Topic or Note: {from}")))?;
             vec![note]
         };
-        self.pack_of_notes(&picked, closed, Hidden::Refused, secrets)
+        self.pack_of_notes(&picked, closed, Hidden::Refused, secrets, Whole::Details)
     }
 
     /// The Pack of the Area `area_id` as it is taken over from a Legacy
@@ -1660,13 +1922,15 @@ impl Store {
     /// Notes and its Topics' Notes and the Tallies their Sessions pick
     /// from elsewhere, as [`Store::pack_of`] lists them, but with every
     /// lock open, those Hidden from AI among them, and each Login whole,
-    /// its password and one-time code with it.
+    /// its password and one-time code with it. Each Account comes with its
+    /// card and Transactions, and not Mine: it was another person's
+    /// (obf-1383). The Pack is read here alone, never written.
     pub fn pack_of_area(&self, area_id: &str) -> Result<Pack> {
         if Places::new(self).area_by_id(area_id)?.is_none() {
             return Err(Error::Invalid(format!("not an Area: {area_id}")));
         }
         let picked = self.placed_in(area_id)?;
-        self.pack_of_notes(&picked, &HashSet::new(), Hidden::Kept, true)
+        self.pack_of_notes(&picked, &HashSet::new(), Hidden::Kept, true, Whole::Others)
     }
 
     /// The Notes filed into the Area or Topic `from`: the Area's own
@@ -1729,7 +1993,7 @@ impl Store {
             .cloned()
             .collect();
         picked.extend(all.iter().filter(|n| n.place.is_none()).cloned());
-        self.pack_of_notes(&picked, closed, Hidden::LeftOut, false)
+        self.pack_of_notes(&picked, closed, Hidden::LeftOut, false, Whole::Details)
     }
 
     /// The Pack of a Backup opened to take Notes back from it (#285), as
@@ -1743,7 +2007,8 @@ impl Store {
     /// files' sizes come from `size_of`, `photo` or `audio` and a hash to
     /// the size of the bytes held, none for none. A Login comes back
     /// whole, its password and one-time code with it: a Backup holds
-    /// everything (obf-1200).
+    /// everything (obf-1200). So does an Account, Mine as it was, with its
+    /// card and its Transactions (obf-1383).
     pub fn pack_of_everything(
         &self,
         closed: &HashSet<String>,
@@ -1785,7 +2050,8 @@ impl Store {
             .cloned()
             .collect();
         picked.extend(kept.iter().filter(|n| n.place.is_none()).cloned());
-        let (pack, order) = self.pack_of_notes_by(&picked, closed, size_of, Hidden::Kept, true)?;
+        let (pack, order) =
+            self.pack_of_notes_by(&picked, closed, size_of, Hidden::Kept, true, Whole::Own)?;
         let mut trashed = BTreeSet::new();
         for (i, id) in order.iter().enumerate() {
             if notes.by_id(id)?.is_some_and(|n| n.is_trashed()) {
@@ -1803,22 +2069,31 @@ impl Store {
     /// Sessions pick from that are not among them after them, but for
     /// those filed into an Area of `closed`; what is Hidden from AI goes
     /// as `hidden` says, a Login's password and one-time code only with
-    /// `secrets`.
+    /// `secrets`, an Account's Mine, card and Transactions as `whole`
+    /// says.
     fn pack_of_notes(
         &self,
         picked: &[Note],
         closed: &HashSet<String>,
         hidden: Hidden,
         secrets: bool,
+        whole: Whole,
     ) -> Result<Pack> {
         let held = |kind: &str, hash: &str| self.blob(kind, hash).map(|b| b.len());
         Ok(self
-            .pack_of_notes_by(picked, closed, &held, hidden, secrets)?
+            .pack_of_notes_by(picked, closed, &held, hidden, secrets, whole)?
             .0)
     }
 
     /// [`Store::pack_of_notes`] with the files' sizes from `size_of`, and
-    /// the ids of the Notes in the order the Pack holds them.
+    /// the ids of the Notes in the order the Pack holds them. An Account
+    /// goes with its bank details, and a Relation "holds" one Note of it
+    /// holds to another of it goes along, each once (obf-1363); a Note
+    /// left out takes both with it. Its Mine, card and Transactions go as
+    /// `whole` says (obf-1383), and so do a Person's fields, a birthday
+    /// Routine's mark and the Relations of every other kind between two
+    /// of its Notes (obf-1382, obf-1390), the note of a Relation "holds",
+    /// each Note's id and its parts' order (obf-1391).
     fn pack_of_notes_by(
         &self,
         picked: &[Note],
@@ -1826,6 +2101,7 @@ impl Store {
         size_of: &SizeOf,
         hidden: Hidden,
         secrets: bool,
+        whole: Whole,
     ) -> Result<(Pack, Vec<String>)> {
         let notes = Notes::new(self);
         let places = Places::new(self);
@@ -1916,11 +2192,64 @@ impl Store {
                 }
             }
             let outside = i >= picked.len();
-            out.push(self.pack_note(&note, (area, topic), outside, &index, size_of, secrets)?);
+            let mut made = self.pack_note(
+                &note,
+                (area, topic),
+                outside,
+                &index,
+                size_of,
+                (secrets, whole),
+            )?;
+            // Feedback goes to the makers: an Account's bank details stay
+            // home, as a Login's secrets do (obf-1363).
+            if hidden == Hidden::LeftOut {
+                made.account = None;
+                made.whole = None;
+            }
+            out.push(made);
+        }
+        let relations = Relations::new(self);
+        let mut held = BTreeSet::new();
+        for (from, id) in order.iter().enumerate() {
+            for r in relations.held_by(id)? {
+                if r.kind != relation_kinds::HOLDS {
+                    continue;
+                }
+                if let Some(&to) = index.get(&r.target)
+                    && to != from
+                {
+                    held.insert(PackRelation { from, to });
+                }
+            }
+        }
+        // A Note taken back or taken over brings its Relations of every
+        // other kind to the Notes that come with it (obf-1390), and the
+        // note of a Relation "holds" (obf-1391).
+        let mut whole_relations = Vec::new();
+        if whole != Whole::Details {
+            for (from, id) in order.iter().enumerate() {
+                for r in relations.held_by(id)? {
+                    if r.kind == relation_kinds::HOLDS && r.note.is_empty() {
+                        continue;
+                    }
+                    if let Some(&to) = index.get(&r.target)
+                        && to != from
+                    {
+                        whole_relations.push(WholeRelation {
+                            from,
+                            to,
+                            kind: r.kind,
+                            note: r.note,
+                        });
+                    }
+                }
+            }
         }
         let pack = Pack {
             areas: area_names,
             notes: out,
+            relations: held.into_iter().collect(),
+            whole_relations,
             card: None,
         };
         Ok((pack, order))
@@ -1929,7 +2258,8 @@ impl Store {
     /// The Note `note` as a Pack carries it, filed into the Pack's Area
     /// and Topic `place`, its Session's pool by `index`, the sizes of its
     /// files from `size_of`, a Login's password and one-time code only
-    /// with `secrets`.
+    /// with `secrets`, an Account's Mine, card, Transactions and import
+    /// columns, the Note's id and its parts' order as `whole` says.
     fn pack_note(
         &self,
         note: &Note,
@@ -1937,7 +2267,7 @@ impl Store {
         outside: bool,
         index: &HashMap<String, usize>,
         size_of: &SizeOf,
-        secrets: bool,
+        (secrets, whole): (bool, Whole),
     ) -> Result<PackNote> {
         let id = &note.id;
         let kind = NoteKind::of(self, id)?;
@@ -1977,6 +2307,24 @@ impl Store {
         };
         let mut routines = Routines::new(self).of_note(id)?;
         routines.sort_by(|a, b| a.id.cmp(&b.id));
+        let mut pack_routines = Vec::new();
+        for r in routines {
+            let size = r
+                .own_sound
+                .as_ref()
+                .and_then(|own| size_of(OWN_SOUND_KIND, &own.hash));
+            // The mark that ties a birthday Routine to its birthday, on the
+            // two ways that bring a Note back whole (obf-1390).
+            let birthday = match whole {
+                Whole::Own | Whole::Others => self.current(&r.id, routine_keys::BIRTHDAY)?,
+                Whole::Details => None,
+            };
+            pack_routines.push(PackRoutine {
+                ring: RingCopy::of(&r, None, size),
+                schedule: r.schedule,
+                birthday,
+            });
+        }
         let lines = match kind {
             NoteKind::Checklist => Some(
                 Checklists::new(self)
@@ -2025,6 +2373,44 @@ impl Store {
                 .map(|login| LoginFields::of(&login, secrets)),
             _ => None,
         };
+        let accounts = AccountNotes::new(self);
+        let held = match kind {
+            NoteKind::Account => accounts.by_note(id)?,
+            _ => None,
+        };
+        let account = held.as_ref().map(AccountFields::of);
+        // A Person's fields, and those a Note that was a Person once holds
+        // unseen (obf-1390).
+        let person = match whole {
+            Whole::Own | Whole::Others => PersonWhole::of(self, id, kind == NoteKind::Person)?,
+            Whole::Details => None,
+        };
+        // Its id and its parts' order, by which "Add" points app links and
+        // the order at the copies (obf-1391).
+        let whole_id = (whole != Whole::Details).then(|| id.clone());
+        let parts_order = match whole {
+            Whole::Own | Whole::Others => Relations::new(self).parts_order_of(id)?,
+            Whole::Details => Vec::new(),
+        };
+        let whole = match (held, whole) {
+            (Some(held), Whole::Own | Whole::Others) => {
+                // The removed ones as removed, and the columns its
+                // statements are imported by (obf-1391).
+                let mut removed = Vec::new();
+                for t in accounts.removed_transactions(id)? {
+                    let trashed = self.current(&t.id, transaction_keys::TRASHED)?;
+                    removed.push((t, trashed.unwrap_or_default()));
+                }
+                Some(AccountWhole {
+                    mine: whole == Whole::Own && held.is_mine,
+                    card: held.card,
+                    transactions: accounts.transactions(id)?,
+                    removed,
+                    columns: AccountStatements::new(self).import_columns(id)?,
+                })
+            }
+            _ => None,
+        };
         Ok(PackNote {
             area,
             topic,
@@ -2063,19 +2449,7 @@ impl Store {
             sets,
             set_count,
             session,
-            routines: routines
-                .into_iter()
-                .map(|r| {
-                    let size = r
-                        .own_sound
-                        .as_ref()
-                        .and_then(|own| size_of(OWN_SOUND_KIND, &own.hash));
-                    PackRoutine {
-                        ring: RingCopy::of(&r, None, size),
-                        schedule: r.schedule,
-                    }
-                })
-                .collect(),
+            routines: pack_routines,
             frog: Frogs::new(self).of_note(id)?.iter().any(|f| !f.is_done()),
             photos: note
                 .photos
@@ -2101,6 +2475,11 @@ impl Store {
                 })
                 .collect(),
             login,
+            account,
+            whole,
+            person,
+            whole_id,
+            parts_order,
         })
     }
 
@@ -2125,6 +2504,9 @@ impl Store {
         let out = Pack {
             areas: picked.areas,
             notes: picked.notes,
+            relations: picked.relations,
+            // Never in a file: a Pack is anybody's (obf-1390).
+            whole_relations: Vec::new(),
             card,
         };
         encode_pack(&out, key.as_ref(), &|kind, hash| self.blob(kind, hash))
@@ -2260,11 +2642,19 @@ impl Store {
     /// ` (<suffix>)` when an Area has it, ` (<suffix> 2)` and so on when
     /// that is taken too; a Note of no Area lands in a new Area named
     /// `no_area` by the same rule. Routines start today by `wall_clock`,
-    /// their times and rules as they are (Q464); a Reminder keeps its day
-    /// and time, and one already past is left out (Q465). An open Frog is
-    /// a new Frog. Without `claim`, each Note keeps a "From `<name>`"
-    /// badge ([`keys::FROM`], Q463), when the Pack says who it is from.
-    /// All of it is written in one batch.
+    /// their times and rules as they are (Q464), but one whose rule takes
+    /// its day from its start on its next day from today on (obf-1396); a
+    /// Reminder keeps its day and time, and one already past is left out
+    /// (Q465). An open Frog is a new Frog. An Account arrives with its
+    /// bank details and not Mine, and each Relation "holds" between two
+    /// of the Notes made (obf-1363). A Pack read from a Backup or a
+    /// Legacy space brings more (obf-1390, obf-1391): a birthday Routine
+    /// with its mark, on its birthday from this year, the Relations of
+    /// every other kind between two of the Notes made, a Relation "holds"
+    /// with its note, and the app links in the Notes' texts and the order
+    /// of their parts pointing at the copies. Without `claim`, each Note keeps a "From
+    /// `<name>`" badge ([`keys::FROM`], Q463), when the Pack says who it
+    /// is from. All of it is written in one batch.
     pub fn add_pack(
         &self,
         opened: &OpenedPack,
@@ -2361,27 +2751,61 @@ impl Store {
                 none = Some(id);
             }
             let unplaced = || Error::Invalid("a Pack's Note filed nowhere".into());
+            // From a Backup or a Legacy space the new Notes' ids are made
+            // first, so that an app link to a Note that comes along points
+            // at its copy (obf-1391); a Note that stays behind is linked as
+            // it was.
+            let early = pack.notes.iter().any(|n| n.whole_id.is_some());
             let mut note_ids = Vec::new();
-            for (n, held) in pack.notes.iter().zip(&kept) {
-                let id = format!("note:{}", self.new_id()?);
-                note_ids.push(id.clone());
+            let mut copies: HashMap<String, String> = HashMap::new();
+            if early {
+                for n in &pack.notes {
+                    let id = format!("note:{}", self.new_id()?);
+                    if let Some(old) = &n.whole_id {
+                        copies.insert(old.clone(), id.clone());
+                    }
+                    note_ids.push(id);
+                }
+            }
+            for (i, (n, held)) in pack.notes.iter().zip(&kept).enumerate() {
+                let id = if early {
+                    note_ids.get(i).cloned().ok_or_else(unplaced)?
+                } else {
+                    let id = format!("note:{}", self.new_id()?);
+                    note_ids.push(id.clone());
+                    id
+                };
                 let place = match (n.area, n.topic) {
                     (Some(a), Some(t)) => topic_ids.get(a).and_then(|ts| ts.get(t)),
                     (Some(a), None) => area_ids.get(a),
                     _ => none.as_ref(),
                 }
                 .ok_or_else(unplaced)?;
+                let relinked;
+                let n = if copies.is_empty() {
+                    n
+                } else {
+                    relinked = relinked_note(n, &copies);
+                    &relinked
+                };
                 self.write_pack_note(&id, n, place, now, badge.as_deref(), held)?;
                 for r in &n.routines {
                     let s = &r.schedule;
                     if s.once() && past(s, today, wall_minute) {
                         continue;
                     }
-                    if s.once() {
-                        self.write_pack_routine(&id, s, r.ring.as_ref())?;
+                    let birthday = r.birthday.as_deref();
+                    let schedule = if s.once() {
+                        s.clone()
+                    } else if let Some(b) = Birthday::parse(birthday) {
+                        // A birthday Routine rings on its birthday, from
+                        // this year as a birthday written now makes it
+                        // (obf-1390, ADR 0076), not from today.
+                        birthday_schedule(b, now.year(), &s.times)?
                     } else {
-                        self.write_pack_routine(&id, &from_day(s, today), r.ring.as_ref())?;
-                    }
+                        from_day(s, today)
+                    };
+                    self.write_pack_routine(&id, &schedule, r.ring.as_ref(), birthday)?;
                 }
                 if n.frog {
                     let frog = format!("{}{}", frog_keys::PREFIX, self.new_id()?);
@@ -2406,6 +2830,67 @@ impl Store {
                     self.append(id, &session_keys::count_on(*d), Some(&c.to_string()), None)?;
                 }
                 self.append(id, session_keys::RULE, Some(s.rule.name()), None)?;
+            }
+            // So do the Relations "holds" (obf-1363), each between the two
+            // Notes made; one past a Note's most is left out. From a Backup
+            // or a Legacy space each comes with its note (obf-1391), the
+            // first one there when its Note held two, but for one too long
+            // for a note.
+            let mut holds_notes: HashMap<(usize, usize), &str> = HashMap::new();
+            for r in &pack.whole_relations {
+                if r.kind == relation_kinds::HOLDS && r.note.len() <= relation_keys::MAX_NOTE_BYTES
+                {
+                    holds_notes.entry((r.from, r.to)).or_insert(&r.note);
+                }
+            }
+            let relations = Relations::new(self);
+            for r in &pack.relations {
+                let (Some(from), Some(to)) = (note_ids.get(r.from), note_ids.get(r.to)) else {
+                    return Err(unplaced());
+                };
+                if !relations.may_relate(from, to)? {
+                    continue;
+                }
+                let note = holds_notes
+                    .get(&(r.from, r.to))
+                    .copied()
+                    .unwrap_or_default();
+                relations.relate(from, to, relation_kinds::HOLDS, note)?;
+            }
+            // Then, from a Backup or a Legacy space alone, the Relations of
+            // every other kind (obf-1390), each as it was; one this Device
+            // would not make, past a Note's most or twice, is left out.
+            for r in &pack.whole_relations {
+                let (Some(from), Some(to)) = (note_ids.get(r.from), note_ids.get(r.to)) else {
+                    return Err(unplaced());
+                };
+                if r.kind == relation_kinds::HOLDS
+                    || !relation_kinds::is_name(&r.kind)
+                    || r.note.len() > relation_keys::MAX_NOTE_BYTES
+                    || !relations.may_relate(from, to)?
+                    || relations
+                        .held_by(from)?
+                        .iter()
+                        .any(|h| h.target == *to && h.kind == r.kind)
+                {
+                    continue;
+                }
+                relations.relate(from, to, &r.kind, &r.note)?;
+            }
+            // Last, on the same two ways, the order of each Note's parts,
+            // the Notes it names that came along by their copies; those
+            // that stayed behind are left out (obf-1391).
+            for (n, id) in pack.notes.iter().zip(&note_ids) {
+                let order: Vec<&str> = n
+                    .parts_order
+                    .iter()
+                    .filter_map(|old| copies.get(old).map(String::as_str))
+                    .collect();
+                if order.is_empty() {
+                    continue;
+                }
+                let value = order.join(",");
+                self.append(id, relation_keys::PARTS_ORDER, Some(&value), None)?;
             }
             Ok(PackAdded {
                 areas: made,
@@ -2491,6 +2976,12 @@ impl Store {
         if let Some(login) = &n.login {
             login.write_to(self, id)?;
         }
+        if let Some(account) = &n.account {
+            account.write_to(self, id, n.whole.as_ref())?;
+        }
+        if let Some(person) = &n.person {
+            person.write_to(self, id)?;
+        }
         if let Some(lines) = &n.lines {
             let making = self.new_id()?;
             let kind = if n.shopping {
@@ -2572,12 +3063,14 @@ impl Store {
     }
 
     /// Writes a Routine or Reminder of the Note `note_id` on `schedule`,
-    /// with `ring` when it has one (obf-1259).
+    /// with `ring` when it has one (obf-1259), and last the `birthday` it
+    /// follows when it is a birthday Routine (obf-1390).
     fn write_pack_routine(
         &self,
         note_id: &str,
         schedule: &Schedule,
         ring: Option<&RingCopy>,
+        birthday: Option<&str>,
     ) -> Result<()> {
         let id = format!("routine:{}", self.new_id()?);
         self.append(
@@ -2599,6 +3092,9 @@ impl Store {
         }
         if let Some(ring) = ring {
             write_ring_copy(self, &id, ring, None)?;
+        }
+        if let Some(birthday) = birthday {
+            self.append(&id, routine_keys::BIRTHDAY, Some(birthday), None)?;
         }
         Ok(())
     }
@@ -2717,6 +3213,35 @@ impl Store {
     }
 }
 
+/// The Note `n` with every app link in its text and its Sections' to a
+/// Note of `copies` pointing at that Note's copy (obf-1391), as the Dart
+/// core's `_writeNote` writes them.
+fn relinked_note(n: &PackNote, copies: &HashMap<String, String>) -> PackNote {
+    let mut out = n.clone();
+    out.text = relinked_text(&n.text, &n.format, n.version, copies);
+    for s in &mut out.sections {
+        s.text = relinked_text(&s.text, &s.format, s.version, copies);
+    }
+    out
+}
+
+/// `text` in `format` of `version` with every app link to a Note of
+/// `copies` pointing at that Note's copy (obf-1391), as Grooming points
+/// them ([`crate::grooming::relinked`]): only in a formatted text this
+/// version may change, as only there a link is one. As the Dart core's
+/// `_relinked`.
+fn relinked_text(
+    text: &str,
+    format: &str,
+    version: i64,
+    copies: &HashMap<String, String>,
+) -> String {
+    if format != text_format::MARKDOWN || !StoredText::of(format, text, version).editable {
+        return text.to_string();
+    }
+    relinked_by(text, |id| copies.get(id).cloned())
+}
+
 /// `name`, or with ` (<suffix>)` after it when `taken` holds it, or the
 /// first of ` (<suffix> 2)`, ` (<suffix> 3)` and on that is free.
 fn landing(name: &str, suffix: &str, taken: &HashSet<String>) -> String {
@@ -2749,9 +3274,34 @@ fn past(s: &Schedule, today: Day, minute: u32) -> bool {
 }
 
 /// The Routine `s` starting on `today` (Q464), its times and rule kept.
+/// A rule that takes its day from its start, weekly naming no weekday or
+/// monthly or yearly naming no day, starts on the first day from `today`
+/// on that it fell on, so it keeps its weekday or its day of the month or
+/// the year (obf-1396): the rule read every period, without its COUNT and
+/// UNTIL, as the Schedule reads it, so a 29 February starts on the next
+/// one and a 31st on the next month that has it. One that falls on no day
+/// within [`Schedule::LOOK_AHEAD_YEARS`] starts on `today`.
 fn from_day(s: &Schedule, today: Day) -> Schedule {
+    let start = match &s.rule {
+        Some(rule)
+            if rule.frequency != Frequency::Daily
+                && rule.by_day.is_empty()
+                && rule.by_month_day.is_empty() =>
+        {
+            let open = Schedule {
+                start: s.start,
+                times: Vec::new(),
+                rule: Some(Recurrence {
+                    by_month: rule.by_month.clone(),
+                    ..Recurrence::every(rule.frequency, 1)
+                }),
+            };
+            open.next(today, 1).first().map_or(today, |o| o.day)
+        }
+        _ => today,
+    };
     Schedule {
-        start: today,
+        start,
         times: s.times.clone(),
         rule: s.rule.clone(),
     }

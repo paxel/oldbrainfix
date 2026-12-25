@@ -72,11 +72,13 @@ fn two_paired_desktops_keep_each_other_up_to_date_on_their_own() -> TestResult {
         hosting.check(store);
     }
     let [host_a, host_b] = hosts;
-    // Neither found the other on the network: each has the other's
-    // address by hand.
+    // Each finds the other on the network, as mDNS would.
     let port = |h: &PairedHosting| h.port().ok_or("hosting");
-    a.set_hand_address(&b.device_id()?, &format!("127.0.0.1:{}", port(&host_b)?))?;
-    b.set_hand_address(&a.device_id()?, &format!("127.0.0.1:{}", port(&host_a)?))?;
+    let at = |h: &PairedHosting| -> std::result::Result<_, &str> {
+        Ok(vec![("127.0.0.1".to_string(), port(h)?)])
+    };
+    let (a_at, b_at) = (at(&host_a)?, at(&host_b)?);
+    let (a_id, b_id) = (a.device_id()?, b.device_id()?);
 
     let stop = AtomicBool::new(false);
     let syncing = Syncing::default();
@@ -86,10 +88,13 @@ fn two_paired_desktops_keep_each_other_up_to_date_on_their_own() -> TestResult {
     ];
     let every = Duration::from_millis(200);
     let arrived = std::thread::scope(|s| {
-        for (store, hosting, name) in [(&a, host_a, "Desk A"), (&b, host_b, "Desk B")] {
+        for (store, hosting, name, other, other_at) in [
+            (&a, host_a, "Desk A", &b_id, b_at),
+            (&b, host_b, "Desk B", &a_id, a_at),
+        ] {
             let (stop, syncing) = (&stop, &syncing);
             s.spawn(move || {
-                let joining = PairedJoining::new(every, false);
+                let joining = PairedJoining::new(every, false).finding(other, other_at);
                 run_with(store, name, stop, syncing, hosting, joining, |_| {});
             });
         }
@@ -175,21 +180,26 @@ fn only_own_hosting_devices_switched_on_are_joined_and_none_while_paused() -> Te
     // Nowhere to look for it: not tried, so it is the moment mDNS finds it.
     joining.step(&store, "Desk", &syncing, &stop);
     assert_eq!(joining.met().last("zz-desk"), None);
-    // Nobody answers at its address: tried all the same, once, and the
-    // sync line does not move for it.
+    // An address by hand is no reason to try it on its own (obf-1365).
     store.set_hand_address("zz-desk", "127.0.0.1:1")?;
-    syncing.pause();
+    joining.step(&store, "Desk", &syncing, &stop);
+    assert_eq!(joining.met().last("zz-desk"), None, "not found: not tried");
+    // Found, and nobody answers there: tried all the same, once, and the
+    // activity icon does not turn for it.
+    let mut joining = PairedJoining::new(Duration::from_secs(60), false)
+        .finding("zz-desk", vec![("127.0.0.1".to_string(), 1)]);
+    syncing.pause("zz-desk");
     assert!(joining.step(&store, "Desk", &syncing, &stop).is_empty());
     assert_eq!(
         joining.met().last("zz-desk"),
         None,
         "not tried while paused"
     );
-    syncing.go_on();
+    syncing.resume("zz-desk");
     let woken = wakes.load(Ordering::SeqCst);
     assert!(joining.step(&store, "Desk", &syncing, &stop).is_empty());
     let tried = joining.met().last("zz-desk").ok_or("tried")?;
-    assert_eq!(wakes.load(Ordering::SeqCst), woken, "no sync line");
+    assert_eq!(wakes.load(Ordering::SeqCst), woken, "no activity icon");
     joining.step(&store, "Desk", &syncing, &stop);
     assert_eq!(
         joining.met().last("zz-desk"),
@@ -200,29 +210,29 @@ fn only_own_hosting_devices_switched_on_are_joined_and_none_while_paused() -> Te
 }
 
 #[test]
-fn the_line_shows_while_a_sync_runs_and_goes_past_its_limit() {
+fn the_icon_shows_while_a_sync_runs_and_goes_past_its_limit() {
     let syncing = Syncing::default();
-    assert!(!syncing.shows_line(Duration::from_secs(3600)));
+    assert!(!syncing.shows_icon(Duration::from_secs(3600)));
     let (started, start) = channel();
     let (done, finish) = channel::<()>();
     std::thread::scope(|s| {
         s.spawn(|| {
-            syncing.during(move || {
+            syncing.during(FOLDER, move || {
                 started.send(()).ok();
                 finish.recv().ok();
             })
         });
         start.recv().ok();
         assert!(syncing.running());
-        assert!(syncing.shows_line(Duration::from_secs(3600)));
-        // Past its limit the sync still runs, the line is gone.
+        assert!(syncing.shows_icon(Duration::from_secs(3600)));
+        // Past its limit the sync still runs, the icon is gone.
         std::thread::sleep(Duration::from_millis(5));
-        assert!(!syncing.shows_line(Duration::from_millis(1)));
+        assert!(!syncing.shows_icon(Duration::from_millis(1)));
         assert!(syncing.running());
         done.send(()).ok();
     });
     assert!(!syncing.running());
-    assert!(!syncing.shows_line(Duration::from_secs(3600)));
+    assert!(!syncing.shows_icon(Duration::from_secs(3600)));
 }
 
 #[test]
@@ -238,7 +248,7 @@ fn sync_now_joins_a_paired_device_at_once_with_its_switch_off_and_while_paused()
     let port = hosting.port().ok_or("hosting")?;
     b.set_hand_address(&id, &format!("127.0.0.1:{port}"))?;
     let syncing = Syncing::default();
-    syncing.pause();
+    syncing.pause(&id);
     let stop = AtomicBool::new(false);
     let mut joining = PairedJoining::new(Duration::from_secs(60), false);
     let (alone, asked) = std::thread::scope(|s| {

@@ -43,7 +43,7 @@ use oldbrainfix_core::{
 use crate::app::{check, icon_button};
 use crate::icons;
 use crate::l10n::L10n;
-use crate::line_editing::{self, FieldOf, Listed, TypedLine, TypedLines, Typing};
+use crate::line_editing::{self, FieldOf, TypedLine, TypedLines, Typing};
 use crate::shopping_view;
 use crate::theme::{self, Tones};
 
@@ -1094,7 +1094,8 @@ pub fn card_count(ui: &mut Ui, t: &L10n, list: &Checklist) {
 
 /// The Checklist part of a Note's editor (#120), under its text in its
 /// card (obf-1071): its Lines, each typed in place in `typed` where this
-/// Device may change it (#141, #184), "Add a Line" and "Uncheck all" as
+/// Device may change it (#141, #184), the empty space under them that
+/// takes a click into the last of them (obf-1374), and "Uncheck all" as
 /// `shown` allows.
 pub fn section(
     ui: &mut Ui,
@@ -1204,7 +1205,7 @@ pub fn section(
         if let Some((from, before)) = line_drop_shown(ui, tones, typed, &drags) {
             actions.push(ChecklistAction::Drop(from, before));
         }
-        line_editing::add_line(ui, t, typed, Listed::Checklist(list));
+        under_lines(ui, typed, fields.last().copied());
         // Show on the Agenda and Back to a plain Note are the Note
         // dialog's badges (#160).
         if shown.checks
@@ -1217,6 +1218,30 @@ pub fn section(
         removed_lines(ui, t, note, &shown.removed, &mut removed);
         actions.extend(removed.into_iter().map(ChecklistAction::Removed));
     });
+}
+
+/// The empty space under the Lines typed in place (obf-1374), as high as
+/// a Line's row at least: a click puts the cursor at the end of the row
+/// `last`, the last Line this Device may change, or the empty new row a
+/// list without one has. It shows nothing and takes no focus; nothing
+/// where there is no row to type in.
+pub fn under_lines(ui: &mut Ui, typed: &mut TypedLines, last: Option<u64>) {
+    let Some((key, end)) = last
+        .and_then(|key| typed.keyed(key))
+        .map(|row| (row.key, row.text.len()))
+    else {
+        return;
+    };
+    let font = egui::FontId::proportional(theme::content(ui, 16.0));
+    let line = ui.fonts_mut(|f| f.row_height(&font)) + TO_MIDDLE * 2.0;
+    let size = egui::vec2(ui.available_width(), line.max(BOX));
+    let (_, under) = ui.allocate_exact_size(size, Sense::CLICK);
+    let under = under.on_hover_cursor(egui::CursorIcon::Text);
+    if under.clicked() {
+        typed.focus = Some((key, end));
+        // The fields are drawn already: the next frame takes it.
+        ui.ctx().request_repaint();
+    }
 }
 
 /// The drop of a Line dragged by its handle in the editor among the rows

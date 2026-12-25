@@ -263,26 +263,23 @@ fn the_window_draws_on_while_its_thread_reads_a_long_agenda() -> TestResult {
     Ok(())
 }
 
-/// Where the stretch of the line under the menu bar starts, as drawn
-/// last: the only rectangle as thin as the line.
-fn stretch(harness: &Harness<'_, App>) -> Result<f32, Box<dyn std::error::Error>> {
+/// Where the ring of the activity icon in the menu bar starts, as drawn
+/// last: the first point of the path inside the icon.
+fn ring_start(harness: &Harness<'_, App>) -> Result<egui::Pos2, Box<dyn std::error::Error>> {
+    let icon = harness.get_by_label("Reading the Agenda…").rect();
     harness
         .output()
         .shapes
         .iter()
         .find_map(|clipped| match &clipped.shape {
-            egui::Shape::Rect(r)
-                if (r.rect.height() - oldbrainfix_gui::sync_line::HEIGHT).abs() < 0.01 =>
-            {
-                Some(r.rect.left())
-            }
+            egui::Shape::Path(path) => path.points.first().copied().filter(|p| icon.contains(*p)),
             _ => None,
         })
-        .ok_or_else(|| "no line drawn".into())
+        .ok_or_else(|| "no ring drawn".into())
 }
 
 #[test]
-fn the_window_shows_before_its_first_agenda_read_is_in_the_line_moving_meanwhile() -> TestResult {
+fn the_window_shows_before_its_first_agenda_read_is_in_the_icon_turning_meanwhile() -> TestResult {
     let db = tempfile::tempdir()?;
     let path = db.path().join("oldbrainfix.db");
     let shown = Arc::new(open(&path)?);
@@ -296,23 +293,23 @@ fn the_window_shows_before_its_first_agenda_read_is_in_the_line_moving_meanwhile
     assert_eq!(app.agenda_read(), (false, true));
     let mut harness = window(app);
     // The first frame, its read held at the gate: the menu bar and the
-    // Agenda's heading, no row yet, the line moving under the bar.
+    // Agenda's heading, no row yet, the activity icon turning in the bar.
     assert!(shows(&harness, "File"));
     assert!(shows(&harness, "All Routines and Reminders"));
     assert!(!shows(&harness, "pills"));
-    let line = harness.get_by_label("Reading the Agenda…").rect();
-    assert!(line.top() >= harness.get_by_label("File").rect().bottom());
-    assert!((line.height() - oldbrainfix_gui::sync_line::HEIGHT).abs() < 0.01);
-    let mut places = vec![stretch(&harness)?];
+    let icon = harness.get_by_label("Reading the Agenda…").rect();
+    let file = harness.get_by_label("File").rect();
+    assert!(icon.top() < file.bottom() && icon.bottom() > file.top());
+    let mut places = vec![ring_start(&harness)?];
     for _ in 0..3 {
         harness.step();
         assert!(!shows(&harness, "pills"));
-        places.push(stretch(&harness)?);
+        places.push(ring_start(&harness)?);
     }
     places.dedup();
-    assert!(places.len() > 1, "the line moves: {places:?}");
+    assert!(places.len() > 1, "the ring turns: {places:?}");
     // One read for the start, whatever the window was set up with: once
-    // it is in, the rows show, the line goes and nothing reads again.
+    // it is in, the rows show, the icon goes and nothing reads again.
     gate.let_go()?;
     until_shown(&mut harness, "pills")?;
     harness.step();
@@ -328,5 +325,52 @@ fn the_window_shows_before_its_first_agenda_read_is_in_the_line_moving_meanwhile
     };
     assert!(shows(&harness, "1 Unsorted"));
     assert_eq!(labels(&harness), labels(&here));
+    Ok(())
+}
+
+#[test]
+fn another_one_shows_the_pick_it_swaps_in_before_the_thread_read_is_in() -> TestResult {
+    use oldbrainfix_core::{SessionRule, Sessions, Tallies};
+    let db = tempfile::tempdir()?;
+    let path = db.path().join("oldbrainfix.db");
+    let shown = Arc::new(open(&path)?);
+    let gate = Gate::new(open(&path)?);
+    let notes = Notes::new(&shown);
+    let mut pool = Vec::new();
+    for (name, target) in [
+        ("Push-ups", 20.0),
+        ("Wall sit", 30.0),
+        ("Half bridge", 15.0),
+    ] {
+        let note = notes.capture(name, None, None)?;
+        Tallies::new(&shown).add_field(&note.id, name, "times", Some(target), None)?;
+        pool.push(note.id);
+    }
+    let sport = notes.capture("Sport", None, None)?.id;
+    Sessions::new(&shown).spawn(&sport, &daily(0)?, &pool, 2, SessionRule::Rolling)?;
+    let mut app = App::new(shown.clone(), "en");
+    gate.hand(&mut app);
+    let mut harness = window(app);
+    assert!(shows(&harness, "Wall sit 30 times"));
+    assert!(!shows(&harness, "Half bridge 15 times"));
+
+    // The second pick's "Another one": the read it asks for waits at the
+    // gate, the pick swapped in shows all the same (obf-1367).
+    harness
+        .query_all_by_label("Another one")
+        .nth(1)
+        .ok_or("the second pick's Another one")?
+        .click();
+    for _ in 0..3 {
+        harness.step();
+    }
+    assert!(shows(&harness, "Half bridge 15 times"));
+    assert!(!shows(&harness, "Wall sit 30 times"));
+    assert!(shows(&harness, "Push-ups 20 times"));
+    gate.let_go()?;
+    for _ in 0..3 {
+        harness.step();
+    }
+    assert!(shows(&harness, "Half bridge 15 times"));
     Ok(())
 }

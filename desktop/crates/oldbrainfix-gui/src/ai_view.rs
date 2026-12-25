@@ -1,7 +1,8 @@
 //! The AI port on the desktop's screen (#112, ADR 0026): the AI settings
 //! card that opens it for one AI Task, for this computer only or for its
 //! Docker containers (#167), shows where a client reaches it
-//! and copies the client's config, and "Done, review", which closes it;
+//! and copies the client's config, and "Done, review", which shows the
+//! review with the port still open (obf-1388);
 //! and the review of the AI Task, its changes grouped by kind, each with
 //! what the log holds and what the task wrote, accepted or rejected as a
 //! whole. Sync goes on meanwhile (obf-1076): the review marks a change
@@ -12,6 +13,8 @@ use egui::{Id, RichText, Ui};
 use oldbrainfix_core::account_categories::{
     AccountCategories, AccountCategory, ShownWords, built_in_word, keys as category_keys, list_of,
 };
+use oldbrainfix_core::account_notes::cards as account_cards;
+use oldbrainfix_core::account_notes::ibans as account_ibans;
 use oldbrainfix_core::account_notes::keys as account_keys;
 use oldbrainfix_core::account_statements::{ImportColumns, keys as statement_keys};
 use oldbrainfix_core::ai_port::{Reach, bridged_client_config, claude_code_command, client_config};
@@ -55,6 +58,9 @@ pub enum AiAction {
     Copy(Client),
     /// Closes the port and shows the review.
     Done,
+    /// Shows the review, the port left open under it (obf-1388); a task
+    /// that changed nothing ends as at [`AiAction::Done`].
+    DoneReview,
     /// Shows the review of the AI Task that waits.
     Review,
     /// Keeps every change of the AI Task.
@@ -275,17 +281,24 @@ fn import_columns_of<'f>(entity: &str, field: &'f str) -> Option<&'f str> {
 }
 
 /// The stored Import columns `value` in words: "Date Buchungstag,
-/// Amount Betrag, Payee Name, Text Verwendungszweck", each column
-/// picked by its name in the file; "Empty" for none.
+/// Amount Betrag, Payee for money out Name, Payee for money in Name,
+/// Text Verwendungszweck · Umsatztyp, Status Status, Bank reference
+/// Kundenreferenz", each column picked by its name in the file, the
+/// text's in their order (obf-1362), those none left out; "Empty" for
+/// none.
 fn import_columns_text(t: &L10n, value: Option<&str>) -> String {
     let Some(columns) = ImportColumns::read(value) else {
         return t.conflict_empty().to_string();
     };
+    let text = (!columns.text.is_empty()).then(|| columns.text.join(statement_keys::TEXT_JOIN));
     [
-        (t.account_date(), Some(&columns.date)),
-        (t.account_amount(), Some(&columns.amount)),
-        (t.account_payee(), columns.payee.as_ref()),
-        (t.account_text(), columns.text.as_ref()),
+        (t.account_date(), Some(columns.date)),
+        (t.account_amount(), Some(columns.amount)),
+        (t.statement_column_payee_out(), columns.payee_out),
+        (t.statement_column_payee_in(), columns.payee_in),
+        (t.account_text(), text),
+        (t.statement_column_status(), columns.status),
+        (t.statement_column_reference(), columns.reference),
     ]
     .into_iter()
     .filter_map(|(label, name)| name.map(|name| format!("{label} {name}")))
@@ -593,6 +606,59 @@ fn change_line(
         (note_keys::TYPE_NOTE, account_keys::CURRENCY) => {
             return Ok(words(t.account_currency().to_string(), &|v| {
                 v.unwrap_or(t.conflict_empty()).to_string()
+            }));
+        }
+        // An Account's bank details (obf-1363): the IBAN in groups of
+        // four, the BIC and the holder as kept.
+        (note_keys::TYPE_NOTE, account_keys::IBAN) => {
+            return Ok(words(t.bank_account_iban().to_string(), &|v| match v {
+                Some(v) => account_ibans::grouped(v),
+                None => t.conflict_empty().to_string(),
+            }));
+        }
+        (note_keys::TYPE_NOTE, account_keys::BIC | account_keys::HOLDER) => {
+            let label = match field {
+                account_keys::BIC => t.bank_account_bic(),
+                _ => t.bank_account_holder(),
+            };
+            return Ok(words(label.to_string(), &|v| {
+                v.unwrap_or(t.conflict_empty()).to_string()
+            }));
+        }
+        // A payment card (obf-1379, ADR 0093), which no AI writes but a
+        // sync may bring meanwhile: its number masked to its last four
+        // digits and its code as dots, never shown; its expiry `MM/YY`.
+        (note_keys::TYPE_NOTE, account_keys::CARD_NUMBER) => {
+            return Ok(words(t.card_number().to_string(), &|v| match v {
+                Some(v) => account_cards::masked(v),
+                None => t.conflict_empty().to_string(),
+            }));
+        }
+        (note_keys::TYPE_NOTE, account_keys::CARD_CODE) => {
+            return Ok(words(t.card_code().to_string(), &|v| match v {
+                Some(_) => account_cards::DOTS.to_string(),
+                None => t.conflict_empty().to_string(),
+            }));
+        }
+        (note_keys::TYPE_NOTE, account_keys::CARD_EXPIRY) => {
+            return Ok(words(t.card_expiry().to_string(), &|v| match v {
+                Some(v) => account_cards::shown_expiry(v),
+                None => t.conflict_empty().to_string(),
+            }));
+        }
+        (note_keys::TYPE_NOTE, account_keys::CARD_NAME) => {
+            return Ok(words(t.card_name_on_card().to_string(), &|v| {
+                v.unwrap_or(t.conflict_empty()).to_string()
+            }));
+        }
+        // Mine (obf-1363): only "false" marks one that is not.
+        (note_keys::TYPE_NOTE, account_keys::MINE) => {
+            return Ok(words(t.account_mine().to_string(), &|v| {
+                match v {
+                    Some(account_keys::NOT_MINE) => t.setting_off(),
+                    _ => t.setting_on(),
+                }
+                .to_string()
             }));
         }
         // The user's own star (obf-1260), on the entity `star:<id>`.
@@ -1089,7 +1155,7 @@ pub fn port_card(ui: &mut Ui, t: &L10n, tones: Tones, shown: PortShown<'_>) -> O
             }
         }
         if theme::primary(ui, true, t.ai_port_done()).clicked() {
-            asked = Some(AiAction::Done);
+            asked = Some(AiAction::DoneReview);
         }
     });
     asked

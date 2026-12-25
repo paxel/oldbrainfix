@@ -65,6 +65,9 @@ pub struct SpeechModel {
     dir: ModelDir,
     state: Arc<Mutex<State>>,
     stop: Arc<AtomicBool>,
+    /// Raised by Pause on the page Running (obf-1325): the download or
+    /// copy waits where it is until Resume lowers it.
+    pause: Arc<AtomicBool>,
     download: Download,
     changed: Arc<dyn Fn() + Send + Sync>,
 }
@@ -73,9 +76,14 @@ impl SpeechModel {
     /// The model in `dir`, checked at once in the background; `changed`
     /// runs on that thread whenever its status moves.
     pub fn new(dir: impl Into<PathBuf>, changed: Arc<dyn Fn() + Send + Sync>) -> SpeechModel {
-        let download: Download =
-            Arc::new(|dir, model, stop, progress| dir.download(model, stop, progress));
-        Self::with_download(ModelDir::new(dir), download, changed)
+        let pause = Arc::new(AtomicBool::new(false));
+        let held = pause.clone();
+        let download: Download = Arc::new(move |dir, model, stop, progress| {
+            dir.download_held(model, stop, &held, progress)
+        });
+        let mut model = Self::with_download(ModelDir::new(dir), download, changed);
+        model.pause = pause;
+        model
     }
 
     /// As [`SpeechModel::new`], in `dir`, downloading with `download`.
@@ -95,6 +103,7 @@ impl SpeechModel {
                 since: None,
             })),
             stop: Arc::new(AtomicBool::new(false)),
+            pause: Arc::new(AtomicBool::new(false)),
             download,
             changed,
         };
@@ -182,12 +191,35 @@ impl SpeechModel {
     /// by its checksum.
     pub fn take_file(&self, path: &Path) {
         let path = path.to_path_buf();
-        self.fetch(None, move |model| model.dir.take_file(&path, &model.stop));
+        self.fetch(None, move |model| {
+            model.dir.take_file_held(&path, &model.stop, &model.pause)
+        });
     }
 
     /// Stops the download or copy running.
     pub fn cancel(&self) {
         self.stop.store(true, Ordering::Relaxed);
+        self.pause.store(false, Ordering::Relaxed);
+    }
+
+    /// Holds the download or copy running where it is, until
+    /// [`SpeechModel::resume`] (obf-1325).
+    pub fn pause(&self) {
+        if self.since().is_some() && !self.cancelling() {
+            self.pause.store(true, Ordering::Relaxed);
+            (self.changed)();
+        }
+    }
+
+    /// Goes on with the download or copy [`SpeechModel::pause`] held.
+    pub fn resume(&self) {
+        self.pause.store(false, Ordering::Relaxed);
+        (self.changed)();
+    }
+
+    /// Whether Pause holds the download or copy running.
+    pub fn paused(&self) -> bool {
+        self.since().is_some() && self.pause.load(Ordering::Relaxed)
     }
 
     /// When the download or copy running started; `None` while none runs.
@@ -226,6 +258,7 @@ impl SpeechModel {
             };
         }
         self.stop.store(false, Ordering::Relaxed);
+        self.pause.store(false, Ordering::Relaxed);
         (self.changed)();
         let model = self.clone();
         std::thread::spawn(move || {

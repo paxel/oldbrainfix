@@ -178,6 +178,9 @@ struct Running {
     since: Instant,
     /// Raised by Abort there: it stops before its next Note.
     stop: Arc<AtomicBool>,
+    /// Raised by Pause there (obf-1325): it waits before its next Note
+    /// until Resume lowers it.
+    hold: Arc<AtomicBool>,
     /// The earlier Import it asks about while it waits for the answer
     /// (obf-1078).
     question: Arc<Mutex<Option<EarlierImport>>>,
@@ -353,6 +356,8 @@ impl FolderImport {
         let shared = progress.clone();
         let stop = Arc::new(AtomicBool::new(false));
         let asked = stop.clone();
+        let hold = Arc::new(AtomicBool::new(false));
+        let held = hold.clone();
         let question = Arc::new(Mutex::new(None));
         let asking = question.clone();
         let (answers, answered) = std::sync::mpsc::channel();
@@ -360,7 +365,13 @@ impl FolderImport {
         std::thread::spawn(move || {
             let store = open();
             let tell = low_priority(|written, of| *shared.lock() = Some((written, of)));
-            let stopped = || asked.load(Ordering::SeqCst);
+            // Pause holds it here, before its next Note (obf-1325).
+            let stopped = || {
+                while held.load(Ordering::SeqCst) && !asked.load(Ordering::SeqCst) {
+                    std::thread::sleep(std::time::Duration::from_millis(200));
+                }
+                asked.load(Ordering::SeqCst)
+            };
             let ask = |earlier: EarlierImport| {
                 *asking.lock() = Some(earlier);
                 // A window gone meanwhile answers nothing: nothing is
@@ -382,6 +393,7 @@ impl FolderImport {
             progress,
             since: Instant::now(),
             stop,
+            hold,
             question,
             answers,
             filling_in: None,
@@ -430,6 +442,29 @@ impl FolderImport {
             running.stop.store(true, Ordering::SeqCst);
         }
         self.answer(FillIn::Cancel);
+    }
+
+    /// Holds the Import running before its next Note, until
+    /// [`FolderImport::resume`] (obf-1325); the app's end ends it as Abort
+    /// does, the Notes in staying.
+    pub fn pause(&self) {
+        if let Some(running) = &self.running {
+            running.hold.store(true, Ordering::SeqCst);
+        }
+    }
+
+    /// Goes on with the Notes [`FolderImport::pause`] held.
+    pub fn resume(&self) {
+        if let Some(running) = &self.running {
+            running.hold.store(false, Ordering::SeqCst);
+        }
+    }
+
+    /// Whether Pause holds the Import running.
+    pub fn paused(&self) -> bool {
+        self.running
+            .as_ref()
+            .is_some_and(|r| r.hold.load(Ordering::SeqCst))
     }
 
     /// Whether the Import running was aborted and has not answered yet.

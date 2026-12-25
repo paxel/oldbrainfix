@@ -54,6 +54,9 @@ pub const PREVIOUS: char = '\u{e15e}';
 pub const NEXT: char = '\u{e15f}';
 pub const MIC: char = '\u{e3e1}';
 pub const STOP: char = '\u{e606}';
+/// `pause_circle_outline`: a paused Routine's line on its Note's card
+/// (obf-1378).
+pub const PAUSE: char = '\u{e47f}';
 pub const PLAY: char = '\u{e4cb}';
 pub const PASTE: char = '\u{e192}';
 pub const SEARCH: char = '\u{e567}';
@@ -259,6 +262,11 @@ pub const FILE_OTHER: char = '\u{f12d}';
 pub const ATTACH_FILE: char = '\u{e0b1}';
 /// `shield_outlined`: Hidden from AI (#267).
 pub const HIDDEN_FROM_AI: char = '\u{f379}';
+/// The Ask panel's model badge, `psychology`, the brain the help Notes'
+/// Area wears too (obf-1346).
+pub const ASK_MODEL: char = '\u{e4ef}';
+/// The Ask panel's Changes badge, `edit` (obf-1346).
+pub const ASK_CHANGES: char = EDIT;
 /// `star`: Favourites in the sidebar and a starred card (obf-1208).
 pub const STAR: char = '\u{e5f9}';
 /// `tag`: the sidebar's Tags (#267).
@@ -289,6 +297,9 @@ pub const DASHBOARD: char = '\u{efa1}';
 pub const PEOPLE: char = '\u{e488}';
 /// The Dashboard's Finances: `account_balance_wallet_outlined`.
 pub const WALLET: char = '\u{ee33}';
+/// `credit_card`: Add card… on the Finances page and an Account's page
+/// (obf-1379).
+pub const CREDIT_CARD: char = '\u{e19f}';
 /// The Finances page's Categories (obf-1283): `category_outlined`.
 pub const CATEGORY: char = '\u{ef37}';
 /// The Finances page's Payee rules (obf-1283): `rule`.

@@ -1,0 +1,1103 @@
+<!-- page: title="Teilen und abgleichen" track="compendium" order=6 summary="Teilen und abgleichen ausführlich: Profilkarten und Menschen, geteilte Bereiche und Rollen, gesendete Notizen, Pakete und AXT-Dateien, deine eigenen Geräte koppeln, der geteilte Ordner und Bündel, Konflikte und KI-Aufgaben, jeweils mit Beispielen." -->
+<p class="lede">
+  Diese Seite erklärt jeden Teil von <a href="../guide/sharing-and-sync.html">Teilen und
+  abgleichen</a> ausführlich: wie du Menschen hinzufügst und prüfst, wer sie sind, wie ein
+  <a href="../reference/glossary.html#area">Bereich</a> geteilt und eine
+  <a href="../reference/glossary.html#note">Notiz</a> gesendet wird, wie deine eigenen
+  <a href="../reference/glossary.html#device">Geräte</a> abgeglichen bleiben und was mit Änderungen
+  geschieht, die auf deine Entscheidung warten. Jeder Abschnitt hat Beispiele; technische Details
+  stehen am Ende.
+</p>
+
+<compendium-section name="send-profile">
+<h2>Dich hinzufügen lassen</h2>
+<p>
+  Dein <a href="../reference/glossary.html#profile">Profil</a> ist, wie andere Menschen dich in der
+  App sehen: ein Name und ein Bild, unter einer eigenen Kennung. Es ist auf all deinen Geräten
+  dasselbe. Deine <a href="../reference/glossary.html#profile-card">Profilkarte</a> ist dieses Profil,
+  von deinem Gerät signiert. Sie bringt dich unter die
+  <a href="../reference/glossary.html#people">Menschen</a> eines anderen, und sonst nichts: Sie teilt
+  nie einen Bereich und gibt niemandem deine Notizen.
+</p>
+<p>
+  <strong>Profil</strong>, dein Bild oben auf der
+  <a href="../reference/glossary.html#dashboard">Startseite</a>, öffnet die Profilseite. Sie zeigt
+  dein Bild, deinen Namen und deinen Code, dann <strong>Sicherungen und Wiederherstellung</strong>,
+  <strong>Deine Geräte</strong>, <strong>Menschen</strong>, <strong>Einstellungen dieses
+  Geräts</strong> und <strong>Über Old Brain Fix</strong>. Ein Tippen auf das Bild ändert es:
+  <strong>Bild auswählen</strong>, <strong>Foto aufnehmen</strong> oder, solange es ein Bild hat,
+  <strong>Stattdessen Initialen zeigen</strong>.
+</p>
+<p>Es gibt zwei Wege, deine Karte weiterzugeben:</p>
+<ul>
+  <li><strong>Mein Profil senden</strong> schickt deine Karte als Datei mit deinem Bild, etwa
+    <code>Ann.axt</code>. Auf dem Handy geht sie an die App, die du wählst, etwa einen Messenger. Auf
+    dem Desktop wählst du, wo sie gespeichert wird, und schickst sie dann über einen beliebigen
+    Messenger oder per E-Mail.</li>
+  <li><strong>Persönlich austauschen</strong> ist für jemanden neben dir. Beide Geräte müssen im
+    selben Netzwerk sein, etwa im selben WLAN. Die Seite zeigt einen kleinen QR-Code. Wer zuerst
+    scannt, startet den Austausch: Beide Profile gehen in einem Schritt in beide Richtungen, mit
+    Bild, und das Profil des anderen öffnet sich auf deinem Gerät.</li>
+</ul>
+<p>
+  Auf dem Handy steht <strong>QR-Code der Person scannen</strong> unter deinem Code. Auf dem
+  Desktop, der keine Kamera hat, zeigt die Seite den Text deines Codes mit <strong>Code
+  kopieren</strong>, darunter das Feld <strong>Code der anderen Person</strong> für den Text unter
+  dem QR-Code des anderen. Füge ihn dort ein und klicke <strong>Profile austauschen</strong>.
+  <strong>Persönlich austauschen</strong> steht auch unter „Menschen“.
+</p>
+<p>
+  Dein QR-Code gilt, bis du die Seite schließt; so kann ihn auch ein zweiter Mensch scannen. Geht
+  etwas schief, steht es rot unter dem QR-Code, bei einem eingefügten Code unter <strong>Code der
+  anderen Person</strong>, und der Text bleibt: der Code eines eigenen Geräts, ein nicht erreichbares
+  Gerät oder eine Karte, die niemanden hinzufügt.
+</p>
+<h3>Beispiel</h3>
+<p>
+  Ann und Ben sitzen am selben Tisch, beide Handys im WLAN zu Hause. Ann tippt oben auf der
+  Startseite auf ihr Bild, dann <strong>Persönlich austauschen</strong>. Ben tut dasselbe, tippt
+  <strong>QR-Code der Person scannen</strong> und richtet die Kamera auf Anns Code. Anns Profil
+  öffnet sich auf Bens Handy und Bens Profil auf Anns. Ben hat gescannt, also gilt Ann auf seinem
+  Handy sofort als bestätigt (siehe <a href="sharing-and-sync.html#verify">Prüfen, ob jemand ist, wer
+  er sagt</a>).
+</p>
+<h3>Technische Details</h3>
+<ul>
+  <li>Die Karte geht als Datensatz einer AXT-Datei (<code>.axt</code>) hinaus, eines offenen Formats,
+    mit dem kleine Apps typisierte Datensätze austauschen. Karten früherer Versionen
+    (<code>.obfcard</code>) und Kartenlinks öffnen sich weiterhin.</li>
+  <li>Die Karte trägt das Profil und den öffentlichen Schlüsseleintrag des Geräts, das sie gemacht
+    hat, von diesem Gerät signiert. Sie trägt keinen Bereich, keine Rolle und keinen privaten
+    Schlüssel.</li>
+  <li>Der persönliche Austausch läuft über das lokale Netzwerk.</li>
+</ul>
+</compendium-section>
+
+<compendium-section name="add-person">
+<h2>Jemanden zu deinen Menschen hinzufügen</h2>
+<p>
+  „Menschen“ listet jedes Profil, das deine Geräte kennen. Du fügst jemanden hinzu, indem du seine
+  Profilkarte aufnimmst. Steht er unter deinen Menschen, kannst du einen Bereich aus der Ferne mit
+  ihm teilen oder ihm eine verschlüsselte Notiz senden.
+</p>
+<p>
+  <strong>Persönlich austauschen</strong> unter „Menschen“ öffnet dieselbe Seite wie auf deinem
+  Profil: oben deinen kleinen QR-Code, darunter <strong>QR-Code der Person scannen</strong>. Eure
+  beiden Profile gehen in einem Schritt über das lokale Netzwerk in beide Richtungen, also ist nichts
+  zurückzuschicken. Wer scannt, nimmt den anderen als bestätigt. Oben steht, ob dein eigenes Profil
+  bei ihm angekommen ist. Ist das andere Handy nicht erreichbar, bring beide ins selbe Netzwerk und
+  scanne noch einmal.
+</p>
+<p>Für jemanden in der Ferne gibt es drei Wege:</p>
+<ul>
+  <li>Eine Profildatei, die du in einem Messenger, in der App „Dateien“ oder bei den Downloads
+    antippst, öffnet sich in Old Brain Fix. Auf dem Desktop ziehst du die Datei auf das Fenster,
+    wählst sie unter <strong>Datei ▸ Öffnen ▸ AXT-Datei …</strong> oder öffnest sie von der
+    Befehlszeile. Eine Profildatei fügt den Menschen hinzu; den Dialog für die Datensätze einer
+    AXT-Datei zeigt sie nie.</li>
+  <li><strong>Person hinzufügen</strong> auf dem Handy liest einen <strong>QR-Code aus einem
+    Bild</strong>, etwa einem Screenshot des Codes. Es nimmt auch einen Kartenlink einer früheren
+    Version: Füge ihn unter <strong>Profil-Link der Person</strong> ein und tippe
+    <strong>Hinzufügen</strong>.</li>
+  <li>Auf dem Desktop nimmt <strong>Person über einen Link hinzufügen</strong> unter
+    <strong>Synchronisieren ▸ Menschen</strong> einen Kartenlink einer früheren Version oder den Text
+    unter dem Profil-QR-Code eines anderen Geräts. Mit diesem Text gehen beide Profile über das lokale
+    Netzwerk in beide Richtungen, wie bei <strong>Code der anderen Person</strong>, und der Mensch ist
+    sofort bestätigt.</li>
+</ul>
+<p>
+  Danach öffnet sich sein Profil. Ist der Mensch neu für dich und kam er aus einer Datei oder einem
+  Link, bietet das Profil <strong>Deins zurückschicken</strong> an. Es schickt dein eigenes Profil als
+  Datei, damit er dich auch hinzufügen kann. Auf dem Desktop speichert es die Datei, wo du wählst.
+</p>
+<p>
+  Eine Datei, die keine Profilkarte ist oder unterwegs verändert wurde, fügt niemanden hinzu, und die
+  App sagt das. Auf dem Desktop steht ein Text, der kein solcher Code ist, der Code eines eigenen
+  Geräts oder ein nicht erreichbares Gerät rot unter dem Feld, und der Text bleibt.
+</p>
+<h3>Beispiel</h3>
+<p>
+  Lena wohnt in einer anderen Stadt und schickt dir <code>Lena.axt</code> in einem Chat. Du tippst die
+  Datei an. Old Brain Fix öffnet sich mit Lenas Profil, markiert mit „Nicht bestätigt: Vergleiche die
+  Codes persönlich, um sicherzugehen.“ Du tippst <strong>Deins zurückschicken</strong> und wählst
+  denselben Chat, damit Lena dich auch hinzufügen kann.
+</p>
+<h3>Technische Details</h3>
+<ul>
+  <li>Profildateien sind AXT-Dateien (<code>.axt</code>). Kartendateien früherer Versionen
+    (<code>.obfcard</code>) fügen den Menschen weiterhin hinzu, auf dem Desktop auch unter
+    <strong>Bündel importieren …</strong> gewählt.</li>
+  <li>Eine Karte wird gegen ihre Signatur geprüft, bevor jemand hinzukommt.</li>
+</ul>
+</compendium-section>
+
+<compendium-section name="verify">
+<h2>Prüfen, ob jemand ist, wer er sagt</h2>
+<p>
+  Jeder kann jeden Namen in ein Profil schreiben. Der Code zeigt, ob ein Profil wirklich der Mensch
+  ist, den du meinst. Jedes Profil hat einen kurzen Code aus acht Zeichen, gebildet aus seiner
+  Kennung und seinem ersten Schlüssel. Ein kopiertes Profil mit einem anderen Schlüssel hat einen
+  anderen Code. Ein Mensch ist bestätigt, sobald du von Angesicht zu Angesicht sichergestellt hast,
+  dass der Code seiner ist.
+</p>
+<p>Ein Mensch wird auf einem dieser Wege bestätigt:</p>
+<ul>
+  <li>Du scannst seinen QR-Code mit der Kamera. Er ist sofort bestätigt.</li>
+  <li>Du tippst auf seinem Profil <strong>Codes vergleichen</strong> und lässt ihn den Code auf seiner
+    eigenen Profilseite vorlesen. <strong>Codes stimmen überein</strong> bestätigt ihn. <strong>Codes
+    weichen ab</strong> warnt, dass dieses Profil vielleicht nicht der Mensch ist, den es nennt, und
+    lässt es unbestätigt.</li>
+</ul>
+<p>
+  Eine Karte, die als Datei, als Link oder als QR-Code in einem Bild kam, fügt den Menschen als „Nicht
+  bestätigt: Vergleiche die Codes persönlich, um sicherzugehen.“ hinzu. Gesendete Notizen und
+  geteilte Bereiche von ihm sagen immer, ob er bestätigt ist.
+</p>
+<p>
+  Ein Tippen auf einen Menschen unter „Menschen“ oder auf sein Bild, wo immer es erscheint, öffnet sein
+  Profil. Es zeigt sein Bild, seinen Namen und Code und ob er bestätigt ist, solange nicht mit
+  <strong>Codes vergleichen</strong>. <strong>Notizen dieser Person</strong> listet jede Notiz von
+  ihm, die du sehen kannst. Unter <strong>Name und Bild für mich</strong> gibst du ihm einen Namen und
+  ein Bild, die nur du siehst, auf deinen eigenen Geräten. Sein eigener Name und sein Bild bleiben, wie
+  sie sind. <strong>Blockieren</strong> sitzt in der Leiste (siehe
+  <a href="../guide/backups-locks-and-privacy.html#eine-person-blockieren">Eine Person blockieren</a>).
+</p>
+<h3>Beispiel</h3>
+<p>
+  Deine Mutter hat dir ihre Profildatei geschickt, also ist sie noch nicht bestätigt. Bei ihrem
+  nächsten Besuch öffnest du ihr Profil und tippst <strong>Codes vergleichen</strong>. Sie öffnet ihre
+  eigene Profilseite und liest <code>4F2K-9QX7</code> vor. Dein Bildschirm zeigt denselben Code, also
+  tippst du <strong>Codes stimmen überein</strong>. Dann gibst du ihr unter <strong>Name und Bild für
+  mich</strong> den Namen „Mama“. Nur deine Geräte zeigen diesen Namen.
+</p>
+<h3>Technische Details</h3>
+<p>
+  Der Code sind die ersten 40 Bit eines SHA-256-Hashs über die Kennung des Profils und die 32
+  öffentlichen Bytes seines ersten Schlüssels, in Crockford-Base32 als zwei Vierergruppen geschrieben,
+  etwa <code>4F2K-9QX7</code>.
+</p>
+</compendium-section>
+
+<compendium-section name="share-in-person">
+<h2>Einen Bereich mit jemandem neben dir teilen</h2>
+<p>
+  Ein <a href="../reference/glossary.html#shared-area">geteilter Bereich</a> ist ein Bereich, den
+  andere Menschen mit abgleichen. Nur dieser Bereich geht an sie, mit seinen
+  <a href="../reference/glossary.html#topic">Themen</a>, Notizen,
+  <a href="../reference/glossary.html#routine">Routinen</a>,
+  <a href="../reference/glossary.html#reminder">Erinnerungen</a> und ihrem Verlauf. Alles außerhalb
+  bleibt privat. Ein Handy teilt mit einem Handy ebenso wie mit einem Computer.
+</p>
+<compendium-frame device="phone" frame="sharing-and-sync/share-in-person" alt="Einen Bereich persönlich teilen am Handy">Wähle die Rolle, dann scanne ihren Code, tippe ihn ein und lade ein, oder zeig deinen.</compendium-frame>
+<p>
+  In der Liste der Bereiche bietet das ⋮ neben einem Bereich seinem Eigentümer und seinen Verwaltern
+  <strong>Mit Menschen teilen …</strong> an, und <strong>Menschen</strong>, sobald er geteilt ist. Ein
+  geteilter Bereich zeigt die Namen seiner Menschen darunter. <strong>Mit Menschen teilen …</strong>
+  öffnet die Teilen-Seite. In Erweitert wählst du zuerst unter „Sie darf“ <strong>Mitglied</strong>
+  oder <strong>Verwalter</strong> (siehe <a href="sharing-and-sync.html#roles">Ändern, was eine Person
+  darf</a>). In Einfach kommt der andere als Mitglied dazu.
+</p>
+<p>Dann triffst du den anderen, beide Geräte im selben WLAN. Einer zeigt einen Code, der andere nimmt ihn:</p>
+<ul>
+  <li>Er öffnet „Synchronisieren“ auf seinem Gerät und zeigt dessen Code. Du tippst <strong>Code
+    scannen</strong>, oder du gibst den Code unter <strong>Kopplungscode</strong> ein und tippst
+    <strong>Einladen</strong>.</li>
+  <li>Oder du tippst <strong>Code dieses Geräts zeigen</strong>, und er scannt ihn unter
+    „Synchronisieren“ auf seinem Gerät.</li>
+</ul>
+<p>
+  Niemand tippt einen Namen. Sobald sich die Geräte getroffen haben, erscheint das Profil des anderen
+  mit seinem Code und den Worten „Vergleiche den Code mit dem auf ihrer Profilseite. Erst danach wird
+  etwas geteilt.“ <strong>Teilen</strong> gibt seinem Gerät diesen Bereich und sonst nichts. Von da an
+  gilt der Bereich als geteilt.
+</p>
+<p>
+  Auf dem Desktop steht <strong>Mit Menschen teilen …</strong> im Rechtsklick-Menü eines Bereichs in
+  der linken Spalte und im ⋮ seiner Liste. In Erweitert fragt es nach der Rolle. <strong>Code
+  zeigen</strong> öffnet „Gerät koppeln“ mit dem Code dieses Computers, den das Handy des anderen
+  unter „Synchronisieren“ scannt. Sein Profil erscheint dann dort, damit du bestätigst.
+</p>
+<h3>Beispiel</h3>
+<p>
+  Ann möchte, dass Ben den Bereich „Haushalt“ sieht. Auf ihrem Handy tippt sie
+  <strong>Bereiche</strong>, ⋮ neben Haushalt, dann <strong>Mit Menschen teilen …</strong>. Ben öffnet
+  „Synchronisieren“ auf seinem Handy und tippt <strong>Code dieses Geräts zeigen</strong>. Ann tippt
+  <strong>Code scannen</strong> und scannt ihn. Bens Profil erscheint mit seinem Code. Ann bittet
+  Ben, den Code von seiner Profilseite vorzulesen, sieht, dass er gleich ist, und tippt
+  <strong>Teilen</strong>. Unter Haushalt steht jetzt „Ben“, und Bens Handy hat den Bereich mit all
+  seinen Notizen. Anns andere Bereiche bleiben auf ihren Geräten.
+</p>
+<h3>Technische Details</h3>
+<p>
+  Die Geräte treffen sich über das lokale Netzwerk wie unter
+  <a href="sharing-and-sync.html#pairing">Mit einem anderen deiner Geräte abgleichen</a>. Das Gerät
+  des anderen steht unter deinen gekoppelten Geräten als „Gerät einer anderen Person“ und bekommt nur
+  die Bereiche, die mit ihm geteilt sind.
+</p>
+</compendium-section>
+
+<compendium-section name="share-afar">
+<h2>Einen Bereich mit jemandem in der Ferne teilen</h2>
+<p>
+  Du kannst einen Bereich mit jedem unter deinen Menschen teilen, ohne ihn zu treffen. Der Bereich
+  geht als Angebotsdatei zu ihm, und er entscheidet, ob er ihn nimmt.
+</p>
+<p>
+  Auf der Teilen-Seite listet <strong>Teilen mit…</strong> unter „Jemand, der nicht in der Nähe ist“
+  die Menschen, an die der Bereich gehen kann. Die unbestätigten sind mit „Nicht bestätigt“ markiert.
+  Wähle einen; er bekommt die oben gewählte Rolle. Beim ersten Mal fragt die App „Wie kommen
+  Änderungen zu {name}?“:
+</p>
+<ul>
+  <li><strong>Ein gemeinsamer Ordner, den ihr beide erreicht</strong>: ein Nextcloud-, Syncthing- oder
+    USB-Ordner. Änderungen kommen dann von selbst an. Ohne geteilten Ordner wählst du einen.</li>
+  <li><strong>Dateien über einen Messenger</strong>: Du schickst deine Änderungen als Datei von seiner
+    Profilseite aus (siehe <a href="sharing-and-sync.html#send-changes">Deine Änderungen an jemanden
+    schicken, mit dem du teilst</a>).</li>
+</ul>
+<p>
+  Die App fragt das nur, wenn dieses Gerät einen geteilten Ordner nutzen kann. Sonst gehen Änderungen
+  als Dateien. Das Angebot geht dann als Datei über die App, die du wählst. Auf dem Desktop speichert
+  <strong>Teilen mit…</strong> das Angebot als Datei, die du verschickst.
+</p>
+<p>
+  Wer das Angebot bekommt, öffnet die Datei mit Old Brain Fix. Das Angebot gehört zu den
+  <a href="../reference/glossary.html#pending-changes">ausstehenden Änderungen</a>: Seine Agenda zeigt
+  „1 geteilter Bereich wartet“, bis er entscheidet, auch über einen Neustart hinweg. Die Vorschau sagt,
+  wer welchen Bereich in welcher Rolle teilt und wie Änderungen ankommen, und dazu „Vom Bereich wird
+  nichts behalten, bevor du annimmst.“ Dann:
+</p>
+<ul>
+  <li><strong>Annehmen</strong> nimmt den Bereich auf. Kommen Änderungen über einen geteilten Ordner
+    und ist noch keiner gewählt, fragt es nach einem.</li>
+  <li><strong>Ablehnen</strong> behält nichts.</li>
+  <li><strong>Ablehnen und blockieren</strong> behält nichts und blockiert den Teilenden.</li>
+  <li><strong>Codes vergleichen</strong> bestätigt den Teilenden beim Annehmen.</li>
+</ul>
+<p>
+  Bis der andere annimmt, und auch nach einer Ablehnung, steht er unter den Menschen des Bereichs. Du
+  entfernst ihn wie jeden anderen.
+</p>
+<h3>Beispiel</h3>
+<p>
+  Anns Bruder Tom lebt im Ausland und steht unter ihren Menschen. Ann öffnet <strong>Mit Menschen
+  teilen …</strong> für „Elternhaus“, tippt <strong>Teilen mit…</strong> und wählt Tom. Auf „Wie kommen
+  Änderungen zu Tom?“ antwortet sie <strong>Dateien über einen Messenger</strong> und wählt dann ihre
+  Chat-App. Tom tippt die Datei an. Die Vorschau sagt, dass Ann Elternhaus teilt und Änderungen als
+  Dateien kommen. Tom tippt <strong>Annehmen</strong>. Von jetzt an bringt Ann Tom auf den neuesten
+  Stand, indem sie ihm eine Datei mit ihren Änderungen schickt.
+</p>
+<h3>Technische Details</h3>
+<p>
+  Das Angebot ist ein Bündel mit dem ganzen Verlauf des Bereichs, versiegelt mit dem Schlüssel des
+  Bereichs. Der Schlüssel reist daneben, vom Gerät des Teilenden signiert und an die Geräteschlüssel
+  des Empfängers verschlüsselt, wie bei einer gesendeten Notiz. Vor dem Annehmen wird nichts vom
+  Bereich auf den Geräten des Empfängers gespeichert.
+</p>
+</compendium-section>
+
+<compendium-section name="roles">
+<h2>Ändern, was eine Person darf</h2>
+<p>Jeder in einem geteilten Bereich hat eine von zwei Rollen:</p>
+<ul>
+  <li><a href="../reference/glossary.html#manager">Verwalter</a>: darf alles in diesem Bereich.</li>
+  <li><a href="../reference/glossary.html#member">Mitglied</a>: fügt Notizen hinzu und ändert die
+    eigenen, ergänzt jede Notiz, hakt Fälligkeiten und Frösche ab und fügt
+    <a href="../reference/glossary.html#line">Zeilen</a> jeder Checkliste und Einkaufsliste hinzu und
+    hakt sie ab. Ein Mitglied ändert keine Routinen, Erinnerungen, Frösche, Notizen anderer oder die
+    Zeilen ihrer Checklisten und Einkaufslisten.</li>
+</ul>
+<p>
+  Wer einen Bereich als Erster teilt, ist sein erster Verwalter. <strong>Menschen</strong> im ⋮ des
+  Bereichs listet alle darin mit ihrer Rolle. Auf dem Desktop stehen sie oben in <strong>Mit Menschen
+  teilen …</strong>, das jeder im Bereich öffnen kann.
+</p>
+<p>
+  Ein Verwalter hat bei jedem anderen <strong>Zum Verwalter machen</strong> oder <strong>Zum Mitglied
+  machen</strong> und <strong>Entfernen</strong>. An einen entfernten Menschen geht von diesem Bereich
+  nichts mehr. Was er schon hat, bleibt bei ihm.
+</p>
+<p>
+  Rollen werden in Erweitert gewählt und geändert. In Einfach kommt jemand als Mitglied dazu, und die
+  Rollen erscheinen ohne <strong>Zum Verwalter machen</strong> und <strong>Zum Mitglied
+  machen</strong>.
+</p>
+<p>
+  Der Verlauf einer Notiz zeigt, wer was an ihr geändert hat, auch in einem geteilten Bereich (siehe
+  <a href="../guide/capture-and-sort.html#sehen-was-sich-an-einer-notiz-geaendert-hat">Sehen, was sich
+  an einer Notiz geändert hat</a>).
+</p>
+<h3>Beispiel</h3>
+<p>
+  Im geteilten Bereich „Arbeit“ ist Sam Verwalter und Lena Mitglied. Lena kann eigene Notizen
+  hinzufügen und Zeilen der Checkliste des Teams abhaken, aber Sams Erinnerung an die Besprechung am
+  Montag kann sie nicht ändern. Sam öffnet <strong>Menschen</strong> für Arbeit, tippt ⋮ neben Lena und
+  <strong>Zum Verwalter machen</strong>. Jetzt kann Lena jede Notiz in Arbeit ändern.
+</p>
+</compendium-section>
+
+<compendium-section name="share-to-app">
+<h2>Eine Notiz an eine andere App geben</h2>
+<p>
+  <a href="../reference/glossary.html#share-to-an-app">Mit einer App teilen</a> gibt eine Kopie einer
+  Notiz an eine andere App, etwa einen Messenger oder eine E-Mail. Die andere Seite braucht kein Old
+  Brain Fix, und nichts davon ist verschlüsselt.
+</p>
+<p>
+  <strong>Teilen</strong> sitzt im ⋮ auf der Karte einer Notiz und in der Leiste des Notiz-Editors. Es
+  bietet <strong>An eine Person senden</strong>, <strong>Mit einer App teilen</strong>, <strong>Text
+  kopieren</strong>, <strong>Als Paket exportieren…</strong>, <strong>Als AXT-Datei
+  exportieren…</strong> und <strong>An eine App in der Nähe senden…</strong>.
+</p>
+<ul>
+  <li><strong>Mit einer App teilen</strong> gibt den Text der Notiz und ihre Abschnitte weiter, jeden
+    unter seinem Datum, und die Fotos und Aufnahmen, die dieses Gerät hat, als Dateien.</li>
+  <li><strong>An eine Person senden</strong> ist für jemanden mit Old Brain Fix (siehe
+    <a href="sharing-and-sync.html#send-note">Eine Notiz an jemanden mit Old Brain Fix senden</a>).</li>
+  <li>Auf dem Desktop legt <strong>Text kopieren</strong> den Text in die Zwischenablage. <strong>Als
+    Markdown speichern …</strong> schreibt eine Markdown-Datei. Ihre Fotos und Aufnahmen kommen in
+    einen eigenen Ordner daneben, der wie die Datei heißt, sodass sich die Dateien zweier Notizen nie
+    mischen.</li>
+</ul>
+<h3>Als AXT-Datei exportieren</h3>
+<p>
+  <strong>Als AXT-Datei exportieren…</strong> gibt Notizen als AXT-Datei an eine andere App, ein
+  offenes Format, das andere kleine Apps lesen. Es steht unter Teilen an einer Notiz, im Menü eines
+  Themas oder Bereichs und auf dem Handy in der Leiste, während du Notizen auswählst. Auf dem Desktop
+  hat ein Bereich es unter <strong>Mehr …</strong>, und auf einer ausgewählten Karte schreibt es alle
+  ausgewählten Karten in eine Datei.
+</p>
+<p>
+  Auf dem Handy geht die Datei sofort an die App, die du wählst. Auf dem Desktop fragt die App
+  zuerst, wo sie gespeichert wird. Sind <a href="../reference/glossary.html#login">Zugänge</a> unter
+  den Notizen, fragt die App einmal, etwa „Passwort und Einmalcode von 1 Zugang mitgeben?“.
+  <strong>Mitgeben</strong> schickt sie mit; <strong>Nein</strong> schickt jeden Zugang nur mit Name,
+  Benutzername und Adressen. Die Datei heißt nach der Notiz, dem Thema oder dem Bereich, etwa
+  „Gesundheit.axt“. Mehrere ausgewählte Notizen gehen unter dem Datum des Tages.
+</p>
+<p>
+  Jede Notiz geht mit ihrem Text und mit ihrer ersten Erinnerung oder Routine als Aufgabe. Ihre
+  Abschnitte, die Zeilen einer Liste, die Einträge einer Strichliste, ihre Fotos, Aufnahmen, Dateien
+  und übrigen Erinnerungen bleiben hier. Nichts davon ist verschlüsselt. Dateien aus der anderen
+  Richtung kommen herein, wie unter <a href="sharing-and-sync.html#axt-accept">Einträge aus einer
+  anderen App übernehmen</a> beschrieben.
+</p>
+<h3>Ein einzelnes Foto</h3>
+<p>
+  Ein Tippen auf ein Foto, in der Detailansicht einer Karte oder im Notiz-Editor, zeigt es im
+  Vollbild. Sein ⋮ bietet <strong>Foto speichern</strong>, <strong>Foto kopieren</strong> und
+  <strong>Mit einer App teilen</strong>. Foto speichern legt das Foto in die Bilder des Telefons, ins
+  Album „Old Brain Fix“, und braucht Android 10 oder neuer. Auf dem iPhone kommt es zu den neuesten
+  Fotos in Fotos, nicht in ein Album; iOS fragt einmal, ob Old Brain Fix Fotos hinzufügen darf, und
+  die App liest sie nie. Foto kopieren legt das Bild in die Zwischenablage. Gelingt Speichern oder
+  Kopieren, erscheint nichts. Schlägt eines fehl, sagt es eine Meldung oben, und ein Tippen darauf
+  sagt, warum und was zu tun ist. Ein Foto, dessen Datei noch nicht auf diesem Telefon ist, hat kein
+  ⋮.
+</p>
+<h3>Beispiel</h3>
+<p>
+  Deine Notiz „Therme“ enthält die Telefonnummer der Wartungsfirma und ein Foto des Typenschilds. Du
+  tippst ⋮ auf ihrer Karte, dann <strong>Teilen</strong> ▸ <strong>Mit einer App teilen</strong>, und
+  wählst deine Mail-App. Eine neue E-Mail öffnet sich mit dem Text der Notiz und dem Foto im Anhang.
+  Der Installateur kann sie ohne Old Brain Fix lesen.
+</p>
+<h3>Technische Details</h3>
+<ul>
+  <li>Die Markdown-Datei behält einfachen Text so, wie er geschrieben ist, maskiert, wo Markdown ihn
+    sonst anders lesen würde.</li>
+  <li>Alle deine Geräte signieren ihre AXT-Dateien mit einem Schlüssel, dem
+    <a href="../reference/glossary.html#axt-key">AXT-Schlüssel</a>. Die andere App sieht dich als einen
+    Absender, gleich welches Gerät die Datei schrieb.</li>
+</ul>
+</compendium-section>
+
+<compendium-section name="send-note">
+<h2>Eine Notiz an jemanden mit Old Brain Fix senden</h2>
+<p>
+  <strong>An eine Person senden</strong> schickt eine Notiz als
+  <a href="../reference/glossary.html#sent-item">gesendete Notiz</a> an einen anderen Menschen mit Old
+  Brain Fix, außerhalb jedes geteilten Bereichs. Anders als eine Kopie bleibt eine gesendete Notiz
+  deine: Du kannst später Aktualisierungen senden oder sie absagen.
+</p>
+<p>
+  Es steht unter Teilen im ⋮ einer Notiz und in der Leiste des Notiz-Editors. „Wer bekommt sie?“
+  bietet jeden Menschen an, dessen Geräteschlüssel dieses Gerät kennt, als „{name}, verschlüsselt“, und
+  <strong>Irgendwer, unverschlüsselt</strong>, das jeder lesen kann, der die Datei bekommt. Stehen dort
+  Menschen, ist zuerst niemand gewählt, also wartet <strong>Senden</strong>, bis du wählst. Eine
+  Aktualisierung beginnt bei dem Menschen, an den du die Notiz zuletzt von diesem Gerät gesendet hast.
+</p>
+<p>
+  Der Bildschirm sagt, was mitgeht: „Sie enthält den Text, die Abschnitte und die Routinen und
+  Erinnerungen; keine Fotos, Aufnahmen und nicht, wo sie erfasst wurde.“ Jede Routine und Erinnerung
+  nimmt ihr <a href="../reference/glossary.html#ring">Klingeln</a> mit, auch einen eigenen Ton mit
+  seiner Datei. <strong>Senden</strong> gibt die Datei an die App, die du wählst. Auf dem Desktop
+  speichert es die Datei, wo du wählst, und du schickst sie über einen beliebigen Messenger oder per
+  E-Mail.
+</p>
+<p>
+  Dieselbe Notiz noch einmal zu senden schickt sie als Aktualisierung. Eine Aktualisierung lässt
+  stehen, was der Empfänger an Ton, <a href="../reference/glossary.html#re-nag">Erneut erinnern</a> oder
+  <a href="../reference/glossary.html#escalation">Eskalation</a> geändert hat. <strong>Stattdessen eine
+  Absage senden</strong> lässt ihn die Notiz mit ausgeschalteten Alarmen in den Papierkorb legen.
+</p>
+<h3>Beispiel</h3>
+<p>
+  Du schreibst eine Notiz „Opa zum Zahnarzt bringen“ mit einer Erinnerung am Dienstag um 15:00. Du
+  tippst ⋮ auf ihrer Karte, <strong>Teilen</strong> ▸ <strong>An eine Person senden</strong>, wählst
+  „Lena, verschlüsselt“ und tippst <strong>Senden</strong>. Du wählst deine Chat-App und schickst die
+  Datei. Später verschiebt der Zahnarzt den Termin auf 16:00. Du änderst die Erinnerung und sendest
+  die Notiz noch einmal an Lena. Ihre App zeigt die Datei als Aktualisierung mit der neuen Zeit.
+</p>
+<h3>Technische Details</h3>
+<ul>
+  <li>Eine gesendete Notiz ist eine Datei mit der Endung <code>.oldbrain</code>, vom Schlüssel deines
+    Geräts signiert. Sie trägt eine feste Kennung, sodass eine spätere Datei mit derselben Kennung als
+    Aktualisierung gilt.</li>
+  <li>Sie ist an die Geräte des Empfängers verschlüsselt, wenn deren Schlüssel hier bekannt sind, und
+    sonst nur signiert. Sie trägt dein signiertes Profil.</li>
+</ul>
+</compendium-section>
+
+<compendium-section name="receive-note">
+<h2>Eine Notiz annehmen, die dir jemand geschickt hat</h2>
+<p>
+  Eine gesendete Notiz, mit Old Brain Fix geöffnet, zeigt zuerst eine Vorschau. Nichts davon wird
+  behalten, bevor du entscheidest. Die Vorschau zeigt:
+</p>
+<ul>
+  <li>wer sie geschickt hat und ob er bestätigt ist: „Bestätigt: Code persönlich verglichen.“, „Nicht
+    bestätigt: hier bekannt, Code noch nicht verglichen.“ oder „Nicht bestätigt: Dieses Profil ist
+    hier neu.“, jeweils mit dem Code;</li>
+  <li>ob sie verschlüsselt kam;</li>
+  <li>ihren Text, ihre Abschnitte, Routinen und Erinnerungen.</li>
+</ul>
+<p>
+  <strong>Annehmen</strong> legt die Notiz mit eingeschalteten Alarmen in
+  <a href="../reference/glossary.html#unsorted">Unsortiert</a> ab und den Absender unter die Menschen.
+  <strong>Ablehnen</strong> behält nichts. <strong>Ablehnen und blockieren</strong> behält nichts und
+  blockiert den Absender. Auf dem Desktop öffnet sich auch eine gesendete Notiz, die du auf das
+  Fenster ziehst oder unter <strong>Bündel importieren …</strong> wählst.
+</p>
+<h3>Aktualisierungen und Absagen</h3>
+<p>
+  Eine Aktualisierung zeigt „Was sich ändert“, etwa eine Routine, die von einer Zeit auf eine andere
+  rückt, und <strong>Aktualisieren</strong>. Deine eigenen Abschnitte, Routinen und Erinnerungen,
+  Erledigt-Haken, die <a href="../reference/glossary.html#importance">Wichtigkeit</a> und wo du die
+  Notiz abgelegt hast, bleiben, wie sie sind. Einen Text, den du selbst geändert hast, ersetzt sie.
+  Eine Absage bietet <strong>In den Papierkorb</strong> an; von dort kannst du die Notiz zurückholen.
+  Nur der Absender kann aktualisieren oder absagen, was er geschickt hat.
+</p>
+<h3>Listen</h3>
+<p>
+  Eine Checkliste kommt mit ihren Zeilen, wie der Absender sie sieht. Eine Einkaufsliste kommt mit
+  ihren Zeilen, jede mit ihrer Wiederkehr („Wiederkehr: 2 Wochen“ oder „Manuell“), alle offen, da du noch
+  keine abgehakt hast. Eine Zeile, die der Absender auf Einmal gestellt und abgehakt hat, bleibt bei
+  ihm. Aktualisierungen fügen Zeilen des Absenders hinzu, benennen sie um und entfernen sie. Zeilen,
+  die du hinzugefügt hast, deine Haken und die Wiederkehr, die du eingestellt hast, bleiben. Ein Gerät
+  mit einer früheren Version, etwa 0.3.1, liest eine Wiederkehr, die es nicht kennt, etwa 3 Tage,
+  2 Monate oder Manuell, als eine Woche.
+</p>
+<h3>Von jemandem außerhalb deiner Menschen</h3>
+<p>
+  Eine gesendete Notiz von jemandem, der nicht unter deinen Menschen ist, wird zurückgehalten. Die
+  Agenda zeigt „1 gesendete Notiz wartet“, auch über einen Neustart hinweg. Ihre Vorschau sagt nur
+  „Eine unbekannte Person: nicht unter „Menschen“.“ und verbirgt, was geschickt wurde, bis du
+  <strong>Zeigen</strong> tippst. <strong>Annehmen</strong>, <strong>Ablehnen</strong> und
+  <strong>Ablehnen und blockieren</strong> wirken auch vor Zeigen. Zeigen wird nicht gemerkt: Beim
+  nächsten Öffnen ist die Notiz wieder verborgen.
+</p>
+<h3>Beispiel</h3>
+<p>
+  Lena hat dir „Pflanzen gießen“ geschickt, mit einer Routine jeden Samstag um 10:00. Du tippst die
+  Datei im Chat an. Die Vorschau sagt „Nicht bestätigt: hier bekannt, Code noch nicht verglichen.“ und
+  zeigt die Routine. Du tippst <strong>Annehmen</strong>. Die Notiz landet in Unsortiert, und am
+  Samstag um 10:00 klingelt ihr Alarm. Nächste Woche legt Lena sie auf Sonntag und schickt sie noch
+  einmal. Die Vorschau zeigt jetzt „Was sich ändert“ mit der Routine, die von Samstag auf Sonntag
+  rückt, und du tippst <strong>Aktualisieren</strong>.
+</p>
+</compendium-section>
+
+<compendium-section name="send-pack">
+<h2>Jemandem Kopien deiner Notizen geben</h2>
+<p>
+  Ein <a href="../reference/glossary.html#pack">Paket</a> ist eine Datei mit Kopien für einen anderen
+  Menschen mit Old Brain Fix. Er behält die Kopien als eigene: Nichts verbindet sie mit deinen, und du
+  kannst sie weder aktualisieren noch absagen. Um gemeinsam an Notizen zu arbeiten, teile lieber einen
+  Bereich. Um eine Notiz zu schicken, die du später ändern willst, sende sie an eine Person.
+</p>
+<compendium-frame device="phone" frame="sharing-and-sync/send-pack" alt="Als Paket exportieren am Handy mit seinem Baum">Zu Beginn ist alles angehakt; oben steht die Größe.</compendium-frame>
+<compendium-frame device="desktop" frame="sharing-and-sync/send-pack" alt="Als Paket exportieren am Desktop">Routinen kommen unter ihren Notizen mit, jede mit eigenem Häkchen.</compendium-frame>
+<p>
+  <strong>Als Paket exportieren…</strong> steht im ⋮ eines Bereichs oder Themas und unter Teilen auf
+  der Karte einer Notiz. Die Seite zeigt einen Baum dessen, womit du begonnen hast: eine Notiz, die
+  Notizen eines Themas oder die Notizen und Themen eines Bereichs. Notizen, die andere in einem
+  geteilten Bereich geschrieben haben, werden auch angeboten. Von Bereichen und Themen gehen nur die
+  Namen mit.
+</p>
+<p>
+  Alles ist zuerst ausgewählt außer Erinnerungen, Fotos und Aufnahmen. Fototexte und Transkripte gehen
+  im Text der Notiz mit. Eine Einheit auszuwählen wählt die Strichlisten aus, aus denen sie wählt, auch
+  die aus anderen Bereichen, die unter ihr stehen. Eine Einheit, deren Strichlisten alle abgewählt
+  sind, ist auch abgewählt. <strong>Alle auswählen</strong> und <strong>Alle abwählen</strong> stehen in
+  der Leiste, auf dem Desktop über dem Baum. Die Größe über dem Baum folgt deiner Auswahl. Ein
+  gesperrter Bereich will zuerst entsperrt werden.
+</p>
+<p>
+  Jede Notiz bringt mit, was sie ist: ihren Text, ihre Ergänzungen, ihre Art, die Zeilen einer Liste
+  ohne Haken, die Felder einer Strichliste, die Strichlisten einer Einheit, ihre Routinen mit ihrem
+  Klingeln, auch einem eigenen Ton mit seiner Datei, und einen offenen Frosch. Nie mit kommen Einträge
+  von Strichlisten, Haken, Erledigt-Haken, wo und wann sie erfasst wurde, oder ihr Verlauf.
+</p>
+<p>
+  Das Paket ist nicht verschlüsselt: Wer die Datei bekommt, kann sie lesen. <strong>Mein Profil
+  beifügen</strong>, zuerst aus, legt deinen Namen und dein Bild hinein und signiert es. Der Empfänger
+  erkennt dann, dass es von dir ist und dass niemand es verändert hat. Tippe danach auf dem Handy
+  <strong>Teilen…</strong> oder klicke auf dem Desktop <strong>Speichern …</strong>.
+</p>
+<h3>Beispiel</h3>
+<p>
+  Eine Freundin möchte deinen Bereich „Fitness“ mit dem Trainingsplan. Du tippst ⋮ neben Fitness, dann
+  <strong>Als Paket exportieren…</strong>. Der Baum listet die Themen „Laufen“ und „Kraft“ mit ihren
+  Notizen. Du wählst die Notiz „Knie-Arzt“ ab, die bei dir bleiben soll, setzt den Haken bei
+  <strong>Mein Profil beifügen</strong>, tippst <strong>Teilen…</strong> und schickst die Datei in
+  deinem Chat.
+</p>
+<h3>Technische Details</h3>
+<ul>
+  <li>Ein Paket ist eine Datei mit der Endung <code>.obfpack</code>: ein JSON-Objekt,
+    <code>{"pack":…,"sig":…,"type":"oldbrainfix-pack"}</code>.</li>
+  <li><code>sig</code> gibt es nur mit <strong>Mein Profil beifügen</strong>: die Signatur des Geräts,
+    das deine Profilkarte gemacht hat.</li>
+</ul>
+</compendium-section>
+
+<compendium-section name="open-pack">
+<h2>Kopien hinzufügen, die dir jemand geschickt hat</h2>
+<p>
+  Ein Paket, mit Old Brain Fix geöffnet, zeigt denselben Baum, den der Absender sah, alles
+  ausgewählt. Wähle ab, was du nicht willst, dann <strong>Hinzufügen</strong>.
+</p>
+<p>
+  <strong>Hinzufügen</strong> legt die Kopien in neue Bereiche und Themen, nie in einen, den du hast.
+  Gibt es schon einen Bereich dieses Namens, bekommt der neue einen Zusatz, etwa „Gesundheit (Paket)“.
+  Routinen beginnen an dem Tag, an dem du sie hinzufügst, mit dem Klingeln, mit dem sie kamen. Eine
+  Routine, die sich am Tag ihres Beginns wiederholt, behält diesen Tag: Eine jedes Jahr ab dem
+  14. Februar beginnt am nächsten 14. Februar. Ebenso eine jeden Monat am 3. und eine jede Woche am
+  Dienstag. Eine schon vergangene Erinnerung bleibt weg. Dasselbe Paket zweimal geöffnet fügt die
+  Kopien zweimal hinzu.
+</p>
+<p>
+  Ein Paket mit dem Profil seines Absenders sagt, von wem es ist, mit <strong>Lena zu Menschen
+  hinzufügen</strong>, solange sie nicht dazugehört. <strong>Als meine übernehmen</strong> ist zuerst
+  angehakt und macht die Notizen ganz zu deinen. Ohne Haken zeigt jede Notiz „Von Lena“ auf ihrer
+  Karte, bis du es mit ⋮ entfernst oder mit ihrer Plakette im Notiz-Editor (auf dem Desktop im
+  Notiz-Dialog). Auf dem Handy holt ein Tippen auf die Meldung oben, „„Von“ entfernt“, es zurück. Auf
+  dem Desktop nimmst du Strg+Z oder Bearbeiten ▸ Rückgängig.
+</p>
+<p>
+  Ein Paket, das nach dem Signieren verändert wurde, öffnet sich nicht, ebenso wenig eines von
+  jemandem, den du blockiert hast.
+</p>
+<h3>Beispiel</h3>
+<p>
+  Lena schickt dir ihr Paket mit dem Bereich „Fitness“. Du hast schon einen Bereich „Fitness“. Du
+  tippst die Datei an, wählst das Thema „Kraft“ ab, lässt <strong>Als meine übernehmen</strong> ohne
+  Haken und tippst <strong>Hinzufügen</strong>. Ein neuer Bereich „Fitness (Paket)“ erscheint mit Lenas
+  Notizen zum Laufen, jede mit „Von Lena“ markiert. Dein eigenes Fitness bleibt, wie es war.
+</p>
+</compendium-section>
+
+<compendium-section name="axt-accept">
+<h2>Einträge aus einer anderen App übernehmen</h2>
+<p>
+  Andere kleine Apps können ihre Einträge in eine AXT-Datei schreiben, ein offenes Format zum
+  Austausch typisierter Datensätze. Old Brain Fix macht aus jedem Eintrag eine Notiz.
+</p>
+<p>
+  Die erste Datei einer App zeigt den Namen der App, wie die Datei ihn angibt, und den kurzen Code
+  ihres Schlüssels zum Vergleichen mit dem Absender. Die Einträge stehen angehakt darunter.
+  <strong>Übernehmen nach</strong> ist zuerst Unsortiert. Tippe darauf, auf dem Desktop klicke einen
+  Ort, um einen Bereich oder ein Thema zu wählen.
+</p>
+<p>Was aus jedem Eintrag wird:</p>
+<ul>
+  <li>ein Termin: eine Notiz mit einer Erinnerung zu seinem Beginn;</li>
+  <li>eine Aufgabe: eine Notiz mit ihrer Erinnerung oder Routine;</li>
+  <li>eine Notiz: eine Notiz;</li>
+  <li>ein Mensch: eine <a href="../reference/glossary.html#person">Person</a> mit Namen, Geburtstag,
+    Telefonnummern, E-Mail-Adressen und Anschriften;</li>
+  <li>jeder andere Typ: eine Notiz in Unsortiert, die ihn mit den Symbolen, Namen und Hilfetexten
+    seiner App beschreibt, etwa „🚗 Licence plate: B-AB 123“. Die Suche findet sie.</li>
+</ul>
+<p>
+  Ein mit einem anderen verknüpfter Eintrag wird Teil von dessen Notiz und liest sich darunter als ein
+  Dokument, etwa die Tierarztbesuche einer Katze unter der Katze. Eine Messung, die ein Tier oder einen
+  Menschen der Datei nennt, gilt als mit ihm verknüpft. Eine verknüpfte Messung mit einer Zahl wird
+  stattdessen ein Eintrag einer <a href="../reference/glossary.html#tally">Strichliste</a> unter dieser
+  Notiz, eine Strichliste je Maßeinheit, jeder Eintrag am Tag der Messung.
+</p>
+<p>
+  <strong>Von diesem Absender immer übernehmen</strong> ist zuerst angehakt. Die späteren Dateien der
+  App werden dann beim Öffnen übernommen, nach Unsortiert, ohne diese Seite, und die Meldung oben
+  sagt, wie viele Einträge hereinkamen. Ohne Haken fragt die nächste Datei wieder.
+  <strong>Ablehnen</strong> übernimmt nichts. Das gilt nur auf diesem Gerät. Eine Datei von dir selbst
+  fragt immer.
+</p>
+<p>
+  Eine spätere Datei desselben Absenders ändert, was du von ihm übernommen hast. „Ändert „Zahnarzt““
+  schreibt diese Notiz neu; „Verschiebt „Zahnarzt“ in den Papierkorb“ legt sie in den Papierkorb. Wo
+  du die Notiz seitdem geändert hast, bleibt deine Änderung: Die Zeile ist ausgegraut und sagt „Deine
+  Änderung bleibt“. Eine Datei von jemand anderem kann sie weder ändern noch löschen. Dieselbe Datei
+  zweimal übernommen ändert beim zweiten Mal nichts.
+</p>
+<h3>Beispiel</h3>
+<p>
+  Die Tier-App cat-a-log exportiert <code>Mimi.axt</code> mit der Katze Mimi, zwei Tierarztbesuchen und
+  drei Gewichten in Gramm. Du öffnest die Datei, lässt alles angehakt und tippst
+  <strong>Annehmen</strong>. In Unsortiert erscheint eine Notiz „Mimi“ mit den Tierarztbesuchen
+  darunter und einer Strichliste ihrer Gewichte in g, jeder Eintrag an seinem Tag. Einen Monat später
+  schickt cat-a-log eine neue Datei mit einem vierten Gewicht. Sie wird beim Öffnen übernommen, und die
+  Meldung sagt, wie viele Einträge hereinkamen.
+</p>
+<h3>Technische Details</h3>
+<ul>
+  <li>AXT-Dateien enden auf <code>.axt</code>; auch eine umbenannte öffnet sich. Sie sind
+    Avro-Container, und jede Datei ist mit dem Schlüssel ihres Absenders signiert.</li>
+  <li>Nur der Schlüssel, der einen Eintrag geschickt hat, darf die daraus übernommene Notiz ändern
+    oder löschen.</li>
+</ul>
+</compendium-section>
+
+<compendium-section name="app-nearby">
+<h2>Einträge mit einer App im selben WLAN austauschen</h2>
+<p>
+  Statt einer Datei kann eine andere App ihre Einträge direkt senden, solange beide im selben Netz
+  laufen. Das ist eine <a href="../reference/glossary.html#app-nearby">App in der Nähe</a>.
+</p>
+<p>
+  <strong>Von einer App in der Nähe übernehmen</strong>, auf dem Handy unter Importe, auf dem Desktop
+  unter <strong>Datei ▸ Importieren …</strong>, zeigt einen QR-Code, solange die Seite offen ist. Auf
+  dem Desktop steht auch der Text des Codes da. Die andere App scannt ihn und sendet ihre Einträge
+  direkt über dein lokales Netz, verschlüsselt, ohne Internet. Beim ersten Mal fragt die App nach der
+  anderen App, mit dem kurzen Code ihres Schlüssels; tippe <strong>Annehmen</strong>. Die Einträge
+  kommen nach Unsortiert wie aus einer AXT-Datei, und die Seite zählt sie. Eine App, die du einmal
+  angenommen hast, sendet von da an ohne Nachfrage. Schließt du die Seite, endet der Austausch.
+</p>
+<p>
+  Umgekehrt steht <strong>An eine App in der Nähe senden…</strong> nach Als AXT-Datei exportieren… an
+  einer Notiz, einer Auswahl, einem Thema und einem Bereich. Sind Zugänge unter den Notizen, fragt es
+  wie der Export nach ihren Passwörtern. Dann scannt es den Code der anderen App mit der Kamera oder
+  aus einem Bild. Auf dem Desktop fügst du den Text des Codes ein, den die andere App zeigt. Die
+  Notizen gehen wie in einer AXT-Datei, und die Meldung sagt, wie viele gesendet wurden.
+</p>
+<p>
+  Beide Apps müssen im selben Netz sein, und die andere App muss AXT sprechen. Der Code eines deiner
+  eigenen Geräte wird abgelehnt: Der Abgleich bringt deine Notizen schon dorthin.
+</p>
+<h3>Beispiel</h3>
+<p>
+  Eine andere App auf deinem Tablet spricht AXT und kann ihre Einträge an eine App in der Nähe senden.
+  Auf deinem Handy tippst du <strong>Importe</strong>, dann <strong>Von einer App in der Nähe
+  übernehmen</strong>. In der anderen App scannst du den Code. Old Brain Fix fragt nach der App, und
+  du tippst <strong>Annehmen</strong>. Die Seite zählt die Einträge, während sie in Unsortiert
+  ankommen. Du schließt die Seite, wenn die Zahl stehen bleibt.
+</p>
+</compendium-section>
+
+<compendium-section name="pairing">
+<h2>Mit einem anderen deiner Geräte abgleichen</h2>
+<p>
+  <a href="../reference/glossary.html#pairing">Koppeln</a> macht zwei deiner eigenen Geräte einmal per
+  Code miteinander bekannt. Von da an haben beide dieselben Notizen, Bereiche und Routinen. Die
+  Einstellungen dieses Geräts bleiben darauf und werden nie abgeglichen. Die Einstellungen deiner
+  Person, Einfach oder Erweitert und „Eine Notiz in den Papierkorb legen, wenn ihre einmalige
+  Erinnerung erledigt ist“, sind auf all deinen eigenen Geräten gleich und erreichen niemand anderen.
+</p>
+<compendium-frame device="phone" frame="sharing-and-sync/pairing" alt="Sync am Handy, bereit zum Koppeln">Den Code scannen, den Kopplungscode tippen oder den Code dieses Geräts zeigen.</compendium-frame>
+<p>
+  Auf der Profilseite öffnet unter „Deine Geräte“ <strong>Mit einem anderen Gerät
+  synchronisieren</strong> die Seite „Synchronisieren“. Beide Geräte sind im selben WLAN. Eines zeigt
+  seinen Code, das andere scannt oder tippt ihn, in beide Richtungen, auch von Handy zu Handy:
+</p>
+<ul>
+  <li><strong>Code dieses Geräts zeigen</strong> zeigt einen QR-Code mit dem Code zum Eintippen
+    darunter, solange die Seite offen ist.</li>
+  <li>Auf dem anderen Gerät tippst du <strong>Code scannen</strong>, oder du gibst den Code unter
+    <strong>Kopplungscode</strong> ein und tippst <strong>Jetzt synchronisieren</strong>.</li>
+</ul>
+<p>
+  Das Gerät, das den Code zeigt, fragt „{name} beitreten lassen?“ und erklärt: „Es bekommt alles auf
+  diesem Gerät und synchronisiert sich von da an mit ihm. Sag nur bei einem eigenen Gerät Ja.“
+  <strong>Beitreten lassen</strong> koppelt sie. Währenddessen sagt das Gerät, das gescannt hat, „Auf
+  dem anderen Gerät bestätigen …“ und wartet, bis die Frage beantwortet oder der Code geschlossen ist.
+  Hatten beide Geräte ein eigenes Profil, fragt die App „Welches Profil bist du?“. Das gewählte bleibt
+  auf all deinen Geräten.
+</p>
+<p>
+  „Gekoppelte Geräte im selben WLAN synchronisieren sich von selbst: etwa einmal pro Minute, während
+  die App offen ist, und im Hintergrund jede Viertelstunde. Über mobile Daten synchronisiert nur der
+  gemeinsame Ordner.“ Ein Gerät gleicht von selbst erst ab, wenn das Netz es gefunden hat; das Öffnen
+  der App oder eine Änderung startet keinen Abgleich, sie wartet auf die nächste Minute. Unter „Gekoppelte Geräte“ listet „Synchronisieren“ jedes mit der
+  Angabe, ob es gerade im Netz ist und wann es zuletzt abgeglichen hat, mit <strong>Jetzt
+  synchronisieren</strong> und <strong>Vergessen</strong>. Ein Gerät, das im Netz gefunden werden
+  kann, hat auch den Schalter <strong>Automatisch synchronisieren</strong>, zuerst an.
+</p>
+<h3>Auf dem Desktop</h3>
+<p>
+  <strong>Jetzt synchronisieren</strong> und <strong>Gerät koppeln</strong> im Menü „Synchronisieren“
+  zeigen den Code dieses Computers, als QR-Code und als Text mit seiner PIN, solange ihr Dialog offen
+  ist. Nach einem Handy, das noch nicht gekoppelt ist, fragt er zuerst, mit
+  <strong>Vertrauen</strong> oder <strong>Ablehnen</strong>, in einem Dialog über allem, was offen ist.
+  Liegt die App hinter anderen Fenstern, blinkt ihr Eintrag in der Taskleiste oder ihr Symbol im Dock
+  hüpft. In „Gerät koppeln“ tippst du den Code eines Handys unter <strong>Kopplungscode</strong> ein
+  und trittst mit <strong>Mit diesem Code synchronisieren</strong> bei. „Gekoppelte Geräte im selben
+  Netz synchronisieren sich von selbst, solange diese App läuft, auch im Infobereich.“ Nur unter Linux
+  ohne Infobereich beendet das Schließen des Fensters die App (siehe
+  <a href="../guide/desktop-app.html#der-infobereich-und-der-start-beim-anmelden">Die Desktop-App</a>).
+</p>
+<compendium-frame device="desktop" frame="compendium/getting-started/pair-device" alt="Die Seite zum Koppeln eines Geräts am Desktop">Auch der Desktop zeigt seinen Code; jede Seite kann den der anderen eintippen.</compendium-frame>
+<h3>Während ein Abgleich läuft</h3>
+<p>
+  Ein kleiner Ring dreht sich langsam am rechten Ende der oberen Leiste, auf dem Desktop der
+  Menüleiste. Die App bleibt dabei benutzbar. Mit „Animationen entfernen“ auf dem Handy steht der Ring
+  still, und ein Bildschirmleser sagt „Wird synchronisiert …“ einmal, jedes Mal wenn die App in den
+  Blick kommt.
+</p>
+<p>
+  Auf dem Handy öffnet ein Tippen auf den Ring oder <strong>Im Hintergrund</strong> (das Uhr-Symbol)
+  auf der Startseite die Seite „Im Hintergrund“: was im Hintergrund läuft, seit wann, und
+  <strong>Abbrechen</strong>. Jeder Abgleich hat eine eigene Zeile, benannt danach, mit wem er läuft:
+  ein gekoppeltes Gerät mit seinem Namen, der geteilte Ordner mit den geteilten Bereichen, deren
+  Menschen über ihn abgleichen, etwa „Familie: Anna, Ben“. Ein Abgleich mit einem Gerät steht dort
+  nur, solange wirklich Notizen und Änderungen hin oder her gehen, und „Seit“ ist, wann sie begannen;
+  die Suche nach einem Gerät oder ein Abgleich ohne Neues zeigt nichts. <strong>Pausieren</strong> lässt den
+  laufenden Abgleich zu Ende gehen; danach gibt es keinen Abgleich mit diesem Gerät oder Ordner bis
+  <strong>Fortsetzen</strong>, <strong>Jetzt synchronisieren</strong> oder zum nächsten Start.
+  <strong>Abbrechen</strong> tut dasselbe ohne Fortsetzen: Die Zeile kommt zu den angehaltenen bis
+  Jetzt synchronisieren oder zum nächsten Start.
+</p>
+<h3>Auf dem iPhone</h3>
+<p>
+  Andere Geräte führen ein iPhone als „Apple iPhone“. Es zeigt seinen Code, und andere Geräte erreichen
+  es, nur solange Old Brain Fix darauf offen ist. Im Hintergrund gleicht es nur ab, wenn iOS ihm Zeit
+  gibt, nicht jede Viertelstunde, und iOS entscheidet, wann.
+</p>
+<h3>Beispiel</h3>
+<p>
+  Du hast ein Handy und einen Laptop. Auf dem Laptop klickst du <strong>Synchronisieren ▸ Gerät
+  koppeln</strong>, und ein QR-Code erscheint. Auf dem Handy tippst du auf dein Bild, <strong>Mit einem
+  anderen Gerät synchronisieren</strong>, dann <strong>Code scannen</strong>, und richtest die Kamera
+  auf den Bildschirm. Der Laptop fragt nach dem Handy; du klickst <strong>Vertrauen</strong>. Die
+  Notizen, die du auf dem Handy geschrieben hast, erscheinen dann auf dem Laptop, und von jetzt an
+  gleichen beide von selbst ab, wenn sie im selben WLAN sind.
+</p>
+<h3>Technische Details</h3>
+<ul>
+  <li>Jedes Gerät betreibt einen kleinen HTTPS-Server mit einem selbstsignierten Zertifikat, das einmal
+    pro Installation entsteht. Der Kopplungscode trägt die Adresse, den Port, eine sechsstellige PIN
+    und den Fingerabdruck des Zertifikats, in Crockford-Base32 in Fünfergruppen. Der QR-Code trägt den
+    ganzen SHA-256-Fingerabdruck, der getippte Code dessen erste 8 Bytes.</li>
+  <li>Falsche PINs sperren die Adresse, die sie schickt, und nach weiteren jeden Anrufer. Ein Code, der
+    aus deinem Heimnetz hinaus zeigt, wird abgelehnt.</li>
+  <li>Gekoppelte Geräte finden sich per mDNS/DNS-SD. Der Eintrag trägt nur eine Gerätekennung, keine
+    Namen. Ein gekoppeltes Gerät prüft das gemerkte Zertifikat und weist sich mit einer signierten
+    Herausforderung aus; es braucht keine PIN.</li>
+</ul>
+</compendium-section>
+
+<compendium-section name="paired-now">
+<h2>Eines deiner Geräte jetzt abgleichen</h2>
+<p>
+  Unter „Gekoppelte Geräte“ in „Synchronisieren“ sagt jede Zeile, ob das Gerät gerade im Netz ist und
+  wann es zuletzt mit diesem abgeglichen hat, etwa „Erreichbar · vor 5 Min. synchronisiert“ oder
+  „Nicht gefunden · gestern synchronisiert“.
+</p>
+<compendium-frame device="phone" frame="sharing-and-sync/paired-now" alt="Gekoppelte Geräte am Handy, eines erreichbar und eines nicht">Bei einem nicht gefundenen Gerät bleibt „Jetzt synchronisieren“ ausgegraut.</compendium-frame>
+<ul>
+  <li><strong>Erreichbar</strong>: Das lokale Netz findet es gerade, oder es hat in den letzten zwei
+    Minuten mit diesem Gerät abgeglichen. Ein Gerät, das nur unter einer von Hand eingetragenen Adresse
+    erreicht wird, gleicht mit „Jetzt synchronisieren“ ab, nicht von selbst.</li>
+  <li><strong>Nicht gefunden</strong>: Die App ist darauf geschlossen, es ist außerhalb des WLANs, oder
+    es ist ausgeschaltet.</li>
+</ul>
+<p>
+  <strong>Jetzt synchronisieren</strong> gleicht sofort mit diesem einen Gerät ab, auch wenn sein
+  Schalter <strong>Automatisch synchronisieren</strong> aus ist, und sagt währenddessen „Wird
+  synchronisiert …“. Ein laufender Abgleich endet zuerst. Ein gelungener Abgleich zeigt „gerade
+  synchronisiert“. Auf dem Handy wird ein Gerät, das ein Abgleich nicht erreicht hat, „Nicht gefunden“,
+  bis das Netz es wieder findet.
+</p>
+<p>
+  Jetzt synchronisieren ist ausgegraut, solange das Gerät nicht gefunden ist, und bei einem Gerät, das
+  diesem immer nur beigetreten ist und selbst nicht erreicht werden kann. Pausieren oder Abbrechen
+  dieses Geräts auf der Seite „Im Hintergrund“ endet mit Jetzt synchronisieren.
+</p>
+<h3>Beispiel</h3>
+<p>
+  Du hast auf dem Handy etwas zum Einkaufen hinzugefügt und willst es auf dem Laptop haben, bevor du
+  gehst. Auf dem Handy öffnest du <strong>Mit einem anderen Gerät synchronisieren</strong>. Unter
+  „Gekoppelte Geräte“ steht beim „Laptop“ „Erreichbar · vor 12 Min. synchronisiert“. Du tippst dort
+  <strong>Jetzt synchronisieren</strong>. Die Zeile sagt „Wird synchronisiert …“, dann „gerade
+  synchronisiert“.
+</p>
+<h3>Technische Details</h3>
+<p>
+  Wann ein Gerät zuletzt abgeglichen hat, wird nur auf diesem Gerät gespeichert und nie abgeglichen;
+  jedes Gerät führt sein eigenes.
+</p>
+</compendium-section>
+
+<compendium-section name="shared-folder">
+<h2>Über einen geteilten Ordner abgleichen</h2>
+<p>
+  Das lokale Netz hilft nur, solange deine Geräte nah beieinander sind. Ein geteilter Ordner hilft, wo
+  immer sie sind. Der Bildschirm erklärt es: „Synchronisiert über einen Ordner, den Syncthing,
+  Nextcloud oder ein USB-Stick zwischen deinen Geräten trägt, wo immer sie sind. Alles darin ist
+  verschlüsselt: Nur Geräte, die mit diesem gekoppelt sind, können es lesen.“
+</p>
+<p>
+  <strong>Ordner wählen</strong> wählt den Ordner und gleicht sofort über ihn ab. „Synchronisieren“
+  zeigt dann, wann zuletzt abgeglichen wurde und was hereinkam. <strong>Vergessen</strong> hört auf,
+  den Ordner zu nutzen. Auf dem Desktop hat der Ordner ein eigenes <strong>Jetzt
+  synchronisieren</strong>, und <strong>Synchronisieren ▸ Jetzt synchronisieren</strong> gleicht ihn
+  ebenfalls sofort ab.
+</p>
+<p>
+  Ein Gerät muss einmal persönlich gekoppelt sein, bevor es den Ordner lesen kann. Dateien von einem
+  Gerät, mit dem dieses nicht gekoppelt ist, werden gezählt und nicht gelesen. Ein geteilter Bereich
+  nutzt jeden geteilten Ordner, den beide Menschen erreichen. Der andere liest dort nur die Dateien
+  dieses Bereichs.
+</p>
+<p>
+  Wie du Syncthing oder Autosync für den Ordner einrichtest und warum die Handy-Apps von Google Drive,
+  Dropbox und Nextcloud nicht genügen, steht unter <a href="../guide/sync-with-family-and-friends.html">Mit
+  Familie und Freunden abgleichen</a>. Auf dem iPhone öffnet <strong>Ordner wählen</strong> die Auswahl
+  der App „Dateien“: Wähle einen Ordner in iCloud Drive oder einen, den Möbius Sync pflegt.
+</p>
+<h3>Beispiel</h3>
+<p>
+  Dein Handy und dein Bürorechner sind gekoppelt, und Syncthing hält den Ordner
+  <code>Dokumente/Notizen-sync</code> auf beiden gleich. Auf dem Handy tippst du <strong>Ordner
+  wählen</strong> und wählst diesen Ordner; auf dem Rechner tust du dasselbe. Im Büro änderst du eine
+  Notiz auf dem Rechner. Syncthing bringt die verschlüsselte Änderung zum Handy, und der nächste
+  Abgleich nimmt sie auf.
+</p>
+<h3>Technische Details</h3>
+<ul>
+  <li>Alles liegt in einem Ordner <code>oldbrainfix-sync</code> in dem, den du wählst, mit
+    <code>keys</code> und <code>blobs</code> darin.</li>
+  <li>Jedes Gerät hängt seine Änderungen an eigene Segmentdateien an,
+    <code>&lt;device&gt;.&lt;key id&gt;.&lt;n&gt;.seg</code>, ein versiegelter Eintrag pro Zeile, neben
+    einem unversiegelten Manifest <code>&lt;device&gt;.manifest</code>. Ein volles Segment ändert sich
+    nie wieder.</li>
+  <li>Ein Manifest eines neueren Formats wird nicht gelesen; die App sagt, dass das Gerät, das es
+    schrieb, eine neuere Version hat.</li>
+</ul>
+</compendium-section>
+
+<compendium-section name="bundle">
+<h2>Mit einer Datei abgleichen</h2>
+<p>
+  Ohne gemeinsames Netz oder geteilten Ordner bringt ein Bündel die Änderungen. Es „schickt das Neue
+  als eine Datei über einen beliebigen Messenger oder per Mail, und das andere Gerät importiert sie.“
+</p>
+<p>
+  Unter „Bündel“ wählt <strong>Für</strong> ein gekoppeltes Gerät oder <strong>Alles</strong>.
+  <strong>Bündel senden</strong> gibt die Datei an die App, die du wählst. <strong>Bündel
+  importieren</strong> nimmt eines auf. Ein Bündel, das du aus einem Messenger oder einer
+  Dateiverwaltung mit Old Brain Fix öffnest, wird ebenso importiert. Auf dem Desktop speichern und
+  öffnen <strong>Bündel speichern …</strong> und <strong>Bündel importieren …</strong> in
+  „Synchronisieren“ Bündel, und ein Bündel, das du auf das Fenster ziehst, öffnet sich auch.
+</p>
+<p>
+  Ein Bündel ist verschlüsselt, und nur ein gekoppeltes Gerät kann es lesen. Ein Bündel einer neueren
+  Version der App lässt sich erst nach einem Update lesen.
+</p>
+<h3>Beispiel</h3>
+<p>
+  Dein Tablet bleibt in der Ferienwohnung ohne WLAN. Bevor du losfährst, öffnest du „Synchronisieren“
+  auf dem Handy, wählst unter <strong>Für</strong> „Tablet“, tippst <strong>Bündel senden</strong> und
+  mailst die Datei an dich selbst. In der Wohnung öffnest du die Mail auf dem Tablet und die Datei mit
+  Old Brain Fix. Das Tablet hat jetzt, was auf dem Handy neu war.
+</p>
+<h3>Technische Details</h3>
+<ul>
+  <li>Ein Bündel ist eine Zip-Datei mit der Endung <code>.obfsync</code>. Darin liegt der Aufbau des
+    geteilten Ordners, genauso versiegelt: Manifeste, Segmente, die Schlüsseldatei und die Blobs.</li>
+  <li>Die Dateien sind gespeichert, nicht komprimiert, denn versiegelte Bytes schrumpfen nicht. Alle
+    Daten in der Zip-Datei sind auf 1980-01-01 gesetzt, sodass sie nicht verrät, wann sie geschrieben
+    wurde.</li>
+</ul>
+</compendium-section>
+
+<compendium-section name="send-changes">
+<h2>Deine Änderungen an jemanden schicken, mit dem du teilst</h2>
+<p>
+  Mit einem Menschen, zu dem Änderungen als Dateien reisen, bewegt sich nichts, bis du es schickst.
+  Seine Profilseite zeigt <strong>Änderungen an {name} schicken</strong>, „Als Datei über einen
+  beliebigen Messenger.“ Es schickt ein Bündel mit dem, was in den mit ihm geteilten Bereichen neu ist,
+  für all seine Geräte.
+</p>
+<p>
+  Der <a href="../reference/glossary.html#changes-nudge">Änderungs-Stupser</a> erinnert dich daran. Er
+  ist eine Benachrichtigung wie „Änderungen für Bob und Carol“, 30 Minuten nach der ersten Änderung,
+  die noch kein Bündel zu ihnen gebracht hat, einer für alle, die warten. Er kommt wieder, wie ein
+  <a href="../reference/glossary.html#nudge">Stupser</a> es tut, zur Wiederholzeit des Stupsers, und
+  wartet während der <a href="../reference/glossary.html#quiet-hours">Ruhezeit</a>.
+</p>
+<p>
+  Ein Tippen darauf bietet das Bündel jedes Menschen nacheinander an, eine App-Auswahl nach der
+  anderen. Eine Auswahl, die du ohne App verlässt, behält den Änderungs-Stupser für diesen Menschen.
+  Auf dem Desktop öffnet ein Klick auf den Änderungs-Stupser für jeden Wartenden einen
+  Speichern-Dialog, einen nach dem anderen.
+</p>
+<h3>Beispiel</h3>
+<p>
+  Du teilst „Elternhaus“ mit Tom, und Änderungen reisen als Dateien zu ihm. Um 18:00 fügst du eine
+  Notiz zum Dach hinzu. Um 18:30 erscheint die Benachrichtigung „Änderungen für Tom“. Du tippst darauf
+  und wählst deine Chat-App, und die Datei geht an Tom. Tom öffnet sie, und die Notiz zum Dach steht in
+  seinem Elternhaus.
+</p>
+<h3>Technische Details</h3>
+<p>
+  Ein Bündel für einen Menschen trägt alles, was über das hinausgeht, was seine Geräte als vorhanden
+  gemeldet haben; so verliert ein Bündel, das nie ankam, nichts. Dieses Gerät merkt sich je Mensch und
+  geteiltem Bereich, wie weit sein Protokoll war, als das letzte Bündel für ihn hinausging.
+</p>
+</compendium-section>
+
+<compendium-section name="conflicts">
+<h2>Einen Konflikt lösen</h2>
+<p>
+  Ein <a href="../reference/glossary.html#conflict">Konflikt</a> entsteht, wenn zwei Geräte dasselbe
+  geändert haben, bevor sie abgeglichen haben. Währenddessen zeigt sich die neuere Fassung, auf jedem
+  Gerät dieselbe, und „Synchronisieren“ listet den Konflikt, bis du die Fassung wählst, die bleibt.
+</p>
+<p>Diese Dinge können in Konflikt geraten:</p>
+<ul>
+  <li>der Text einer Notiz und Text, der einer Notiz hinzugefügt wurde;</li>
+  <li>eine Zeile einer Checkliste oder Einkaufsliste;</li>
+  <li>der Name eines Bereichs, eines Themas oder eines benannten Orts und der Radius eines benannten
+    Orts;</li>
+  <li>der Zeitplan einer Routine.</li>
+</ul>
+<p>
+  Jede Fassung ist eine eigene Zeile, die sagt, auf welchem Gerät und wann sie geschrieben wurde. Ein
+  Tippen auf eine Zeile behält diese Fassung. Ein Abgleich, der Konflikte brachte, sagt es oben, und
+  ein Tippen dort führt zu ihnen. Unter „Synchronisieren“ führt auch <strong>Konflikte</strong> zu
+  ihnen. Auf dem Desktop hat die Meldung <strong>Prüfen</strong>, und die Konflikte stehen in
+  „Synchronisieren“, jede Fassung ein Knopf, der sie behält.
+</p>
+<h3>Beispiel</h3>
+<p>
+  Im Zug änderst du die Notiz „Therme“ auf dem Handy zu „Wartung am 3. Mai“. Zu Hause, bevor das Handy
+  abgeglichen hat, hattest du sie auf dem Laptop zu „Wartung am 5. Mai“ geändert. Nach dem nächsten
+  Abgleich sagt das Handy oben, dass sich etwas auf beiden Geräten geändert hat. Du tippst darauf und
+  siehst zwei Zeilen, eine von diesem Gerät und eine vom Laptop, jede mit ihrer Zeit. Du tippst die
+  Zeile mit dem 5. Mai an, und dieser Text bleibt auf beiden.
+</p>
+<h3>Technische Details</h3>
+<ul>
+  <li>Jede Änderung trägt mit, wie weit ihr Gerät die anderen gesehen hatte. Ein Konflikt ist ein Feld,
+    dessen letzte Änderungen einander nicht gesehen haben.</li>
+  <li>Start, Zeiten und Regel einer Routine geraten gemeinsam als ihr Zeitplan in Konflikt.
+    Erledigt-Haken werden zusammengeführt. Papierkorb, Wiederherstellen, Ablegen, Wichtigkeit, Farben
+    und Symbole folgen der letzten Änderung.</li>
+</ul>
+</compendium-section>
+
+<compendium-section name="ai-task">
+<h2>Eine KI an deinen Notizen arbeiten lassen</h2>
+<p>
+  Eine <a href="../reference/glossary.html#ai-task">KI-Aufgabe</a> ist ein Auftrag, den ein KI-Modell
+  an deinen Notizen erledigt. Ihre Änderungen warten als ausstehende Änderungen, bis du sie prüfst.
+  Nichts davon wird behalten, bevor du es annimmst.
+</p>
+<h3>Auf dem Handy</h3>
+<p>
+  Fragen erledigt sie (siehe <a href="../guide/desktop-app.html#zu-deinen-notizen-fragen">Zu deinen
+  Notizen fragen</a>), solange die Plakette der Änderungen über dem Fragefeld der Seite Fragen Ein
+  zeigt. Ein Tipp schaltet sie ein oder aus. Sie gilt nur für dieses Handy und ist zuerst aus.
+  Ausgeschaltet liest Fragen nur. Mit einem OpenAI-kompatiblen Anbieter sagt eine Zeile unter der
+  Plakette, dass Änderungen einen Kontext von 16384 Token oder mehr brauchen: Starte Ollama mit
+  <code>OLLAMA_CONTEXT_LENGTH=16384</code>.
+</p>
+<p>
+  Das Modell darf dann Notizen und Abschnitte ändern, wo Notizen abgelegt sind, Zusammenführungen, den
+  Papierkorb, die Wichtigkeit, erfasste Angaben, Bereiche, Themen, Routinen und Erinnerungen, Zugänge
+  und ihre Werte und Favoriten. Es legt dort keine Strichliste, keine Einheit, keine Liste und keinen
+  Frosch an. Seine Änderungen warten als eine KI-Aufgabe und erscheinen sonst nirgends auf dem Handy:
+  nicht in den Listen, den Alarmen oder beim automatischen Ausfüllen, auch nicht in dem, was es
+  abgleicht oder sendet. <strong>Änderungen von Fragen warten auf deine Prüfung</strong> auf der Seite
+  Fragen sagt das, und <strong>Prüfen</strong> listet sie, ein Passwort und ein Einmalcode verdeckt.
+  Der Hinweis bleibt, solange Änderungen warten, auch nachdem du die Plakette wieder ausgeschaltet
+  hast. <strong>Annehmen</strong> behält sie; <strong>Ablehnen</strong> verwirft sie.
+</p>
+<h3>Auf dem Desktop</h3>
+<p>
+  <strong>KI ▸ KI-Einstellungen …</strong> hat <strong>KI-Port öffnen</strong>. Es öffnet einen Port,
+  den ein Client nur mit seinem Token erreicht, und zeigt seine Adresse mit Wegen, das zu kopieren, was
+  ein Client braucht: <strong>Client-Konfiguration kopieren</strong> für MCP-Clients, die sich über HTTP
+  verbinden, <strong>Befehl für Claude Code kopieren</strong> und <strong>Konfiguration für Claude
+  Desktop kopieren</strong>.
+</p>
+<compendium-frame device="desktop" frame="sharing-and-sync/ai-task" alt="„KI-Aufgabe prüfen“ am Desktop">Änderungen nach Art gruppiert; ein geänderter Text zeigt jede Zeile vorher und nachher.</compendium-frame>
+<p>
+  Solange der Port offen ist und bis zur Prüfung sagt das eine Zeile oben, mit <strong>Prüfen</strong>
+  und der Zahl der Änderungen, oder mit <strong>KI-Port schließen</strong>, solange es noch keine gibt.
+  Der Abgleich läuft weiter: Die Änderungen der KI bleiben auf diesem Computer, nirgendwohin gesendet,
+  und was per Abgleich hereinkommt, wird wie immer aufgenommen.
+</p>
+<p>
+  Die KI liest deine Notizen mit ihrer Art, ihren Teilen und Statuskästchen, die Bereiche und Themen,
+  die Routinen und Erinnerungen und die Einstellungen dieses Geräts. Sie kann den Text von Notizen und
+  Abschnitten ändern, wo Notizen abgelegt sind, Zusammenführungen, den Papierkorb, die Wichtigkeit,
+  erfasste Angaben, Bereiche, Themen, Routinen und Erinnerungen. Sie kann auch Strichlisten, Einheiten,
+  Checklisten, Einkaufslisten und Frösche anlegen und sie wieder zu einfachen Notizen machen. Was du
+  festgehalten hast, liest sie nur, jeweils mit Datum: die Einträge einer Strichliste, die Haken von
+  Zeilen und Statuskästchen, Erledigt-Haken, gegessene Frösche und die Auswahl einer Einheit. So kann
+  sie beantworten, wie oft du im Oktober gelaufen bist. Sie fügt nie einen Eintrag hinzu, hakt nichts
+  ab, wählt nichts aus, isst keinen Frosch und sendet, teilt oder ändert nie eine Einstellung.
+</p>
+<p>
+  <strong>Fertig, prüfen</strong> öffnet „KI-Aufgabe prüfen“, der Port bleibt offen. Es listet jede
+  Änderung, nach Art gruppiert, etwa einsortierte Notizen, geänderte Texte, Strichlisten, Checklisten
+  und Einkaufslisten, Frösche und Einheiten, jede mit Vorher und Nachher. Ein geänderter Text zeigt
+  entfernte Zeilen rot mit „−“ und hinzugefügte grün mit „+“, die geänderten Wörter heller und
+  unveränderte Zeilen eingeklappt. „Nichts davon wird behalten, bevor du es annimmst.“ <strong>Alle
+  annehmen</strong> behält jede Änderung. <strong>Alle ablehnen</strong> fragt einmal nach und behält
+  keine.
+</p>
+<p>
+  Wo du nach der KI selbst etwas geändert hast, bleibt deine Änderung, markiert mit „Deine Änderung
+  bleibt“. Wo inzwischen eine Änderung von einem anderen deiner Geräte per Abgleich hereinkam, bleibt
+  ihr neuerer Wert, markiert mit „Der neuere Wert deines anderen Geräts bleibt“. Wo die Änderung eines
+  anderen Menschen hereinkam, schreibt Annehmen den Wert der KI darüber, und die Prüfung sagt das. Es
+  läuft immer nur eine KI-Aufgabe. Eine Aufgabe, die auf ihre Prüfung wartet, wartet auch über einen
+  Neustart hinweg, bis du sie annimmst oder ablehnst.
+</p>
+<h3>Beispiel</h3>
+<p>
+  Auf dem Desktop klickst du <strong>KI ▸ KI-Einstellungen …</strong>, <strong>KI-Port öffnen</strong>
+  und <strong>Client-Konfiguration kopieren</strong> und fügst die Konfiguration in deinen KI-Client
+  ein. Du bittest ihn: „Behebe die Tippfehler in meinen Notizen zum Haushalt.“ Die Zeile oben zählt 3
+  Änderungen. Du klickst <strong>Fertig, prüfen</strong>. Die Prüfung zeigt „Therme Wartnug“ geändert
+  zu „Therme Wartung“, das alte Wort rot, das neue grün. Du klickst <strong>Alle annehmen</strong>, und
+  die korrigierten Notizen gleichen sich auf dein Handy ab.
+</p>
+<h3>Technische Details</h3>
+<ul>
+  <li>Der Port spricht MCP über HTTP. Bei jedem Start bleibt der Port selbst geschlossen.</li>
+  <li><strong>Wer sich verbinden darf</strong>, über dem Knopf, legt fest, wer den Port beim nächsten
+    Öffnen erreicht, gespeichert auf diesem Computer. <strong>Nur dieser Computer</strong>, die
+    Vorgabe, lässt Programme auf diesem Computer über 127.0.0.1 herein.</li>
+  <li><strong>Docker-Container auf diesem Computer</strong> lässt einen KI-Client in einem Container
+    herein, der sich als <code>host.docker.internal</code> verbindet. Die Adresse und alles Kopierte
+    nutzen dann <code>http://host.docker.internal:&lt;port&gt;/mcp</code>. Jeder Container an der
+    Docker-Bridge kann den Port erreichen, solange er offen ist; nur sein Token hält sie draußen.</li>
+  <li>Unter Linux lauscht der Port dann nur an der Docker-Bridge (<code>docker0</code>), und der
+    Container muss mit <code>--add-host=host.docker.internal:host-gateway</code> gestartet werden. Ohne
+    Docker-Bridge sagt die Karte das, und der Port öffnet sich nicht. Mit Docker Desktop unter macOS und
+    Windows bleibt der Port auf 127.0.0.1, wohin Docker Desktop den Namen weiterleitet.</li>
+</ul>
+</compendium-section>

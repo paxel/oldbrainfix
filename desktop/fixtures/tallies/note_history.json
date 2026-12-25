@@ -184,6 +184,46 @@
           "mayUse": false
         }
       ]
+    },
+    {
+      "id": "note:00000000000000000000000000000041",
+      "history": [
+        {
+          "at": "2026-01-01T10:06:37.000Z",
+          "entity": "note:00000000000000000000000000000042",
+          "kind": "mergedIn",
+          "before": null,
+          "after": "Laps",
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-01T10:06:24.000Z",
+          "entity": "note:00000000000000000000000000000041",
+          "kind": "captured",
+          "before": null,
+          "after": "",
+          "format": "plain",
+          "by": null,
+          "mayUse": false
+        }
+      ]
+    },
+    {
+      "id": "note:00000000000000000000000000000042",
+      "history": [
+        {
+          "at": "2026-01-01T10:06:28.000Z",
+          "entity": "note:00000000000000000000000000000042",
+          "kind": "captured",
+          "before": null,
+          "after": "Laps",
+          "format": "plain",
+          "by": null,
+          "mayUse": false
+        }
+      ]
     }
   ]
 }

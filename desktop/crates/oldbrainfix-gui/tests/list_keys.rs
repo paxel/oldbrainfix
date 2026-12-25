@@ -502,17 +502,9 @@ fn merged_or_made_a_frog_in_the_note_dialog_the_next_unsorted_note_opens() -> Te
     assert_eq!(note(&harness, MILK)?.merged_into, None);
     assert_eq!(open_text(&harness)?.as_deref(), Some(MILK));
 
-    // A Frog sorts it too.
-    rail::reveal(&mut harness, "Routine, Reminder, Frog or Session");
-    harness
-        .get_by_label("Routine, Reminder, Frog or Session")
-        .click();
-    harness.run();
-    harness
-        .query_all_by_label("Frog")
-        .next_back()
-        .ok_or("Frog")?
-        .click();
+    // A Frog sorts it too, made by its badge (obf-1327).
+    rail::reveal(&mut harness, "Frog: Off");
+    harness.get_by_label("Frog: Off").click();
     harness.run_steps(8);
     assert!(!note(&harness, MILK)?.is_unsorted());
     assert_eq!(open_text(&harness)?.as_deref(), Some(BANK));
@@ -535,7 +527,9 @@ fn a_routine_saved_from_the_note_dialog_in_unsorted_opens_the_next_note() -> Tes
         .last()
         .ok_or("Remind me…")?
         .click_accesskit();
-    harness.run();
+    // The store's clock moves a second per read, so "In an hour" may
+    // tick to its next minute and draw once more.
+    harness.run_steps(8);
     assert!(harness.state().routine_editor().is_some());
     // Not saved yet: the Note is still Unsorted and still open.
     assert_eq!(open_text(&harness)?.as_deref(), Some(MILK));

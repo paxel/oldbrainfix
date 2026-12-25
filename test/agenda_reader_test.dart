@@ -220,6 +220,24 @@ void main() {
       expect(ticks, greaterThan(10));
     });
 
+    test('"Another one" on half a year of use is quick by itself, so its '
+        'wait is the read and not the swap (obf-1367)', () {
+      _halfYear(store, routines: 160, days: 180);
+      final sessions = Sessions(store);
+      final today = sessions
+          .pickToday(deviceWallClock)
+          .firstWhere((o) => o.picks.isNotEmpty);
+      final took = Stopwatch()..start();
+      final next = sessions.another(
+        today.session.id,
+        today.occurrence,
+        today.picks.first.noteId,
+      );
+      took.stop();
+      expect(next, isNotNull);
+      expect(took.elapsed, lessThan(const Duration(milliseconds: 250)));
+    });
+
     test('reads for the widget there writing nothing, and plans the '
         'alarms with the texts a plan here has, in the reader\'s '
         'language', () async {
@@ -387,6 +405,56 @@ void main() {
         ..holding = false;
       await tester.pumpAndSettle();
       expect(box(), isFalse);
+    });
+
+    testWidgets('"Another one" shows the pick it swaps in at once, while '
+        'the Agenda reads again (obf-1367)', (tester) async {
+      final notes = Notes(store);
+      final tallies = Tallies(store);
+      String tally(String name) {
+        now = now.add(const Duration(minutes: 1));
+        final id = notes.capture(name).id;
+        tallies.addField(id, name: 'Done', unit: 'times', target: 20);
+        return id;
+      }
+
+      final pushUps = tally('Push-ups');
+      final wallSit = tally('Wall sit');
+      tally('Half bridge');
+      Sessions(store).spawn(
+        notes.capture('Sport').id,
+        Schedule(
+          start: Day(2026, 10, 24),
+          times: [ClockTime(20, 0)],
+          rule: Recurrence(frequency: Frequency.daily),
+        ),
+        pool: [
+          for (final n in notes.all())
+            if (n.text != 'Sport') n.id,
+        ],
+        count: 2,
+        rule: SessionRule.rolling,
+      );
+      await start(tester);
+      expect(find.text('Wall sit 20 times'), findsOneWidget);
+
+      reader.holding = true;
+      final another = find.byKey(ValueKey('session-another-$wallSit'));
+      await tester.ensureVisible(another);
+      await tester.tap(another);
+      await tester.pump();
+      expect(reader.waiting, 1, reason: 'the read is not in yet');
+      expect(find.text('Wall sit 20 times'), findsNothing);
+      expect(find.text('Half bridge 20 times'), findsOneWidget);
+      expect(find.text('Push-ups 20 times'), findsOneWidget);
+      expect(find.byKey(ValueKey('session-another-$pushUps')), findsOneWidget);
+
+      reader
+        ..release()
+        ..holding = false;
+      await tester.pumpAndSettle();
+      expect(find.text('Half bridge 20 times'), findsOneWidget);
+      expect(find.text('Wall sit 20 times'), findsNothing);
     });
 
     testWidgets('picks written on a connection of its own are no reason to '

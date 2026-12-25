@@ -5,10 +5,12 @@ import 'package:crypto/crypto.dart';
 import 'package:meta/meta.dart';
 
 import 'checklists.dart';
+import 'device_settings.dart';
 import 'note_kinds.dart';
 import 'notes.dart';
 import 'person_settings.dart';
 import 'profiles.dart';
+import 'routine_pauses.dart';
 import 'schedule.dart';
 import 'sessions.dart';
 import 'shared_areas.dart';
@@ -1053,6 +1055,38 @@ class Routines {
     return true;
   }
 
+  /// Deletes the Section of the Note [noteId] merged into another
+  /// (obf-1349): its Merge undone ([Notes.undoMerge]), a list's Lines
+  /// going back with it, then it goes to the trash as [trashNote] moves a
+  /// Note, all in one batch. Restored, it is a Note of its own. Refused
+  /// unless [Notes.mayUndoMerge].
+  void trashMergedNote(String noteId) {
+    final notes = Notes(store);
+    if (!notes.mayUndoMerge(noteId)) {
+      throw StateError('the Section $noteId may not be deleted here');
+    }
+    store.batch(() {
+      notes.undoMerge(noteId);
+      trashNote(noteId);
+    });
+  }
+
+  /// Takes back [trashMergedNote] (obf-1349): the Note [noteId] out of the
+  /// trash with what went there with it and merged into [intoId] again,
+  /// in one batch. Nothing is written where a sync, the Trash or another
+  /// step got there first: the Note not in the trash, not this Device's
+  /// to change, or no longer fit to merge into [intoId].
+  void restoreMergedNote(String noteId, String intoId) {
+    final notes = Notes(store);
+    final note = notes.byId(noteId);
+    if (note == null || !note.isTrashed || note.isMerged) return;
+    if (!store.mayChange(noteId)) return;
+    store.batch(() {
+      restoreNote(noteId);
+      if (notes.mayMergeInto(noteId, intoId)) notes.merge(noteId, intoId);
+    });
+  }
+
   /// Brings the Note [noteId] back from the trash, with the Routines and
   /// Reminders that went there with it.
   void restoreNote(String noteId) {
@@ -1442,13 +1476,21 @@ class Routines {
 
   /// The Agenda at the store's now, with days as [wallClock] shows them,
   /// over [days] days from today; never fewer than today and tomorrow.
+  /// An Occurrence that starts in a pause of its Routine is not on it
+  /// unless it is Done (obf-1378).
   Agenda agenda(WallClock wallClock, {int days = 2}) {
     final today = Day.today(store.clock(), wallClock);
     final routines = [for (final r in all()) (r, note(r))];
+    final pauses = this.pauses;
+    final allDay = pauses.byRoutine.isEmpty
+        ? DeviceSettings.defaultAllDayFrom
+        : store.allDayFrom;
     List<AgendaRow> rowsOn(Day day) => [
       for (final (routine, note) in routines)
         for (final occurrence in routine.on(day))
-          AgendaRow(routine: routine, occurrence: occurrence, note: note),
+          if (routine.doneAt(occurrence) != null ||
+              !pauses.holdsOccurrence(routine, occurrence, wallClock, allDay))
+            AgendaRow(routine: routine, occurrence: occurrence, note: note),
     ]..sort(_agendaOrder);
 
     return Agenda(
@@ -1463,10 +1505,20 @@ class Routines {
   /// the Occurrences of the Routines and Reminders not due more than once
   /// a week ([Schedule.moreThanWeekly]), those Tomorrow added among them,
   /// by day, each day's in the Agenda's order. A day with nothing on it
-  /// is left out. Each Routine's Occurrences are read once for the month.
-  Map<Day, List<AgendaRow>> monthMarks(int year, int month) {
+  /// is left out, and as on the Agenda an Occurrence that starts in a
+  /// pause of its Routine on [wallClock] unless it is Done (obf-1378).
+  /// Each Routine's Occurrences are read once for the month.
+  Map<Day, List<AgendaRow>> monthMarks(
+    int year,
+    int month,
+    WallClock wallClock,
+  ) {
     final first = Day(year, month, 1);
     final last = Day(year, month + 1, 1).addDays(-1);
+    final pauses = this.pauses;
+    final allDay = pauses.byRoutine.isEmpty
+        ? DeviceSettings.defaultAllDayFrom
+        : store.allDayFrom;
     final byDay = <Day, List<AgendaRow>>{};
     for (final routine in all()) {
       if (routine.schedule.moreThanWeekly) continue;
@@ -1474,6 +1526,10 @@ class Routines {
       if (occurrences.isEmpty) continue;
       final note = this.note(routine);
       for (final occurrence in occurrences) {
+        if (routine.doneAt(occurrence) == null &&
+            pauses.holdsOccurrence(routine, occurrence, wallClock, allDay)) {
+          continue;
+        }
         (byDay[occurrence.day] ??= []).add(
           AgendaRow(routine: routine, occurrence: occurrence, note: note),
         );

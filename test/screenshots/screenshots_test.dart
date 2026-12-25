@@ -44,6 +44,7 @@ import 'package:oldbrainfix/src/all_routines_screen.dart';
 import 'package:oldbrainfix/src/appointments.dart';
 import 'package:oldbrainfix/src/alarm_platform.dart';
 import 'package:oldbrainfix/src/app.dart';
+import 'package:oldbrainfix/src/area_offer_screen.dart';
 import 'package:oldbrainfix/src/areas_screen.dart';
 import 'package:oldbrainfix/src/axt_nearby_screens.dart';
 import 'package:oldbrainfix/src/axt_open_screen.dart';
@@ -55,6 +56,7 @@ import 'package:oldbrainfix/src/capture_screen.dart';
 import 'package:oldbrainfix/src/conflicts_screen.dart';
 import 'package:oldbrainfix/src/backup_screen.dart';
 import 'package:oldbrainfix/src/feedback_screen.dart';
+import 'package:oldbrainfix/src/file_into_screen.dart';
 import 'package:oldbrainfix/src/file_platform.dart';
 import 'package:oldbrainfix/src/first_start_screen.dart';
 import 'package:oldbrainfix/src/folder_platform.dart';
@@ -64,6 +66,7 @@ import 'package:oldbrainfix/src/help_notes.dart';
 import 'package:oldbrainfix/src/legacy_screen.dart';
 import 'package:oldbrainfix/src/lock_settings.dart';
 import 'package:oldbrainfix/src/look.dart';
+import 'package:oldbrainfix/src/mailbox_screen.dart';
 import 'package:oldbrainfix/src/missed_summary_card.dart';
 import 'package:oldbrainfix/src/month_screen.dart';
 import 'package:oldbrainfix/src/note_card.dart';
@@ -446,6 +449,23 @@ final class _GuideNearby implements NearbyTaking {
   Future<void> close() async {}
 }
 
+/// Exchange in person in a guide frame: a fixed code, nobody scanning
+/// it (obf-1331).
+final class _GuideProfileShowing implements ProfileShowing {
+  const _GuideProfileShowing();
+
+  @override
+  String get code =>
+      'axt:1?k=7a2e9c41d0b8f3365e1c4a2b9d8e7f60a1b2c3d4e5f60718293a4b5c6d7e8f90'
+      '&a=192.168.1.24:41805';
+
+  @override
+  Stream<ProfileExchanged> get exchanged => const Stream.empty();
+
+  @override
+  Future<void> close() async {}
+}
+
 class _GuidePrinting implements PrintPlatform {
   const _GuidePrinting();
 
@@ -774,7 +794,10 @@ class _Seeded {
     setClock(DateTime(2026, 10, 24, 11, 5));
     final lines = shopping.byNote(groceries.id, deviceWallClock)!.lines;
     for (final line in [lines[1], lines[3]]) {
-      shopping.check(line.id, deviceWallClock);
+      // None, so they stay struck as a new Line checked is gone (obf-1356).
+      shopping
+        ..setReappear(line.id, Reappear.unset)
+        ..check(line.id, deviceWallClock);
     }
   }
 }
@@ -1124,6 +1147,13 @@ Future<AppLocalizations> _start(
     ..padding = padding
     ..viewPadding = padding;
   tester.platformDispatcher.localesTestValue = [Locale(language)];
+  // The region a reader of the language lives in: the first day of the
+  // week (obf-1376) and the units follow it.
+  tester.platformDispatcher.localeTestValue = Locale(
+    language,
+    language == 'de' ? 'DE' : 'US',
+  );
+  addTearDown(tester.platformDispatcher.clearLocaleTestValue);
   addTearDown(tester.view.reset);
   addTearDown(tester.platformDispatcher.clearLocalesTestValue);
   addTearDown(store.close);
@@ -1676,6 +1706,14 @@ void main() {
             Future<void> Function(WidgetTester) body,
           ) => frame('$page/$box', body);
 
+          /// A picture of the compendium (obf-1344):
+          /// compendium/<page>/<name>.png.
+          void compendiumFrame(
+            String page,
+            String name,
+            Future<void> Function(WidgetTester) body,
+          ) => frame('compendium/$page/$name', body);
+
           frame('agenda', (tester) async {
             await start(tester, seed());
             expect(find.byType(AgendaScreen), findsOneWidget);
@@ -1732,6 +1770,26 @@ void main() {
             await importRows(tester);
             await _tap(tester, find.byKey(const ValueKey('importKeep')));
             expect(find.byKey(const ValueKey('importKeepZip')), findsOneWidget);
+          });
+
+          // The Mailbox (obf-1323), from the Imports' Mail, filled in.
+          boxFrame('getting-started', 'import-mail', (tester) async {
+            await importRows(tester);
+            final mail = find.byKey(const ValueKey('importMail'));
+            await tester.ensureVisible(mail);
+            await tester.pumpAndSettle();
+            await _tap(tester, mail);
+            await tester.enterText(
+              find.byKey(const ValueKey('mailbox-host')),
+              'imap.example.org',
+            );
+            await tester.enterText(
+              find.byKey(const ValueKey('mailbox-username')),
+              'anna@example.org',
+            );
+            FocusManager.instance.primaryFocus?.unfocus();
+            await tester.pumpAndSettle();
+            expect(find.byType(MailboxScreen), findsOneWidget);
           });
 
           boxFrame('getting-started', 'set-up', (tester) async {
@@ -1996,6 +2054,52 @@ void main() {
             expect(find.byType(NoteHistoryScreen), findsOneWidget);
           });
 
+          // The compendium's picture (obf-1344) of File into…: an Unsorted
+          // Note's picker, Work and the Kitchen filed into recently, the
+          // Household unfolded on its Topics and New Topic…, the other
+          // Areas folded with their arrows, and New Area… at the end.
+          compendiumFrame('capture-and-sort', 'file-into', (tester) async {
+            final seeded = seed();
+            final places = Places(seeded.store);
+            String area(String slug) =>
+                places.areas().firstWhere((a) => a.starter == slug).id;
+            final household = area('household');
+            final work = area('work');
+            final kitchen = places
+                .topics(household)
+                .firstWhere((topic) => topic.starter == 'kitchen')
+                .id;
+            seeded.store
+              ..filedInto(work)
+              ..filedInto(kitchen);
+            final t = await start(tester, seeded);
+            await _tap(tester, find.byKey(const ValueKey('unsortedBanner')));
+            expect(find.byType(UnsortedScreen), findsOneWidget);
+            await _tap(tester, find.byTooltip(t.fileInto).first);
+            expect(find.byType(FileIntoScreen), findsOneWidget);
+            await _tap(
+              tester,
+              find.byKey(ValueKey('file-into-fold-$household')),
+            );
+            expect(find.text(t.fileIntoRecent), findsOneWidget);
+            expect(
+              find.byKey(ValueKey('file-into-recent-$kitchen')),
+              findsOneWidget,
+            );
+            expect(
+              find.byKey(ValueKey('file-into-new-topic-$household')),
+              findsOneWidget,
+            );
+            expect(
+              find.byKey(ValueKey('file-into-fold-$work')),
+              findsOneWidget,
+            );
+            expect(
+              find.byKey(const ValueKey('file-into-new-area')).hitTestable(),
+              findsOneWidget,
+            );
+          });
+
           // Routines and the Agenda (#173): a new Reminder typed from the
           // Agenda's "+" ▸ New Reminder (obf-1304) with its chips, the snack's schedule on weekdays,
           // its Re-nag and Escalation, a Reminder due now in its Note's
@@ -2050,6 +2154,19 @@ void main() {
               await _tap(tester, control);
             }
             await reveal(tester, find.byKey(const ValueKey('escalationAfter')));
+          });
+
+          // The snack's Pause… with the switch on and tomorrow picked
+          // (obf-1378).
+          boxFrame('routines-and-agenda', 'pause', (tester) async {
+            await snackEditor(tester);
+            final pause = find.byKey(const ValueKey('routine-pause'));
+            await reveal(tester, pause);
+            await _tap(tester, pause);
+            await _tap(
+              tester,
+              find.byKey(const ValueKey('routine-pause-back-on')),
+            );
           });
 
           // The snack's Ring open with Bell picked, and Listen (obf-1256).
@@ -2191,6 +2308,45 @@ void main() {
             await _tap(tester, find.byKey(const ValueKey('monthCalendar')));
             await _tap(tester, find.byKey(const ValueKey('calendarPage')));
             expect(find.byType(CalendarScreen), findsOneWidget);
+          });
+
+          // The compendium's picture (obf-1344) of the calendars on the
+          // Agenda: the switch on, and the list of the phone's calendars
+          // its words open, Personal ticked.
+          compendiumFrame('routines-and-agenda', 'calendars-picker', (
+            tester,
+          ) async {
+            final store = seed().store
+              ..agendaCalendarOn = true
+              ..agendaCalendars = {'1'};
+            final t = await _start(
+              tester,
+              boundary,
+              language,
+              store,
+              _guideDpr,
+              appointments: FakeAppointments(allowed: true),
+            );
+            await _tap(tester, find.byKey(const ValueKey('monthCalendar')));
+            await _tap(tester, find.byKey(const ValueKey('calendarPage')));
+            expect(find.byType(CalendarScreen), findsOneWidget);
+            expect(
+              tester
+                  .widget<Switch>(find.byKey(const ValueKey('agendaCalendar')))
+                  .value,
+              isTrue,
+            );
+            // While on, a tap on its words opens the calendars.
+            await _tap(tester, find.text(t.agendaCalendarSwitch));
+            expect(find.byType(AgendaCalendarsScreen), findsOneWidget);
+            expect(
+              tester
+                  .widget<CheckboxListTile>(
+                    find.byKey(const ValueKey('agendaCalendar-1')),
+                  )
+                  .value,
+              isTrue,
+            );
           });
 
           // Lists, Tallies, Sessions and Frogs (#174): the fan of the
@@ -2415,7 +2571,8 @@ void main() {
             await tester.pumpAndSettle();
           }
 
-          boxFrame(texts175, 'format', (tester) async {
+          /// The formatted Note in the editor with the format bar showing.
+          Future<void> formatBar(WidgetTester tester) async {
             await formattedNotes(tester);
             final boiler = cardText(texts.formatted);
             await scrollTo(tester, boiler);
@@ -2437,6 +2594,10 @@ void main() {
             final bold = controller.text.indexOf('**') + 6;
             controller.selection = TextSelection.collapsed(offset: bold);
             await tester.pumpAndSettle();
+          }
+
+          boxFrame(texts175, 'format', (tester) async {
+            await formatBar(tester);
             expect(find.byKey(const ValueKey('format-bar')), findsOneWidget);
             expect(find.byKey(const ValueKey('two-row-bar')), findsOneWidget);
           });
@@ -2455,7 +2616,8 @@ void main() {
             await _tap(tester, format);
           });
 
-          boxFrame(texts175, 'table', (tester) async {
+          /// The meter readings in the editor, the keyboard up.
+          Future<void> metersGrid(WidgetTester tester) async {
             await formattedNotes(tester);
             final meters = cardText(texts.meters);
             await scrollTo(tester, meters);
@@ -2469,6 +2631,10 @@ void main() {
             tester.view.viewInsets = const FakeViewPadding(bottom: 1);
             addTearDown(tester.view.resetViewInsets);
             await tester.pumpAndSettle();
+          }
+
+          boxFrame(texts175, 'table', (tester) async {
+            await metersGrid(tester);
             final cell = find.byKey(const ValueKey('grid-cell-1-1'));
             await _tap(tester, cell);
             expect(
@@ -2690,6 +2856,60 @@ void main() {
             await reveal(tester, find.text(t.transcribeAgain));
           });
 
+          // The compendium's pictures (obf-1344) of formatted text: the
+          // format bar's ⋮ open on the formats that find no room on it,
+          // the menu of a column of the meter readings, and the boiler's
+          // find bar with a word typed.
+          compendiumFrame(texts175, 'more-formats', (tester) async {
+            await formatBar(tester);
+            await _tap(tester, find.byKey(const ValueKey('format-more')));
+            expect(
+              find.byKey(const ValueKey('format-cover-more')),
+              findsOneWidget,
+            );
+          });
+
+          compendiumFrame(texts175, 'table-column-menu', (tester) async {
+            await metersGrid(tester);
+            // Jan's letter, B: Insert ▸, Move ▸, Align ▸ and Sort rows ▸.
+            await _tap(tester, find.byKey(const ValueKey('grid-column-1')));
+            for (final group in ['insert', 'move', 'align', 'sort']) {
+              expect(
+                find.byKey(ValueKey('table-group-$group')),
+                findsOneWidget,
+              );
+            }
+          });
+
+          compendiumFrame(texts175, 'find-bar', (tester) async {
+            await boilerEditor(tester);
+            // On the bar after Undo and Redo (obf-1051), in ⋮ where the bar
+            // is full.
+            final open = find.byKey(const ValueKey('find-in-note'));
+            if (open.evaluate().isEmpty) {
+              await _tap(tester, find.byKey(const ValueKey('bar-more')));
+            }
+            await _tap(tester, open);
+            // The plumber of both its Amends.
+            await tester.enterText(
+              find.byKey(const ValueKey('find-field')),
+              language == 'de' ? 'Installateur' : 'plumber',
+            );
+            await tester.pumpAndSettle();
+            final t = AppLocalizations.of(
+              tester.element(find.byType(NoteEditorScreen)),
+            );
+            for (final key in ['find-previous', 'find-next', 'find-close']) {
+              expect(find.byKey(ValueKey(key)), findsOneWidget);
+            }
+            expect(
+              tester
+                  .widget<Text>(find.byKey(const ValueKey('find-count')))
+                  .data,
+              isNot(anyOf('', t.findNone)),
+            );
+          });
+
           // Sharing and sync (#176): the Profile page, Add a person,
           // Lena's Profile, sharing the Household in person and from
           // afar, Work's People, a card's ⋮ and Send this Note, Lena's
@@ -2835,9 +3055,25 @@ void main() {
           });
 
           boxFrame(sharing176, 'add-person', (tester) async {
-            final t = await sharingApp(tester, _Seeded(texts, people: true));
-            await onProfile(tester, t, find.byKey(const ValueKey('addPerson')));
-            expect(find.byType(AddPersonScreen), findsOneWidget);
+            final seeded = _Seeded(texts, people: true);
+            final t = await sharingApp(tester, seeded);
+            final entry = find.byKey(const ValueKey('peopleExchange'));
+            await onProfile(tester, t, entry, open: false);
+            // Exchange in person as its entry under People opens it, with
+            // a fixed code that nobody scans (obf-1331).
+            unawaited(
+              Navigator.of(tester.element(entry)).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => ExchangeProfilesScreen(
+                    store: seeded.store,
+                    open: (_) async => const _GuideProfileShowing(),
+                  ),
+                ),
+              ),
+            );
+            await tester.pumpAndSettle();
+            expect(find.byKey(const ValueKey('profile-qr')), findsOneWidget);
+            expect(find.byKey(const ValueKey('exchange-scan')), findsOneWidget);
           });
 
           boxFrame(sharing176, 'verify', (tester) async {
@@ -3435,6 +3671,96 @@ void main() {
             expect(find.byKey(const ValueKey('finances-this-month')), findsOne);
           });
 
+          // Add bank account… of a Person (obf-1363): Anna Weber in the
+          // Area for people, its dialog filled in, the holder ready with
+          // her name. The desktop's frame shows the same.
+          boxFrame('lists-tallies-sessions-frogs', 'bank-accounts', (
+            tester,
+          ) async {
+            final seeded = seed();
+            final words = lookupAppLocalizations(Locale(language));
+            final persons = PersonNotes(seeded.store);
+            final area = persons.makePeopleArea(words.peopleAreaName);
+            final anna = persons.add('Anna Weber', place: area.id);
+            await start(tester, seeded);
+            final notes = Notes(seeded.store);
+            unawaited(
+              openNote(
+                tester.element(find.byType(AgendaScreen)),
+                notes,
+                Places(seeded.store),
+                notes.byId(anna)!,
+              ),
+            );
+            await tester.pumpAndSettle();
+            expect(find.byType(NoteEditorScreen), findsOneWidget);
+            final add = find.byKey(const ValueKey('person-add-bank-account'));
+            await revealInEditor(tester, add);
+            await _tap(tester, add);
+            Future<void> type(String key, String text) async {
+              await tester.enterText(find.byKey(ValueKey(key)), text);
+              await tester.pumpAndSettle();
+            }
+
+            await type('bank-account-bank', 'Sparkasse');
+            await type('bank-account-iban', 'DE89 3704 0044 0532 0130 00');
+            await type('bank-account-bic', 'COBADEFFXXX');
+            expect(
+              tester
+                  .widget<TextField>(
+                    find.byKey(const ValueKey('bank-account-holder')),
+                  )
+                  .controller
+                  ?.text,
+              'Anna Weber',
+            );
+          });
+
+          // A payment card in an Account (obf-1379): the editor of Visa
+          // with its section Card, the number masked, valid until 08/29,
+          // the name on it, the code covered. The desktop's frame shows
+          // the same.
+          boxFrame('lists-tallies-sessions-frogs', 'cards', (tester) async {
+            final seeded = seed();
+            final visa = AccountNotes(seeded.store).addCard(
+              'Visa',
+              'EUR',
+              number: '4111 1111 1111 1111',
+              expiry: '08/29',
+              nameOnCard: 'ANNA WEBER',
+              code: '123',
+            );
+            await start(tester, seeded);
+            final notes = Notes(seeded.store);
+            unawaited(
+              openNote(
+                tester.element(find.byType(AgendaScreen)),
+                notes,
+                Places(seeded.store),
+                notes.byId(visa)!,
+              ),
+            );
+            await tester.pumpAndSettle();
+            expect(find.byType(NoteEditorScreen), findsOneWidget);
+            final section = find.byKey(const ValueKey('payment-card'));
+            await revealInEditor(tester, section);
+            unawaited(
+              Scrollable.ensureVisible(
+                tester.element(section),
+                alignment: 0.15,
+              ),
+            );
+            await tester.pumpAndSettle();
+            expect(
+              tester
+                  .widget<Text>(
+                    find.byKey(const ValueKey('payment-card-number')),
+                  )
+                  .data,
+              '•••• 1111',
+            );
+          });
+
           // The Finances page's Categories (obf-1246, obf-1283): the
           // starter set with one renamed, some removed and one added, and
           // "Transfer" built in.
@@ -3565,6 +3891,77 @@ void main() {
             );
           });
 
+          // The compendium's picture (obf-1344) of a Session on the
+          // Agenda: the evening routine at 20:00 picks two of the
+          // Household's Tallies, each with its box and Another one.
+          compendiumFrame('lists-tallies-sessions-frogs', 'session-on-agenda', (
+            tester,
+          ) async {
+            final seeded = _Seeded(texts, lists: true)
+              ..store.themeChoice = choice;
+            final store = seeded.store;
+            final notes = Notes(store);
+            final tallies = Tallies(store);
+            final household = Places(store)
+                .areas()
+                .firstWhere((a) => a.starter == 'household')
+                .id;
+            final reading = notes
+                .all()
+                .firstWhere((n) => n.text == texts.reading)
+                .id;
+            String tally(String name, {String unit = '', double? target}) {
+              final id = notes.capture(name, place: household).id;
+              tallies.addField(id, name: name, unit: unit, target: target);
+              return id;
+            }
+
+            final plank = tally(texts.plank, unit: 'min', target: 60);
+            final squats = tally(texts.squats, target: 20);
+            final session = Sessions(store).spawn(
+              notes.capture(texts.evening, place: household).id,
+              Schedule(
+                start: Day(2026, 10, 27),
+                times: [ClockTime(20, 0)],
+                rule: Recurrence.parse('FREQ=DAILY'),
+              ),
+              pool: [reading, plank, squats],
+              count: 2,
+              rule: SessionRule.rolling,
+            );
+            await start(tester, seeded);
+            final row = find.byKey(
+              ValueKey('row-${session.id}@2026-10-27T20:00'),
+            );
+            await tester.scrollUntilVisible(
+              row,
+              200,
+              scrollable: find
+                  .descendant(
+                    of: find.byType(AgendaScreen),
+                    matching: find.byWidgetPredicate(
+                      (w) =>
+                          w is Scrollable &&
+                          w.axisDirection == AxisDirection.down,
+                    ),
+                  )
+                  .first,
+            );
+            await Scrollable.ensureVisible(tester.element(row), alignment: 0.2);
+            await tester.pumpAndSettle();
+            // Rolling, from the top of the pool: the reading and the plank.
+            for (final pick in [reading, plank]) {
+              expect(
+                find.byKey(ValueKey('session-pick-$pick')),
+                findsOneWidget,
+              );
+              expect(
+                find.byKey(ValueKey('session-another-$pick')),
+                findsOneWidget,
+              );
+            }
+          });
+
           // Send feedback (#214), with words and the phone's facts held:
           // the page as Settings opens it.
           boxFrame(privacy177, 'feedback', (tester) async {
@@ -3620,6 +4017,48 @@ void main() {
             );
             await tester.pumpAndSettle();
             expect(find.byType(FeedbackScreen), findsOneWidget);
+          });
+
+          // The compendium's picture (obf-1344) of a Masked Area: the
+          // Household locked and closed, Masked as a newly locked Area is,
+          // its Routines on the Agenda as "Private Routine, 15:00" and its
+          // Frogs as "Private Frog".
+          compendiumFrame(privacy177, 'masked-agenda', (tester) async {
+            final seeded = seed();
+            final household = Places(seeded.store)
+                .areas()
+                .firstWhere((a) => a.starter == 'household')
+                .id;
+            seeded.store
+              ..setPin('2468', iterations: 1)
+              ..setAreaLocked(household, true);
+            expect(seeded.store.isAreaMasked(household), isTrue);
+            final t = await start(tester, seeded);
+            expect(find.byType(AgendaScreen), findsOneWidget);
+            // Today's Frogs under what is due (#101), in view.
+            final frog = find.text(t.maskedFrog, findRichText: true);
+            await tester.scrollUntilVisible(
+              frog.first,
+              200,
+              scrollable: find
+                  .descendant(
+                    of: find.byType(AgendaScreen),
+                    matching: find.byWidgetPredicate(
+                      (w) =>
+                          w is Scrollable &&
+                          w.axisDirection == AxisDirection.down,
+                    ),
+                  )
+                  .first,
+            );
+            await tester.pumpAndSettle();
+            expect(frog.hitTestable(), findsWidgets);
+            expect(
+              find
+                  .textContaining(t.maskedRoutine, findRichText: true)
+                  .hitTestable(),
+              findsWidgets,
+            );
           });
 
           // The desktop app (#178): the phone's own way where it has one,
@@ -3775,9 +4214,10 @@ void main() {
             expect(find.byKey(ValueKey('ask-source-0-${key.id}')), findsOne);
           });
 
-          // The model asked (obf-1249): the box over the question field
-          // open, with the models a local Ollama lists, each with its x,
-          // the provider allowed before.
+          // The model asked (obf-1249): the list of the model badge over
+          // the question field open (obf-1346), with the models a local
+          // Ollama lists, the one asked marked, each with its x, and Other
+          // model… under them, the provider allowed before.
           boxFrame(desktop178, 'ask-model', (tester) async {
             final seeded = seed();
             final ollama = AskProvider.entered(
@@ -3804,17 +4244,12 @@ void main() {
               ),
             );
             await tester.pumpAndSettle();
-            await _tap(
-              tester,
-              find.descendant(
-                of: find.byKey(const ValueKey('ask-model')),
-                matching: find.byIcon(Icons.arrow_drop_down),
-              ),
-            );
+            await _tap(tester, find.byKey(const ValueKey('ask-model')));
             expect(
               find.byKey(const ValueKey('ask-model-row-llama3.2:3b')),
               findsOne,
             );
+            expect(find.byKey(const ValueKey('ask-model-other')), findsOne);
           });
 
           // The earlier chats (obf-1232): the Chats page with two chats
@@ -3888,6 +4323,23 @@ void main() {
             expect(find.byKey(const ValueKey('hand-address')), findsOne);
           });
 
+          // Snooze's longer choices (obf-1339): the Agenda page of the
+          // Settings at the Snooze choices, Depression picked.
+          boxFrame('routines-and-agenda', 'snooze-longer', (tester) async {
+            final t = await start(tester, seed());
+            await openSettingsPage(tester, t, SettingsPage.agenda);
+            final depression = find.textContaining(t.snoozeLevelDepression);
+            await reveal(tester, depression);
+            await _tap(tester, depression);
+            // Up to the row's heading, its choices below it.
+            await tester.scrollUntilVisible(
+              find.text(t.snoozeLevel),
+              -100,
+              scrollable: find.byType(Scrollable).first,
+            );
+            await tester.pumpAndSettle();
+          });
+
           boxFrame(desktop178, 'look', (tester) async {
             final t = await start(tester, seed());
             await openSettingsPage(tester, t, SettingsPage.look);
@@ -3935,6 +4387,74 @@ void main() {
 
           boxFrame(family198, 'cloud-apps', sharedFolder);
 
+          // The compendium's picture (obf-1344) of an Area shared from
+          // afar: Lena shares her Household with Sam as Member, its
+          // preview with Accept, Compare codes, Decline and Decline and
+          // block.
+          compendiumFrame(family198, 'share-preview', (tester) async {
+            final seeded = seed();
+            final sam = seeded.store
+              ..applyProfileDefaults(name: 'Sam')
+              ..renameOwnProfile('Sam');
+            // Her key from the fixed seed of the other frames: the same
+            // short code on every run.
+            final lena =
+                Store.inMemory(
+                    clock: () => _now,
+                    newKey: () => SigningKey.fromSeed(
+                      Uint8List.fromList([for (var i = 0; i < 32; i++) 45]),
+                    ),
+                  )
+                  ..applyProfileDefaults(name: 'Lena')
+                  ..renameOwnProfile('Lena');
+            // Each sent the other their Profile card.
+            sam.openProfileCard(lena.profileCard()!);
+            lena.openProfileCard(sam.profileCard(back: true)!);
+            final places = Places(lena)..plantStarterSet({'household'});
+            final household = places
+                .areas()
+                .firstWhere((a) => a.starter == 'household')
+                .id;
+            Notes(lena).capture(texts.bins, place: household);
+            final samId = sam.ownProfile!.id;
+            final area = shareAreaWith(
+              lena,
+              household,
+              samId,
+              role: AreaRole.member,
+              transport: Transport.bundle,
+            );
+            final offer = File('build/guide-offer/household.$bundleExtension')
+              ..parent.createSync(recursive: true);
+            await tester.runAsync(
+              () => writeAreaOffer(lena, offer.path, area, samId),
+            );
+            lena.close();
+            await sharingApp(
+              tester,
+              seeded,
+              waiting: offer.readAsBytesSync(),
+              waitingName: 'household.$bundleExtension',
+            );
+            if (find.byType(AreaOfferScreen).evaluate().isEmpty) {
+              // The bundle read from its file first.
+              await tester.runAsync(
+                () => Future<void>.delayed(const Duration(milliseconds: 500)),
+              );
+              await tester.pumpAndSettle();
+            }
+            expect(find.byType(AreaOfferScreen), findsOneWidget);
+            for (final key in [
+              'offer-line',
+              'accept-offer',
+              'compare-codes',
+              'decline-offer',
+              'block-offer',
+            ]) {
+              expect(find.byKey(ValueKey(key)), findsOneWidget);
+            }
+          });
+
           // Calendar apps like FamilyWall (#199): the Calendar page, where
           // the family calendar is picked for the Agenda, and All Routines
           // and Reminders, whose Export makes the file to import there.
@@ -3960,6 +4480,41 @@ void main() {
             await start(tester, seed());
             await _tap(tester, find.byKey(const ValueKey('allRoutines')));
             expect(find.byType(AllRoutinesScreen), findsOneWidget);
+          });
+
+          // The compendium's picture (obf-1344) of an appointment on the
+          // Agenda: the dentist at 11:00 from the Personal calendar among
+          // today's Occurrences, with its calendar's mark and colour.
+          compendiumFrame(calendar199, 'appointment-on-agenda', (tester) async {
+            final title = language == 'de' ? 'Zahnarzt' : 'Dentist';
+            final store = seed().store
+              ..agendaCalendarOn = true
+              ..agendaCalendars = {'1'};
+            final appointments = FakeAppointments(allowed: true)
+              ..add(
+                Appointment(
+                  id: 'dentist',
+                  calendarId: '1',
+                  title: title,
+                  begin: DateTime(2026, 10, 27, 11).toUtc(),
+                  end: DateTime(2026, 10, 27, 11, 45).toUtc(),
+                  allDay: false,
+                ),
+              );
+            await _start(
+              tester,
+              boundary,
+              language,
+              store,
+              _guideDpr,
+              appointments: appointments,
+            );
+            expect(find.byType(AgendaScreen), findsOneWidget);
+            expect(appointments.reads, greaterThan(0));
+            expect(
+              find.textContaining(title, findRichText: true).hitTestable(),
+              findsWidgets,
+            );
           });
         }
       }

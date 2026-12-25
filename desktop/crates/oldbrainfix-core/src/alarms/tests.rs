@@ -67,6 +67,9 @@ fn an_alarm_names_what_its_note_without_words_holds() -> Result<()> {
     let voice = routines.spawn(&memo.id, &schedule)?.id;
     let photo = routines.spawn(&receipt.id, &schedule)?.id;
     let file = routines.spawn(&lease.id, &schedule)?.id;
+    // A Note that holds nothing, as a Plain Note (obf-1395).
+    let empty = notes.capture("", None, None)?;
+    let plain = routines.spawn(&empty.id, &schedule)?.id;
     let titled: BTreeMap<String, (Wordless, String)> = Alarms::new(&store)
         .plan(&utc_wall)?
         .into_iter()
@@ -78,6 +81,7 @@ fn an_alarm_names_what_its_note_without_words_holds() -> Result<()> {
             (voice, (Wordless::VoiceRecording, String::new())),
             (photo, (Wordless::Photo, String::new())),
             (file, (Wordless::File, "Lease.pdf".to_string())),
+            (plain, (Wordless::Plain, String::new())),
         ])
     );
     Ok(())
@@ -605,6 +609,7 @@ fn a_heads_up_comes_a_day_back_on_the_calendar_across_the_switch() -> Result<()>
             crate::settings::DEFAULT_ALL_DAY_FROM,
             None,
             &QuietDays::default(),
+            &RoutinePauses::default(),
         );
         Ok(plan.iter().map(|h| h.minutes).collect())
     };
@@ -777,6 +782,7 @@ fn a_quiet_day_rings_nothing_of_its_own_and_misses_nothing()
         crate::settings::DEFAULT_ALL_DAY_FROM,
         None,
         &quiet,
+        &RoutinePauses::default(),
         None,
     );
     assert!(plan.iter().all(|a| a.occurrence.day != day));
@@ -793,6 +799,7 @@ fn a_quiet_day_rings_nothing_of_its_own_and_misses_nothing()
         &utc,
         crate::settings::DEFAULT_ALL_DAY_FROM,
         &quiet,
+        &RoutinePauses::default(),
     );
     assert!(
         missed
@@ -811,6 +818,7 @@ fn a_quiet_day_rings_nothing_of_its_own_and_misses_nothing()
         crate::settings::DEFAULT_ALL_DAY_FROM,
         None,
         &quiet,
+        &RoutinePauses::default(),
         None,
     );
     let first = plan.first().ok_or("an alarm")?;

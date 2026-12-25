@@ -1,0 +1,1722 @@
+<!-- page: title="The desktop app" track="compendium" order=10 summary="The desktop app in depth: installing and updating it, the window, cards and the Note dialog, the menus and every key, the tray, the hotkey, the command line and dropped files, notifications, Transcripts, pairing, the AI port and Ask, the vault, the look, and what only the phone has, with examples." -->
+<p class="lede">
+  This page explains the desktop app of Old Brain Fix in depth, one section for each box of the
+  guide's page <a href="../guide/desktop-app.html">The desktop app</a>. Each section says how the
+  part works, what the screen shows, where its limits are, and walks through an example. Facts for
+  technical readers, such as file types and paths, come last under "Technical details".
+</p>
+
+<compendium-section name="install">
+<h2>Install the desktop app</h2>
+<p>
+  The <a href="../reference/install.html">Install</a> page lists the ways to get the app for your
+  system. Once it is installed, start Old Brain Fix as any other program.
+</p>
+<p>
+  The first start offers the same three choices as the phone, and a fourth one:
+</p>
+<ul>
+  <li><strong>New to Old Brain Fix</strong>: start empty. You pick Simple or Advanced and the
+    <a href="../reference/glossary.html#area">Areas</a> of the
+    <a href="../reference/glossary.html#starter-set">Starter Set</a> (see
+    <a href="getting-started.html#start-new">Start new</a>).</li>
+  <li><strong>Add a Device of mine</strong>: bring everything over from another <a href="../reference/glossary.html#device">Device</a> of yours, such as your phone (see <a href="getting-started.html#add-device">Set up this Device from another of yours</a>).</li>
+  <li><strong>Restore from a Backup</strong>: bring everything back from a
+    <a href="../reference/glossary.html#backup">Backup</a> file (see
+    <a href="getting-started.html#restore">Restore everything from a Backup</a>).</li>
+  <li><strong>Rebuild from a vault</strong>: bring your
+    <a href="../reference/glossary.html#note">Notes</a> back from a folder of Markdown files (see
+    <a href="desktop-app.html#vault">Take your Notes to another app</a>).</li>
+</ul>
+<p>
+  Your <a href="../reference/glossary.html#profile">Profile</a> takes the name and the picture of
+  your login on the computer. Without them it takes the name of the computer. Unlike the phone, the
+  desktop asks neither about the speech model nor for access to alarms on the first start.
+</p>
+<p>
+  An update takes over on the next start. If an older version still runs in the tray, the new one
+  ends it and runs in its place. It then does what it was started for: it opens the window, the
+  capture popup, a capture or an <a href="../reference/glossary.html#import">Import</a>. If the older version does not end within a few seconds, the
+  new one says so and starts nothing. Then click <strong>Quit</strong> in the tray's menu and start
+  the app again.
+</p>
+<h3>Example</h3>
+<p>
+  The app runs in the tray, and you install a new version. You click Old Brain Fix in the
+  application menu. The old version ends, and the new one opens its window with your Notes as you
+  left them.
+</p>
+<h3>Technical details</h3>
+<p>
+  The app comes as a Homebrew package, through Scoop, as a .deb, an .rpm, an AppImage, a disk image
+  or a zip file. On Linux every start writes or refreshes the app's entry in the application menu
+  and its icon.
+</p>
+</compendium-section>
+
+<compendium-section name="window">
+<h2>Find your way in the window</h2>
+<p>
+  The window has the menu bar at the top and two columns below it: the sidebar on the left and the
+  list on the right. Drag the border between them to make the sidebar wider or narrower. The window
+  opens where you closed it, as large as you left it, maximized if it was, and with the sidebar as
+  wide as you left it. This is kept on this computer only. A window whose monitor is gone opens in
+  the middle of the screen.
+</p>
+<compendium-frame device="desktop" frame="desktop-app/window" alt="The desktop window with the sidebar and an Area open">The sidebar on the left, the path and the view's bar at the top.</compendium-frame>
+<h3>The sidebar</h3>
+<p>
+  The sidebar lists the places, from top to bottom:
+</p>
+<ul>
+  <li><strong>Dashboard</strong>, with a button for each place and what you starred (see
+    <a href="capture-and-sort.html#favourites">Keep what you use most at hand</a>). Its button <a href="../reference/glossary.html#grooming">Grooming</a> finds Notes to tidy up (see <a href="capture-and-sort.html#grooming">Tidy up your Notes</a>).</li>
+  <li><strong>Agenda</strong>, the <strong>Month calendar</strong> (see
+    <a href="routines-and-agenda.html#month">Plan something on a day of the month</a>),
+    <strong>Unsorted</strong>, <strong>All Notes</strong> and <strong>Frogs</strong>.</li>
+  <li><strong>Areas</strong>, with a <strong>+</strong> for a new Area, and each Area with its
+    <a href="../reference/glossary.html#topic">Topics</a> below it.</li>
+  <li><strong>Tags</strong>, which lists every <a href="../reference/glossary.html#tag">#tag</a> by its levels (see
+    <a href="formatted-text-transcripts-photo-texts.html#tag-tree">Browse your #tags</a>), and the
+    <strong>Trash</strong>.</li>
+</ul>
+<p>
+  The place the list shows is marked. Only <a href="../reference/glossary.html#unsorted">Unsorted</a>
+  shows a count, such as "Unsorted 7". An Area's name is bold, and its Topics stand under it in
+  smaller text. A Topic with an icon shows it before its name, in the Area's colour. A shield at the
+  end of an Area's row shows that the Area is
+  <a href="../reference/glossary.html#hidden-from-ai">Hidden from AI</a>.
+</p>
+<p>
+  The chevron at the end of an Area's row folds its Topics away and unfolds them again. This
+  computer keeps each fold. A folded Area still shows the Topic the list shows.
+</p>
+<p>
+  The Areas stand in your own order, the same on all your
+  <a href="../reference/glossary.html#device">Devices</a>. Drag an Area by its row up or down: a
+  line shows where it goes when you let go. Dropped where it was, or away from the Areas, it stays.
+  A card dropped on an Area's row is filed into that Area instead.
+</p>
+<p>
+  A right-click on an Area opens its menu. You see the entries you may use there:
+</p>
+<ul>
+  <li><strong>New Topic</strong>, in Advanced, and <strong>Name, colour and icon…</strong>, where
+    you manage the Area.</li>
+  <li><strong>Share with people…</strong>, which in a
+    <a href="../reference/glossary.html#shared-area">Shared Area</a> also lists its people, for
+    everyone in it.</li>
+  <li><strong>Add to Favourites</strong>.</li>
+  <li><strong>More…</strong> with <strong>Move up</strong>, <strong>Move down</strong>,
+    <strong>Export as Pack…</strong> and <strong>Export as AXT file…</strong>. Move up is missing
+    on the first Area, Move down on the last.</li>
+  <li><strong>Hidden from AI</strong>, while the Area is not shared or already marked.</li>
+  <li><strong>Delete</strong>, where you manage the Area.</li>
+</ul>
+<p>
+  A right-click on a Topic opens <strong>Export as Pack…</strong>, <strong>Export as AXT
+  file…</strong> and <strong>Add to Favourites</strong>. Where you manage its Area, it also offers
+  <strong>Name and icon…</strong> and <strong>Delete</strong>. These menus close once you pick an
+  entry, with the mouse, the keyboard or a screen reader.
+</p>
+<p>
+  Deleting an Area runs in the background while you go on working. Its row shows how far it is,
+  such as "Being deleted: 120 of 340 Notes moved", with a turning circle. The row takes no click
+  until the Area is gone. If deleting fails, the top of the window says so.
+</p>
+<h3>The list</h3>
+<p>
+  All Notes, Unsorted, an Area, a Topic and the Trash start with a band with a line under it. The
+  cards scroll under that line. The band grows with the text size.
+</p>
+<ul>
+  <li>Its first row holds the back and forward arrows and the path to the place shown, such as
+    "Areas › Household › Repairs". The place shown stands last and large, as the title. Click a
+    level of the path to show it; "Areas" leads to All Notes.</li>
+  <li>Its second row holds the search field, then <strong>View</strong>, which switches the cards
+    between the <a href="../reference/glossary.html#compact-view">compact view</a> and the <a href="../reference/glossary.html#detailed-view">detailed view</a>, then <strong>Show Notes by…</strong> and <strong>+ New Note</strong>. In an
+    Area or a Topic a ⋮ follows, with what you can do with it (see
+    <a href="desktop-app.html#menu-bar">Use the menu bar</a>). In the Trash the row holds the search field and
+    <strong>Empty the trash now</strong>.</li>
+  <li>The search field has the magnifier at its left and ✕ at its right, which clears what you
+    typed. Its text is as large as a card's.</li>
+  <li>Each person that <strong>Show Notes by…</strong> keeps shows as a chip with ✕ after the
+    button. Click the chip to take that person out.</li>
+  <li>In a narrow window the buttons move to a line under the search field.</li>
+  <li>While two or more cards are selected, the band ends in a bar for them (see
+    <a href="desktop-app.html#cards">Select, file and open Notes with the mouse</a>).</li>
+</ul>
+<p>
+  An Area lists its Topics first, under "Topics", and its own Notes under them, under "Notes".
+  Every list ends with some room after its last card, so that card scrolls fully into view.
+</p>
+<h3>Adding something with + New Note</h3>
+<p>
+  In All Notes, an Area or a Topic, <strong>+ New Note</strong> opens a menu:
+</p>
+<ul>
+  <li><strong>Note</strong> opens the <a href="../reference/glossary.html#quick-note">quick
+    note</a> in All Notes. In an Area or a Topic it opens the Note dialog on a new Note filed
+    there.</li>
+  <li><strong>Checklist</strong>, <strong>Shopping List</strong> and <strong>Frog</strong> ask for
+    a name. A new <a href="../reference/glossary.html#checklist">Checklist</a> or
+    <a href="../reference/glossary.html#shopping-list">Shopping List</a> then opens in the Note
+    dialog, with the cursor in its first <a href="../reference/glossary.html#line">Line</a> or in its
+    field at the top (see <a href="lists-tallies-sessions-frogs.html#make">Make a list, Tally, Session or Frog</a>).</li>
+  <li><strong>Tally</strong> and <strong>Session</strong> open their page.</li>
+  <li><strong>New Topic</strong>, in an Area, adds a Topic.</li>
+</ul>
+<p>
+  The entries <a href="../reference/glossary.html#tally">Tally</a>, <a href="../reference/glossary.html#session">Session</a>, <a href="../reference/glossary.html#frog">Frog</a> and New Topic show in Advanced only. Session and Frog show for whoever
+  may set them up in that place, New Topic for whoever manages the Area. What you make is filed into
+  the Area or Topic shown; from All Notes it is filed nowhere.
+</p>
+<p>
+  In Unsorted, <strong>+ New Note</strong> opens a small menu: <strong>Quick note</strong> opens the
+  quick note, and <strong>Editor</strong> opens the Note dialog on an empty Unsorted Note. The <a href="../reference/glossary.html#agenda">Agenda</a> has no <strong>+ New Note</strong>, as the <a href="../reference/glossary.html#dashboard">Dashboard's</a> Quick section captures.
+  <strong>+ New Note</strong> stays while <strong>Show Notes by…</strong> keeps only some people. A
+  new Note the filter leaves out says so at the top of the window, with <strong>Show</strong>.
+</p>
+<h3>The Agenda</h3>
+<p>
+  The Agenda's bar holds <strong>All Routines and Reminders</strong>. Under it stand the buttons
+  <strong>New Reminder</strong>, <strong>New Routine</strong>, in Advanced <strong>New
+  Session</strong>, and <strong>Quiet today</strong>. On the phone these sit under the Agenda's +
+  and in its bar. The desktop's Agenda has no Month calendar; that is in the sidebar.
+</p>
+<p>
+  The window shows at once when it opens. Until the Agenda is read, its rows are empty and a line
+  moves across them, named "Reading the Agenda…".
+</p>
+<h3>Buttons</h3>
+<p>
+  Buttons are rounded rectangles with a fill and an outline. Under the pointer they turn darker in
+  the light theme and lighter in the dark one. A ring shows the button that holds the keyboard
+  focus. The main action of a dialog, such as <strong>Save</strong>, <strong>Create</strong> or
+  <strong>Done</strong>, is on the teal accent colour. <strong>Delete</strong>,
+  <strong>Remove</strong> and <strong>Move to trash</strong> are on the error colour. Buttons that
+  only show an icon, such as ⋮, the pencil and the view button, get a rounded background under the
+  pointer and name themselves in a tooltip. Nothing opens or changes when you only hover.
+</p>
+<h3>What runs in the background</h3>
+<p>
+  While a sync, an Import or another job runs, a small ring turns at the right end of the menu bar.
+  The app stays usable meanwhile. A screen reader finds the ring as a progress indicator named after
+  the job, such as "Syncing…". Click the ring, or <strong>View ▸ Running</strong>, to open
+  <strong>Running</strong>.
+</p>
+<p>
+  <strong>Running</strong> lists each job: a sync with a Device, an Import, <a href="../reference/glossary.html#transcript">Transcripts</a>, <a href="../reference/glossary.html#photo-text">Photo Texts</a> and attached files being read, the speech model being downloaded, an Area being deleted, and a
+  <a href="../reference/glossary.html#pack">Pack</a> being opened. Each row says what the job is
+  doing, how far it is where that is known, such as "120 of 340", and since when. With nothing
+  running, the page says "Nothing runs in the background."
+</p>
+<ul>
+  <li><strong>Abort</strong> stops a job at its next safe point. An Import stops before its next
+    Note, and the Notes it made stay. Deleting an Area stops before its next Note: the Notes moved
+    so far stay where they went, and the Area stays.</li>
+  <li>A sync, a Transcript or a Photo Text under way cannot stop in the middle; it ends first. After
+    that, the Device or folder does not sync again until <strong>Sync ▸ Sync now</strong> or the next
+    start. The other recordings, photos and files wait until the next start.</li>
+  <li><strong>Pause</strong>, for a sync, an Import, the reading and the download of the speech
+    model, holds the job at its next safe point. The row says "Paused", and <strong>Resume</strong>
+    goes on where it stopped.</li>
+  <li>The first reading of the Agenda has no Abort, as the window waits for it.</li>
+</ul>
+<h3>Example</h3>
+<p>
+  You import a folder of 340 Notes, and the ring turns. You click the ring: <strong>Running</strong>
+  shows the Import with "120 of 340". You click <strong>Abort</strong>. The row says "Stopped: 120
+  of 340 imported", and the top of the window says "Import stopped." The 120 Notes stay; click that
+  line to see them.
+</p>
+</compendium-section>
+
+<compendium-section name="cards">
+<h2>Select, file and open Notes with the mouse</h2>
+<p>
+  In a list of Notes, each Note is a card. What a click does depends on where it lands:
+</p>
+<ul>
+  <li>A click on the card selects it.</li>
+  <li>A double-click, or a click on the pencil, opens the Note in the Note dialog.</li>
+  <li>The chevron at the card's top right, beside ⋮ and the pencil, switches the card between its
+    compact and its detailed view (see <a href="lists-tallies-sessions-frogs.html#views">Show cards short or whole</a>). This computer keeps it until you use the list's <strong>View</strong> again. The switch works in every list but the Trash.</li>
+  <li>A web address in the card's text that starts with "http://" or "https://" is a link. A click
+    on it opens it in the browser; a click beside it selects the card.</li>
+  <li>A file on a card opens with a click (see
+    <a href="formatted-text-transcripts-photo-texts.html#attachment">Attach a file to a Note</a>).</li>
+</ul>
+<h3>Selecting several cards</h3>
+<p>
+  Ctrl-click a card to add it to the selection, or to take it out again. Shift-click a card to
+  select every card from the one you clicked last to this one. Selected cards carry a check mark and
+  a thicker outline. Esc, or showing another place, drops the selection. On macOS, Cmd takes the place of Ctrl here and in Ctrl+C.
+</p>
+<p>
+  With two or more cards selected, the band above the list ends in a bar. It says how many are
+  selected, such as "3 selected", and holds <strong>Select all</strong>, <strong>Stop
+  selecting</strong>, <strong>File into…</strong>, <strong>Merge into…</strong>,
+  <strong>Importance</strong>, <strong>Export as AXT file…</strong> and <strong>Move to
+  trash</strong>. In the Trash it holds <strong>Select all</strong>, <strong>Stop selecting</strong>
+  and <strong>Restore</strong>. Each acts on all the cards selected. One selected card shows no bar.
+</p>
+<ul>
+  <li><strong>Select all</strong> selects every card the list shows after its search and the filter
+    by person. It works while the cursor is in the search field too; there, Ctrl+A selects the
+    typed text instead.</li>
+  <li><strong>Stop selecting</strong> drops the selection, as Esc does.</li>
+  <li><strong>Merge into…</strong> offers every Note, the selected ones too. Pick one of the
+    selected Notes, and it takes in the others; the list stays.</li>
+  <li><strong>Move to trash</strong> asks nothing. Ctrl+Z brings all of them back at once, and
+    takes back a <a href="../reference/glossary.html#merge">Merge</a> of all of them the same
+    way.</li>
+</ul>
+<p>
+  Each of these ends the selection. A Note you may not change stays as it is.
+</p>
+<h3>Filing</h3>
+<p>
+  Drag a card onto an Area or a Topic in the sidebar to file it there; an Unsorted Note leaves
+  Unsorted. Drag the card by its edge or the line naming its place: a drag over the words of its
+  text selects those words instead, and Ctrl+C copies them. Notes in the Trash are not dragged.
+</p>
+<p>
+  If the card you drag is selected, all selected cards go with it. A card outside the selection is
+  dragged alone. <strong>File into…</strong> in a selected card's right-click menu, and Ctrl+M, file
+  them all too; the dialog says how many go.
+</p>
+<p>
+  In a Shared Area, only a <a href="../reference/glossary.html#manager">Manager</a> moves Notes that
+  other people wrote. When a <a href="../reference/glossary.html#member">Member</a> files a
+  selection that holds such Notes, those stay where they are. A line at the top says that not every
+  Note was filed; click it to see how many moved and how many stayed.
+</p>
+<h3>The menu of a card</h3>
+<p>
+  A right-click on a card, or its ⋮, opens <strong>Edit</strong>, and outside the Trash
+  <strong>Open in its own window</strong> and <strong>Add to Favourites</strong>. The groups of the
+  Note dialog follow, each with what you may do there:
+</p>
+<ul>
+  <li><strong>This Note</strong>: <strong>File into…</strong>, <strong>Importance</strong>, the
+    kind (<strong>Make it a Checklist</strong>, <strong>Make it a Shopping List</strong>,
+    <strong>Back to a plain Note</strong>), a list's <strong>Show on the Agenda</strong> with its
+    three choices (see <a href="lists-tallies-sessions-frogs.html#list-on-agenda">Show a list on today's Agenda</a>), <strong>Remove “From …”</strong> on a Note a Pack brought that is not claimed,
+    <strong>Show ticks</strong> where the Note has boxes, and outside a Shared Area
+    <strong>Hidden from AI</strong> (see <a href="backups-locks-and-privacy.html#hidden-from-ai">Hide a Note from the AI</a>).</li>
+  <li><strong>Add</strong>: <strong>Remind me…</strong>, in Advanced <strong>Frog</strong> and
+    <strong>Session…</strong>, <strong>Attach a file…</strong> and <strong>Add a part</strong>,
+    which opens the Note dialog with the field for a part.</li>
+  <li><strong>Share</strong>: <strong>Send to a person</strong>, <strong>Copy text</strong>,
+    <strong>Save as Markdown…</strong>, <strong>Export as Pack…</strong> and <strong>Export as AXT
+    file…</strong>. On a selected card, Export as AXT file… writes all selected cards into one
+    file.</li>
+  <li><strong>Tidy</strong>: <strong>Merge into…</strong>, on a Checklist <strong>Uncheck
+    all</strong>, and <strong>Move to trash</strong>.</li>
+</ul>
+<p>
+  Voice, <a href="../reference/glossary.html#paste">Paste</a> and Add to a Shopping List are in the Note dialog only. Remind me…, Frog and Session…
+  act on that one card, also when more cards are selected. Merge into…, <a href="../reference/glossary.html#importance">Importance</a>, Move to trash and
+  Restore act on all selected cards and say how many, such as "Move 3 Notes to trash". So do
+  Ctrl+Shift+M, the digits 1 to 3 and Delete while no Note is open. In the Trash a card has no ⋮;
+  its right-click offers <strong>Restore</strong> alone.
+</p>
+<h3>Example</h3>
+<p>
+  Unsorted holds "tap drips", "buy washers" and "call plumber". Click "tap drips", then Shift-click
+  "call plumber". All three carry a check mark, and the bar says "3 selected". Click
+  <strong>File into…</strong>, pick Household ▸ Repairs, and the three Notes leave Unsorted. Changed
+  your mind? Press Ctrl+Z, and they are back in Unsorted.
+</p>
+</compendium-section>
+
+<compendium-section name="note-dialog">
+<h2>Work in the Note dialog</h2>
+<p>
+  A Note opens as a dialog over the list and the sidebar, one Note at a time. The menu bar stays at
+  hand above it. From top to bottom the dialog holds:
+</p>
+<ul>
+  <li>the text, with the <a href="../reference/glossary.html#format-bar">format bar</a> in
+    Advanced; the text scrolls on its own;</li>
+  <li>for a <a href="../reference/glossary.html#plain-note">Plain Note</a>, its
+    <a href="../reference/glossary.html#section">Sections</a>, each under a dashed tear line;</li>
+  <li>its Lines, photos, recordings and files, the setup of its
+    <a href="../reference/glossary.html#tally">Tally</a>, and the Sections of a Note of another
+    kind;</li>
+  <li>along the bottom, four tabs side by side, each its icon over its name.</li>
+</ul>
+<compendium-frame device="desktop" frame="desktop-app/note-dialog" alt="A Note open in its dialog on the desktop">The format bar over the text, the badges and the four tabs below.</compendium-frame>
+<h3>The tabs</h3>
+<p>
+  Click a tab to show its buttons above the tabs, one group at a time. Click the chosen tab again to
+  fold it. The computer keeps the tab you chose last.
+</p>
+<ul>
+  <li><strong>This Note</strong>: the Note's settings as badges.</li>
+  <li><strong>Add</strong>: <strong>+</strong>, <strong>Voice</strong>, <strong>Paste</strong>,
+    <strong>Attach a file…</strong> and <strong>Add a part</strong>, which opens Add to Note with its
+    field at the end of the Note.</li>
+  <li><strong>Share</strong>: <strong>Send to a person</strong>, <strong>Copy text</strong>,
+    <strong>Save as Markdown…</strong>, <strong>Export as Pack…</strong> and <strong>Export as AXT
+    file…</strong>. The last asks where to save the AXT file for another app, named after the Note,
+    such as "Buy milk.axt".</li>
+  <li><strong>Tidy</strong>: <strong>Merge into…</strong>, <strong>Add to a Shopping List</strong>
+    and <strong>Move to trash</strong>.</li>
+</ul>
+<p>
+  A group shows only what you may do with the Note. A Note just made, by + or by <strong>Open in the
+  editor</strong>, has no Add a part until you open it again. <strong>Copy text</strong> copies the
+  Note and all its Sections as they show, a list's Lines as Markdown tasks.
+</p>
+<h3>The badges</h3>
+<p>
+  Each badge shows a setting's icon and its value, as an icon or as short text, as on the phone (see
+  <a href="capture-and-sort.html#edit">Change a Note</a>). In order:
+</p>
+<ul>
+  <li>the <a href="../reference/glossary.html#kind">kind</a> in words, on every Note; it also
+    changes the kind (see <a href="lists-tallies-sessions-frogs.html#kind">Change what kind of Note it is</a>);</li>
+  <li>the <a href="../reference/glossary.html#importance">Importance</a>, the Area and Topic, and
+    Captured;</li>
+  <li>each <a href="../reference/glossary.html#routine">Routine</a> and <a href="../reference/glossary.html#reminder">Reminder</a>;</li>
+  <li>the text format of a Plain Note: Plain text, <a href="../reference/glossary.html#formatted-text">Formatted text</a> or Code (see
+    <a href="formatted-text-transcripts-photo-texts.html#format">Format a Note's text</a>);</li>
+  <li>Show on the Agenda, for a Checklist without a Routine and for a Shopping List;</li>
+  <li>Show ticks, while the text has a box;</li>
+  <li>Hidden from AI, outside a Shared Area;</li>
+  <li>in Advanced, the Frog badge, which makes the Note a
+    <a href="../reference/glossary.html#frog">Frog</a>.</li>
+</ul>
+<p>
+  The + button, first under Add, holds <strong>Remind me…</strong> and, in Advanced,
+  <strong>Session…</strong>, for whoever may set them up. A click on a badge opens its small editor
+  as a dialog over the Note; one that is only On or Off switches with the click. Area and Topic opens File into…; a Routine or a Reminder opens its
+  editor. The Routine editor, a Tally's pages, New Tally and New Session open as dialogs over what
+  you opened them from.
+</p>
+<p>
+  Captured's dialog shows <strong>Remove</strong> beside each captured detail but the time. Remove
+  asks once, and the dialog stays open with what is left. A small grey line under a Section's text,
+  such as "12:40 · Home · Dentist", opens the same dialog for that Section. In the detailed view of
+  a card, the Note and each Section show that line under their text. A Section captured on the same
+  day as the part before it shows the time alone.
+</p>
+<h3>Saving, closing and the size</h3>
+<p>
+  While something you typed is not saved, <strong>Save</strong> stands at the right end of the tabs,
+  on the accent colour. It goes once the text is saved. Ctrl+S saves too. The cross, Esc, Alt+Left,
+  the back button of the mouse and a click beside the dialog close it. What you typed is kept, a
+  Section typed into Add to Note too.
+</p>
+<p>
+  Drag the dialog's edges or corners to make it larger or smaller. It stays in the middle, and opens
+  at that size from then on, on this computer.
+</p>
+<p>
+  While you type into the text of the Note or of a Section, this computer keeps a copy of what is
+  not saved yet, beside its data and nowhere else. This is the
+  <a href="../reference/glossary.html#crash-copy">crash copy</a>. If the app ends before the text is
+  saved, the next start asks <strong>Restore unsaved text?</strong>. <strong>Restore</strong> opens
+  the Note with that text, not saved yet. The copy is never synced, and it goes once the text is
+  saved.
+</p>
+<h3>Editing Sections</h3>
+<p>
+  The text of a Section, an <a href="../reference/glossary.html#amend">Amend</a> or a Note merged in
+  is edited in place, in a field of its own with the same format bar. Its author edits it, and in a
+  Shared Area so do the Area's Managers. It is saved when the dialog closes or you leave the field.
+  It keeps its place and its capture time. Once edited, it says under its capture line when and by
+  whom, such as "Edited 3/2/2026 11:00 by Ann".
+</p>
+<h3>Selecting and copying text</h3>
+<ul>
+  <li>A right-click in a text field opens <strong>Cut</strong>, <strong>Copy</strong>,
+    <strong>Paste</strong> and <strong>Select all</strong> at the pointer. Cut and Copy are greyed
+    while nothing is selected. With words selected in a formatted text, the menu also offers the
+    format bar's Bold, Italic, Code, Link and Code block.</li>
+  <li>In the Note dialog and in a Note's own window, the menu also has <strong>Find in
+    Note</strong>, greyed while nothing is selected. It opens the Note's find bar with the selected
+    words.</li>
+  <li>A text you may only read, such as another person's Section, a Note in the Trash or the
+    History, is selected by dragging over it, and Ctrl+C copies it. Its right-click opens
+    <strong>Copy</strong> and <strong>Select all</strong>, and in a Note also <strong>Find in
+    Note</strong>; it has no Paste. A link in it opens in the browser.</li>
+  <li>The text of the Note and of a Section, before you edit it, selects the same way: a drag
+    selects, and a click without a drag opens the text to edit.</li>
+  <li>Words copied from a formatted text go onto the clipboard as they show and, beside that, with
+    their formats. A word processor, a chat or a mail keeps bold, lists and links; a plain text field
+    takes the words alone.</li>
+  <li>While you drag a selection, the mouse wheel scrolls and the selection follows. Dragging past
+    the top or bottom edge scrolls by itself, faster the further out the mouse is.</li>
+</ul>
+<p>
+  <strong>History</strong>, in the ⋮ at the top of the dialog, lists every change of the Note, the
+  newest first (see <a href="capture-and-sort.html#history">See what changed in a Note</a>). The
+  same ⋮ holds <strong>Revert all changes</strong>.
+</p>
+<h3>Find and replace</h3>
+<p>
+  Ctrl+F opens the Note's find bar. Where you may change the Note, it also replaces: Ctrl+H, or the
+  <strong>Find and replace</strong> button before the bar's field, opens a second row. It holds the
+  field <strong>Replace with</strong>, <strong>Replace</strong> and <strong>Replace all</strong>.
+  Ctrl+H works while you type in the Note's text too.
+</p>
+<ul>
+  <li><strong>Replace</strong> changes the place marked and goes on to the next, as Enter in
+    <strong>Replace with</strong> does.</li>
+  <li><strong>Replace all</strong> changes every place at once, in the Note's text and in the
+    Sections you may edit.</li>
+  <li>Each change is saved at once. <strong>Undo</strong> in the dialog's bar takes it back, Replace
+    all with one click.</li>
+  <li>A file, and a text you may only read, keep their words.</li>
+</ul>
+<p>
+  The bar also counts the words and characters of the Note's text, in small type after Undo, and
+  updates the count as you type. Over a formatted text, <strong>Outline</strong> beside it lists the
+  headings. Click one to put the cursor there and show the heading at the top.
+</p>
+<h3>Photos</h3>
+<p>
+  A click on a photo shows it full screen. A right-click on a photo, in the dialog or full screen,
+  opens three entries. <strong>Save photo…</strong> saves its file where you say. <strong>Copy
+  photo</strong> puts the picture on the clipboard. <strong>Open in another app</strong> opens it in
+  the computer's program for pictures. Saving and copying say nothing when they work. When one
+  fails, a line at the top of the window says so; click it to see why and what to do.
+</p>
+<h3>Example</h3>
+<p>
+  A Note says "Dentist Tuesday 15:00" in two places, and the date moved. Open the Note and press
+  Ctrl+H. Type <code>Tuesday</code> into the find field and <code>Wednesday</code> into
+  <strong>Replace with</strong>. Click <strong>Replace all</strong>: both places now say
+  "Wednesday", and the change is saved. Click <strong>Undo</strong> to take both back at once.
+</p>
+<h3>Technical details</h3>
+<p>
+  On macOS, Ctrl becomes Cmd, and the replace row opens with Cmd+Option+F, as Cmd+H hides the app.
+</p>
+</compendium-section>
+
+<compendium-section name="note-window">
+<h2>Keep a Note open beside the list</h2>
+<p>
+  <strong>Open in its own window</strong> is in a card's right-click menu. The same button sits
+  beside the cross of the Note dialog. The Note opens in a window beside the main window, which
+  stays usable. You read and edit the Note there as in the Note dialog.
+</p>
+<ul>
+  <li>Several Notes can be open at once, each in one window. Opening a Note again brings its window
+    to the front. A click on the card of such a Note brings its window forward instead of the
+    dialog.</li>
+  <li>What you type is kept as in the Note dialog, also when the window closes. Ctrl+Z works as in
+    the main window. The window's bar has the dialog's <strong>Undo</strong>, <strong>Redo</strong>
+    and ⋮ with <strong>Revert all changes</strong>.</li>
+  <li>A Note moved to the Trash, deleted or merged, here or on another Device, closes its
+    window.</li>
+  <li>The Note windows close, with what you typed kept, when the main window closes or goes into
+    the tray.</li>
+  <li>A new Note window opens as large as the last one you closed, on this computer, but never as
+    large as a maximized one. Maximize it by its title bar, as any other window.</li>
+</ul>
+<h3>Keep on top</h3>
+<p>
+  <strong>Keep on top</strong> keeps the window above all other windows, such as a Checklist above
+  a game. It is off when a window opens. Wayland offers apps no standard way to do this, so there it
+  is greyed, with the reason. KDE's own "Keep above others" in the window's menu still works.
+</p>
+<h3>Reading view</h3>
+<p>
+  <strong>Reading view</strong>, at the end of the window's bar, or F9, shows the Note for reading.
+  It shows the text as it reads, a list's name over its <a href="../reference/glossary.html#description">description</a> and its Lines, the photos and
+  the Sections. Badges, fields and buttons are gone. Recordings, files and the entries of a Tally or
+  Session stay in the Note to edit.
+</p>
+<ul>
+  <li>The Note lies on a card from the left edge of the window to the right, so the text is as wide
+    as you size the window. A <a href="../reference/glossary.html#table">table</a> shows all its rows and may be as wide as the card.</li>
+  <li>You can tick boxes and Lines. Tags, links, tables and photos open as on a card.</li>
+  <li>Drag over the text to select it; Ctrl+C copies it with its formats.</li>
+  <li>The mouse wheel, Page Up, Page Down, Home, End, Space and the arrow keys scroll.</li>
+  <li>Esc, F9, Alt+Left, the back button of the mouse or <strong>Reading view</strong> again lead
+    back to editing, with what you typed saved.</li>
+</ul>
+<p>
+  Each new window opens for editing.
+</p>
+<h3>Example</h3>
+<p>
+  You cook from the Note "Pancakes" and shop from a Shopping List. Right-click the "Pancakes" card
+  and click <strong>Open in its own window</strong>. Press F9: the recipe shows as a page to read.
+  Drag the window beside the main window, where the Shopping List stays open for ticking.
+</p>
+</compendium-section>
+
+<compendium-section name="menu-bar">
+<h2>Use the menu bar</h2>
+<p>
+  The menu bar has six menus. No menu has more than seven entries. A menu closes once you pick an
+  entry, with the mouse, the keyboard or a screen reader. On macOS the menu bar is part of the
+  window, as on Linux and Windows, and <strong>Settings…</strong> stays in the Edit menu.
+</p>
+<compendium-frame device="desktop" frame="desktop-app/menu-bar" alt="The File menu of the desktop app open">One of the six menus, with its entries and keys.</compendium-frame>
+<h3>File</h3>
+<ul>
+  <li><strong>New Note</strong> (Ctrl+N) opens the quick note as a dialog, the cursor in its field.
+    While an Area or a Topic is shown, it opens the Note dialog on a new Note filed there instead
+    (see <a href="capture-and-sort.html#capture">Capture a thought</a>).</li>
+  <li><strong>Quick note</strong> opens the capture popup, as the hotkey does.</li>
+  <li><strong>Import…</strong> opens the Import dialog. <strong>A folder…</strong> makes Notes of a
+    folder of Markdown, text, AsciiDoc, Org, reStructuredText or HTML files (see
+    <a href="getting-started.html#import-folder">Import notes from another app</a>).
+    <strong>Google Keep…</strong> makes them of a Google Takeout export of Keep (see
+    <a href="getting-started.html#import-keep">Import notes from Google Keep</a>).</li>
+  <li><strong>Open</strong> holds four entries. <strong>Markdown file…</strong> shows a Markdown file
+    in a viewer of its own (see <a href="desktop-app.html#command-line">Capture from the command line</a>).
+    <strong>Pack…</strong> opens a Pack someone sent you (see
+    <a href="sharing-and-sync.html#open-pack">Add copies someone sent you</a>). <strong>AXT
+    file…</strong> shows the records another app wrote, to take as Notes. <strong>A
+    Backup…</strong> opens a Backup to take Notes back from it.</li>
+  <li><strong>Export as vault…</strong> writes every Note as a Markdown file (see
+    <a href="desktop-app.html#vault">Take your Notes to another app</a>).</li>
+  <li><strong>Quit</strong> ends the app, also where closing the window leaves it in the tray.</li>
+</ul>
+<h3>Edit</h3>
+<ul>
+  <li><strong>Undo</strong> (Ctrl+Z) takes back the last delete, check-off, filing or Merge. Where
+    several selected cards went together, it takes them all back at once. With a Note open, it takes
+    back the Note's last change, unless a delete or check-off came later. It is greyed while there is
+    nothing to undo.</li>
+  <li><strong>Cut</strong>, <strong>Copy</strong> and <strong>Paste</strong> work on the text field
+    the cursor was in.</li>
+  <li><strong>Search</strong> (Ctrl+F) puts the cursor into the search field of the list shown. Where
+    the list has none, such as the Agenda, it uses the one of All Notes; over the Settings, theirs.
+    With a Note open in the Note dialog it reads <strong>Find in Note</strong> and opens the Note's
+    find bar.</li>
+  <li><strong>Settings…</strong> (Ctrl+,) opens the Settings. Their search field at the top shows
+    only the settings that hold the words you type. <strong>AI…</strong> in the Settings opens the AI
+    settings; the search finds it by words such as "port".</li>
+</ul>
+<h3>View</h3>
+<ul>
+  <li><strong>Go to</strong>: Agenda, Unsorted, All Notes, Frogs, and All Routines and
+    Reminders.</li>
+  <li><strong>Detailed views</strong> and <strong>Compact views</strong>, for the cards of the list
+    shown.</li>
+  <li><strong>Running</strong>: what runs in the background (see <a href="desktop-app.html#window">Find your way in the window</a>).</li>
+  <li><strong>Theme</strong> and <strong>Text size</strong>, with <strong>Larger text</strong>
+    (Ctrl+Plus) and <strong>Smaller text</strong> (Ctrl+Minus) (see <a href="desktop-app.html#look">Change the theme and the size</a>).</li>
+</ul>
+<h3>AI</h3>
+<ul>
+  <li><strong>AI (experimental)</strong>, at the top, switches the AI on or off. It is off at
+    first.</li>
+  <li><strong>Ask…</strong> (Ctrl+J) shows the <a href="../reference/glossary.html#ask-panel">Ask
+    panel</a> in the list. It is there only while the AI is on (see <a href="desktop-app.html#ask">Ask about your Notes</a>).</li>
+  <li><strong>AI settings…</strong> opens the page with every AI setting: the switch, the <a href="../reference/glossary.html#ask-panel">Ask panel's</a> provider and the AI port. The ⚙ beside the Ask panel's heading opens it too.</li>
+  <li><strong>Review the AI Task</strong> shows the review of the
+    <a href="../reference/glossary.html#ai-task">AI Task</a>, or "No changes yet" (see
+    <a href="desktop-app.html#ai-port">Let an AI do one task on your Notes</a>).</li>
+</ul>
+<h3>Sync</h3>
+<p>
+  <strong>Sync now</strong>, <strong>Pair a Device</strong>, <strong>People</strong>,
+  <strong>Profile</strong> and <strong>Backups…</strong> each open a dialog (see
+  <a href="desktop-app.html#dialogs">Close a dialog or go back in it</a>). The Dashboard's Settings and Profile lead
+  to the same places.
+</p>
+<h3>Help</h3>
+<p>
+  <strong>User guide</strong> opens this guide in the browser. <strong>About Old Brain Fix</strong>
+  shows the version, the documentation and privacy policy, the source code, and every third-party
+  component with its licence.
+</p>
+<h3>Areas, Topics and Notes</h3>
+<p>
+  The menu bar has no menu for an Area or a Note. The Area the list shows has a ⋮ at the end of the
+  row under its title, with the entries of its right-click:
+</p>
+<ul>
+  <li><strong>New Topic</strong>;</li>
+  <li><strong>Name, colour and icon…</strong> (F2), one dialog for all three, kept with
+    <strong>Save</strong>;</li>
+  <li><strong>Share with people…</strong>, which lists the Area's people first where it is
+    shared;</li>
+  <li><strong>Add to Favourites</strong>;</li>
+  <li><strong>More…</strong> with <strong>Move up</strong> (Alt+Up), <strong>Move down</strong>
+    (Alt+Down), <strong>Export as Pack…</strong> and <strong>Export as AXT file…</strong>;</li>
+  <li><strong>Hidden from AI</strong> and <strong>Delete</strong>.</li>
+</ul>
+<p>
+  A Topic's ⋮ holds <strong>Name and icon…</strong> (F2), <strong>Export as Pack…</strong>,
+  <strong>Export as AXT file…</strong>, <strong>Add to Favourites</strong> and
+  <strong>Delete</strong>. A Topic has no colour of its own: its icon shows in its Area's colour.
+</p>
+<p>
+  An entry is greyed where the right-click leaves it out, such as Hidden from AI for a Shared Area,
+  Move up for the first Area and Move down for the last. All entries are greyed while a dialog, the
+  Note dialog too, lies over the list.
+</p>
+<p>
+  A name is taken once per level, whatever its case. No two Areas, and no two Topics of one Area,
+  have the same name. A taken name greys out Create or Save in <strong>New Area</strong>,
+  <strong>New Topic</strong>, <strong>Name, colour and icon…</strong>, <strong>Name and
+  icon…</strong> and <strong>File into…</strong>, and the reason shows under the field.
+</p>
+<p>
+  A Note's actions are in its card's ⋮ and right-click, grouped as in the Note dialog, and in the
+  Note dialog itself. Attach a file… and Save as Markdown… are there, under Add and Share. Their keys
+  work without a menu (see <a href="desktop-app.html#keys">Use keys instead of swipes</a>).
+</p>
+<h3>Example</h3>
+<p>
+  The list shows Household. Click <strong>File ▸ New Note</strong>: the Note dialog opens on a new
+  Note, already filed in Household, the cursor in its text. Type <code>Descale the kettle</code> and
+  press Esc. The Note is kept in Household.
+</p>
+</compendium-section>
+
+<compendium-section name="dialogs">
+<h2>Close a dialog or go back in it</h2>
+<p>
+  Where the phone shows a page of its own, the desktop opens a dialog over the window. This holds
+  for the Settings, About, and everything under Sync. The list stays where it was beneath them.
+</p>
+<ul>
+  <li>The cross at the top right, Esc, or a click beside the dialog closes it.</li>
+  <li>A dialog opened from another one has an arrow at the top left that leads back to it. Examples
+    are Send feedback, opened from the Settings, and the licences, opened from About.</li>
+  <li>While a dialog is open, a line that announces something shows at the dialog's top.</li>
+  <li>A small dialog, such as a question or the
+    <a href="../reference/glossary.html#import-columns">Import columns</a> of a bank statement, is as
+    big as its content needs. It grows wider in a wide window, and never takes more than nine tenths
+    of the window. When the content needs more room, it scrolls inside the dialog, and the buttons
+    stay at the bottom.</li>
+</ul>
+<h3>The dialogs of the Sync menu</h3>
+<ul>
+  <li><strong>Sync now</strong> opens Sync. It shows this computer's code while it is open, the
+    <a href="../reference/glossary.html#conflict">Conflicts</a>, the shared folder, the bundles and
+    the paired Devices. Each Device shows whether it is Reachable or Not found, when it last synced,
+    and its own <strong>Sync now</strong>. When a shared folder is chosen, the dialog syncs through
+    it at once (see <a href="desktop-app.html#sync">Pair the computer with the phone</a> and
+    <a href="sharing-and-sync.html#paired-now">Sync one of your Devices now</a>). It also says which
+    settings sync: Simple or Advanced and the Trash setting go to your own Devices; the others stay
+    on each Device.</li>
+  <li><strong>Pair a Device</strong>: the question about a Device that asks to sync, this computer's
+    code, and the field for the code another Device shows.</li>
+  <li><strong>People</strong>: every Profile kept here, the blocked ones in a fold of their own,
+    <strong>Exchange in person</strong> and <strong>Add a person from a link</strong>. Click a person
+    to open their Profile over it.</li>
+  <li><strong>Profile</strong>: your picture, name and short code. <strong>Send my Profile</strong>
+    saves it as an AXT file. <strong>Exchange in person</strong> shows a small code to exchange both
+    Profiles nearby, over the field for the other Device's code.</li>
+  <li><strong>Backups…</strong>: the Backups and the
+    <a href="../reference/glossary.html#recovery-sheet">Recovery Sheet</a> (see
+    <a href="backups-locks-and-privacy.html#set-up">Set up Backups</a>).</li>
+</ul>
+<h3>Example</h3>
+<p>
+  Click <strong>Help ▸ About Old Brain Fix</strong>, then the licences. The licences open with an
+  arrow at the top left. Click the arrow, and About shows again. Press Esc, and the dialog closes;
+  the list is where you left it.
+</p>
+</compendium-section>
+
+<compendium-section name="keys">
+<h2>Use keys instead of swipes</h2>
+<p>
+  Where the phone goes back with a swipe, the desktop uses keys and the side buttons of the mouse.
+  On macOS, Cmd takes the place of Ctrl in every key below.
+</p>
+<h3>Back and forward</h3>
+<ul>
+  <li><strong>Alt+Left</strong>, the back button of the mouse or the back arrow above the list shows
+    the place the list showed before. As in a browser, it comes back with its search, the filter by
+    person and the scroll position. In a dialog opened from another, it leads back to that one; otherwise it closes the dialog. The Note dialog and the quick note keep what you typed. The Routine editor, a Tally entry, New Tally and New Session save a change, as Esc does. A photo or table shown full screen closes.</li>
+  <li><strong>Alt+Right</strong>, the forward button of the mouse or the forward arrow shows the
+    place you came back from, as you left it. Showing another place forgets what lay ahead. A place
+    shown anew from the sidebar or the path starts at the top, with an empty search.</li>
+  <li>Alt+Left and Alt+Right rest while the cursor is in a text field. The mouse buttons always
+    work, and so does Esc.</li>
+</ul>
+<h3>Menu keys</h3>
+<ul>
+  <li><strong>Ctrl+N</strong> New Note, <strong>Ctrl+F</strong> Search, <strong>Ctrl+M</strong>
+    File into…, <strong>Ctrl+Shift+M</strong> Merge into…, <strong>Ctrl+J</strong> Ask… and
+    <strong>Ctrl+,</strong> Settings…. File into… and Merge into… act on the open Note or the
+    selected cards. These keys work while the cursor is in a text field and over the Note dialog, but
+    not while another dialog is open.</li>
+  <li>Ctrl+F also works over the Settings, where it puts the cursor into their search field. Over the
+    Note dialog and in a Note's own window it opens the Note's find bar.</li>
+  <li>Ctrl+J works only while <strong>AI (experimental)</strong> is on.</li>
+  <li><strong>Ctrl+Plus</strong> and <strong>Ctrl+Minus</strong> make the text a step larger or
+    smaller, as <strong>View ▸ Text size</strong> does; Ctrl+= works as Ctrl+Plus. They stop at
+    Normal and at Largest. They do not zoom the window; only <strong>Bigger text and icons</strong>
+    does.</li>
+  <li><strong>F2</strong> renames the Area or Topic the list shows. <strong>Alt+Up</strong> and
+    <strong>Alt+Down</strong> move the Area shown one place up or down in your order; in a Shared
+    Area, the others keep their own order. These work while no text field has the cursor and no
+    dialog is open.</li>
+</ul>
+<h3>Over the cards of a list</h3>
+<p>
+  These work while no dialog is open and the cursor is in no field:
+</p>
+<ul>
+  <li><strong>Up</strong> and <strong>Down</strong> select the next card. <strong>Shift+Up</strong>
+    and <strong>Shift+Down</strong> extend the selection. Down in the search field goes to the first
+    card found.</li>
+  <li><strong>Ctrl+A</strong> selects all cards.</li>
+  <li><strong>Enter</strong> opens the Note of the card you reached last.</li>
+  <li><strong>Delete</strong> moves the selected cards to the Trash without asking.</li>
+  <li><strong>1</strong>, <strong>2</strong> and <strong>3</strong> make them Important, Normal or
+    Unimportant.</li>
+</ul>
+<p>
+  The selected card scrolls into view. After an action, Up and Down go on from it while it still
+  shows. In Unsorted, filing a Note selects the first card left. In the Trash, Delete and the digits
+  do nothing.
+</p>
+<h3>Undo</h3>
+<p>
+  <strong>Ctrl+Z</strong> does what <strong>Edit ▸ Undo</strong> does. Deleting what can be restored
+  asks nothing, so Ctrl+Z is the way back. It brings back a Note from the Trash with its Routines
+  and Reminders, a Routine, a Reminder, a Frog, a Tally entry, a Line and the "From …" label. It
+  unchecks an <a href="../reference/glossary.html#occurrence">Occurrence</a> or a Frog, files Notes
+  back where they were, and undoes a Merge. Over the Note dialog it first takes back the Note's last
+  change; <strong>Ctrl+Shift+Z</strong> or <strong>Ctrl+Y</strong> makes it again. In a text field,
+  Ctrl+Z undoes the typing.
+</p>
+<h3>Saving and dialogs</h3>
+<ul>
+  <li><strong>Ctrl+Enter</strong> saves the quick note's Note, and the text you edit in the Note
+    dialog. <strong>Ctrl+S</strong> saves what you typed in the Note dialog and in a Note's own
+    window. Enter alone starts a new line there.</li>
+  <li>In every other dialog Ctrl+Enter presses the button on the accent colour, such as Save, Create
+    or Send. In Merge into… it merges into the first Note found once you typed something; in File
+    into… it takes the first row. It never answers a question that deletes or discards.</li>
+  <li><strong>Enter</strong> in a one-line field of a dialog, such as a name or a link's address,
+    takes it.</li>
+  <li>The first field of a dialog has the cursor as the dialog opens. The Settings, Profile, <a href="../reference/glossary.html#people">People</a>, Backups and recovery, Sync and Pair a Device open without it.</li>
+  <li><strong>Esc</strong> closes a menu, a dialog, and a photo or table shown full screen. Over the
+    list without a dialog, it drops the selected cards. The Note dialog and the quick note keep what
+    you typed. The Routine editor, a Tally entry, New Tally and New Session save a change, as their
+    Save does; they ask "Discard changes?" only about a change that cannot be saved.</li>
+</ul>
+<h3>Capturing</h3>
+<ul>
+  <li><strong>Ctrl+1</strong>, <strong>Ctrl+2</strong> and <strong>Ctrl+3</strong>, in the quick
+    note and the capture popup, save the Note with a <a href="../reference/glossary.html#nudge">Nudge</a>
+    in 10 min, 30 min or 1 h, as the Nudge buttons do. The line under the buttons names the
+    keys. The list's 1, 2 and 3 have no Ctrl, and do nothing while a dialog is open.</li>
+  <li><strong>Enter</strong> in the capture popup saves the Note; <strong>Shift+Enter</strong>
+    starts a new line.</li>
+  <li><strong>Ctrl+V</strong> in the quick note's empty field takes the clipboard's text into the
+    field and its picture into the Note as its photo.</li>
+</ul>
+<h3>Lists and text</h3>
+<ul>
+  <li>In a Line of a Checklist, <strong>Enter</strong> splits the Line at the cursor.
+    <strong>Backspace</strong> at its start joins it with the Line above. <strong>Tab</strong> puts
+    it under the Line above, and <strong>Shift+Tab</strong> back at the top. <strong>Alt+Up</strong>
+    and <strong>Alt+Down</strong> move it one place within its group or the top level. <strong>Up</strong> and
+    <strong>Down</strong> go to the Line above and below.</li>
+  <li>In a Line of a Shopping List, Alt+Up and Alt+Down move an open Line one place among the open
+    ones. In the list's field, Enter adds the Line; in one of its Lines, Enter ends the rename (see
+    <a href="lists-tallies-sessions-frogs.html#shopping-list">Keep a shopping list that refills itself</a>).</li>
+  <li><strong>Ctrl+B</strong>, <strong>Ctrl+I</strong>, <strong>Ctrl+U</strong> and
+    <strong>Ctrl+K</strong> make the Note's text bold, italic, underlined, or a link.</li>
+  <li><strong>Ctrl+H</strong> opens the Note's find bar with its row to replace, over the Note
+    dialog and in a Note's own window. Elsewhere a text field keeps the key.</li>
+  <li>In a table cell, <strong>Tab</strong> and <strong>Shift+Tab</strong> move to the next and the
+    previous cell (see <a href="formatted-text-transcripts-photo-texts.html#table">Put a table in a Note</a>).</li>
+</ul>
+<h3>Buttons by keyboard</h3>
+<p>
+  <strong>Tab</strong> and <strong>Shift+Tab</strong> move from button to button; the button that
+  holds the keyboard wears a ring. <strong>Enter</strong> or <strong>Space</strong> presses it. In a
+  dialog, Enter presses the button on the accent colour while no button or field has the keyboard,
+  never one that deletes. Hold <strong>Alt</strong>, and each button shows its letter: underlined in
+  its words, or as a small badge on a button with only an icon. Alt and the letter press it. Cancel
+  is Alt+C, Save Alt+S and Delete Alt+D. AltGr still types its character, and in a text field the
+  letters rest.
+</p>
+<h3>Example</h3>
+<p>
+  Unsorted holds ten Notes. Press Down once: the first card is selected. Press Ctrl+M, type
+  <code>kit</code>, and press Enter: the Note goes to Household ▸ Kitchen, and the next card is
+  selected. Repeat Ctrl+M, a few letters and Enter for each Note until Unsorted is empty.
+</p>
+</compendium-section>
+
+<compendium-section name="tray">
+<h2>Keep the app running in the tray</h2>
+<p>
+  The app shows an icon in the tray. Closing the window leaves the app running there, with its
+  notifications, its hotkey, the sync with paired Devices and the weekly Backup.
+</p>
+<ul>
+  <li>A click on the icon opens the window; on macOS it opens the icon's menu.</li>
+  <li>The menu, on Windows and Linux under the right mouse button, holds <strong>Open Old Brain
+    Fix</strong>, <strong>Quick note</strong>, which opens the capture popup, and
+    <strong>Quit</strong>.</li>
+  <li><strong>Quit</strong> ends the app, and with it the alarms, the hotkey and the sync.</li>
+</ul>
+<p>
+  <strong>Start at login</strong>, under "This computer" in the Settings, is on unless you switch it
+  off. The app then starts when you log in, into the tray without a window.
+</p>
+<p>
+  The app runs once per user. A second start, from the menu or a command, hands its wish to the
+  running app: that app opens its window or its capture popup.
+</p>
+<h3>Limits</h3>
+<p>
+  On Linux, the tray needs a desktop that has one: KDE, Xfce, Cinnamon, or GNOME with the
+  AppIndicator extension. Without a tray there is no icon. Closing the window then ends the app, and
+  with it the notifications and the hotkey, until you start it again. A start at login opens the
+  window there.
+</p>
+<h3>Example</h3>
+<p>
+  At 20:00 you close the window. The icon stays in the tray. At 21:30 the Routine "Take tablets"
+  comes up as a notification, as it would with the window open. Click the icon to open the window
+  again.
+</p>
+<h3>Technical details</h3>
+<p>
+  The icon sits in the notification area on Windows and in the menu bar on macOS. Start at login
+  writes an autostart entry on Linux, a LaunchAgent on macOS, and a Run entry for your user on
+  Windows.
+</p>
+</compendium-section>
+
+<compendium-section name="hotkey">
+<h2>Capture with the hotkey</h2>
+<p>
+  The hotkey, Ctrl+Alt+N unless you change it, opens the capture popup over all other windows. It
+  works while the app runs, also from the tray without its window. The tray's <strong>Quick
+  note</strong>, <strong>File ▸ Quick note</strong> and the command <code>oldbrainfix capture</code>
+  open the same popup.
+</p>
+<p>
+  The popup holds a field, the Nudge buttons <strong>10 min</strong>, <strong>30 min</strong> and
+  <strong>1 h</strong>, and under them <strong>Open in the editor</strong>. Open in the editor saves
+  the Note and opens it in the window's Note dialog, for everything else. The popup never asks
+  anything:
+</p>
+<ul>
+  <li><strong>Enter</strong> saves the Note with a Nudge in 1 h. Once the Note is sorted into a
+    place, Enter saves it without a Nudge.</li>
+  <li><strong>Shift+Enter</strong> starts a new line.</li>
+  <li><strong>Ctrl+1</strong>, <strong>Ctrl+2</strong> and <strong>Ctrl+3</strong> save with a Nudge
+    in 10 min, 30 min or 1 h.</li>
+  <li><strong>Esc</strong> keeps what you typed the same way; with nothing typed, it only closes
+    the popup.</li>
+</ul>
+<p>
+  The phone has its own ways to capture from outside the app (see
+  <a href="capture-and-sort.html#capture-outside">Capture without opening the app</a>).
+</p>
+<h3>Changing the hotkey</h3>
+<p>
+  The hotkey is set in the Settings under "Quick capture".
+</p>
+<ul>
+  <li>Click <strong>Record keys</strong>. It reads "Press the keys…" and takes the next keys you
+    press together: Ctrl, Alt or both, maybe Shift, with a letter, a digit, F1 to F12 or Space.
+    While it waits, the app's own keys do nothing. Esc or a click elsewhere stops it and keeps the
+    old hotkey.</li>
+  <li>The field <strong>Hotkey</strong> beside it takes the keys typed out, such as
+    <code>Super+Shift+F5</code>. On Linux and Windows, type a hotkey with Super there, as the window
+    does not hear the Super key.</li>
+  <li>The line under the field says how the hotkey stands. "Works anywhere on this computer." means
+    it is ready. "Another program already uses this key. Pick another one." means it is taken. On a
+    desktop without hotkeys, the line says so and names the command to bind to a key instead (see
+    <a href="desktop-app.html#command-line">Capture from the command line</a>).</li>
+</ul>
+<h3>Example</h3>
+<p>
+  You read a mail and remember the plumber. Press Ctrl+Alt+N, type <code>Call the plumber about the
+  tap</code>, and press Ctrl+2. The popup closes. The Note waits in Unsorted, and a Nudge reminds you
+  of it in 30 minutes.
+</p>
+<h3>Technical details</h3>
+<p>
+  On X11, Windows and macOS the app takes the key itself; on macOS, Cmd takes the place of Ctrl. On
+  Wayland the desktop manages the key: it asks once, and you change the key in its own keyboard
+  settings; the line under the field then says "Your desktop manages this key". On Wayland the
+  desktop also decides whether the popup stays above other windows, and where the keyboard goes once
+  it closes.
+</p>
+</compendium-section>
+
+<compendium-section name="command-line">
+<h2>Capture from the command line</h2>
+<p>
+  The command <code>oldbrainfix</code> starts the app or talks to the one that runs. Launchers,
+  key-binding tools and macro pads can run it too, also where the desktop offers no hotkey.
+</p>
+<ul>
+  <li><code>oldbrainfix</code> opens the window.</li>
+  <li><code>oldbrainfix capture</code> opens the capture popup.</li>
+  <li><code>oldbrainfix capture buy milk</code> keeps "buy milk" as an Unsorted Note with a Nudge in
+    1 h, without a window. After <code>--</code> every word is text, also one that starts with
+    "-".</li>
+  <li><code>oldbrainfix capture -</code> keeps what comes in on standard input.</li>
+  <li><code>oldbrainfix import FILE</code> imports a sync bundle and prints what came in.</li>
+  <li><code>oldbrainfix open FILE</code> shows a <a href="../reference/glossary.html#sent-item">Sent
+    Item</a> in the window, to accept or decline. A Profile's AXT file or a
+    <a href="../reference/glossary.html#profile-card">Profile card</a> file adds the person and opens
+    their Profile.</li>
+  <li><code>oldbrainfix notes.md more.md</code> shows each Markdown file in a viewer window of its
+    own. <code>oldbrainfix records.axt</code> opens an AXT file in its dialog.</li>
+  <li><code>oldbrainfix --version</code> or <code>-V</code> prints the version, such as "Old Brain
+    Fix 0.6.0", without starting the app.</li>
+  <li><code>oldbrainfix --help</code> prints the usage.</li>
+</ul>
+<p>
+  A capture or an import goes through the running app, which plans the Nudge at once. When no app
+  runs, the command writes the Note itself, and the Nudge comes once the app runs. A capture that
+  worked prints nothing.
+</p>
+<h3>The Markdown viewer</h3>
+<p>
+  The viewer shows a Markdown file as the reading view shows a Note. It opens from the command line,
+  from "Open with" in the file manager, and from <strong>File ▸ Open ▸ Markdown file…</strong>. When
+  the app runs, the viewer opens in that app.
+</p>
+<ul>
+  <li>It shows all of Markdown: tables, task lists, footnotes and six heading levels. The front
+    matter shows as a small table of properties at the top. Obsidian's callouts and
+    <code>==highlights==</code> show too.</li>
+  <li>Nothing of the file goes into the app or syncs. The viewer shows the file again whenever the
+    file changes.</li>
+  <li>A link such as <code>[[Garden]]</code>, <code>[[Garden|the garden]]</code> or
+    <code>[[Garden#Roses]]</code> opens Garden.md in the same window, at its heading. A name not
+    found is dimmed. <code>![[picture.png]]</code> shows the picture.</li>
+  <li>The arrows at the top, Alt+Left and Alt+Right, and the back and forward buttons of the mouse
+    go back and forward through the files shown.</li>
+  <li>Ctrl+F finds in the file, a right-click on a selection copies it, and Ctrl+Plus and Ctrl+Minus
+    change the text size.</li>
+  <li><strong>Import as Note…</strong> imports the file as the Import does, into a new Area named
+    after it, dated when the file was last changed. When the file links to other files, it first asks
+    "Also import the files it links to?". Files imported together keep their links as links between
+    their Notes, and the pictures they show become photos. A file imported before makes the main
+    window ask whether to fill in that Import or import it as new.</li>
+  <li>⋮ ▸ <strong>Open in another app</strong> opens the file in the program the system has for
+    it.</li>
+</ul>
+<h3>Example</h3>
+<p>
+  In a terminal, type <code>oldbrainfix capture -- -5 degrees tonight, cover the roses</code> and
+  press Enter. Nothing is printed. Unsorted now holds "-5 degrees tonight, cover the roses", with a
+  Nudge in 1 h. The <code>--</code> makes sure the word "-5" is taken as text.
+</p>
+<p>
+  To keep the output of another program, pipe it in:
+  <code>date | oldbrainfix capture -</code> keeps today's date and time as a Note.
+</p>
+<h3>Technical details</h3>
+<ul>
+  <li>Exit codes: 0 when it worked; 1 when the Note could not be kept or the bundle not imported; 2
+    for wrong arguments or nothing to capture.</li>
+  <li>Markdown files end in <code>.md</code> or <code>.markdown</code>. On Linux, Windows and macOS,
+    "Open with" offers Old Brain Fix for Markdown and AXT files, without making it their default
+    program.</li>
+  <li>The viewer finds linked files in the nearest folder above that holds <code>.obsidian</code>,
+    else in the file's own folder, and in their subfolders. It reads nothing outside that
+    folder.</li>
+</ul>
+</compendium-section>
+
+<compendium-section name="drop">
+<h2>Drop files onto the window</h2>
+<p>
+  What a dropped file does depends on where you drop it.
+</p>
+<compendium-frame device="desktop" frame="compendium/desktop-app/axt-drop" alt="An AXT file from your own Device dropped on the window">Tick what to take, pick where it goes, then Take it.</compendium-frame>
+<ul>
+  <li><strong>Onto the window</strong>: the quick note opens, and the files wait in it. A picture
+    waits as a "Photo" line, a sound file as a "Voice recording" line, and any other file as a line
+    with its name. Type what goes with them and save: they become one Note, the other files its
+    <a href="../reference/glossary.html#attachment">Attachments</a> (see
+    <a href="formatted-text-transcripts-photo-texts.html#attachment">Attach a file to a Note</a>).</li>
+  <li><strong>Onto the Note dialog, or onto a Note's own window</strong>: the files go onto that Note
+    at once. A picture becomes its photo, a sound file its voice recording, any other file its
+    Attachment. While another dialog lies over the Note dialog, the files wait in the quick note for
+    a new Note instead.</li>
+  <li><strong>A card onto an Area or Topic in the sidebar</strong>: the Note is filed there, with
+    the other selected cards when it is one of them.</li>
+</ul>
+<p>
+  <strong>Attach a file…</strong>, under Add in the Note dialog and in a card's ⋮ ▸ Add, does the
+  same as a drop onto that Note, with files you pick in the system's dialog.
+</p>
+<p>
+  A recording that cannot be transcribed is kept all the same; once the Note is saved, a line at the
+  top of the window says so. A file that is too large or cannot be read is not attached, and a line
+  at the top says so; the other files are attached.
+</p>
+<h3>Files the app wrote</h3>
+<p>
+  Files that Old Brain Fix or another app wrote open in the app:
+</p>
+<ul>
+  <li>a sync bundle is imported;</li>
+  <li>a <a href="../reference/glossary.html#sent-item">Sent Item</a> is shown, to accept or decline;</li>
+  <li>a Profile card file adds the person and opens their Profile, as a Profile's AXT file
+    does;</li>
+  <li>a Pack shows what it holds, to add;</li>
+  <li>an AXT file shows its records to take (see below).</li>
+</ul>
+<p>
+  The AXT dialog names who sent the file. Every record it can take is ticked; those it cannot take
+  are greyed under Not taken. <strong>Take them into</strong> offers Unsorted first, then each Area
+  and its Topics. <strong>Take it</strong> makes the ticked records Notes there. A later file of the
+  same app updates the Notes taken from it, or moves them to the trash, each listed with the Note it
+  changes. A Note you changed since keeps your change, greyed with "Kept your change". While the
+  file is read, the ring at the right end of the menu bar turns, named "Opening the AXT file…" (see
+  <a href="sharing-and-sync.html#axt-accept">Take in records from another app</a>).
+</p>
+<h3>Example</h3>
+<p>
+  You scanned the receipt of a dishwasher as <code>receipt.jpg</code> and have its manual as
+  <code>manual.pdf</code>. Drag both onto the window. The quick note opens with a "Photo" line and a
+  line "manual.pdf". Type <code>Dishwasher, bought 3 March</code> and press Ctrl+Enter. One Note
+  holds the text, the receipt as its photo and the manual as its Attachment.
+</p>
+<h3>Technical details</h3>
+<ul>
+  <li>Pictures: JPEG, PNG and WebP. Sound files: Ogg, Opus, M4A, MP3, WAV and AAC.</li>
+  <li>A file larger than 256 MB is not attached.</li>
+  <li>File endings: sync bundle <code>.obfsync</code>, Sent Item <code>.oldbrain</code>, Profile card
+    <code>.obfcard</code>, Pack <code>.obfpack</code>, AXT file <code>.axt</code>. An AXT file is
+    recognised also when renamed.</li>
+</ul>
+</compendium-section>
+
+<compendium-section name="notifications">
+<h2>Get alarms as notifications</h2>
+<p>
+  The alarms of Routines and Reminders, the Nudge, the
+  <a href="../reference/glossary.html#changes-nudge">Changes Nudge</a> and "Missed while Old Brain
+  Fix was not running" come as the system's notifications. They come for as long as the app runs,
+  also from the tray. The switch <strong>Notifications on this computer</strong> in the Settings
+  turns them off.
+</p>
+<p>
+  A click on a notification brings the window to the front, and the notification goes. Where it
+  leads depends on the notification:
+</p>
+<ul>
+  <li>a Routine's or Reminder's alarm: the Agenda, with its Occurrence scrolled into view and
+    outlined. When the Agenda no longer lists it, the top says "Already done" or "Skipped";</li>
+  <li>"Missed while Old Brain Fix was not running": the Agenda;</li>
+  <li>the Nudge: Unsorted;</li>
+  <li>the Changes Nudge: a save dialog for each person waiting.</li>
+</ul>
+<p>
+  The app plays its own alarm sound. Once an alarm escalates, its notification turns urgent, and the
+  system's alarm sound rings instead. The desktop has no full-screen alarm (see <a href="routines-and-agenda.html#re-nag">Get reminded again until it is Done</a>).
+</p>
+<h3>Buttons on each system</h3>
+<ul>
+  <li><strong>Linux</strong>: an alarm offers <strong>Done</strong>, <strong>Snooze</strong>,
+    <strong>Not today</strong> and <strong>Open Old Brain Fix</strong>. Snooze shows the same
+    notification again with 10 min, 30 min and 1 h; <a href="../reference/glossary.html#not-today">Not today</a> shows it with <a href="../reference/glossary.html#skip">Skip</a> and Tomorrow. The
+    Nudge offers 10 min, 30 min, 1 h and Open Old Brain Fix. "Missed while Old Brain Fix was not
+    running" offers Open Old Brain Fix, and the Changes Nudge offers Send. A notification shown again
+    replaces the one before. An alarm's notification closes once its Occurrence is <a href="../reference/glossary.html#done">Done</a> or skipped, also on another Device.</li>
+  <li><strong>Windows</strong>: the same buttons. Each notification is shown anew, so Snooze and Not
+    today show their choices in a new one. The app does not close a notification once its Occurrence
+    is Done or skipped.</li>
+  <li><strong>macOS</strong>: no buttons. A click on the notification opens what it is about.</li>
+</ul>
+<h3>Example</h3>
+<p>
+  On Linux, the Routine "Water the plants" rings at 18:00. Click <strong>Snooze</strong>: the
+  notification shows again with 10 min, 30 min and 1 h. Click 30 min, and the alarm comes back at
+  18:30. There, click <strong>Done</strong>; the notification closes, and the Agenda shows the
+  Routine as done.
+</p>
+</compendium-section>
+
+<compendium-section name="speech">
+<h2>Get Transcripts and Photo Texts on the computer</h2>
+<p>
+  A <a href="../reference/glossary.html#transcript">Transcript</a> is the text of a voice recording;
+  a <a href="../reference/glossary.html#photo-text">Photo Text</a> is the text found in a photo. The
+  computer makes both itself, as the phone does.
+</p>
+<ul>
+  <li>Transcripts need the speech model. Choose it in the Settings under <strong>Speech
+    model</strong>, where the app downloads it. <strong>Use a file of my own</strong> takes a model
+    from a file instead.</li>
+  <li>Photo Texts need no download: the text recognition is part of the app.</li>
+  <li>Both run on this computer, one recording or photo at a time, while the app runs.</li>
+  <li>Recordings without a Transcript follow once the model is in place. This includes recordings
+    from the phone that were not transcribed there.</li>
+</ul>
+<p>
+  The download shows in <strong>Running</strong>, as "Downloading the speech model", with
+  <strong>Pause</strong> and <strong>Abort</strong>. Aborted, the Settings offer the speech model
+  again. See <a href="formatted-text-transcripts-photo-texts.html#transcript">Get the words of a voice recording</a> and <a href="formatted-text-transcripts-photo-texts.html#photo-text">Get the text of a photo</a>.
+</p>
+<h3>Example</h3>
+<p>
+  Your phone recorded three voice Notes before it had a speech model. Pair it with the computer,
+  then click <strong>Edit ▸ Settings…</strong>, <strong>Capture</strong>, and <strong>Base, 148
+  MB</strong>. The ring at the right of the menu bar turns while the model downloads. Then
+  <strong>Running</strong> shows "Transcribing recordings", and the three Transcripts appear in their
+  Notes one after the other.
+</p>
+</compendium-section>
+
+<compendium-section name="sync">
+<h2>Pair the computer with the phone</h2>
+<p>
+  <a href="../reference/glossary.html#pairing">Pairing</a> makes the computer and the phone trust
+  each other, so that they sync the same Notes.
+</p>
+<ul>
+  <li><strong>Sync ▸ Pair a Device</strong> shows this computer's code, as a QR code and as text
+    with its PIN. The phone scans the code from its Sync page.</li>
+  <li>The same dialog has the field <strong>Pair code</strong>. Type or paste a code the phone shows
+    there, and click <strong>Sync with this code</strong>.</li>
+  <li><strong>Sync ▸ Sync now</strong> opens Sync, which shows the same code for as long as it is
+    open.</li>
+  <li>A phone that is not paired yet is asked about first, with <strong>Trust</strong> or
+    <strong>Refuse</strong>, in a dialog over whatever is open. When the window lies behind other
+    windows, its taskbar entry flashes.</li>
+</ul>
+<p>
+  Paired Devices on the same network then sync on their own, for as long as the app runs, also in
+  the tray. While a sync runs, the small ring turns at the right end of the menu bar. When a shared
+  folder is chosen, <strong>Sync now</strong> also syncs through it at once, and the folder syncs
+  every half minute. See <a href="sharing-and-sync.html#pairing">Sync with another Device of yours</a> for the
+  shared folder, bundles and Conflicts.
+</p>
+<h3>Example</h3>
+<p>
+  On the computer, click <strong>Sync ▸ Pair a Device</strong>. On the phone, tap
+  <strong>Profile</strong>, <strong>Sync with another Device</strong> and <strong>Scan the
+  code</strong>, and point the camera at the QR code. The computer asks about the phone; click
+  <strong>Trust</strong>. Both now show the same Notes, and a Note you add on the phone appears on
+  the computer at the next sync.
+</p>
+</compendium-section>
+
+<compendium-section name="ai-port">
+<h2>Let an AI do one task on your Notes</h2>
+<p>
+  The AI port lets an AI model of your choice work on your Notes for one task. You run the model in
+  an AI client of your own; Old Brain Fix opens a door for it, and you review every change before
+  it counts. Only the desktop has the AI port.
+</p>
+<compendium-frame device="desktop" frame="desktop-app/ai-port" alt="An AI Task waiting for review on the desktop">Accept all or Reject all; nothing is kept before you accept.</compendium-frame>
+<ol>
+  <li>Click <strong>AI ▸ AI settings…</strong>. The Settings' <strong>AI…</strong> leads there
+    too.</li>
+  <li>Click <strong>Open the AI port</strong>. "AI port open" shows at the top of the window; a
+    click on it opens this page again.</li>
+  <li>Click <strong>Copy client config</strong> and paste it into the AI client.</li>
+  <li>Give the AI its task in the client. Its changes wait as an
+    <a href="../reference/glossary.html#ai-task">AI Task</a>.</li>
+  <li>Click <strong>Done, review</strong>. It lists every change with its before and after; the
+    port stays open.</li>
+  <li>Click <strong>Accept all</strong> or <strong>Reject all</strong>. The task is accepted or
+    rejected as a whole, and the port closes.</li>
+</ol>
+<p>
+  While the port is open, <strong>Review (3 changes)</strong> shows beside "AI port open" on every
+  page and dialog. It counts the changes so far and opens the review. While the AI has changed
+  nothing yet, <strong>Close the port</strong> stands there instead.
+</p>
+<p>
+  <strong>AI ▸ Review the AI Task</strong> shows the review of a task left waiting. While the port is
+  open, it shows the changes so far, or "No changes yet". <strong>Close the port</strong> then stands
+  beside <strong>Accept all</strong> and <strong>Reject all</strong>, which close the port first.
+  Tick <strong>Keep the port open for the next task</strong> beside them to keep the port open
+  instead. The next task then starts with the same token, so the AI client needs no new config. This
+  computer remembers the tick.
+</p>
+<h3>What the AI may do</h3>
+<p>
+  The AI reads the Notes, their kinds and parts, the Areas, Topics, Routines and Reminders. It also
+  reads a Note's History, the format of a Note's text and this computer's settings, Simple or
+  Advanced and the Trash setting among them. It may set a Note's text format, set up Tallies,
+  Sessions, Checklists, Shopping Lists and Frogs, and turn a Checklist into a Shopping List and back.
+  Each change waits for your review. What you recorded it only reads.
+</p>
+<p>
+  Sync goes on meanwhile. The AI's changes stay on this computer and go nowhere until you accept
+  them. Your other Devices get them at the next sync after that (see
+  <a href="sharing-and-sync.html#ai-task">Let an AI work on your Notes</a>).
+</p>
+<h3>Example</h3>
+<p>
+  Open the port and paste the config into your AI client. Ask it: <code>Fix the typos in my
+  Household Notes</code>. The client works, and the top of the window shows <strong>Review (1
+  change)</strong>. Click <strong>Done, review</strong>: the review shows the change, "Kitchen tap
+  drps" before and "Kitchen tap drips" after. Click <strong>Accept all</strong>, then sync the phone.
+</p>
+<h3>Technical details</h3>
+<p>
+  The port is reachable only with its token. Under <strong>Who may connect</strong> you choose
+  between this computer alone, the default, where the port listens on 127.0.0.1, and Docker
+  containers on this computer.
+</p>
+</compendium-section>
+
+<compendium-section name="ask">
+<h2>Ask about your Notes</h2>
+<p>
+  Ask sends your question to an AI model you choose. The model searches your Notes, reads the ones
+  it needs, and answers with links to them. Asking is experimental and off at first.
+</p>
+<h3>Ask from the home screen</h3>
+<p>
+  To ask without opening the app first, put the <strong>Ask</strong> widget on the phone's home
+  screen: a tap opens Ask at once. On the iPhone, edit the Capture widget and choose Ask, or add
+  the Ask control to Control Center. Example: in the supermarket, tap the widget and type "Which
+  shampoo did I note for the kids?".
+</p>
+<h3>Switching it on and choosing a provider</h3>
+<p>
+  On the desktop, <strong>AI (experimental)</strong> at the top of the <strong>AI</strong> menu, or
+  of the AI settings, switches it on, for this computer only. While it is off, there is no Ask panel,
+  no <strong>AI ▸ Ask…</strong>, no Ctrl+J and no <strong>Ask panel</strong> card in the AI
+  settings. A provider and key entered before stay kept. The AI port works either way.
+</p>
+<p>
+  Old Brain Fix provides no model and no account. Under <strong>Ask panel</strong> in the AI
+  settings, which the ⚙ beside the panel's heading opens, you choose:
+</p>
+<ul>
+  <li><strong>Anthropic (Claude)</strong>, or an OpenAI-compatible provider such as DeepSeek,
+    OpenRouter, Ollama or LM Studio, with its base URL. An empty base URL asks Ollama on this
+    computer.</li>
+  <li>the model;</li>
+  <li>your own API key. A model on this computer needs none. For Anthropic this is an API key from
+    the Claude Console, billed by use there; a Claude Pro or Max subscription does not include
+    it.</li>
+  <li>for an OpenAI-compatible provider, <strong>Let the model think</strong>, off at first. Off, the
+    model is asked to answer without thinking first. A model that always thinks, such as qwen3:4b,
+    thinks anyway, and its thoughts are left out of the answer. A provider that does not take this
+    request is asked again without it. Like the key, this setting stays on this computer.</li>
+</ul>
+<p>
+  Under <strong>Models tried with Ask</strong> the card names the models tried in Ollama with the
+  test questions of Old Brain Fix, on a processor without a graphics card. Each shows its size on
+  disk, the memory it needs, how it did, and its licence.
+</p>
+<h3>Asking</h3>
+<p>
+  The line under the panel's heading names the provider and the model. While the provider cannot be
+  asked, a line under the question field says what is missing, with <strong>AI settings…</strong>,
+  and <strong>Ask</strong> waits.
+</p>
+<ul>
+  <li>The model searches your Notes several times in its own words, reads the Notes it uses and
+    links them in its answer. A click on a link, or on a title under <strong>From these
+    Notes</strong>, opens the Note over the panel.</li>
+  <li><strong>Also read</strong> lists the other Notes the model read in full for this question. A
+    small local model often uses them without linking them.</li>
+  <li>The model answers only from the Notes it read for this question, never from general knowledge.
+    When they hold nothing about it, it says "That's not in your Notes".</li>
+  <li>A link to a Note the model did not read is removed, its words stay, and the answer says
+    <strong>A source could not be checked</strong>.</li>
+  <li>While a question is asked, the line under it says whom it asks and, once the model has read
+    Notes, how many, such as "reading 3 Notes". <strong>Stop</strong> puts the question back into
+    the field.</li>
+  <li>A question that gets no answer goes back into the field. Why, and what to do, stays under it
+    until you ask again. <strong>Details…</strong> shows the provider's own words, with
+    <strong>Report</strong>.</li>
+</ul>
+<p>
+  The questions stand one below the other, the oldest first, each at the right in a tinted bubble,
+  with its answer under it at the left. A new question is asked after the answers before it, so you
+  can ask on. <strong>Edit</strong> beside a question puts it into the field to change and ask
+  again. It is then asked after all the others, and the first wording stays where it was. Up and Down in the field step through the last 100
+  questions asked on this computer, also after <strong>Start over</strong>. Start over drops the
+  questions on screen.
+</p>
+<h3>Keeping an answer</h3>
+<ul>
+  <li><strong>Keep as Note</strong> saves the question and its answer, with its links, as a new Note
+    in Unsorted.</li>
+  <li><strong>Add to Note…</strong> adds the same to a Note you pick, as a Section. "Added to" with
+    the Note's title shows under the answer and opens it.</li>
+  <li><strong>Copy text</strong> puts the answer alone on the clipboard, as Markdown with its
+    links.</li>
+  <li><strong>Save as Markdown…</strong> saves the answer as a file named after the question.</li>
+  <li><strong>Report answer</strong> opens your mail app with a mail to the developer. It holds the
+    question, the answer, the provider, the model and the app's version, nothing else. A long answer
+    is cut to fit, and the mail says so. Nothing is sent until you send the mail.</li>
+</ul>
+<p>
+  An answer without words offers neither Copy text nor Save as Markdown…, and a question not
+  answered offers none of these. While <strong>Changes</strong> is On and you ask the model to change
+  something, such as "sort what's new" into Areas and Topics, its changes wait as an AI Task. The
+  panel says so, and <strong>Review</strong> shows them to accept or reject as a whole (see
+  <a href="desktop-app.html#ai-port">Let an AI do one task on your Notes</a>).
+</p>
+<p>
+  The <strong>Changes</strong> badge stands left of the question field, beside the model's badge. It
+  is On at first. One click switches it Off, and another On again; no list opens. While it is Off,
+  the model is told that it only reads and gets no way to change a Note. A change it tries anyway is
+  refused, and no AI Task opens. While a question is asked, the badge is greyed. The switch stays on
+  this computer: it is not synced and is in no Backup.
+</p>
+<h3>What is sent, and what stays</h3>
+<p>
+  Only what the model finds and reads is sent to the provider:
+</p>
+<ul>
+  <li>the names of your Areas, Topics and tags;</li>
+  <li>your Routines and Reminders with their check-offs, when the model lists them;</li>
+  <li>the titles and short excerpts of the Notes its searches find;</li>
+  <li>the Notes it reads in full, with their Sections, Transcripts, Photo Texts,
+    <a href="../reference/glossary.html#attachment-text">Attachment Texts</a> and
+    <a href="../reference/glossary.html#capture-context">Capture Context</a>: when and where a Note
+    was captured, the calendar event and the Bluetooth device.</li>
+</ul>
+<p>
+  Notes and Areas Hidden from AI are never sent, not even as a count. The key, the switch, the
+  questions and their answers stay on this computer: they are not synced and are in no Backup. The
+  questions stay when the list shows another place, a link is followed or the app starts again,
+  until Start over drops them. A Note Hidden from AI since then is left out of them.
+</p>
+<h3>On the phone</h3>
+<p>
+  On the phone, <strong>Ask (experimental)</strong> in the Settings, offered in Advanced only,
+  switches Ask on for this phone. The switch is not synced, and it stays on in Simple. Once it is on, <strong>Ask</strong> shows on
+  the Dashboard. The ⚙ in the Ask page's bar opens <strong>Provider</strong>, with the same choices
+  as the desktop. The API key is hidden as you type it, until the eye beside it shows it.
+</p>
+<ul>
+  <li>Each Device has its own provider. The phone asks it directly, with no computer running.</li>
+  <li>A model on your computer is reached by its address on the home network, such as
+    <code>http://192.168.1.20:11434/v1</code>, at home or through your VPN.</li>
+  <li>The phone's model reads the Notes the phone holds, as they were at its last sync. Mark private
+    Notes and Areas <strong>Hidden from AI</strong> before you ask.</li>
+  <li>Before the first question, and whenever you enter another provider, address or model, the
+    phone names the provider, the model, its address and what is sent. Nothing is sent before you
+    tap <strong>Allow</strong>; <strong>Not now</strong> sends nothing.</li>
+  <li><strong>Earlier questions</strong>, beside the field, lists the last 100 questions asked on
+    this phone, the newest first. Tap one to put it into the field; with a keyboard attached, Up and Down step through them. Start over leaves them.</li>
+  <li>While the provider is not set up, the question field says what is missing, and <strong>Set up
+    provider</strong> opens Provider.</li>
+  <li>While a question is asked, the line under it says "Asking Anthropic…" with the provider's name,
+    then how many Notes were read. <strong>Stop</strong> stops it before the model reads more.</li>
+  <li><strong>Share to an app</strong> hands the answer to another app; the phone has no Save as
+    Markdown…. The other buttons work as on the desktop.</li>
+</ul>
+<p>
+  The phone keeps the key in its secure storage. While Ask is off, the Dashboard has no Ask and the
+  Sync page no <strong>Address by hand</strong>.
+</p>
+<h3>Example</h3>
+<p>
+  Ollama runs on your computer with the model qwen3:4b. Tick <strong>AI (experimental)</strong> at the top of the <strong>AI</strong> menu, press Ctrl+J and click ⚙. Choose an
+  OpenAI-compatible provider, leave the base URL empty, and type <code>qwen3:4b</code> as the model.
+  Type <code>Where are the winter tyres?</code> and press Enter. The line under the question says
+  "reading 2 Notes". The answer says the tyres are in the garage loft, with a link to your Note
+  "Winter tyres", which also stands under <strong>From these Notes</strong>.
+</p>
+<h3>Technical details</h3>
+<p>
+  An <code>http://</code> address is allowed only for this computer or the home network. A model on
+  this computer needs no API key.
+</p>
+</compendium-section>
+
+<compendium-section name="ask-model">
+<h2>Pick the model for a question</h2>
+<p>
+  The model's badge beside the question field shows the model asked. Its list holds the models your
+  provider offers, as the provider names them: the models Ollama has on that computer, or those of
+  your Anthropic or other account. The model you
+  pick or type is asked for this question and every later one on this Device, until you pick
+  another. The provider's settings show it as their model.
+</p>
+<ul>
+  <li>When the provider gives no list, type the model's name into <strong>Other model…</strong> at
+    the end of the list.</li>
+  <li>Asking for the list sends your API key to the provider, never a Note.</li>
+  <li>The list is not asked for while the AI is off, or while the address or the key cannot be used.
+    On the phone it is asked for only once you allowed that provider.</li>
+  <li>The x beside a model takes it off the list on this Device only, for models you never use.
+    Picking or typing it again brings it back.</li>
+  <li>The model and the models taken off stay on this Device, like the key. They are not synced and
+    are in no Backup.</li>
+  <li>On the phone, a model not asked before is named again, with what is sent, before its first
+    question. Nothing is sent before you tap <strong>Allow</strong>.</li>
+  <li>On the phone, the badge above the question field shows the model asked. A tap opens its list,
+    with the model asked ticked. Tap another to pick it, or type a name into <strong>Other
+    model…</strong> at the end. While a question is asked, the badge does nothing.</li>
+  <li>On the desktop, the badge stands left of the question field. A click opens its list, with the
+    model asked marked. Click another to pick it, or type a name into <strong>Other model…</strong>
+    and press Enter. While a question is asked, the badge is greyed. A long name is cut short on the
+    badge; pointing at it shows the whole name. With no model entered, the badge says
+    <strong>None</strong>.</li>
+</ul>
+<h3>Example</h3>
+<p>
+  On the desktop, click the model's badge. Its list holds qwen2.5:3b, qwen3:4b, llama3.2:3b and
+  gemma3:4b. Click the x beside gemma3:4b, which
+  you never use: it leaves the list. Click llama3.2:3b and ask <code>What is the wifi
+  password?</code>. That question, and every later one, goes to llama3.2:3b, and the AI settings now
+  show llama3.2:3b as the model.
+</p>
+</compendium-section>
+
+<compendium-section name="ask-chats">
+<h2>Keep several chats with Ask</h2>
+<p>
+  A chat is the list of questions and answers on screen. You can keep several and switch between
+  them.
+</p>
+<ul>
+  <li><strong>New chat</strong> keeps the chat on screen and leaves you an empty one.</li>
+  <li><strong>Chats</strong> lists the earlier chats, the one you left last first, each by its first
+    question. The chat you open takes the place of the one on screen, which goes first in the list,
+    so nothing is lost.</li>
+  <li>Both buttons show while no question is being asked; Chats only once there is an earlier
+    chat.</li>
+  <li><strong>Start over</strong> deletes the chat on screen only. To delete an earlier chat, open it
+    and press Start over.</li>
+  <li>Up to 50 earlier chats are kept; after that the oldest goes.</li>
+  <li>Like the chat on screen, they stay on this Device. They are not synced and are in no Backup,
+    and a Note Hidden from AI since then is left out of them.</li>
+</ul>
+<h3>Example</h3>
+<p>
+  You asked <code>Where is my passport?</code> and got your answer. Click <strong>New chat</strong>:
+  the panel is empty. Ask <code>What is the wifi password?</code>. Later, click
+  <strong>Chats</strong>: it lists "Where is my passport?". Click it, and that chat is back on screen,
+  while the wifi chat moves to the top of the list.
+</p>
+</compendium-section>
+
+<compendium-section name="ask-away">
+<h2>Sync from away from home</h2>
+<p>
+  Old Brain Fix builds no remote access of its own. A VPN you run outside the app carries the
+  connection between the paired phone and computer. A VPN is a private tunnel into your home
+  network.
+</p>
+<ul>
+  <li>A VPN that routes your home network to the phone, such as WireGuard on the router, needs
+    nothing more. The phone reaches the computer at the address it found it at home.</li>
+  <li>Tailscale gives the computer another address and does not carry the network's discovery. Give
+    the phone the computer's Tailscale name, such as <code>desk.tail1234.ts.net</code>, or its
+    Tailscale address. Type it under <strong>Address by hand</strong>, below the computer in
+    <strong>Paired Devices</strong>.</li>
+  <li>Add a colon and a port only when the computer hosts on another port than the one it was last
+    found at.</li>
+</ul>
+<p>
+  The phone tries the computer where this network finds it first, then at its
+  <a href="../reference/glossary.html#address-by-hand">Address by hand</a>, then where it was last.
+  Automatic sync takes the same way, so the phone syncs from away too. The address stays on this
+  phone: it is not synced, and it goes when the computer is forgotten.
+</p>
+<p>
+  The field shows while <strong>Ask (experimental)</strong> is on. While it is off, an address typed
+  before stays, and sync still tries it. Ask on the phone needs none of this: it asks the phone's
+  own provider (see <a href="desktop-app.html#ask">Ask about your Notes</a>).
+</p>
+<h3>Example</h3>
+<p>
+  At home, the phone and the computer "Desk" are paired, and both run Tailscale. On the phone, type
+  <code>desk.tail1234.ts.net</code> under <strong>Address by hand</strong> below Desk. On the train,
+  you add a Note on the phone. The phone does not find Desk on the train's network, tries
+  desk.tail1234.ts.net, and syncs the Note to the computer at home.
+</p>
+<h3>Technical details</h3>
+<ul>
+  <li>At every address, the phone trusts only the certificate it paired with. A device that answers
+    there in the computer's place gets nothing.</li>
+  <li>An address that is none, or a port outside 1 to 65535, is named under the field and not
+    kept.</li>
+</ul>
+</compendium-section>
+
+<compendium-section name="vault">
+<h2>Take your Notes to another app</h2>
+<p>
+  A <a href="../reference/glossary.html#vault">vault</a> is a folder of Markdown files, which apps
+  such as Obsidian read. Only the desktop writes one. <strong>File ▸ Export as vault…</strong> asks
+  for a folder and writes a new folder inside it, so nothing already in that folder changes.
+</p>
+<ul>
+  <li>Each Area becomes a folder, each Topic a folder inside it.</li>
+  <li>Each Note becomes a Markdown file, named by its first line and the day it was captured.</li>
+  <li>Its Sections become dated parts, its Lines a task list, a Tally's entries a table, and a
+    Session's Tallies links.</li>
+  <li>Its photos, recordings and files go into an <code>attachments</code> folder beside it.</li>
+  <li>Its text is written as it is. A link to another Note becomes a link to that Note's file, which
+    Obsidian and git hosts follow.</li>
+  <li>What Markdown does not show is kept as properties at the top of the file. This includes the
+    capture time, the Area, the Importance, and the Routines and Reminders with their
+    check-offs.</li>
+</ul>
+<p>
+  Everything this computer holds goes in, Notes of other people in Shared Areas with their author,
+  and Notes Hidden from AI too. Where and with what a Note was captured does not go in. Writing can
+  take a while. You can close the dialog; the top of the window says <strong>Vault written</strong>
+  when it is done, and a click on it shows how many Notes went into which folder.
+</p>
+<h3>Limits</h3>
+<ul>
+  <li>The folder is not encrypted. Keep it where only you can read it.</li>
+  <li>The vault is a copy at one moment. It is not kept current, and nothing you change in it comes
+    back by itself. Export again for a new one.</li>
+  <li>A Backup remains the way to keep everything (see
+    <a href="backups-locks-and-privacy.html#set-up">Set up Backups</a>).</li>
+</ul>
+<h3>Coming back from a vault</h3>
+<p>
+  On the first start of an empty Old Brain Fix, click <strong>Rebuild from a vault</strong>, beside
+  <strong>Restore from a Backup</strong>, and choose the vault's folder.
+</p>
+<ul>
+  <li>Each Note comes back with its properties. Every Note, Area and Topic is new and yours; Shared
+    Areas come back as your own private ones.</li>
+  <li>A Markdown or text file you made in the other app becomes a new Note with its text, its tags
+    and its file's date. It goes into the Area of its first folder and the Topic of its second.</li>
+  <li>Your other Devices do not sync with the rebuilt Notes. Empty them, and pair them again.</li>
+  <li>A folder without a Markdown or text file, an Old Brain Fix that already holds Notes, or a vault
+    of a newer version rebuilds nothing. The top of the window says why.</li>
+</ul>
+<h3>Example</h3>
+<p>
+  Click <strong>File ▸ Export as vault…</strong> and choose your Documents folder. A new folder
+  starting with <code>oldbrainfix-vault-</code> appears there. Inside it, the folder
+  <code>Household/Repairs</code> holds a Markdown file for the Note "Kitchen tap drips", named after
+  that first line and its capture day. Open the vault in Obsidian, and the Note's links to other
+  Notes work there too.
+</p>
+<h3>Technical details</h3>
+<p>
+  The new folder is named <code>oldbrainfix-vault-</code> followed by the date. The properties are
+  YAML front matter at the top of each Markdown file, one property per line, its value written as
+  JSON. They hold the Note's id, capture time, Area, Topic, Importance, author, kind, Routines and
+  Reminders with their check-offs, Frogs, attached files and Sections. A rebuild reads them back;
+  a file made elsewhere becomes a Note as an Import makes one.
+</p>
+</compendium-section>
+
+<compendium-section name="look">
+<h2>Change the theme and the size</h2>
+<h3>Theme</h3>
+<p>
+  <strong>View ▸ Theme</strong> offers <strong>System</strong>, <strong>Light</strong> and
+  <strong>Dark</strong>. System shows the window light or dark as the computer is set, and changes
+  with it. The choice is kept on this computer. The question marks in the background move in
+  parallax, as on the phone. The desktop reads no "remove animations" setting, so they never
+  stop.
+</p>
+<h3>Text size</h3>
+<p>
+  <strong>Text size</strong> changes the size of the text alone: <strong>Normal</strong>, the
+  start, <strong>Larger</strong> or <strong>Largest</strong>. It grows the text of Notes, Lines,
+  Sections, the Agenda's rows and Ask's answers, as they read and while you type them. On the
+  desktop the words of buttons and labels grow with it, and icons keep their size. On the phone
+  buttons, icons, menus and the words around them keep their size.
+</p>
+<p>
+  On the desktop, Text size is in <strong>View ▸ Text size</strong> and in the Settings under "This
+  computer". <strong>Ctrl+Plus</strong> (or Ctrl+=) makes the text a step larger, and
+  <strong>Ctrl+Minus</strong> a step smaller. Each Device keeps its own size, and a Backup brings it
+  back.
+</p>
+<h3>Bigger text and icons</h3>
+<p>
+  <strong>Bigger text and icons</strong>, under "This computer" in the Settings, is off at first. It
+  says: "Text, icons and buttons show 1.3 times their size on this computer." It zooms the whole
+  window and is kept on this computer only. Text size comes on top of it. The phone's switch for the
+  same is <strong>Fat fingers</strong> in Settings ▸ Look.
+</p>
+<h3>Date format</h3>
+<p>
+  <strong>Date format</strong> under Look writes every date in numbers <strong>As the
+  phone's region</strong> does (on the desktop, the computer's region), as at first, or as <strong>15.12.2026</strong>,
+  <strong>15/12/2026</strong>, <strong>2026-12-15</strong> or <strong>12/15/2026</strong>. It is your setting: chosen once, it
+  goes to all your Devices. Dates in words, such as "December 15", stay in the app's language.
+  So an English phone in Berlin writes 21.12.2026 and one in London 21/12/2026; where no region is known, the language decides.
+</p>
+<h3>First day of the week</h3>
+<p>
+  <strong>First day of the week</strong>, under Date format, sets the day your weeks begin on:
+  <strong>As the phone's region</strong> (on the desktop, the computer's region), as at first, or
+  <strong>Monday</strong>, <strong>Sunday</strong> or <strong>Saturday</strong>. It counts "This
+  week" of a Tally's Check field, the weeks of a Routine's history and of a Session, and the order of
+  the Month calendar. Like Date format, it goes to all your Devices. So an English phone in Berlin
+  can start its weeks on Monday.
+</p>
+<h3>Show taps</h3>
+<p>
+  Every click that does something shows a green "!" above the pointer, which grows and fades within a
+  second. It is the sign that the click was taken. A button, a card, a row, a menu entry, a chip, a
+  switch, a checkbox and a choice show it. A click into a text field, a drag and a greyed button show
+  none. An action that takes longer than half a second, such as an Import or a question to Ask,
+  shows a second "!" once it is done: green when it worked, red when it failed.
+</p>
+<p>
+  On the desktop the "!" shows for mouse clicks, inside the window, also in a Note's own window and
+  the capture popup. A click by the keyboard shows none, and the "!" always grows and fades. On the
+  phone, with the system's "remove animations", it stands still and goes after the same time.
+  <strong>Show taps</strong>, on from the start, switches both signs off: under "This computer" in
+  the desktop Settings, and under Look on the phone.
+</p>
+<h3>Simple and Advanced</h3>
+<p>
+  Settings ▸ Help holds "Complexity": <strong>Simple</strong> or <strong>Advanced</strong>. It is a
+  setting of you as a person, the same on all your own Devices (see
+  <a href="getting-started.html#start-new">Start new</a>). In Simple the desktop leaves out Tally,
+  Session, Frog and Topic in +; Frog, Session and Make it a Tally in a Note's menus and the Note
+  dialog; New Topic in an Area's menu; the format bar; and the choice of a role when sharing an Area.
+  What you made before stays visible and usable.
+</p>
+<h3>Example</h3>
+<p>
+  Press Ctrl+Plus once: the text of the cards grows to Larger. Press it again: Largest. A third press
+  changes nothing, as Largest is the end. Press Ctrl+Minus twice to come back to Normal.
+</p>
+<h3>Technical details</h3>
+<p>
+  Larger is 1.15 times the normal text size, Largest 1.3 times. Bigger text and icons zooms by 1.3.
+  On the phone, Text size comes on top of Fat fingers and the system's font size.
+</p>
+</compendium-section>
+
+<compendium-section name="missing">
+<h2>Know what only the phone has</h2>
+<p>
+  These stay on the phone:
+</p>
+<ul>
+  <li>The <a href="../reference/glossary.html#app-lock">App Lock</a> and
+    <a href="../reference/glossary.html#area-lock">Area Locks</a> (see
+    <a href="backups-locks-and-privacy.html#app-lock">Lock the app with a PIN</a>).</li>
+  <li>The <a href="../reference/glossary.html#calendar-page">Calendar page</a>, and appointments from
+    the calendar on the Agenda.</li>
+  <li>The full-screen alarm.</li>
+  <li>The Google backup.</li>
+  <li>Photos from a camera. On the desktop, photos come from a file, the clipboard or a drop.</li>
+  <li>A full Capture Context. A Note captured on the desktop keeps only its time, without the place,
+    the source app, the calendar event or the Bluetooth device. There are no
+    <a href="../reference/glossary.html#named-place">Named Places</a> to manage. The Capture Context
+    of a Note from the phone shows in full.</li>
+</ul>
+<h3>Example</h3>
+<p>
+  You want a photo of a receipt in a Note on the computer. Copy the picture of the scanned receipt.
+  Show All Notes, press Ctrl+N, and press Ctrl+V in the quick note's empty field: the picture
+  becomes the Note's photo. Or take the photo with the phone, and it reaches the computer at the next sync.
+</p>
+</compendium-section>

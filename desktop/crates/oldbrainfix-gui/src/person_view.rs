@@ -50,6 +50,12 @@ pub enum SendBack {
     Offered,
     /// The card file was saved; what to do with it shows instead.
     Saved,
+    /// Taken in an exchange nearby (obf-1332) that carried the own
+    /// Profile across too.
+    Exchanged,
+    /// Taken in an exchange nearby whose other Device did not confirm the
+    /// own Profile: said, and "Send yours back" offered as a file.
+    NotAcross,
 }
 
 /// Where comparing a person's short code stands.
@@ -182,6 +188,16 @@ pub fn form(
             }
             SendBack::Saved => {
                 ui.label(RichText::new(t.person_send_back_saved(shown)).color(text));
+            }
+            SendBack::Exchanged => {
+                ui.label(RichText::new(t.desk_person_exchanged(shown)).color(text));
+            }
+            SendBack::NotAcross => {
+                let error = ui.visuals().error_fg_color;
+                ui.label(RichText::new(t.desk_person_not_across(shown)).color(error));
+                if crate::alt_keys::button(ui, t.person_send_back(), text).clicked() {
+                    actions.push(PersonAction::SendBack);
+                }
             }
         }
     }

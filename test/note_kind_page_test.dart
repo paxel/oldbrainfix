@@ -419,7 +419,7 @@ void main() {
     expect(notes.textSetAt(id), setAt);
   });
 
-  group('"Add a Line"', () {
+  group('a tap under the Lines', () {
     /// The field of the Line [shown] keyed [prefix], `new-1` for the
     /// first new one.
     Finder lineField(String prefix, String shown) => find.descendant(
@@ -428,150 +428,94 @@ void main() {
     );
 
     for (final prefix in ['checklist', 'shopping']) {
-      testWidgets(
-        'of a ${prefix == 'checklist' ? 'Checklist' : 'Shopping '
-                  'List'} puts the cursor into a new Line after the Lines, once',
-        (tester) async {
-          final semantics = tester.ensureSemantics();
-          final id = notes.capture('Trip\nPassport\nTickets').id;
-          if (prefix == 'checklist') {
-            Checklists(store).make(id);
-          } else {
-            ShoppingLists(store).make(id);
-          }
+      testWidgets('of a ${prefix == 'checklist' ? 'Checklist' : 'Shopping '
+                    'List'} puts the cursor at the end of the last Line, '
+          'without a new one; Return there makes one (obf-1374)', (
+        tester,
+      ) async {
+        final id = notes.capture('Trip\nPassport\nTickets').id;
+        if (prefix == 'checklist') {
+          Checklists(store).make(id);
+        } else {
+          ShoppingLists(store).make(id);
+        }
 
-          /// The ids and texts of its Lines.
-          List<(String, String)> stored() => prefix == 'checklist'
-              ? [
-                  for (final l in Checklists(store).byNote(id)!.lines)
-                    (l.id, l.text),
-                ]
-              : [
-                  for (final l in ShoppingLists(
-                    store,
-                  ).byNote(id, deviceWallClock)!.lines)
-                    (l.id, l.text),
-                ];
-          final tickets = stored().last.$1;
-          await edit(tester, id);
-          final add = key('$prefix-add-line');
+        /// The ids and texts of its Lines.
+        List<(String, String)> stored() => prefix == 'checklist'
+            ? [
+                for (final l in Checklists(store).byNote(id)!.lines)
+                  (l.id, l.text),
+              ]
+            : [
+                for (final l in ShoppingLists(
+                  store,
+                ).byNote(id, deviceWallClock)!.lines)
+                  (l.id, l.text),
+              ];
+        final passport = stored().first.$1;
+        final tickets = stored().last.$1;
+        await edit(tester, id);
+        // Opened as it is: no cursor, no keyboard, no "Add a Line".
+        expect(key('$prefix-add-line'), findsNothing);
+        expect(find.text('Add a Line'), findsNothing);
+        for (final line in [passport, tickets]) {
           expect(
-            find.descendant(of: key(prefix), matching: add),
-            findsOneWidget,
+            tester
+                .widget<TextField>(lineField(prefix, line))
+                .focusNode!
+                .hasFocus,
+            isFalse,
           );
-          final hint = tester
-              .widget<TextField>(
-                find.descendant(of: add, matching: find.byType(TextField)),
-              )
-              .decoration
-              ?.hintText;
-          expect(hint, 'Add a Line');
-          expect(
-            tester.getSemantics(add),
-            isSemantics(label: 'Add a Line', hasTapAction: true),
-          );
-          // Under the Lines.
-          final last = key('$prefix-field-$tickets');
-          expect(
-            tester.getTopLeft(add).dy,
-            greaterThanOrEqualTo(tester.getBottomLeft(last).dy),
-          );
-          await tap(tester, add);
-          final typed = lineField(prefix, 'new-1');
-          expect(typed, findsOneWidget);
-          expect(tester.widget<TextField>(typed).focusNode!.hasFocus, isTrue);
-          expect(
-            tester.getTopLeft(typed).dy,
-            greaterThanOrEqualTo(tester.getBottomLeft(last).dy),
-          );
-          expect(
-            tester.getTopLeft(add).dy,
-            greaterThanOrEqualTo(tester.getBottomLeft(typed).dy),
-          );
-          // Again while the new Line is empty: the cursor stays there.
-          await tap(tester, add);
-          expect(lineField(prefix, 'new-2'), findsNothing);
-          expect(tester.widget<TextField>(typed).focusNode!.hasFocus, isTrue);
+        }
+        expect(tester.testTextInput.isVisible, isFalse);
+        final below = key('$prefix-below-lines');
+        expect(
+          find.descendant(of: key(prefix), matching: below),
+          findsOneWidget,
+        );
+        // Under the Lines, big enough for a finger, and showing nothing.
+        final last = lineField(prefix, tickets);
+        expect(
+          tester.getTopLeft(below).dy,
+          greaterThanOrEqualTo(tester.getBottomLeft(last).dy),
+        );
+        expect(tester.getSize(below).height, greaterThanOrEqualTo(40));
+        expect(
+          find.descendant(of: below, matching: find.byType(Text)),
+          findsNothing,
+        );
+        await tester.ensureVisible(below);
+        await tester.pumpAndSettle();
+        await tap(tester, below);
+        final lastField = tester.widget<TextField>(last);
+        expect(lastField.focusNode!.hasFocus, isTrue);
+        expect(tester.testTextInput.isVisible, isTrue);
+        final controller = lastField.controller!;
+        expect(
+          controller.selection,
+          TextSelection.collapsed(offset: controller.text.length),
+        );
+        expect(lineField(prefix, 'new-1'), findsNothing);
 
-          await tester.enterText(typed, '${lineStart}Snacks');
-          await tester.pumpAndSettle();
-          await leave(tester);
-          expect(stored().map((l) => l.$2), ['Passport', 'Tickets', 'Snacks']);
-          semantics.dispose();
-        },
-      );
+        // Return at its end makes a new Line under it.
+        tester.testTextInput.updateEditingValue(
+          TextEditingValue(
+            text: '${controller.text}\n',
+            selection: TextSelection.collapsed(
+              offset: controller.text.length + 1,
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final typed = lineField(prefix, 'new-1');
+        expect(typed, findsOneWidget);
+        expect(tester.widget<TextField>(typed).focusNode!.hasFocus, isTrue);
+        await tester.enterText(typed, '${lineStart}Snacks');
+        await tester.pumpAndSettle();
+        await leave(tester);
+        expect(stored().map((l) => l.$2), ['Passport', 'Tickets', 'Snacks']);
+      });
     }
-
-    testWidgets('of a Checklist puts the new Line after the open ones', (
-      tester,
-    ) async {
-      final id = notes.capture('Trip\nPassport\nTickets').id;
-      final lists = Checklists(store)..make(id);
-      String lineId(String text) =>
-          lists.byNote(id)!.lines.firstWhere((l) => l.text == text).id;
-      lists.check(lineId('Tickets'));
-      final passport = key('checklist-field-${lineId('Passport')}');
-      final tickets = key('checklist-field-${lineId('Tickets')}');
-      await edit(tester, id);
-      await tap(tester, key('checklist-add-line'));
-      final typed = lineField('checklist', 'new-1');
-      expect(
-        tester.getTopLeft(typed).dy,
-        greaterThanOrEqualTo(tester.getBottomLeft(passport).dy),
-      );
-      expect(
-        tester.getBottomLeft(typed).dy,
-        lessThanOrEqualTo(tester.getTopLeft(tickets).dy),
-      );
-      await tester.enterText(typed, '${lineStart}Snacks');
-      await tester.pumpAndSettle();
-      await leave(tester);
-      expect(lists.byNote(id)!.lines.map((l) => l.text), [
-        'Passport',
-        'Snacks',
-        'Tickets',
-      ]);
-    });
-
-    testWidgets('of a Shopping List puts the new Line before the struck '
-        'ones', (tester) async {
-      final id = notes.capture('Trip\nPassport\nTickets').id;
-      final lists = ShoppingLists(store)..make(id);
-      final passport = lists.byNote(id, deviceWallClock)!.lines.first.id;
-      lists.check(passport, deviceWallClock);
-      final tickets = lists
-          .byNote(id, deviceWallClock)!
-          .lines
-          .firstWhere((l) => l.text == 'Tickets')
-          .id;
-      await edit(tester, id);
-      final open = key('shopping-field-$tickets');
-      final struck = key('shopping-field-$passport');
-      expect(
-        tester.getTopLeft(struck).dy,
-        greaterThanOrEqualTo(tester.getBottomLeft(open).dy),
-      );
-      await tap(tester, key('shopping-add-line'));
-      final typed = lineField('shopping', 'new-1');
-      expect(
-        tester.getTopLeft(typed).dy,
-        greaterThanOrEqualTo(tester.getBottomLeft(open).dy),
-      );
-      expect(
-        tester.getBottomLeft(typed).dy,
-        lessThanOrEqualTo(tester.getTopLeft(struck).dy),
-      );
-      await tester.enterText(typed, '${lineStart}Snacks');
-      await tester.pumpAndSettle();
-      await leave(tester);
-      expect(
-        [
-          for (final l in lists.byNote(id, deviceWallClock)!.lines)
-            if (!l.struck) l.text,
-        ],
-        ['Tickets', 'Snacks'],
-      );
-    });
   });
 
   group('the full card', () {

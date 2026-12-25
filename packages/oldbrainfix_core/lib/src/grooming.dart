@@ -906,7 +906,15 @@ class Grooming {
   /// characters from the app's scheme, in any case of ASCII letters, up
   /// to a blank, a control character or one of `"'()<>[]\|` and the
   /// backtick, read by [AppLink.parse]. Any other text stays as it is.
-  static String relinked(String text, Set<String> from, String to) {
+  static String relinked(String text, Set<String> from, String to) =>
+      relinkedBy(text, (id) => from.contains(id) ? to : null);
+
+  /// [text] with every app link to a Note that [to] gives another Note
+  /// for pointing at that Note instead, the others as they are, the links
+  /// found as [relinked] finds them: a Pack taken back from a Backup or
+  /// taken over from a Legacy space points its links at the copies so
+  /// (obf-1391).
+  static String relinkedBy(String text, String? Function(String id) to) {
     final lower = String.fromCharCodes([
       for (final c in text.codeUnits) c >= 0x41 && c <= 0x5A ? c | 0x20 : c,
     ]);
@@ -922,10 +930,11 @@ class Grooming {
       out.write(text.substring(at, start));
       final run = text.substring(start, end);
       final link = AppLink.parse(run);
-      if (link != null &&
-          link.kind == AppLinkKind.note &&
-          from.contains(link.target)) {
-        out.write(AppLink(AppLinkKind.note, to).url);
+      final target = link != null && link.kind == AppLinkKind.note
+          ? to(link.target ?? '')
+          : null;
+      if (target != null) {
+        out.write(AppLink(AppLinkKind.note, target).url);
       } else {
         out.write(run);
       }

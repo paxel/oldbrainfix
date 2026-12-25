@@ -358,8 +358,24 @@ fn the_card_copies_a_checklist_as_a_task_list_with_html_beside_it() -> TestResul
 #[test]
 fn the_editor_copies_a_shopping_list_its_struck_lines_checked_at_the_end() -> TestResult {
     let store = store()?;
-    let note = Notes::new(&store).capture("Shop\n✓ Eggs\nMilk", None, None)?;
-    ShoppingLists::new(&store).make(&note.id)?;
+    let note = Notes::new(&store).capture("Shop\nEggs\nMilk", None, None)?;
+    let lists = ShoppingLists::new(&store);
+    lists.make(&note.id)?;
+    let wall = |at: chrono::DateTime<chrono::Utc>| at.naive_utc();
+    let eggs = lists
+        .by_note(&note.id, &wall)?
+        .ok_or("a Shopping List")?
+        .lines
+        .into_iter()
+        .find(|l| l.text == "Eggs")
+        .ok_or("Eggs")?
+        .id;
+    // A week, as a new Line checked is gone (obf-1356).
+    lists.set_reappear(
+        &eggs,
+        oldbrainfix_core::Reappear::After(1, oldbrainfix_core::ReappearUnit::Week),
+    )?;
+    lists.check(&eggs, &wall)?;
     let copied = Copied::default();
     let mut app = App::new(store, "en");
     app.set_clipboard(Box::new(FakeClipboard(copied.clone())));

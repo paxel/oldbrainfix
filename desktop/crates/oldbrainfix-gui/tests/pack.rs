@@ -7,7 +7,10 @@
 //! "Claim as mine", and "Add" puts the copies into new Areas. A Pack the
 //! Dart core made opens, unclaimed Notes say "From Ada" on their card and
 //! as a badge in the Note dialog until removed, and a changed Pack, one
-//! of a later format and one from a blocked person do not open.
+//! of a later format and one from a blocked person do not open. A Login
+//! shows the Login icon in the tree (obf-1386). A Login, an Account and
+//! a list without words go by their kind in the tree, as the lists name
+//! them (obf-1393).
 
 // A test may unwrap, expect, panic and index, its helpers too (#229).
 #![allow(
@@ -26,11 +29,15 @@ use std::sync::{Arc, Mutex};
 use egui::accesskit::{Role, Toggled};
 use egui_kittest::kittest::{NodeT, Queryable};
 use egui_kittest::{Harness, Node};
+use oldbrainfix_core::account_notes::AccountNotes;
+use oldbrainfix_core::logins::Logins;
 use oldbrainfix_core::packs::{self, EXTENSION};
 use oldbrainfix_core::schedule::{Recurrence, Schedule};
 use oldbrainfix_core::{
-    Checklists, ClockTime, Day, Notes, OwnProfile, Places, Routines, SigningKey, Store,
+    Checklists, ClockTime, Day, Notes, OwnProfile, Places, Routines, ShoppingLists, SigningKey,
+    Store,
 };
+use oldbrainfix_gui::icons;
 use oldbrainfix_gui::{App, Selection};
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
@@ -217,17 +224,25 @@ fn an_area_exports_as_a_pack_with_the_phones_ticks_and_size_and_saves_it() -> Te
     assert!(ticked(&harness, &reminder));
     assert!(!shows(&harness, "Tick at least one Note."));
 
+    // Named for the Area it was made from (obf-1370), and the minute.
+    let named = || {
+        let now = oldbrainfix_gui::app::local_wall(chrono::Utc::now());
+        packs::file_name(&pack.picked(&pack.export_ticks()), now)
+    };
+    let before = named();
     click(&mut harness, "Save…");
-    let day = Day::today(chrono::Utc::now(), &oldbrainfix_gui::app::local_wall);
-    let name = packs::file_name(day);
-    assert_eq!(
-        asked.lock().map_err(|e| e.to_string())?.as_slice(),
-        [("Save the Pack to send".to_string(), name.clone())]
-    );
+    let after = named();
+    assert!(before.starts_with("Health "), "{before}");
+    let asked = asked.lock().map_err(|e| e.to_string())?.clone();
+    let [(title, name)] = asked.as_slice() else {
+        return Err(format!("{asked:?}").into());
+    };
+    assert_eq!(title, "Save the Pack to send");
+    assert!(*name == before || *name == after, "{name}");
     // Saved, the dialog closes and nothing is said.
     assert!(!shows(&harness, "Export as Pack"));
     assert_eq!(harness.state().notice(), None);
-    let bytes = std::fs::read(dir.path().join(&name))?;
+    let bytes = std::fs::read(dir.path().join(name))?;
     let ben = store(5, "Ben")?;
     let opened = ben.open_pack(&bytes)?.map_err(|e| e.name())?;
     let texts: Vec<&str> = opened.pack.notes.iter().map(|n| n.text.as_str()).collect();
@@ -248,6 +263,134 @@ fn a_list_without_a_name_shows_its_kind_in_the_tree() -> TestResult {
     place_menu(&mut harness, "Health", "Export as Pack…");
     assert!(ticked(&harness, "Checklist"));
     Ok(())
+}
+
+#[test]
+fn a_login_shows_the_login_icon_in_the_tree() -> TestResult {
+    let desk = store(4, "Desk")?;
+    let (health, _, _) = health(&desk)?;
+    let bank = Notes::new(&desk).capture(
+        "Bank\nuser: ada\npass: x\nhttps://bank.example",
+        Some(&health),
+        None,
+    )?;
+    Logins::new(&desk).make(&bank.id)?;
+    let mut harness = window(App::new(desk, "en"));
+    place_menu(&mut harness, "Health", "Export as Pack…");
+    // Whether its password goes along is asked before the tree (obf-1200).
+    click(&mut harness, "No");
+    // The icon at the end of its row is the Login's (obf-1386), and the
+    // Plain Note's row has its own: the last icon painted level with the
+    // row, as the dialog lies over the window.
+    let icon_of = |label: &str| {
+        let row = tick(&harness, label).rect();
+        let mut icons = Vec::new();
+        for clipped in &harness.output().shapes {
+            glyphs(&clipped.shape, row, &mut icons);
+        }
+        icons.pop()
+    };
+    assert_eq!(icon_of("Bank"), Some(icons::LOGIN));
+    assert_eq!(icon_of("Water"), Some(icons::ALL_NOTES));
+    Ok(())
+}
+
+/// How many boxes in the window have no words, of the tree's rows
+/// among them.
+fn wordless_boxes(harness: &Harness<'_, App>) -> usize {
+    harness
+        .query_all_by_role(Role::CheckBox)
+        .filter(|n| {
+            n.accesskit_node()
+                .label()
+                .is_none_or(|l| l.trim().is_empty())
+        })
+        .count()
+}
+
+#[test]
+fn a_note_without_words_goes_by_its_kind_in_the_tree_and_the_pack_opened() -> TestResult {
+    let desk = store(4, "Desk")?;
+    let (health, _, _) = health(&desk)?;
+    let notes = Notes::new(&desk);
+    let blank = || notes.capture("", Some(&health), None).map(|n| n.id);
+    let login = blank()?;
+    Logins::new(&desk).make(&login)?;
+    let account = blank()?;
+    AccountNotes::new(&desk).make(&account, "EUR")?;
+    let checklist = blank()?;
+    Checklists::new(&desk).make(&checklist)?;
+    let shopping = blank()?;
+    ShoppingLists::new(&desk).make(&shopping)?;
+    // A Note that holds nothing, as a blank Person is carried.
+    let plain = blank()?;
+    // A Pack's file carries a Person as a Plain Note, so neither tree
+    // knows a blank one as a Person: take_notes_back.rs has it, where
+    // the Backup's tree holds it whole (obf-1382).
+    let kinds = [
+        ("Login", &login),
+        ("Account", &account),
+        ("Checklist", &checklist),
+        ("Shopping List", &shopping),
+    ];
+    let dir = tempfile::tempdir()?;
+    let mut app = App::new(desk, "en");
+    let asked = saving(&mut app, dir.path());
+    let mut harness = window(app);
+    // As the lists name each (obf-1384), a Plain Note too (obf-1395).
+    for (name, id) in kinds.into_iter().chain([("Plain Note", &plain)]) {
+        let note = Notes::new(harness.state().store()).by_id(id)?.ok_or(name)?;
+        let t = harness.state().t();
+        let listed = oldbrainfix_gui::l10n::wordless(t, note.wordless(), &note.wordless_name());
+        assert_eq!(listed, name);
+    }
+    // Whatever lies behind the dialog, none of its rows adds one.
+    let behind = wordless_boxes(&harness);
+    place_menu(&mut harness, "Health", "Export as Pack…");
+    // Whether its password goes along is asked before the tree (obf-1200).
+    click(&mut harness, "No");
+    // Each by its kind's name, no row without words (obf-1393).
+    for (name, _) in kinds {
+        assert!(ticked(&harness, name), "{name}");
+    }
+    assert!(ticked(&harness, "Plain Note"));
+    assert_eq!(wordless_boxes(&harness), behind);
+
+    // The same in the Pack opened from the file.
+    click(&mut harness, "Save…");
+    let asked = asked.lock().map_err(|e| e.to_string())?.clone();
+    let [(_, name)] = asked.as_slice() else {
+        return Err(format!("{asked:?}").into());
+    };
+    let mut harness = window(App::new(store(5, "Ben")?, "en"));
+    let behind = wordless_boxes(&harness);
+    drop_file(&mut harness, &dir.path().join(name));
+    for (name, _) in kinds {
+        assert!(ticked(&harness, name), "{name}");
+    }
+    assert!(ticked(&harness, "Plain Note"));
+    assert_eq!(wordless_boxes(&harness), behind);
+    Ok(())
+}
+
+/// The icons, glyphs of the Private Use Area, painted in `shape` level
+/// with `row` and right of its start, in the order they are painted.
+fn glyphs(shape: &egui::Shape, row: egui::Rect, into: &mut Vec<char>) {
+    match shape {
+        egui::Shape::Vec(shapes) => shapes.iter().for_each(|s| glyphs(s, row, into)),
+        egui::Shape::Text(text) => {
+            let at = text.visual_bounding_rect().center();
+            let mut chars = text.galley.job.text.chars();
+            if let (Some(glyph), None) = (chars.next(), chars.next())
+                && ('\u{e000}'..='\u{f8ff}').contains(&glyph)
+                && (row.top()..=row.bottom()).contains(&at.y)
+                && at.x > row.left()
+            {
+                into.push(glyph);
+            }
+        }
+        _ => {}
+    }
 }
 
 #[test]
@@ -588,7 +731,7 @@ fn a_large_pack_is_read_and_opened_on_a_thread_the_line_showing_meanwhile() -> T
     let held = gated(&mut app, &ben);
     let mut harness = window(app);
     let guard = held.lock().map_err(|e| e.to_string())?;
-    // Stepped, not run: the line moves while the thread runs.
+    // Stepped, not run: the activity icon turns while the thread runs.
     harness.input_mut().dropped_files =
         vec![std::sync::Arc::new(Dropped(path.clone())) as egui::DroppedFileHandle];
     for _ in 0..3 {

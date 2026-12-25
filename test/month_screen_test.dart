@@ -164,6 +164,21 @@ void main() {
     expect(mark(13), findsOneWidget);
   });
 
+  testWidgets('a paused Routine lies on no day of its pause, as on the '
+      'Agenda (obf-1378)', (tester) async {
+    final routines = Routines(store);
+    final bins = routines.all().firstWhere(
+      (r) => routines.note(r)?.text == 'Bins',
+    );
+    routines.pause(bins.id, deviceWallClock, backOn: Day(2026, 11, 3));
+    await openMonth(tester);
+    // Before the pause it stays.
+    expect(mark(20), findsOneWidget);
+    await tap(tester, day(27));
+    expect(find.text('Dentist'), findsOneWidget);
+    expect(find.text('Bins'), findsNothing);
+  });
+
   testWidgets('"+" on a day opens the editor with that day as its start', (
     tester,
   ) async {

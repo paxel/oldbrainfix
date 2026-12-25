@@ -203,6 +203,14 @@ fn heading_is(words: &str, wanted: &str) -> bool {
         || crate::md_doc::slug(words) == crate::md_doc::slug(wanted)
 }
 
+/// How long a viewer just opened takes the front back from the main
+/// window, in seconds (obf-1342).
+pub const FRONTING_SECONDS: f64 = 4.0;
+
+/// How long a viewer just opened waits for the keyboard before it asks
+/// for attention, in seconds (obf-1348).
+pub const ATTENTION_SECONDS: f64 = 1.0;
+
 /// A Markdown file in a window of its own.
 pub struct Viewer {
     pub viewport: ViewportId,
@@ -236,6 +244,15 @@ pub struct Viewer {
     asking: bool,
     /// Whether it is to come forward.
     pub forward: bool,
+    /// Until when, in the window's time, it takes the front back from
+    /// the main window: just opened, it is to end up over the main
+    /// window, which a handed-over file brings up too (obf-1342). Set
+    /// when it is first drawn.
+    pub fronting_until: Option<f64>,
+    /// Whether it asked for attention, its taskbar entry flashing: just
+    /// opened, it did not get the keyboard, which Wayland gives no
+    /// window that asks for it (obf-1348).
+    pub asked_attention: bool,
     /// Its size as drawn last, in points.
     pub size: Vec2,
     /// Whether the system's cross was clicked.
@@ -279,6 +296,8 @@ impl Viewer {
             scroll_to: None,
             asking: false,
             forward: false,
+            fronting_until: None,
+            asked_attention: false,
             size,
             closed: false,
             copied: None,
@@ -1094,7 +1113,7 @@ impl Draw<'_> {
     fn picture(&mut self, ui: &mut Ui, picture: &Picture) {
         match self.textures.get(picture) {
             Some(texture) => {
-                let size = texture.size_vec2();
+                let size = texture.resolution_vec2();
                 let width = size.x.min(ui.available_width());
                 let shown = egui::vec2(width, size.y * width / size.x.max(1.0));
                 let image = egui::Image::new((texture.id(), shown)).alt_text(&picture.alt);
@@ -1149,7 +1168,7 @@ impl Draw<'_> {
             format.valign = Align::TOP;
         }
         if style.code {
-            format.background = ui.visuals().code_bg_color;
+            format.background = ui.visuals().code.bg_color;
             format.expand_bg = text_marks_view::CODE_PAD * size;
         } else if style.highlight {
             format.background = highlight_tint(self.dark);
@@ -1213,7 +1232,7 @@ impl Draw<'_> {
         let response = read_text::label(ui, egui::Label::new(galley.clone()));
         let origin = response.rect.min;
         if thick && ui.is_rect_visible(response.rect) {
-            ghost.wrap = galley.job.wrap.clone();
+            ghost.wrap = galley.job.wrap;
             ghost.halign = galley.job.halign;
             let ghost =
                 text_marks_view::spread(ui.fonts_mut(|f| f.layout_job(ghost)), |_, _| extra);

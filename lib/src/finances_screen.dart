@@ -8,10 +8,13 @@ import 'account_statements_view.dart';
 import 'app_links.dart' show LinkedFrom;
 import 'app_lock.dart';
 import 'areas_screen.dart';
+import 'ask_screen.dart' show askModelIcon;
 import 'browser.dart';
+import 'card_view.dart' show addCardAccount;
 import 'category_settings.dart';
 import 'file_platform.dart';
 import 'l10n.dart';
+import 'look.dart' show SwitchBelow;
 import 'merge_into_screen.dart';
 import 'note_card.dart';
 import 'note_editor_screen.dart';
@@ -31,11 +34,12 @@ import 'tap_mark.dart';
 /// Out, Left and the 3 categories most spent on, per currency; then the
 /// actions, Import statement where files can be picked, Categories,
 /// Payee rules and New Account; under them the Accounts the search or
-/// All shows, as compact cards with their balance, by name. Those of a
-/// closed locked Area are left out, of the card too. A tap on a card
-/// opens the Account. Select ticks cards as on a Note list, and the bar
-/// then acts on them as there; Merge into… is not offered, as an Account
-/// never merges.
+/// All shows, as compact cards with their balance, by name, and last
+/// the switch "AI reads the bank details", off at first (obf-1362, ADR
+/// 0090). Those of a closed locked Area are left out, of the card too.
+/// A tap on a card opens the Account. Select ticks cards as on a Note list,
+/// and the bar then acts on them as there; Merge into… is not offered,
+/// as an Account never merges.
 class FinancesScreen extends StatefulWidget {
   final Notes notes;
   final Places places;
@@ -58,6 +62,9 @@ class _FinancesScreenState extends State<FinancesScreen>
 
   /// "This month" of [_all], per currency.
   List<AccountMonthTotal> _month = const [];
+
+  /// Whether the AI reads the bank details (obf-1362, ADR 0090).
+  var _aiReadsDetails = false;
 
   Store get _store => widget.notes.store;
 
@@ -109,6 +116,12 @@ class _FinancesScreenState extends State<FinancesScreen>
     _month = accounts.monthTotals([
       for (final p in _all) p.note.id,
     ], Day.today(_store.clock(), deviceWallClock));
+    _aiReadsDetails = AccountStatements(_store).aiReadsDetails;
+  }
+
+  void _setAiReadsDetails(bool on) {
+    AccountStatements(_store).setAiReadsDetails(on);
+    setState(() => _aiReadsDetails = on);
   }
 
   static String _nameOf(Note note) => LinkedFrom.nameOf(note).toLowerCase();
@@ -181,6 +194,22 @@ class _FinancesScreenState extends State<FinancesScreen>
     AccountNotes(_store).make(note.id, code);
     _reload();
     final made = widget.notes.byId(note.id);
+    if (made != null) await _open(made);
+  }
+
+  /// Add card…: asks the card and its currency, the one of this
+  /// Device's region in the field; makes the person's own Account holding
+  /// it, Unsorted, then opens it (obf-1379). Nothing is made while it is
+  /// cancelled.
+  Future<void> _addCard() async {
+    final id = await addCardAccount(
+      context,
+      _store,
+      WidgetsBinding.instance.platformDispatcher.locale.countryCode,
+    );
+    if (!mounted || id == null) return;
+    _reload();
+    final made = widget.notes.byId(id);
     if (made != null) await _open(made);
   }
 
@@ -327,6 +356,15 @@ class _FinancesScreenState extends State<FinancesScreen>
                       selected: selecting ? selected : null,
                       onSelect: setSelected,
                     ),
+                  const SizedBox(height: 8),
+                  SwitchBelow(
+                    switchKey: const ValueKey('finances-ai-reads-details'),
+                    leading: const Icon(askModelIcon),
+                    value: _aiReadsDetails,
+                    onChanged: _setAiReadsDetails,
+                    title: Text(t.financesAiReadsDetails),
+                    subtitle: Text(t.financesAiReadsDetailsDetail),
+                  ),
                 ],
               ),
             ),
@@ -382,6 +420,15 @@ class _FinancesScreenState extends State<FinancesScreen>
               Icons.account_balance_wallet_outlined,
               t.financesNewAccount,
               () => unawaited(_newAccount()),
+            ),
+            Spotlight(
+              id: 'finances-add-card',
+              child: action(
+                'finances-add-card',
+                Icons.credit_card,
+                t.cardAdd,
+                () => unawaited(_addCard()),
+              ),
             ),
           ],
         ),

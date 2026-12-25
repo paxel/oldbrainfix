@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:oldbrainfix/src/app.dart';
+import 'package:oldbrainfix/src/ask_screen.dart';
 import 'package:oldbrainfix/src/capture_requests.dart';
 import 'package:oldbrainfix/src/capture_screen.dart';
 import 'package:oldbrainfix/src/note_card.dart';
@@ -83,6 +84,23 @@ void main() {
       expect(note.nudge, now.add(Notes.defaultNudge));
       expect(find.byType(CaptureScreen), findsNothing);
       expect(find.byType(NoteCard), findsOneWidget);
+    });
+
+    testWidgets('for Ask opens Ask and captures nothing (obf-1337)', (
+      tester,
+    ) async {
+      requests.waiting = CaptureMode.ask;
+      await start(tester);
+
+      expect(find.byType(AskScreen), findsOneWidget);
+      expect(find.byType(CaptureScreen), findsNothing);
+      expect(voice.starts, 0);
+      expect(photos.taken, 0);
+
+      await back(tester);
+
+      expect(find.byType(AskScreen), findsNothing);
+      expect(notes.all(), isEmpty);
     });
 
     testWidgets('for voice records at once', (tester) async {

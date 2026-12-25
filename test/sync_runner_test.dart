@@ -25,7 +25,9 @@ Future<SyncResult> _deskJoin(
   required String host,
   required int port,
   required String name,
+  void Function()? moving,
 }) async {
+  moving?.call();
   final desk = Store.open(host);
   try {
     return SyncResult(
@@ -46,6 +48,7 @@ Future<SyncResult> _tooOld(
   required String host,
   required int port,
   required String name,
+  void Function()? moving,
 }) async => throw const SyncException(SyncFailure.updateHere);
 
 /// A job that writes a Note there and hands back its id.
@@ -168,13 +171,17 @@ void main() {
   test('a join runs there too; what it brought, and a refusal, come back '
       'as they would here (#225)', () async {
     Notes(desk).capture('From the desk');
+    var moved = 0;
     final result = await runner().join(
       phone,
       paired(),
       host: deskPath,
       port: 1,
       name: 'Pixel',
+      moving: () => moved++,
     );
+    // Said from inside the isolate (obf-1368).
+    expect(moved, 1);
     expect(result.session.applied.map((e) => e.value), isNotEmpty);
     expect(told, 1);
     expect([for (final n in Notes(phone).all()) n.text], ['From the desk']);

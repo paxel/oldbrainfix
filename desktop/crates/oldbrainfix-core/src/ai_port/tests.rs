@@ -434,7 +434,10 @@ fn a_client_drives_the_tools_end_to_end_and_only_accept_keeps_it() -> TestResult
     assert_eq!(seen[3].get("id"), Some(&json!(milk.id)));
     assert_eq!(seen[5].get("text"), Some(&json!("Oat milk")));
     assert!(seen[5].get("place").is_some_and(Value::is_string));
-    assert_eq!(seen[6], json!("not a Note: note:none"));
+    assert_eq!(
+        seen[6],
+        json!("not a Note: note:none; find_notes finds its id")
+    );
     assert_eq!(seen[7].pointer("/error/code"), Some(&json!(-32602)));
 
     assert_eq!(store.all_entries()?, logged, "the log saw nothing yet");

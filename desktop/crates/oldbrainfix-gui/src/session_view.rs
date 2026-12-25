@@ -13,7 +13,6 @@ use oldbrainfix_core::{
 };
 
 use crate::app::row_title;
-use crate::history_view;
 use crate::icons;
 use crate::l10n::L10n;
 use crate::schedule_text::{day_text, occurrence_time};
@@ -151,13 +150,14 @@ pub struct SessionCardShown {
 impl SessionCardShown {
     /// The card of the Session `setup` of its Note, with `today`, the
     /// Occurrences of its Routines today as the Agenda shows them, by time
-    /// and then by Routine, written nowhere; days as `wall` shows them.
+    /// and then by Routine, written nowhere; days as `wall` shows them,
+    /// weeks from `week_start`, 1 for Monday to 7 for Sunday (obf-1376).
     pub fn read(
         store: &Store,
         t: &L10n,
         setup: &SessionSetup,
         today: Vec<SessionOccurrence>,
-        (system, wall): (UnitSystem, &WallClock),
+        (system, wall, week_start): (UnitSystem, &WallClock, u32),
     ) -> oldbrainfix_core::Result<SessionCardShown> {
         let sessions = Sessions::new(store);
         let notes = Notes::new(store);
@@ -176,7 +176,7 @@ impl SessionCardShown {
             shown.push((time, PicksShown::read(store, t, occurrence, system)?));
         }
         let runs = sessions.of_note(&setup.note_id)?;
-        let weeks = weeks(store, t, &runs, wall)?;
+        let weeks = weeks(store, t, &runs, (wall, week_start))?;
         Ok(SessionCardShown {
             pool,
             setup: setup_line,
@@ -189,19 +189,18 @@ impl SessionCardShown {
 
 /// How often the Routines `runs` of a Session Note were Done and
 /// skipped (#269) in each of the last [`CARD_WEEKS`] weeks, this week first, up to
-/// today, weeks starting as this Device's language has them; none
-/// without a Routine.
+/// today, weeks starting on `week_start` (obf-1376); none without a
+/// Routine.
 fn weeks(
     store: &Store,
     t: &L10n,
     runs: &[Session],
-    wall: &WallClock,
+    (wall, week_start): (&WallClock, u32),
 ) -> oldbrainfix_core::Result<Vec<String>> {
     if runs.is_empty() {
         return Ok(Vec::new());
     }
     let routines = Routines::new(store);
-    let week_start = history_view::week_start(t);
     let mut histories = Vec::new();
     for run in runs {
         histories.push(routines.history(&run.routine, wall, week_start)?);
@@ -321,7 +320,8 @@ pub fn pick_text(t: &L10n, pick: &SessionPick, system: UnitSystem) -> String {
         .map(|tally| tally.shown())
         .unwrap_or_default()
         .into_iter()
-        .filter(|field| field.target.is_some())
+        // A Check field has no target to show (obf-1381).
+        .filter(|field| field.target.is_some() && !field.check)
         .collect();
     let targets: Vec<String> = aimed
         .iter()

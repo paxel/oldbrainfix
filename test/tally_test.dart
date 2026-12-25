@@ -629,21 +629,24 @@ void main() {
       expect(find.text('Highest bar: 60 kg'), findsOneWidget);
     });
 
-    testWidgets('a Check field is a box per entry and charts its ticks', (
-      tester,
-    ) async {
+    testWidgets('a Check field is a box per entry and shows its ticks in a '
+        'grid (obf-1375)', (tester) async {
       final note = notes.capture('Kitchen');
       await startAtNotes(tester);
       await cardMenu(tester);
       await openCardGroup(tester, 'note-make-tally');
       await tap(tester, key('note-make-tally'));
       await enter(tester, key('tally-field-name'), 'Wiped');
+      // A target typed for a number goes when Check is picked (obf-1381).
+      await enter(tester, key('tally-field-target'), 'lots');
       await tap(tester, key('tally-field-kind-check'));
       expect(key('tally-unit-text'), findsNothing);
       expect(key('tally-rule'), findsNothing);
+      expect(key('tally-field-target'), findsNothing);
       await tap(tester, key('tally-field-save'));
       final field = tallies.byNote(note.id)!.fields.single;
       expect(field.check, isTrue);
+      expect(field.target, isNull);
 
       for (var i = 0; i < 2; i++) {
         await tap(tester, key('tally-add-entry'));
@@ -660,8 +663,16 @@ void main() {
       );
       await reveal(tester, key('tally-entries'));
       expect(find.text('✓ Wiped'), findsNWidgets(2));
-      await reveal(tester, key('tally-chart-${field.id}'));
-      expect(find.text('Highest bar: 2'), findsOneWidget);
+      // Two ticks today, one X in today's cell, no chart.
+      await reveal(tester, key('check-grid-${field.id}'));
+      expect(
+        find.descendant(
+          of: key('check-grid-${field.id}'),
+          matching: find.byIcon(Icons.close),
+        ),
+        findsOneWidget,
+      );
+      expect(find.byType(TallyChart), findsNothing);
     });
 
     testWidgets('the New Tally page\'s kind badge makes a Check field, with '
@@ -677,7 +688,10 @@ void main() {
           find.descendant(of: key(badge), matching: find.text(text));
       expect(badge('tally-form-kind-0', 'Number'), findsOneWidget);
       expect(badge('tally-form-kind-1', 'Number'), findsOneWidget);
-      // A unit and a rule picked first go with the kind.
+      // A unit, a rule and a target picked first go with the kind.
+      await tap(tester, key('tally-form-target-1'));
+      await tester.enterText(key('tally-field-target'), '3');
+      await tap(tester, key('badge-close'));
       await tap(tester, key('tally-form-unit-1'));
       await tester.enterText(key('tally-unit-text'), 'min');
       await tap(tester, key('badge-close'));
@@ -688,7 +702,8 @@ void main() {
       expect(badge('tally-form-kind-1', 'Check field'), findsOneWidget);
       expect(key('tally-form-unit-1'), findsNothing);
       expect(key('tally-form-rule-1'), findsNothing);
-      expect(key('tally-form-target-1'), findsOneWidget);
+      expect(key('tally-form-target-1'), findsNothing);
+      expect(key('tally-form-target-0'), findsOneWidget);
       expect(badge('tally-form-kind-0', 'Number'), findsOneWidget);
       expect(key('tally-form-unit-0'), findsOneWidget);
       expect(key('tally-form-rule-0'), findsOneWidget);
@@ -702,9 +717,9 @@ void main() {
       expect(
         [
           for (final f in [fields['Plates']!, fields['Wiped']!])
-            (f.check, f.unit, f.rule),
+            (f.check, f.unit, f.rule, f.target),
         ],
-        [(false, '', TallyRule.sum), (true, '', TallyRule.sum)],
+        [(false, '', TallyRule.sum, null), (true, '', TallyRule.sum, null)],
       );
       await tester.longPress(find.text('Kitchen'));
       await tester.pumpAndSettle();
@@ -713,6 +728,29 @@ void main() {
         findsOneWidget,
       );
       expect(key('tally-setup-kind-${fields['Plates']!.id}'), findsNothing);
+    });
+
+    testWidgets('a Check field offers no target, and one stored before '
+        'stays (obf-1381)', (tester) async {
+      final note = notes.capture('Kitchen');
+      final id = tallies.addField(
+        note.id,
+        name: 'Wiped',
+        check: true,
+        target: 1,
+      );
+      await startAtNotes(tester);
+      await tester.longPress(find.text('Kitchen'));
+      await tester.pumpAndSettle();
+      expect(key('tally-setup-target-$id'), findsNothing);
+      await tap(tester, key('tally-setup-kind-$id'));
+      expect(find.byType(TallyFieldScreen), findsOneWidget);
+      expect(key('tally-field-target'), findsNothing);
+      await enter(tester, key('tally-field-name'), 'Plates wiped');
+      await tap(tester, key('tally-field-save'));
+      final field = tallies.byNote(note.id)!.field(id)!;
+      expect(field.name, 'Plates wiped');
+      expect(field.target, 1);
     });
 
     testWidgets('a Tally a multiplier made shows its entries as sets', (

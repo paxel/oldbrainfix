@@ -1,0 +1,26 @@
+From: "Shop" <orders@shop.example>
+To: ann@example.org
+Subject: Your order 1234
+Date: Mon, 14 Dec 2026 18:05:12 +0000
+Message-ID: <html-2@shop.example>
+MIME-Version: 1.0
+Content-Type: multipart/related; boundary="rel"
+
+--rel
+Content-Type: text/html; charset=utf-8
+
+<html><body><h1>Thank you</h1>
+<p>Your order <b>1234</b> ships <i>tomorrow</i>.</p>
+<ul><li>Tea</li><li>Cups</li></ul>
+<p><a href="https://shop.example/orders/1234">Track it</a></p>
+<img src="cid:logo@shop.example" alt="Logo">
+</body></html>
+--rel
+Content-Type: image/png
+Content-Transfer-Encoding: base64
+Content-ID: <logo@shop.example>
+Content-Disposition: inline
+
+iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGA
+WjR9awAAAABJRU5ErkJggg==
+--rel--

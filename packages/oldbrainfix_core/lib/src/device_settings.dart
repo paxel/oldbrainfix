@@ -88,6 +88,20 @@ SpeechModelChoice? _speechModelOf(String? text) {
   return source == null ? null : (name: parts.first, source: source);
 }
 
+/// How long Snooze's three choices wait (obf-1339): for a morning
+/// Routine put off until the evening, the longer levels spare snoozing
+/// it again every hour.
+enum SnoozeLevel {
+  normal([10, 30, 60]),
+  lazy([60, 120, 180]),
+  depression([120, 240, 480]);
+
+  /// The three choices, in minutes, shortest first.
+  final List<int> minutes;
+
+  const SnoozeLevel(this.minutes);
+}
+
 /// Settings of this Device, kept as local settings and never synced
 /// (ADR 0008).
 extension DeviceSettings on Store {
@@ -96,6 +110,7 @@ extension DeviceSettings on Store {
   static const _locationExplained = 'locationExplained';
   static const _alarmSetupDone = 'alarmSetupDone';
   static const _renagMinutes = 'renagMinutes';
+  static const _snoozeLevel = 'snoozeLevel';
   static const _missedSeen = 'missedSeen';
   static const _quietHours = 'quietHours';
   static const _quietHoursOff = 'quietHoursOff';
@@ -204,6 +219,19 @@ extension DeviceSettings on Store {
     }
     setLocalSetting(_renagMinutes, '${interval.inMinutes}');
   }
+
+  /// How long Snooze's three choices wait on this Device (obf-1339);
+  /// Normal until one is picked.
+  SnoozeLevel get snoozeLevel {
+    final name = localSetting(_snoozeLevel);
+    for (final level in SnoozeLevel.values) {
+      if (level.name == name) return level;
+    }
+    return SnoozeLevel.normal;
+  }
+
+  set snoozeLevel(SnoozeLevel level) =>
+      setLocalSetting(_snoozeLevel, level.name);
 
   /// When the user last tapped "seen" on the Missed Summary on this
   /// Device; null before the first time.

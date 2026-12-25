@@ -2,7 +2,7 @@
   "device": [
     [
       "profile",
-      "{\"id\":\"00000000000000000000000000000014\",\"name\":\"Ada\",\"version\":1}"
+      "{\"id\":\"00000000000000000000000000000028\",\"name\":\"Ada\",\"version\":1}"
     ],
     [
       "profile:first",
@@ -10,7 +10,7 @@
     ],
     [
       "profile:signed",
-      "{\"sig\":\"UrZdx5SB8FbHx04wdHI6NpZxEi4KuWjUXGgqS+VGxuhF0dC2HqUhF4JDHxutVHA1MevOg8RLi6ZOEAt0y8DuCA==\",\"signer\":\"ebVWLo/mVPlAeLES6KmLp5AfhTrmlb7X4OORC60ElmQ=\"}"
+      "{\"sig\":\"K1M4X3W/hSkexKOLfxj8dG4HYS956itAiUzRwAEIg4Z82fejvVU4VZD8HRcGbkQBQYAIzWIZpNLIjWOIUmFmAw==\",\"signer\":\"ebVWLo/mVPlAeLES6KmLp5AfhTrmlb7X4OORC60ElmQ=\"}"
     ]
   ]
 }

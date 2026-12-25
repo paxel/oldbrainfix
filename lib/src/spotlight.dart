@@ -55,6 +55,8 @@ final Map<String, List<SpotlightItem>> spotlightManifest = {
     SpotlightItem('dashboard-quick', (t) => t.spotDashboardQuick),
     // tip for obf-1278: the starred Areas, Topics and Notes are listed on the Dashboard.
     SpotlightItem('dashboard-favourites', (t) => t.spotDashboardFavourites),
+    // tip for obf-1329: a home screen widget opens an Area, Topic or Note with one tap.
+    SpotlightItem('dashboard-place-widget', (t) => t.spotDashboardPlaceWidget),
   ],
   'capture': [
     SpotlightItem('capture-nudge', (t) => t.spotCaptureNudge),
@@ -71,10 +73,14 @@ final Map<String, List<SpotlightItem>> spotlightManifest = {
     SpotlightItem('editor-login-code', (t) => t.spotEditorLoginCode),
     // tip for obf-1235: one tap shows a text read out as Markdown formatted.
     SpotlightItem('editor-show-formatted', (t) => t.spotEditorShowFormatted),
+    // tip for obf-1363: a Person's bank accounts, with IBAN, BIC and holder.
+    SpotlightItem('editor-bank-accounts', (t) => t.spotPersonBankAccounts),
     // tip for obf-1174: a paste from Word, Teams or a web page keeps its formats.
     SpotlightItem('editor-rich-paste', (t) => t.spotEditorRichPaste),
     // tip for obf-1236: marked text split off into a Note of its own.
     SpotlightItem('editor-split', (t) => t.spotEditorSplit),
+    // tip for obf-1349: a Section's ⋮ deletes it or undoes its Merge.
+    SpotlightItem('editor-section-more', (t) => t.spotEditorSectionMore),
     // tip for obf-1237: a Note related to another, both showing it.
     SpotlightItem('editor-relate', (t) => t.spotEditorRelate),
     // tip for obf-1238: a Note's parts below it as one document.
@@ -120,6 +126,8 @@ final Map<String, List<SpotlightItem>> spotlightManifest = {
     // tip for obf-1258: Pick a file… and Record make a sound of one's own.
     SpotlightItem('routine-own-sound', (t) => t.spotRoutineOwnSound),
     SpotlightItem('routine-save', (t) => t.spotRoutineSave),
+    // tip for obf-1378: Pause… stops a repeating Routine until a day or until Unpause.
+    SpotlightItem('routine-pause', (t) => t.spotRoutinePause),
   ],
   'settings': [
     SpotlightItem('settings-search', (t) => t.spotSettingsSearch),
@@ -132,6 +140,12 @@ final Map<String, List<SpotlightItem>> spotlightManifest = {
       'settings-passwords-save',
       (t) => t.spotSettingsPasswordsSave,
     ),
+    // tip for obf-1328: Date format writes every date in numbers as picked, on all the person's Devices.
+    SpotlightItem('settings-date-style', (t) => t.spotSettingsDateStyle),
+    // tip for obf-1339: longer Snooze choices for something put off until the evening.
+    SpotlightItem('settings-snooze-level', (t) => t.spotSettingsSnoozeLevel),
+    // tip for obf-1376: First day of the week sets the day the weeks start on.
+    SpotlightItem('settings-first-day', (t) => t.spotSettingsFirstDay),
   ],
   // The page Grooming (obf-1209), its tip waiting while nothing is empty.
   'grooming': [
@@ -160,8 +174,12 @@ final Map<String, List<SpotlightItem>> spotlightManifest = {
     SpotlightItem('finances-actions', (t) => t.spotFinancesActions),
     // tip for obf-1246: the categories of transactions renamed, added or removed; payee rules fill them in.
     SpotlightItem('settings-categories', (t) => t.spotSettingsCategories),
+    // tip for obf-1379: Add card… keeps a payment card in an Account.
+    SpotlightItem('finances-add-card', (t) => t.spotFinancesAddCard),
   ],
   'imports': [
+    // tip for obf-1323: Mails forwarded to a mailbox of one's own come in as Notes.
+    SpotlightItem('imports-mail', (t) => t.spotImportsMail),
     // tip for obf-1242: People from the phone's contacts or a vCard file, and back.
     SpotlightItem('imports-people', (t) => t.spotImportsPeople),
     // tip for obf-1033: another app on the same Wi-Fi sends its records here by a code.
@@ -184,11 +202,18 @@ final Map<String, List<SpotlightItem>> spotlightManifest = {
     SpotlightItem('ask-new-chat', (t) => t.spotAskNewChat),
     // tip for obf-1288: Review shows what Ask changed, kept only once accepted.
     SpotlightItem('ask-review', (t) => t.spotAskReview),
+    // tip for obf-1337: a home screen widget opens Ask with one tap.
+    SpotlightItem('ask-widget', (t) => t.spotAskWidget),
   ],
   // The Sync page (obf-1298).
   'sync': [
     // tip for obf-1298: each paired Device says whether it is reachable; Sync now syncs with it at once.
     SpotlightItem('sync-now', (t) => t.spotSyncNow),
+  ],
+  // The page Running (obf-1078).
+  'running': [
+    // tip for obf-1325: Pause holds a job where it is; Resume goes on from there.
+    SpotlightItem('running-pause', (t) => t.spotRunningPause),
   ],
 };
 

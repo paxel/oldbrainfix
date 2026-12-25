@@ -179,6 +179,23 @@ class SpeechTest {
     }
 
     @Test
+    fun `a copy taken up again where it stopped hashes as one (obf-1325)`() {
+        val out = ByteArrayOutputStream()
+        val digest = java.security.MessageDigest.getInstance("SHA-256")
+        val first = Speech.copyOn(ByteArrayInputStream("ab".toByteArray()), out, digest, 0, { false })
+        val second = Speech.copyOn(ByteArrayInputStream("c".toByteArray()), out, digest, first ?: -1, { false })
+        assertEquals(3L, second)
+        assertEquals("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad", Speech.hex(digest.digest()))
+        assertArrayEquals("abc".toByteArray(), out.toByteArray())
+    }
+
+    @Test
+    fun `a stopped copy taken up again has no count`() {
+        val digest = java.security.MessageDigest.getInstance("SHA-256")
+        assertNull(Speech.copyOn(ByteArrayInputStream(ByteArray(10)), ByteArrayOutputStream(), digest, 5, { true }))
+    }
+
+    @Test
     fun `a stopped copy has no hash`() {
         val hash = Speech.copyHashing(ByteArrayInputStream(ByteArray(10)), ByteArrayOutputStream(), stop = { true })
         assertNull(hash)

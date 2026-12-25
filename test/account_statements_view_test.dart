@@ -5,6 +5,7 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:oldbrainfix/l10n/app_localizations_en.dart';
 import 'package:oldbrainfix/src/account_statements_view.dart';
 import 'package:oldbrainfix/src/agenda_screen.dart';
 import 'package:oldbrainfix/src/app.dart';
@@ -22,7 +23,10 @@ import 'open_settings.dart';
 /// the header, the first row shown as it would come in; the import said
 /// at the top with Undo; a second import of the same file asks nothing
 /// and adds nothing twice; a file that is no statement said so; and every
-/// copy the picker made deleted, whatever happens.
+/// copy the picker made deleted, whatever happens. A DKB file's two payee
+/// columns, its text columns, status and reference, its pending rows
+/// counted, and the bank's details under a Transaction (obf-1362, ADR
+/// 0090).
 void main() {
   late Store store;
   late Notes notes;
@@ -116,8 +120,12 @@ void main() {
     );
     expect(inField('date', 'Buchungstag'), findsOneWidget);
     expect(inField('amount', 'Betrag'), findsOneWidget);
-    expect(inField('payee', 'Empfänger'), findsOneWidget);
+    // One name column stands for both payees.
+    expect(inField('payeeOut', 'Empfänger'), findsOneWidget);
+    expect(inField('payeeIn', 'Empfänger'), findsOneWidget);
     expect(inField('text', 'Verwendungszweck'), findsOneWidget);
+    expect(inField('status', 'None'), findsOneWidget);
+    expect(inField('reference', 'None'), findsOneWidget);
     expect(
       find.descendant(
         of: key('statement-preview'),
@@ -137,10 +145,13 @@ void main() {
     );
     await tap(tester, key('statement-column-amount'));
     await tap(tester, key('statement-column-amount-Betrag'));
-    // No payee.
-    await tap(tester, key('statement-column-payee'));
-    await tap(tester, key('statement-column-payee-none'));
-    expect(inField('payee', 'None'), findsOneWidget);
+    // No payee, neither for money out nor for money in.
+    await tap(tester, key('statement-column-payeeOut'));
+    await tap(tester, key('statement-column-payeeOut-none'));
+    await tap(tester, key('statement-column-payeeIn'));
+    await tap(tester, key('statement-column-payeeIn-none'));
+    expect(inField('payeeOut', 'None'), findsOneWidget);
+    expect(inField('payeeIn', 'None'), findsOneWidget);
     expect(find.text('12/1/2026 · -4.50 EUR'), findsOneWidget);
     await tap(tester, key('statement-import'));
 
@@ -153,7 +164,7 @@ void main() {
       const ImportColumns(
         date: 'Buchungstag',
         amount: 'Betrag',
-        text: 'Verwendungszweck',
+        text: ['Verwendungszweck'],
       ),
     );
     expect(find.text('Balance 2033.50 EUR'), findsOneWidget);
@@ -296,6 +307,209 @@ void main() {
     await tap(tester, find.byTooltip('All Notes'));
     expect(key('account-add-transaction'), findsOneWidget);
     expect(key('account-import-statement'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  /// A DKB file: a pending row, money in and money out.
+  const dkb =
+      '"Girokonto";"DE12120300001234567890"\n'
+      '""\n'
+      '"Buchungsdatum";"Wertstellung";"Status";"Zahlungspflichtige*r";'
+      '"Zahlungsempfänger*in";"Verwendungszweck";"Umsatztyp";"IBAN";'
+      '"Betrag (€)";"Kundenreferenz"\n'
+      '"05.12.26";"05.12.26";"Vorgemerkt";"Ada Example";"Kiosk";"Zeitung";'
+      '"Ausgang";"";"-3,20";""\n'
+      '"04.12.26";"04.12.26";"Gebucht";"Example GmbH";"Ada Example";'
+      '"Gehalt";"Eingang";"DE11520513735120710131";"2.500,00";"SAL-12"\n'
+      '"03.12.26";"03.12.26";"Gebucht";"Ada Example";"Stadtwerke";"Strom";'
+      '"Ausgang";"DE02100500000054540402";"-54,99";"E2E-1"\n';
+
+  Finder inField(String column, String text) => find.descendant(
+    of: key('statement-column-$column'),
+    matching: find.text(text),
+  );
+
+  testWidgets('a DKB file suggests a payee for money out and one for money '
+      'in, its status and reference; the pending row is left out and '
+      'said', (tester) async {
+    final id = account();
+    await edit(tester, id);
+    pick([dkb]);
+    await tap(tester, key('account-import-statement'));
+
+    expect(find.byType(ImportColumnsScreen), findsOneWidget);
+    expect(inField('date', 'Buchungsdatum'), findsOneWidget);
+    expect(inField('amount', 'Betrag (€)'), findsOneWidget);
+    expect(inField('payeeOut', 'Zahlungsempfänger*in'), findsOneWidget);
+    expect(inField('payeeIn', 'Zahlungspflichtige*r'), findsOneWidget);
+    expect(inField('text', 'Verwendungszweck'), findsOneWidget);
+    // The field's label and the column picked are both "Status".
+    expect(inField('status', 'Status'), findsNWidgets(2));
+    expect(inField('reference', 'Kundenreferenz'), findsOneWidget);
+    // The first booked row, money in: the payer is its payee.
+    expect(
+      find.descendant(
+        of: key('statement-preview'),
+        matching: find.textContaining('Example GmbH'),
+      ),
+      findsOneWidget,
+    );
+    await tap(tester, key('statement-import'));
+
+    final added = accounts.transactions(id);
+    expect([for (final t in added) t.amount], [250000, -5499]);
+    expect([for (final t in added) t.payee], ['Example GmbH', 'Stadtwerke']);
+    expect([for (final t in added) t.reference], ['SAL-12', 'E2E-1']);
+    expect(added.first.details, [
+      ('Wertstellung', '04.12.26'),
+      ('Umsatztyp', 'Eingang'),
+      ('IBAN', 'DE11520513735120710131'),
+    ]);
+    expect(
+      AccountStatements(store).importColumns(id),
+      const ImportColumns(
+        date: 'Buchungsdatum',
+        amount: 'Betrag (€)',
+        payeeOut: 'Zahlungsempfänger*in',
+        payeeIn: 'Zahlungspflichtige*r',
+        text: ['Verwendungszweck'],
+        status: 'Status',
+        reference: 'Kundenreferenz',
+      ),
+    );
+    expect(
+      find.text('2 transactions imported, 1 pending, left out'),
+      findsOneWidget,
+    );
+    expect(copies(), isEmpty);
+
+    // Once more: nothing new, the pending row said again.
+    await tester.pump(const Duration(seconds: 11));
+    await tester.pumpAndSettle();
+    pick([dkb]);
+    await tap(tester, key('account-import-statement'));
+    expect(find.byType(ImportColumnsScreen), findsNothing);
+    expect(accounts.transactions(id), hasLength(2));
+    expect(
+      find.text('Nothing imported: 2 already there, 1 pending, left out.'),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the text takes several columns in their order; each can be '
+      'removed, none leaves no text', (tester) async {
+    final id = account();
+    await edit(tester, id);
+    pick([dkb]);
+    await tap(tester, key('account-import-statement'));
+    Finder previewText(String text) => find.descendant(
+      of: key('statement-preview'),
+      matching: find.text(text),
+    );
+    expect(previewText('Gehalt'), findsOneWidget);
+
+    await tap(tester, key('statement-text-add'));
+    // Only the names not in the text yet.
+    expect(key('statement-text-add-Verwendungszweck'), findsNothing);
+    await tap(tester, key('statement-text-add-Umsatztyp'));
+    expect(inField('text', 'Umsatztyp'), findsOneWidget);
+    expect(previewText('Gehalt · Eingang'), findsOneWidget);
+
+    await tap(tester, key('statement-text-remove-Verwendungszweck'));
+    expect(inField('text', 'Verwendungszweck'), findsNothing);
+    expect(previewText('Eingang'), findsOneWidget);
+
+    await tap(tester, key('statement-text-remove-Umsatztyp'));
+    expect(inField('text', 'None'), findsOneWidget);
+    expect(previewText('Eingang'), findsNothing);
+    await tap(tester, key('statement-import'));
+
+    final added = accounts.transactions(id);
+    expect(added, hasLength(2));
+    expect(added.every((t) => t.text == null), isTrue);
+    // A column not picked is kept among the details.
+    expect(added.first.details, contains(('Verwendungszweck', 'Gehalt')));
+    expect(AccountStatements(store).importColumns(id)?.text, isEmpty);
+    expect(tester.takeException(), isNull);
+  });
+
+  test('a statement of pending rows only says so', () {
+    final en = AppLocalizationsEn();
+    expect(
+      statementSaid(
+        en,
+        const StatementImport(added: [], skipped: 0, refused: 0, pending: 3),
+        'EUR',
+      ),
+      'Nothing imported: 3 pending, left out.',
+    );
+    expect(
+      statementSaid(
+        en,
+        const StatementImport(added: ['a'], skipped: 1, refused: 2, pending: 3),
+        'EUR',
+      ),
+      '1 transaction imported, 1 already there, 2 not read, 3 pending, '
+      'left out',
+    );
+  });
+
+  testWidgets('a Transaction shows the bank\'s details under it, '
+      'read-only, and an edit keeps them', (tester) async {
+    final id = account();
+    const details = [
+      ('IBAN', 'DE02100500000054540402'),
+      ('Mandatsreferenz', 'M-4711'),
+    ];
+    final done = AccountStatements(store).importRows(
+      id,
+      StatementRows(
+        kind: StatementKind.csv,
+        rows: [
+          StatementRow(
+            date: Day.of(DateTime(2026, 12, 3)),
+            amount: -5499,
+            payee: 'Stadtwerke',
+            reference: 'E2E-1',
+            details: details,
+          ),
+          StatementRow(
+            date: Day.of(DateTime(2026, 12, 2)),
+            amount: -450,
+            payee: 'Bäckerei Korn',
+          ),
+        ],
+      ),
+    );
+    final [withDetails, without] = done.added;
+    await edit(tester, id);
+
+    await tap(tester, key('account-transaction-$without'));
+    expect(key('transaction-text'), findsOneWidget);
+    expect(key('transaction-details'), findsNothing);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    await tap(tester, key('account-transaction-$withDetails'));
+    expect(find.text('Bank details'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: key('transaction-detail-0'),
+        matching: find.text('IBAN'),
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('DE02100500000054540402'), findsOneWidget);
+    expect(find.text('Mandatsreferenz'), findsOneWidget);
+    expect(find.text('M-4711'), findsOneWidget);
+
+    await tester.enterText(key('transaction-text'), 'Strom');
+    await tap(tester, key('transaction-save'));
+    final saved = accounts.transactionById(withDetails);
+    expect(saved?.text, 'Strom');
+    expect(saved?.details, details);
+    expect(saved?.reference, 'E2E-1');
     expect(tester.takeException(), isNull);
   });
 }

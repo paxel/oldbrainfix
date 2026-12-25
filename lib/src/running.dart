@@ -11,11 +11,14 @@ import 'auto_sync.dart';
 import 'import_run.dart';
 import 'l10n.dart';
 import 'look.dart';
+import 'mail_fetch.dart';
 import 'ocr_platform.dart';
 import 'page_bar.dart';
 import 'place_names.dart';
+import 'profile.dart';
 import 'schedule_text.dart';
 import 'speech_platform.dart';
+import 'spotlight.dart';
 import 'system_bars.dart';
 import 'trash_emptying.dart';
 
@@ -25,8 +28,8 @@ const maxStoppedJobs = 10;
 
 /// What a job of the page Running is (obf-1078).
 enum RunningKind {
-  /// The automatic syncs of this Device: the shared folder's rounds and
-  /// the joins of its paired Devices.
+  /// A sync of this Device, one per counterpart (obf-1324): a round of
+  /// the shared folder or a join of a paired Device.
   sync,
   import,
   transcripts,
@@ -37,17 +40,27 @@ enum RunningKind {
 
   /// "Empty the trash now" (obf-1095), offered no Abort.
   trashEmptying,
+
+  /// A fetch of the Mailbox (obf-1323), offered Abort alone: the Mails
+  /// it did not take stay in the Mailbox for the next one.
+  mail,
 }
 
 /// One job running beside the app, as its row on the page Running shows
 /// it: what it is, how far it is when that is known ([done] of [of]),
-/// since when, and whether Abort was pressed and it is [stopping].
+/// since when, whether Abort or Pause was pressed and it is [stopping]
+/// at its next safe point, and whether Pause holds it ([paused],
+/// obf-1325).
 class RunningJob {
   final RunningKind kind;
   final DateTime? since;
   final int? done;
   final int? of;
   final bool stopping;
+
+  /// Whether Pause was pressed and it is held at its next safe point.
+  final bool pausing;
+  final bool paused;
 
   /// The Import, for [RunningKind.import].
   final ImportJob? import;
@@ -61,29 +74,36 @@ class RunningJob {
   /// Whether the speech model is downloaded, not copied from a file.
   final bool downloading;
 
+  /// Who a [RunningKind.sync] is with (obf-1324): a paired Device's id,
+  /// or [AutoSync.folderId] for the shared folder.
+  final String? counterpart;
+
   const RunningJob(
     this.kind, {
     this.since,
     this.done,
     this.of,
     this.stopping = false,
+    this.pausing = false,
+    this.paused = false,
     this.import,
     this.area,
     this.areaId,
     this.downloading = false,
+    this.counterpart,
   });
 }
 
-/// One job Abort stopped or paused, as the page Running lists it under
-/// "Stopped": how far it came ([done] of [of]) where that counts, and
-/// whether it was only paused, so Go on starts it again ([goesOn]).
+/// One job Abort stopped, as the page Running lists it under "Stopped":
+/// how far it came ([done] of [of]) where that counts, and for a sync
+/// whom it was with ([counterpart]).
 class StoppedJob {
   final RunningKind kind;
   final int? done;
   final int? of;
   final ImportJob? import;
   final Area? area;
-  final bool goesOn;
+  final String? counterpart;
 
   const StoppedJob(
     this.kind, {
@@ -91,14 +111,24 @@ class StoppedJob {
     this.of,
     this.import,
     this.area,
-    this.goesOn = false,
+    this.counterpart,
   });
 }
+
+/// Whether a job of [kind] can go on where it stopped, so the page
+/// Running offers Pause and Resume for it (obf-1325): not an Area being
+/// deleted, the trash being emptied, nor a fetch of the Mailbox
+/// (obf-1323), whose next one takes what it left.
+bool pausable(RunningKind kind) =>
+    kind != RunningKind.areaDeletion &&
+    kind != RunningKind.trashEmptying &&
+    kind != RunningKind.mail;
 
 /// Every job that runs beside the app, read from where each runs
 /// (obf-1078): a sync with a Device, an Import, the Transcripts, Photo
 /// Texts and Attachment Texts being read, the speech model being
-/// fetched, an Area being deleted, the trash being emptied. Abort stops a job at its next safe
+/// fetched, an Area being deleted, the trash being emptied, the Mailbox
+/// being fetched (obf-1323). Abort stops a job at its next safe
 /// point: an Import or an Area deletion before its next Note, keeping
 /// what it did; a sync round or a recording, photo or file under way
 /// ends first, then the automatic syncs pause or the others wait, until
@@ -116,6 +146,7 @@ class Running extends ChangeNotifier {
   final PhotoReader? photos;
   final AttachmentReader? files;
   final SpeechModel? model;
+  final MailFetcher? mail;
 
   /// Where the name of an Area being deleted is read.
   final Places places;
@@ -126,7 +157,6 @@ class Running extends ChangeNotifier {
   var _jobs = const <RunningJob>[];
   final _stopped = <StoppedJob>[];
 
-  DateTime? _syncSince;
   ImportJob? _import;
   DateTime? _importSince;
   final _deleting = <String, ({DateTime since, Area? area})>{};
@@ -145,6 +175,7 @@ class Running extends ChangeNotifier {
     this.photos,
     this.files,
     this.model,
+    this.mail,
     this.clock = DateTime.now,
   }) {
     for (final source in _sources) {
@@ -156,6 +187,7 @@ class Running extends ChangeNotifier {
   List<Listenable> get _sources => [
     ?sync,
     ?sync?.syncing,
+    ?sync?.syncingWith,
     ?imports?.running,
     ?deletions,
     ?emptying,
@@ -163,20 +195,30 @@ class Running extends ChangeNotifier {
     ?photos,
     ?files,
     ?model,
+    ?mail,
   ];
 
   /// The jobs running now.
   List<RunningJob> get jobs => _jobs;
 
-  /// The jobs Abort paused, read from where they pause, then those it
-  /// stopped, the newest first.
+  /// The jobs Abort stopped until the next start, read from where they
+  /// stop: the syncs that no longer run and the readers; then the others
+  /// it stopped, the newest first.
   List<StoppedJob> get stopped => [
-    if (sync case final sync? when sync.paused && !sync.syncing.value)
-      const StoppedJob(RunningKind.sync, goesOn: true),
+    if (sync case final sync?)
+      for (final id in sync.stopped)
+        if (!_syncingWith(id)) StoppedJob(RunningKind.sync, counterpart: id),
     for (final (kind, reader) in _readers)
-      if (reader.stopped && reader.busy == null) StoppedJob(kind, goesOn: true),
+      if (_aborted.contains(kind) && reader.busy == null) StoppedJob(kind),
     ..._stopped,
   ];
+
+  bool _syncingWith(String id) =>
+      sync?.syncingWith.value.any((w) => w.id == id) ?? false;
+
+  /// The readers Abort stopped until the next start; the others stopped
+  /// are held by Pause.
+  final _aborted = <RunningKind>{};
 
   List<(RunningKind, _Reader)> get _readers => [
     if (transcriber case final t?)
@@ -196,18 +238,24 @@ class Running extends ChangeNotifier {
       ),
   ];
 
-  /// Stops [job] at its next safe point.
+  /// Stops [job] at its next safe point, for good: a sync until a sync
+  /// by hand or the next start, a reader until the next start
+  /// (obf-1325).
   void abort(RunningJob job) {
     switch (job.kind) {
       case RunningKind.sync:
-        sync?.pause();
+        if (job.counterpart case final id?) sync?.abort(id);
       case RunningKind.import:
         job.import?.abort();
       case RunningKind.transcripts ||
           RunningKind.photoTexts ||
           RunningKind.attachmentTexts:
         for (final (kind, reader) in _readers) {
-          if (kind == job.kind) reader.stop();
+          if (kind == job.kind) {
+            _aborted.add(kind);
+            reader.stop();
+            _update();
+          }
         }
       case RunningKind.speechModel:
         final model = this.model;
@@ -217,26 +265,54 @@ class Running extends ChangeNotifier {
         unawaited(model.cancel());
       case RunningKind.areaDeletion:
         if (job.areaId case final id?) deletions?.abort(id);
+      case RunningKind.mail:
+        mail?.abort();
       case RunningKind.trashEmptying:
         break;
     }
   }
 
-  /// Starts the paused [job] again.
-  void goOn(StoppedJob job) {
+  /// Holds [job] at its next safe point, until [resume] or the end of
+  /// the app (obf-1325).
+  void pause(RunningJob job) {
     switch (job.kind) {
       case RunningKind.sync:
-        sync?.goOn();
+        if (job.counterpart case final id?) sync?.pause(id);
+      case RunningKind.import:
+        job.import?.pause();
+      case RunningKind.transcripts ||
+          RunningKind.photoTexts ||
+          RunningKind.attachmentTexts:
+        for (final (kind, reader) in _readers) {
+          if (kind == job.kind) reader.stop();
+        }
+      case RunningKind.speechModel:
+        unawaited(model?.pause());
+      case RunningKind.areaDeletion ||
+          RunningKind.trashEmptying ||
+          RunningKind.mail:
+        break;
+    }
+  }
+
+  /// Goes on with [job] where [pause] held it.
+  void resume(RunningJob job) {
+    switch (job.kind) {
+      case RunningKind.sync:
+        if (job.counterpart case final id?) sync?.resume(id);
+      case RunningKind.import:
+        job.import?.resume();
       case RunningKind.transcripts ||
           RunningKind.photoTexts ||
           RunningKind.attachmentTexts:
         for (final (kind, reader) in _readers) {
           if (kind == job.kind) reader.goOn();
         }
-      case RunningKind.import ||
-          RunningKind.speechModel ||
-          RunningKind.areaDeletion ||
-          RunningKind.trashEmptying:
+      case RunningKind.speechModel:
+        unawaited(model?.resume());
+      case RunningKind.areaDeletion ||
+          RunningKind.trashEmptying ||
+          RunningKind.mail:
         break;
     }
   }
@@ -250,16 +326,25 @@ class Running extends ChangeNotifier {
     if (_disposed) return;
     final now = clock();
     final jobs = <RunningJob>[];
-    if (sync case final sync? when sync.syncing.value) {
-      jobs.add(
-        RunningJob(
-          RunningKind.sync,
-          since: _syncSince ??= now,
-          stopping: sync.paused,
-        ),
-      );
-    } else {
-      _syncSince = null;
+    if (sync case final sync?) {
+      final running = <String>{};
+      for (final with_ in sync.syncingWith.value) {
+        running.add(with_.id);
+        jobs.add(
+          RunningJob(
+            RunningKind.sync,
+            since: with_.since,
+            stopping: sync.stopped.contains(with_.id),
+            pausing: sync.held.contains(with_.id),
+            counterpart: with_.id,
+          ),
+        );
+      }
+      // Held by Pause and not syncing now (obf-1325).
+      for (final id in sync.held) {
+        if (running.contains(id)) continue;
+        jobs.add(RunningJob(RunningKind.sync, paused: true, counterpart: id));
+      }
     }
     final import = imports?.running.value;
     if (!identical(import, _import)) {
@@ -287,20 +372,28 @@ class Running extends ChangeNotifier {
           done: import.of == null ? null : import.written,
           of: import.of,
           stopping: import.aborting,
+          paused: import.paused,
           import: import,
         ),
       );
     }
     for (final (kind, reader) in _readers) {
       final busy = reader.busy;
-      if (busy == null) continue;
+      if (busy == null) {
+        // Held by Pause, nothing being read (obf-1325).
+        if (reader.stopped && !_aborted.contains(kind)) {
+          jobs.add(RunningJob(kind, paused: true));
+        }
+        continue;
+      }
       jobs.add(
         RunningJob(
           kind,
           since: busy.since,
           done: busy.done,
           of: busy.of,
-          stopping: reader.stopped,
+          stopping: reader.stopped && _aborted.contains(kind),
+          pausing: reader.stopped && !_aborted.contains(kind),
         ),
       );
     }
@@ -314,6 +407,7 @@ class Running extends ChangeNotifier {
           done: model.downloading ? progress.received : null,
           of: model.downloading ? progress.total : null,
           stopping: _modelAborted,
+          paused: model.paused,
           downloading: model.downloading,
         ),
       );
@@ -360,6 +454,22 @@ class Running extends ChangeNotifier {
     } else {
       _emptyingSince = null;
     }
+    if (mail case final mail?) {
+      if (mail.takeStopped() case (:final done, :final of)) {
+        _push(StoppedJob(RunningKind.mail, done: done, of: of));
+      }
+      if (mail.run case final run?) {
+        jobs.add(
+          RunningJob(
+            RunningKind.mail,
+            since: run.since,
+            done: run.of == null ? null : run.done,
+            of: run.of,
+            stopping: run.stopping,
+          ),
+        );
+      }
+    }
     _jobs = List.unmodifiable(jobs);
     notifyListeners();
   }
@@ -389,8 +499,8 @@ class _Reader {
   bool get stopped => _stopped();
 }
 
-/// Hands the app's [Running] down to the page bars' line and the menus
-/// that open the page Running.
+/// Hands the app's [Running] down to the bars' activity icon and the
+/// buttons that open the page Running.
 class RunningScope extends InheritedWidget {
   final Running running;
 
@@ -406,8 +516,8 @@ class RunningScope extends InheritedWidget {
       running != oldWidget.running;
 }
 
-/// The name of the page Running's route, so its own line does not open
-/// it again.
+/// The name of the page Running's route, so its own activity icon does
+/// not open it again.
 const runningRouteName = 'running';
 
 /// Whether the page Running can be opened from [context]: inside the app,
@@ -416,9 +526,9 @@ bool mayOpenRunning(BuildContext context) =>
     RunningScope.of(context) != null &&
     !(LockScope.of(context)?.locked ?? false);
 
-/// Opens the page Running (obf-1078) from the line under a bar or a
-/// menu; nothing on the page itself, without the app or while it is
-/// locked.
+/// Opens the page Running (obf-1078) from the bar's activity icon, a
+/// line or a button; nothing on the page itself, without the app or
+/// while it is locked.
 void openRunning(BuildContext context) {
   final running = RunningScope.of(context);
   if (running == null || !mayOpenRunning(context)) return;
@@ -485,6 +595,9 @@ class _RunningScreenState extends State<RunningScreen> {
         builder: (context, _) {
           final jobs = widget.running.jobs;
           final stopped = widget.running.stopped;
+          // The first row offering Pause or Resume carries its tip
+          // (obf-1325).
+          final pauseFirst = jobs.where(_offersPause).firstOrNull;
           return ListView(
             padding: clearOfSystemBars(
               context,
@@ -499,9 +612,14 @@ class _RunningScreenState extends State<RunningScreen> {
                 ),
               for (final job in jobs)
                 _card(
-                  key: ValueKey('running-${job.kind.name}-${job.areaId}'),
+                  key: ValueKey(
+                    'running-${job.kind.name}-${job.areaId ?? job.counterpart}',
+                  ),
                   children: [
-                    Text(_what(t, job), style: theme.textTheme.titleMedium),
+                    Text(
+                      _what(t, job, widget.running.places.store),
+                      style: theme.textTheme.titleMedium,
+                    ),
                     if (_far(t, job) case final far?) Text(far),
                     if (job.since case final since?)
                       Text(
@@ -516,15 +634,25 @@ class _RunningScreenState extends State<RunningScreen> {
                     if (job.kind == RunningKind.trashEmptying)
                       // One batch: there is nothing for Abort to stop.
                       ...const <Widget>[]
-                    else if (job.stopping)
+                    else if (job.stopping || job.pausing)
                       Text(
-                        t.jobsStopping,
-                        key: const ValueKey('running-stopping'),
+                        job.stopping ? t.jobsStopping : t.jobsPausing,
+                        key: ValueKey(
+                          job.stopping ? 'running-stopping' : 'running-pausing',
+                        ),
                         style: theme.textTheme.bodyMedium?.copyWith(
                           color: weak,
                         ),
                       )
                     else ...[
+                      if (job.paused)
+                        Text(
+                          t.jobsPaused,
+                          key: const ValueKey('running-paused'),
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: weak,
+                          ),
+                        ),
                       if (_abortDoes(t, job) case final does?)
                         Text(
                           does,
@@ -532,13 +660,34 @@ class _RunningScreenState extends State<RunningScreen> {
                             color: weak,
                           ),
                         ),
-                      Align(
-                        alignment: AlignmentDirectional.centerStart,
-                        child: OutlinedButton(
-                          key: const ValueKey('running-abort'),
-                          onPressed: () => widget.running.abort(job),
-                          child: Text(t.jobsAbort),
-                        ),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          if (pausable(job.kind))
+                            Spotlight(
+                              id: 'running-pause',
+                              on: identical(job, pauseFirst),
+                              child: OutlinedButton(
+                                key: ValueKey(
+                                  job.paused
+                                      ? 'running-resume'
+                                      : 'running-pause',
+                                ),
+                                onPressed: () => job.paused
+                                    ? widget.running.resume(job)
+                                    : widget.running.pause(job),
+                                child: Text(
+                                  job.paused ? t.jobsResume : t.jobsPause,
+                                ),
+                              ),
+                            ),
+                          OutlinedButton(
+                            key: const ValueKey('running-abort'),
+                            onPressed: () => widget.running.abort(job),
+                            child: Text(t.jobsAbort),
+                          ),
+                        ],
                       ),
                     ],
                   ],
@@ -557,19 +706,10 @@ class _RunningScreenState extends State<RunningScreen> {
                   _card(
                     children: [
                       Text(
-                        _stoppedWhat(t, job),
+                        _stoppedWhat(t, job, widget.running.places.store),
                         style: theme.textTheme.titleMedium,
                       ),
                       Text(_said(t, job)),
-                      if (job.goesOn)
-                        Align(
-                          alignment: AlignmentDirectional.centerStart,
-                          child: OutlinedButton(
-                            key: ValueKey('running-go-on-${job.kind.name}'),
-                            onPressed: () => widget.running.goOn(job),
-                            child: Text(t.jobsGoOn),
-                          ),
-                        ),
                     ],
                   ),
               ],
@@ -579,6 +719,10 @@ class _RunningScreenState extends State<RunningScreen> {
       ),
     );
   }
+
+  /// Whether [job]'s row shows Pause or Resume now.
+  static bool _offersPause(RunningJob job) =>
+      pausable(job.kind) && !job.stopping && !job.pausing;
 
   /// One row of the page, as a card.
   Widget _card({Key? key, required List<Widget> children}) => Padding(
@@ -611,17 +755,22 @@ class _RunningScreenState extends State<RunningScreen> {
   static String _areaWhat(AppLocalizations t, Area? area) =>
       t.jobsAreaDeletion(area == null ? '' : areaName(t, area));
 
-  static String _what(AppLocalizations t, RunningJob job) => switch (job.kind) {
-    RunningKind.sync => t.jobsSync,
-    RunningKind.import => _importWhat(t, job.import),
-    RunningKind.transcripts => t.jobsTranscripts,
-    RunningKind.photoTexts => t.jobsPhotoTexts,
-    RunningKind.attachmentTexts => t.jobsAttachmentTexts,
-    RunningKind.speechModel =>
-      job.downloading ? t.jobsModelDownload : t.jobsModelCopy,
-    RunningKind.areaDeletion => _areaWhat(t, job.area),
-    RunningKind.trashEmptying => t.jobsTrashEmptying,
-  };
+  static String _what(AppLocalizations t, RunningJob job, Store store) =>
+      switch (job.kind) {
+        RunningKind.sync => switch (job.counterpart) {
+          final id? => t.jobsSyncWith(syncCounterpart(t, store, id)),
+          null => t.jobsSync,
+        },
+        RunningKind.import => _importWhat(t, job.import),
+        RunningKind.transcripts => t.jobsTranscripts,
+        RunningKind.photoTexts => t.jobsPhotoTexts,
+        RunningKind.attachmentTexts => t.jobsAttachmentTexts,
+        RunningKind.speechModel =>
+          job.downloading ? t.jobsModelDownload : t.jobsModelCopy,
+        RunningKind.areaDeletion => _areaWhat(t, job.area),
+        RunningKind.trashEmptying => t.jobsTrashEmptying,
+        RunningKind.mail => t.jobsMail,
+      };
 
   /// How far [job] is, in words, when that is known.
   static String? _far(AppLocalizations t, RunningJob job) {
@@ -631,6 +780,7 @@ class _RunningScreenState extends State<RunningScreen> {
       RunningKind.sync => null,
       RunningKind.import when of != null => t.importWritten(done, of),
       RunningKind.areaDeletion when of != null => t.areaDeleting(done, of),
+      RunningKind.mail when of != null => t.jobsMailFetched(done, of),
       RunningKind.transcripts ||
       RunningKind.photoTexts ||
       RunningKind.attachmentTexts when of != null => t.jobsRead(done, of),
@@ -655,11 +805,15 @@ class _RunningScreenState extends State<RunningScreen> {
         RunningKind.attachmentTexts => t.jobsReadAbort,
         RunningKind.speechModel || RunningKind.trashEmptying => null,
         RunningKind.areaDeletion => t.jobsAreaAbort,
+        RunningKind.mail => t.jobsMailAbort,
       };
 
-  static String _stoppedWhat(AppLocalizations t, StoppedJob job) =>
+  static String _stoppedWhat(AppLocalizations t, StoppedJob job, Store store) =>
       switch (job.kind) {
-        RunningKind.sync => t.jobsSync,
+        RunningKind.sync => switch (job.counterpart) {
+          final id? => t.jobsSyncWith(syncCounterpart(t, store, id)),
+          null => t.jobsSync,
+        },
         RunningKind.import => _importWhat(t, job.import),
         RunningKind.transcripts => t.jobsTranscripts,
         RunningKind.photoTexts => t.jobsPhotoTexts,
@@ -667,18 +821,46 @@ class _RunningScreenState extends State<RunningScreen> {
         RunningKind.speechModel => t.jobsModelDownload,
         RunningKind.areaDeletion => _areaWhat(t, job.area),
         RunningKind.trashEmptying => t.jobsTrashEmptying,
+        RunningKind.mail => t.jobsMail,
       };
 
   /// How [job] ended: "Stopped: 120 of 340 imported".
   static String _said(AppLocalizations t, StoppedJob job) => switch (job.kind) {
-    RunningKind.sync => t.jobsSyncPaused,
+    RunningKind.sync => t.jobsSyncStopped,
     RunningKind.import => t.jobsImportStopped(job.done ?? 0, job.of ?? 0),
     RunningKind.transcripts ||
     RunningKind.photoTexts ||
     RunningKind.attachmentTexts => t.jobsReadStopped,
     RunningKind.speechModel => t.jobsModelStopped,
     RunningKind.areaDeletion => t.jobsAreaStopped(job.done ?? 0, job.of ?? 0),
+    RunningKind.mail => t.jobsMailStopped(job.done ?? 0, job.of ?? 0),
     // Never stopped: Abort is not offered.
     RunningKind.trashEmptying => '',
   };
+}
+
+/// Who the sync with [id] is with, for its row on the page Running
+/// (obf-1324): a paired Device by its name; the shared folder by each
+/// Shared Area whose people changes travel with by the folder, and those
+/// people, "Family: Anna, Ben", or by its own name without any.
+String syncCounterpart(AppLocalizations t, Store store, String id) {
+  if (id != AutoSync.folderId) {
+    return store.pairedDevice(id)?.name ?? t.jobsSync;
+  }
+  final me = store.deviceId;
+  final rows = <String>[];
+  for (final area in Places(store).areas()) {
+    final grants = store.grantsOf(area.id);
+    if (grants == null) continue;
+    final own = grants.personOf(me);
+    final people = [
+      for (final p in store.people(area.id))
+        if (p.id != own && store.transportWith(p.id) == Transport.folder)
+          profileDisplayName(t, store.personShown(p.id).name),
+    ];
+    if (people.isNotEmpty) {
+      rows.add('${areaName(t, area)}: ${people.join(', ')}');
+    }
+  }
+  return rows.isEmpty ? t.folderTitle : rows.join(' · ');
 }

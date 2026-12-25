@@ -1,5 +1,5 @@
 {
-  "now": "2026-01-02T10:02:17.000Z",
+  "now": "2026-01-02T10:02:32.000Z",
   "device": "65b60673d6ed884bf01c2c222d82ada0",
   "areas": [],
   "notes": [
@@ -30,8 +30,7 @@
       "removedPhotos": [],
       "removedRecordings": [],
       "removedTranscripts": [],
-      "removedPhotoTexts": [],
-      "wordless": "photo"
+      "removedPhotoTexts": []
     },
     {
       "id": "note:00000000000000000000000000000003",
@@ -60,8 +59,7 @@
       "removedPhotos": [],
       "removedRecordings": [],
       "removedTranscripts": [],
-      "removedPhotoTexts": [],
-      "wordless": "photo"
+      "removedPhotoTexts": []
     },
     {
       "id": "note:00000000000000000000000000000005",
@@ -90,8 +88,7 @@
       "removedPhotos": [],
       "removedRecordings": [],
       "removedTranscripts": [],
-      "removedPhotoTexts": [],
-      "wordless": "photo"
+      "removedPhotoTexts": []
     },
     {
       "id": "note:00000000000000000000000000000007",
@@ -120,8 +117,7 @@
       "removedPhotos": [],
       "removedRecordings": [],
       "removedTranscripts": [],
-      "removedPhotoTexts": [],
-      "wordless": "photo"
+      "removedPhotoTexts": []
     },
     {
       "id": "note:00000000000000000000000000000009",
@@ -150,8 +146,7 @@
       "removedPhotos": [],
       "removedRecordings": [],
       "removedTranscripts": [],
-      "removedPhotoTexts": [],
-      "wordless": "photo"
+      "removedPhotoTexts": []
     },
     {
       "id": "note:0000000000000000000000000000000b",
@@ -180,8 +175,7 @@
       "removedPhotos": [],
       "removedRecordings": [],
       "removedTranscripts": [],
-      "removedPhotoTexts": [],
-      "wordless": "photo"
+      "removedPhotoTexts": []
     },
     {
       "id": "note:0000000000000000000000000000000f",
@@ -210,8 +204,7 @@
       "removedPhotos": [],
       "removedRecordings": [],
       "removedTranscripts": [],
-      "removedPhotoTexts": [],
-      "wordless": "photo"
+      "removedPhotoTexts": []
     },
     {
       "id": "note:00000000000000000000000000000012",
@@ -240,11 +233,41 @@
       "removedPhotos": [],
       "removedRecordings": [],
       "removedTranscripts": [],
+      "removedPhotoTexts": []
+    },
+    {
+      "id": "note:00000000000000000000000000000014",
+      "text": "",
+      "textFormat": "plain",
+      "textVersion": 1,
+      "textEditable": true,
+      "captured": "2026-01-01T10:02:12.000Z",
+      "context": {
+        "location": null,
+        "namedPlace": null,
+        "sourceApp": null,
+        "calendarEvents": [],
+        "bluetoothDevices": [],
+        "hasMore": false
+      },
+      "place": null,
+      "importance": "normal",
+      "trashed": null,
+      "mergedInto": null,
+      "spawned": true,
+      "photos": [],
+      "recordings": [],
+      "transcripts": {},
+      "photoTexts": {},
+      "removedPhotos": [],
+      "removedRecordings": [],
+      "removedTranscripts": [],
       "removedPhotoTexts": [],
-      "wordless": "photo"
+      "wordless": "session"
     }
   ],
   "all": [
+    "note:00000000000000000000000000000014",
     "note:00000000000000000000000000000012",
     "note:0000000000000000000000000000000f",
     "note:0000000000000000000000000000000b",
@@ -258,6 +281,7 @@
   "trashed": [],
   "inside": {},
   "sections": {
+    "note:00000000000000000000000000000014": [],
     "note:00000000000000000000000000000012": [],
     "note:0000000000000000000000000000000f": [],
     "note:0000000000000000000000000000000b": [],
@@ -271,6 +295,12 @@
   "unreadPhotos": [],
   "removable": {},
   "shares": {
+    "note:00000000000000000000000000000014": {
+      "html": null,
+      "photos": [],
+      "recordings": [],
+      "text": ""
+    },
     "note:00000000000000000000000000000012": {
       "html": null,
       "photos": [],
@@ -322,6 +352,7 @@
   },
   "search": {
     "": [
+      "note:00000000000000000000000000000014",
       "note:00000000000000000000000000000012",
       "note:0000000000000000000000000000000f",
       "note:0000000000000000000000000000000b",

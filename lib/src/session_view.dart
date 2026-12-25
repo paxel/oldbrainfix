@@ -21,7 +21,8 @@ String pickText(
   final name = pickName(t, pick.note);
   final aimed = [
     for (final field in pick.tally?.shown ?? const <TallyField>[])
-      if (field.target != null) field,
+      // A Check field has no target to show (obf-1381).
+      if (field.target != null && !field.check) field,
   ];
   final targets = [
     for (final field in aimed)

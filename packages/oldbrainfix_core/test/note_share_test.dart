@@ -145,14 +145,19 @@ void main() {
 
     test('a Shopping List its struck Lines checked after the open ones, '
         'those gone left out', () {
-      final note = Notes(store).capture('Shop\nMilk\n✓ Eggs\nTea\nCake');
+      final note = Notes(store).capture('Shop\nMilk\nEggs\nTea\nCake');
       final lists = ShoppingLists(store)..make(note.id);
-      final cake = lists
+      String id(String text) => lists
           .byNote(note.id, wall)!
           .lines
-          .firstWhere((l) => l.text == 'Cake')
+          .firstWhere((l) => l.text == text)
           .id;
+      final eggs = id('Eggs');
+      final cake = id('Cake');
+      // A new Line is Once (obf-1356): Eggs gets a time to stay struck.
       lists
+        ..setReappear(eggs, Reappear.after(1, ReappearUnit.week))
+        ..check(eggs, wall)
         ..setReappear(cake, Reappear.once)
         ..check(cake, wall);
       final lines = NoteShare.taskLines(store, note.id, wall);

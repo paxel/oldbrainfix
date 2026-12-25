@@ -17,6 +17,7 @@ use crate::tally_units::{self, UnitSystem};
 use crate::{Error, Result};
 
 const RENAG_MINUTES: &str = "renagMinutes";
+const SNOOZE_LEVEL: &str = "snoozeLevel";
 const MISSED_SEEN: &str = "missedSeen";
 const QUIET_HOURS: &str = "quietHours";
 const QUIET_HOURS_OFF: &str = "quietHoursOff";
@@ -135,6 +136,52 @@ impl TextSize {
             at.checked_sub(1)?
         };
         TextSize::ALL.get(to).copied()
+    }
+}
+
+/// How long Snooze's three choices wait (obf-1339), as the Dart core's
+/// `SnoozeLevel`: for a morning Routine put off until the evening, the
+/// longer levels spare snoozing it again every hour.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+pub enum SnoozeLevel {
+    #[default]
+    Normal,
+    Lazy,
+    Depression,
+}
+
+impl SnoozeLevel {
+    /// All of them, shortest first.
+    pub const ALL: [SnoozeLevel; 3] = [
+        SnoozeLevel::Normal,
+        SnoozeLevel::Lazy,
+        SnoozeLevel::Depression,
+    ];
+
+    /// How it is stored, as the Dart core's enum names it.
+    pub fn name(self) -> &'static str {
+        match self {
+            SnoozeLevel::Normal => "normal",
+            SnoozeLevel::Lazy => "lazy",
+            SnoozeLevel::Depression => "depression",
+        }
+    }
+
+    /// The level `name` names; anything unknown is normal.
+    pub fn read(name: Option<&str>) -> SnoozeLevel {
+        SnoozeLevel::ALL
+            .into_iter()
+            .find(|s| Some(s.name()) == name)
+            .unwrap_or_default()
+    }
+
+    /// The three choices, in minutes, shortest first.
+    pub fn minutes(self) -> [i64; 3] {
+        match self {
+            SnoozeLevel::Normal => [10, 30, 60],
+            SnoozeLevel::Lazy => [60, 120, 180],
+            SnoozeLevel::Depression => [120, 240, 480],
+        }
     }
 }
 
@@ -539,6 +586,18 @@ impl<'a> DeviceSettings<'a> {
 
     pub fn set_text_size(&self, size: TextSize) -> Result<()> {
         self.store.set_local_setting(TEXT_SIZE, size.name())
+    }
+
+    /// How long Snooze's choices wait on this Device (obf-1339); Normal
+    /// until one is picked.
+    pub fn snooze_level(&self) -> Result<SnoozeLevel> {
+        Ok(SnoozeLevel::read(
+            self.store.local_setting(SNOOZE_LEVEL)?.as_deref(),
+        ))
+    }
+
+    pub fn set_snooze_level(&self, level: SnoozeLevel) -> Result<()> {
+        self.store.set_local_setting(SNOOZE_LEVEL, level.name())
     }
 
     /// Whether the quick note on this Device shows `control`; off until

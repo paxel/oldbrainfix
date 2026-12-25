@@ -1,7 +1,12 @@
 {
   "languages": {
     "en": {
-      "prefix": "kind",
+      "fields": {
+        "kind": "kind",
+        "area": "area",
+        "topic": "topic",
+        "tag": "tag"
+      },
       "words": {
         "plain": "plainnote",
         "checklist": "checklist",
@@ -13,18 +18,23 @@
         "login": "login"
       },
       "typed": {
-        "plain": "kind:plainnote",
-        "checklist": "kind:checklist",
-        "shoppingList": "kind:shoppinglist",
-        "tally": "kind:tally",
-        "session": "kind:session",
-        "login": "kind:login",
-        "person": "kind:person",
-        "account": "kind:account"
+        "plain": "+kind:plainnote",
+        "checklist": "+kind:checklist",
+        "shoppingList": "+kind:shoppinglist",
+        "tally": "+kind:tally",
+        "session": "+kind:session",
+        "login": "+kind:login",
+        "person": "+kind:person",
+        "account": "+kind:account"
       }
     },
     "de": {
-      "prefix": "art",
+      "fields": {
+        "kind": "art",
+        "area": "bereich",
+        "topic": "thema",
+        "tag": "wort"
+      },
       "words": {
         "plain": "einfachenotiz",
         "checklist": "checkliste",
@@ -36,161 +46,708 @@
         "login": "zugang"
       },
       "typed": {
-        "plain": "art:einfachenotiz",
-        "checklist": "art:checkliste",
-        "shoppingList": "art:einkaufsliste",
-        "tally": "art:strichliste",
-        "session": "art:einheit",
-        "login": "art:zugang",
-        "person": "art:person",
-        "account": "art:konto"
+        "plain": "+art:einfachenotiz",
+        "checklist": "+art:checkliste",
+        "shoppingList": "+art:einkaufsliste",
+        "tally": "+art:strichliste",
+        "session": "+art:einheit",
+        "login": "+art:zugang",
+        "person": "+art:person",
+        "account": "+art:konto"
       }
     }
   },
+  "names": {
+    "areas": [
+      "Car",
+      "Work",
+      "Old car",
+      "Müll, Kram"
+    ],
+    "topics": [
+      "People",
+      "Straße"
+    ],
+    "tags": [
+      "life",
+      "life/health",
+      "garten"
+    ]
+  },
   "cases": [
     {
-      "kind": null,
+      "filters": [],
       "query": "",
       "words": ""
     },
     {
-      "kind": "login",
-      "query": "kind:login",
+      "filters": [
+        {
+          "field": "kind",
+          "include": true,
+          "kinds": [
+            "login"
+          ],
+          "values": [
+            "login"
+          ]
+        }
+      ],
+      "query": "+kind:login",
       "words": ""
     },
     {
-      "kind": "tally",
-      "query": "  kind:tally  ",
+      "filters": [
+        {
+          "field": "kind",
+          "include": false,
+          "kinds": [
+            "tally"
+          ],
+          "values": [
+            "tally"
+          ]
+        }
+      ],
+      "query": "  -kind:tally  ",
       "words": ""
     },
     {
-      "kind": "login",
-      "query": "kind:login bank",
+      "filters": [
+        {
+          "field": "kind",
+          "include": true,
+          "kinds": [
+            "login"
+          ],
+          "values": [
+            "login"
+          ]
+        }
+      ],
+      "query": "+kind:login bank",
       "words": "bank"
     },
     {
-      "kind": "login",
-      "query": "bank kind:login",
+      "filters": [
+        {
+          "field": "kind",
+          "include": true,
+          "kinds": [
+            "login"
+          ],
+          "values": [
+            "login"
+          ]
+        }
+      ],
+      "query": "bank +kind:login",
       "words": "bank"
     },
     {
-      "kind": "login",
-      "query": "my  bank kind:login card",
-      "words": "my  bank card"
+      "filters": [
+        {
+          "field": "kind",
+          "include": true,
+          "kinds": [
+            "login"
+          ],
+          "values": [
+            "login"
+          ]
+        },
+        {
+          "field": "area",
+          "include": false,
+          "kinds": [],
+          "values": [
+            "Car"
+          ]
+        }
+      ],
+      "query": "my  bank +kind:login card -area:Car x  y",
+      "words": "my  bank card x  y"
     },
     {
-      "kind": "login",
-      "query": "art:zugang",
+      "filters": [
+        {
+          "field": "kind",
+          "include": true,
+          "kinds": [
+            "login",
+            "tally"
+          ],
+          "values": [
+            "login",
+            "tally"
+          ]
+        }
+      ],
+      "query": "+kind:login,tally",
       "words": ""
     },
     {
-      "kind": "login",
-      "query": "Kind:Login",
+      "filters": [
+        {
+          "field": "kind",
+          "include": true,
+          "kinds": [
+            "login"
+          ],
+          "values": [
+            "zugang"
+          ]
+        }
+      ],
+      "query": "+art:zugang",
       "words": ""
     },
     {
-      "kind": "shoppingList",
-      "query": "ART:Einkaufsliste milch",
+      "filters": [
+        {
+          "field": "kind",
+          "include": true,
+          "kinds": [
+            "login"
+          ],
+          "values": [
+            "Login"
+          ]
+        }
+      ],
+      "query": "+Kind:Login",
+      "words": ""
+    },
+    {
+      "filters": [
+        {
+          "field": "kind",
+          "include": true,
+          "kinds": [
+            "shoppingList"
+          ],
+          "values": [
+            "Einkaufsliste"
+          ]
+        }
+      ],
+      "query": "+ART:Einkaufsliste milch",
       "words": "milch"
     },
     {
-      "kind": "login",
-      "query": "art:login",
+      "filters": [
+        {
+          "field": "kind",
+          "include": true,
+          "kinds": [
+            "login"
+          ],
+          "values": [
+            "login"
+          ]
+        }
+      ],
+      "query": "+art:login",
       "words": ""
     },
     {
-      "kind": "login",
-      "query": "kind:zugang",
+      "filters": [
+        {
+          "field": "kind",
+          "include": true,
+          "kinds": [
+            "login"
+          ],
+          "values": [
+            "zugang"
+          ]
+        }
+      ],
+      "query": "+kind:zugang",
       "words": ""
     },
     {
-      "kind": "plain",
-      "query": "kind:plainnote",
+      "filters": [
+        {
+          "field": "kind",
+          "include": true,
+          "kinds": [
+            "plain"
+          ],
+          "values": [
+            "plainnote"
+          ]
+        }
+      ],
+      "query": "+kind:plainnote",
       "words": ""
     },
     {
-      "kind": "plain",
-      "query": "art:einfachenotiz",
+      "filters": [
+        {
+          "field": "kind",
+          "include": true,
+          "kinds": [
+            "plain"
+          ],
+          "values": [
+            "einfachenotiz"
+          ]
+        }
+      ],
+      "query": "+art:einfachenotiz",
       "words": ""
     },
     {
-      "kind": "session",
-      "query": "kind:session art:einheit",
-      "words": "art:einheit"
+      "filters": [
+        {
+          "field": "kind",
+          "include": true,
+          "kinds": [
+            "session"
+          ],
+          "values": [
+            "session"
+          ]
+        }
+      ],
+      "query": "+kind:session +art:einheit",
+      "words": "+art:einheit"
     },
     {
-      "kind": null,
-      "query": "kind:frog",
-      "words": "kind:frog"
+      "filters": [
+        {
+          "field": "kind",
+          "include": true,
+          "kinds": [
+            "login"
+          ],
+          "values": [
+            "login"
+          ]
+        },
+        {
+          "field": "kind",
+          "include": false,
+          "kinds": [
+            "tally"
+          ],
+          "values": [
+            "tally"
+          ]
+        }
+      ],
+      "query": "+kind:login -kind:tally",
+      "words": ""
     },
     {
-      "kind": "tally",
-      "query": "kind:frog kind:tally",
-      "words": "kind:frog"
+      "filters": [
+        {
+          "field": "kind",
+          "include": true,
+          "kinds": [
+            "login"
+          ],
+          "values": [
+            "login"
+          ]
+        }
+      ],
+      "query": "+kind:login +art:konto",
+      "words": "+art:konto"
     },
     {
-      "kind": null,
-      "query": "kind:",
-      "words": "kind:"
+      "filters": [
+        {
+          "field": "kind",
+          "include": true,
+          "kinds": [
+            "tally"
+          ],
+          "values": [
+            "tally"
+          ]
+        }
+      ],
+      "query": "+kind:frog +kind:tally",
+      "words": "+kind:frog"
     },
     {
-      "kind": null,
-      "query": "kind: login",
-      "words": "kind: login"
+      "filters": [
+        {
+          "field": "area",
+          "include": false,
+          "kinds": [],
+          "values": [
+            "Car",
+            "Work"
+          ]
+        },
+        {
+          "field": "topic",
+          "include": false,
+          "kinds": [],
+          "values": [
+            "People"
+          ]
+        }
+      ],
+      "query": "-area:Car,Work -topic:People",
+      "words": ""
     },
     {
-      "kind": null,
-      "query": "kind login",
-      "words": "kind login"
+      "filters": [
+        {
+          "field": "area",
+          "include": true,
+          "kinds": [],
+          "values": [
+            "Old car",
+            "Work"
+          ]
+        }
+      ],
+      "query": "+area:\"Old car\",Work milk",
+      "words": "milk"
     },
     {
-      "kind": null,
-      "query": "kindof:login",
-      "words": "kindof:login"
+      "filters": [
+        {
+          "field": "area",
+          "include": true,
+          "kinds": [],
+          "values": [
+            "Old car"
+          ]
+        }
+      ],
+      "query": "+area:„Old car“",
+      "words": ""
     },
     {
-      "kind": null,
-      "query": "xkind:login",
-      "words": "xkind:login"
+      "filters": [
+        {
+          "field": "area",
+          "include": true,
+          "kinds": [],
+          "values": [
+            "Old car"
+          ]
+        }
+      ],
+      "query": "+area:“Old car”",
+      "words": ""
     },
     {
-      "kind": null,
-      "query": "kind:login,",
-      "words": "kind:login,"
+      "filters": [
+        {
+          "field": "area",
+          "include": true,
+          "kinds": [],
+          "values": [
+            "Car"
+          ]
+        }
+      ],
+      "query": "+area:\"Car\"",
+      "words": ""
     },
     {
-      "kind": null,
-      "query": "#kind:login",
-      "words": "#kind:login"
+      "filters": [
+        {
+          "field": "area",
+          "include": true,
+          "kinds": [],
+          "values": [
+            "Müll, Kram"
+          ]
+        }
+      ],
+      "query": "+area:\"Müll, Kram\"",
+      "words": ""
     },
     {
-      "kind": "account",
-      "query": "#bank kind:account",
-      "words": "#bank"
+      "filters": [
+        {
+          "field": "area",
+          "include": true,
+          "kinds": [],
+          "values": [
+            "CAR"
+          ]
+        }
+      ],
+      "query": "+bereich:CAR",
+      "words": ""
     },
     {
-      "kind": "login",
-      "query": "kind:login\tbank card　x",
+      "filters": [
+        {
+          "field": "topic",
+          "include": true,
+          "kinds": [],
+          "values": [
+            "Strasse"
+          ]
+        }
+      ],
+      "query": "+thema:Strasse",
+      "words": ""
+    },
+    {
+      "filters": [
+        {
+          "field": "tag",
+          "include": true,
+          "kinds": [],
+          "values": [
+            "#Life/Health"
+          ]
+        }
+      ],
+      "query": "+tag:#Life/Health",
+      "words": ""
+    },
+    {
+      "filters": [
+        {
+          "field": "tag",
+          "include": false,
+          "kinds": [],
+          "values": [
+            "life"
+          ]
+        }
+      ],
+      "query": "-wort:life",
+      "words": ""
+    },
+    {
+      "filters": [
+        {
+          "field": "tag",
+          "include": true,
+          "kinds": [],
+          "values": [
+            "LIFE",
+            "garten"
+          ]
+        },
+        {
+          "field": "tag",
+          "include": false,
+          "kinds": [],
+          "values": [
+            "life/health"
+          ]
+        }
+      ],
+      "query": "+tag:LIFE,garten -tag:life/health",
+      "words": ""
+    },
+    {
+      "filters": [
+        {
+          "field": "kind",
+          "include": true,
+          "kinds": [
+            "login"
+          ],
+          "values": [
+            "login"
+          ]
+        }
+      ],
+      "query": "+area:\"Old car +kind:login",
+      "words": "+area:\"Old car"
+    },
+    {
+      "filters": [],
+      "query": "kind:login",
+      "words": "kind:login"
+    },
+    {
+      "filters": [],
+      "query": "area:Car",
+      "words": "area:Car"
+    },
+    {
+      "filters": [],
+      "query": "+kind:frog",
+      "words": "+kind:frog"
+    },
+    {
+      "filters": [],
+      "query": "+kind:login,frog",
+      "words": "+kind:login,frog"
+    },
+    {
+      "filters": [],
+      "query": "+area:Boat",
+      "words": "+area:Boat"
+    },
+    {
+      "filters": [],
+      "query": "+topic:Car",
+      "words": "+topic:Car"
+    },
+    {
+      "filters": [],
+      "query": "+tag:nothing",
+      "words": "+tag:nothing"
+    },
+    {
+      "filters": [],
+      "query": "+tag:#",
+      "words": "+tag:#"
+    },
+    {
+      "filters": [],
+      "query": "+kind:",
+      "words": "+kind:"
+    },
+    {
+      "filters": [],
+      "query": "+kind: login",
+      "words": "+kind: login"
+    },
+    {
+      "filters": [],
+      "query": "+kind:login,",
+      "words": "+kind:login,"
+    },
+    {
+      "filters": [],
+      "query": "+kind:,login",
+      "words": "+kind:,login"
+    },
+    {
+      "filters": [],
+      "query": "+area:\"Old car",
+      "words": "+area:\"Old car"
+    },
+    {
+      "filters": [],
+      "query": "+area:\"\"",
+      "words": "+area:\"\""
+    },
+    {
+      "filters": [],
+      "query": "+area:\"Old car\"x",
+      "words": "+area:\"Old car\"x"
+    },
+    {
+      "filters": [],
+      "query": "+colour:red",
+      "words": "+colour:red"
+    },
+    {
+      "filters": [],
+      "query": "+kind login",
+      "words": "+kind login"
+    },
+    {
+      "filters": [],
+      "query": "+49 170 1234",
+      "words": "+49 170 1234"
+    },
+    {
+      "filters": [],
+      "query": "-5",
+      "words": "-5"
+    },
+    {
+      "filters": [],
+      "query": "+",
+      "words": "+"
+    },
+    {
+      "filters": [],
+      "query": "- milk",
+      "words": "- milk"
+    },
+    {
+      "filters": [],
+      "query": "x+kind:login",
+      "words": "x+kind:login"
+    },
+    {
+      "filters": [],
+      "query": "#+kind:login",
+      "words": "#+kind:login"
+    },
+    {
+      "filters": [],
+      "query": "\"Old car\"",
+      "words": "\"Old car\""
+    },
+    {
+      "filters": [
+        {
+          "field": "kind",
+          "include": true,
+          "kinds": [
+            "login"
+          ],
+          "values": [
+            "login"
+          ]
+        }
+      ],
+      "query": "+kind:login\tbank card　x",
       "words": "bank card　x"
     },
     {
-      "kind": "login",
-      "query": "kind:login bank",
+      "filters": [
+        {
+          "field": "kind",
+          "include": true,
+          "kinds": [
+            "login"
+          ],
+          "values": [
+            "login"
+          ]
+        }
+      ],
+      "query": "+kind:login bank",
       "words": "bank"
     },
     {
-      "kind": null,
-      "query": "﻿kind:login",
-      "words": "﻿kind:login"
+      "filters": [],
+      "query": "﻿+kind:login",
+      "words": "﻿+kind:login"
     },
     {
-      "kind": "login",
-      "query": "kind:lögin",
+      "filters": [
+        {
+          "field": "kind",
+          "include": true,
+          "kinds": [
+            "login"
+          ],
+          "values": [
+            "lögin"
+          ]
+        }
+      ],
+      "query": "+kind:lögin",
       "words": ""
     },
     {
-      "kind": "shoppingList",
-      "query": "KIND:SHOPPINGLIST",
+      "filters": [
+        {
+          "field": "kind",
+          "include": true,
+          "kinds": [
+            "shoppingList"
+          ],
+          "values": [
+            "SHOPPINGLIST"
+          ]
+        }
+      ],
+      "query": "+KIND:SHOPPINGLIST",
       "words": ""
     }
   ]

@@ -336,6 +336,53 @@ fn an_area_taken_over_comes_as_a_new_area_with_logins_and_photos_routines_left_b
 }
 
 #[test]
+fn an_account_taken_over_from_a_space_comes_with_its_owners_import_columns_and_removed_transactions()
+-> TestResult {
+    use crate::account_notes::AccountNotes;
+    use crate::account_statements::{AccountStatements, ImportColumns};
+    let f = family()?;
+    let visa = Notes::new(&f.ann)
+        .capture("Visa", Some(&f.accounts), None)?
+        .id;
+    let money = AccountNotes::new(&f.ann);
+    money.make(&visa, "EUR")?;
+    let gone = money.add(&visa, Day::new(2026, 1, 3), -100, None, None, None)?;
+    money.trash_transaction(&gone.id)?;
+    let columns = ImportColumns::of("Buchungstag", "Betrag", None, None, &[], None, None);
+    let columns = columns.ok_or("columns")?;
+    AccountStatements::new(&f.ann).set_import_columns(&visa, Some(&columns))?;
+    let (_, store) = f.opened()?;
+    // In the space the owner's columns are read as the own Devices' ones.
+    assert_eq!(
+        AccountStatements::new(&store).import_columns(&visa)?,
+        Some(columns.clone())
+    );
+    let added = take_over_area(&f.ben, &store, &f.accounts, &utc, "taken over", "No Area")?;
+    let [area] = added.areas.as_slice() else {
+        return Err("one Area".into());
+    };
+    let copy = Notes::new(&f.ben)
+        .all()?
+        .into_iter()
+        .find(|n| n.place.as_deref() == Some(area.as_str()) && n.text == "Visa")
+        .ok_or("the Visa taken over")?
+        .id;
+    assert_eq!(
+        AccountStatements::new(&f.ben).import_columns(&copy)?,
+        Some(columns)
+    );
+    let taken = AccountNotes::new(&f.ben);
+    assert!(taken.transactions(&copy)?.is_empty());
+    let removed: Vec<i64> = taken
+        .removed_transactions(&copy)?
+        .iter()
+        .map(|t| t.amount)
+        .collect();
+    assert_eq!(removed, [-100]);
+    Ok(())
+}
+
+#[test]
 fn nothing_of_a_space_rings() -> TestResult {
     let f = family()?;
     let (_, store) = f.opened()?;

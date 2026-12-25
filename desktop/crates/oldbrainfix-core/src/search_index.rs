@@ -20,6 +20,7 @@ use std::collections::{HashMap, HashSet};
 use rusqlite::{Connection, params};
 
 use crate::Result;
+use crate::account_notes::{cards, details_of, ibans, keys as account_keys, transaction_keys};
 use crate::findings::fold;
 use crate::logins::keys as login_keys;
 use crate::notes::{Attachment, keys};
@@ -33,8 +34,12 @@ use crate::text_format::{self, StoredText};
 /// texts folded, no longer only lowered (obf-1047). 3: a Login's username
 /// and addresses too (obf-1195), read again from entries an older
 /// version took in without them. 4: a Person's names, company, email
-/// addresses and phone numbers too (obf-1241).
-pub(crate) const VERSION: i64 = 4;
+/// addresses and phone numbers too (obf-1241). 5: an Account's IBAN too,
+/// compact and in groups of four (obf-1363). 6: the last four digits of
+/// an Account's card number too (obf-1379). 7: a Transaction's payee,
+/// text, reference and the values of its details too, its text as it is
+/// (obf-1362).
+pub(crate) const VERSION: i64 = 7;
 
 /// The entities whose texts, at some time, held `wanted`, folded and not
 /// empty, and those the shown pending sets change: every entity
@@ -57,14 +62,23 @@ pub(crate) fn candidates(store: &Store, wanted: &str) -> Option<HashSet<String>>
     Some(found)
 }
 
-/// What the index holds of the entry that wrote `value` to `field`,
-/// folded: every way search reads such a text, a line apart, or
+/// What the index holds of the entry of `entity` that wrote `value` to
+/// `field`, folded: every way search reads such a text, a line apart, or
 /// `None` for a field search does not read. A `text` is read as a Note's
-/// with its boxes as written, a Section's and a Line's. A Login's
+/// with its boxes as written, a Section's and a Line's, and a
+/// Transaction's as it is. A Transaction's payee and reference are read
+/// as they are, and the values of its details a line each, never their
+/// names (obf-1362, ADR 0090). A Login's
 /// username and addresses are read, never its password or one-time code
 /// (ADR 0064); a Person's names and company as they are, its email
-/// addresses and phone numbers a line each (ADR 0075).
-pub(crate) fn text_of(field: &str, value: &str) -> Option<String> {
+/// addresses and phone numbers a line each (ADR 0075); an Account's IBAN
+/// compact and in groups of four, a line each (ADR 0092); only the last
+/// four digits of its card's number, never the whole number nor its code
+/// (ADR 0093).
+pub(crate) fn text_of(entity: &str, field: &str, value: &str) -> Option<String> {
+    if field == transaction_keys::TEXT && entity.starts_with(transaction_keys::PREFIX) {
+        return Some(fold(value));
+    }
     if field == keys::TEXT {
         let stored = StoredText::read(Some(value));
         let shown = if stored.editable {
@@ -91,6 +105,20 @@ pub(crate) fn text_of(field: &str, value: &str) -> Option<String> {
             .collect();
         return Some(fold(&all.join("\n")));
     }
+    if field == transaction_keys::DETAILS {
+        let values: Vec<String> = details_of(Some(value))
+            .into_iter()
+            .map(|(_, value)| value)
+            .collect();
+        return Some(fold(&values.join("\n")));
+    }
+    if field == account_keys::IBAN {
+        let iban = ibans::compact(value);
+        return Some(fold(&format!("{iban}\n{}", ibans::grouped(&iban))));
+    }
+    if field == account_keys::CARD_NUMBER {
+        return cards::number_of(value).map(|n| fold(&cards::last_four(&n)));
+    }
     if field == person_keys::PHONES {
         let all: Vec<String> = person_notes::phones_of(Some(value))
             .into_iter()
@@ -99,6 +127,8 @@ pub(crate) fn text_of(field: &str, value: &str) -> Option<String> {
         return Some(fold(&all.join("\n")));
     }
     if field == tally_keys::LINE
+        || field == transaction_keys::PAYEE
+        || field == transaction_keys::REFERENCE
         || field == login_keys::USERNAME
         || field == login_keys::ADDRESSES
         || PERSON_TEXTS.contains(&field)
@@ -223,7 +253,7 @@ fn fill(db: &Connection) -> Result<()> {
             let entity: String = row.get(0)?;
             let field: String = row.get(1)?;
             let value: String = row.get(2)?;
-            if let Some(text) = text_of(&field, &value)
+            if let Some(text) = text_of(&entity, &field, &value)
                 && !text.is_empty()
             {
                 add.execute(params![entity, text])?;
@@ -251,7 +281,7 @@ const PERSON_TEXTS: [&str; 6] = [
 fn read_fields() -> String {
     let prefix = |p: &str| format!("substr(field, 1, {}) = '{p}'", p.chars().count());
     format!(
-        "(field IN ('{}', '{}', '{}', '{}', '{}', '{}', '{}', '{}', '{}', '{}', '{}', '{}') \
+        "(field IN ('{}', '{}', '{}', '{}', '{}', '{}', '{}', '{}', '{}', '{}', '{}', '{}', '{}', '{}', '{}', '{}', '{}') \
          OR {} OR {} OR {} OR {})",
         keys::TEXT,
         tally_keys::LINE,
@@ -265,6 +295,11 @@ fn read_fields() -> String {
         person_keys::COMPANY,
         person_keys::EMAILS,
         person_keys::PHONES,
+        account_keys::IBAN,
+        account_keys::CARD_NUMBER,
+        transaction_keys::PAYEE,
+        transaction_keys::REFERENCE,
+        transaction_keys::DETAILS,
         prefix(keys::TRANSCRIPT_PREFIX),
         prefix(keys::OCR_PREFIX),
         prefix(keys::FILE_PREFIX),

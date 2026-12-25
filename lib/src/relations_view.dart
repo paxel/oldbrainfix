@@ -1,7 +1,8 @@
+import 'dates.dart';
+
 import 'dart:convert';
 
 import 'package:material_ui/material_ui.dart';
-import 'package:intl/intl.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import '../l10n/app_localizations.dart';
@@ -30,6 +31,8 @@ String relationWording(
   RelationKinds.about => outgoing ? t.relationAbout : t.relationWrittenAboutIn,
   RelationKinds.met => t.relationMet,
   RelationKinds.follows => outgoing ? t.relationFollows : t.relationFollowedBy,
+  // A Person holds a bank account (obf-1363).
+  RelationKinds.holds => outgoing ? t.relationHolds : t.relationHeldBy,
   _ => kind,
 };
 
@@ -39,6 +42,7 @@ IconData relationIcon(String kind) => switch (kind) {
   RelationKinds.about => Icons.article_outlined,
   RelationKinds.met => Icons.people_outline,
   RelationKinds.follows => Icons.arrow_forward,
+  RelationKinds.holds => Icons.account_balance_outlined,
   _ => Icons.hub_outlined,
 };
 
@@ -89,6 +93,56 @@ List<String> _freeKinds(Relations relations, String noteId, String otherId) {
   return [
     for (final kind in RelationKinds.all)
       if (!held.contains(kind)) kind,
+  ];
+}
+
+/// Change Relation (obf-1352): the kind and the note of [shown] in the
+/// dialog of Relate to…, the kinds worded from the Note that shows it,
+/// its own kind chosen, even one another app wrote, and those its holder
+/// holds to the same Note already left out; Save changes it at once.
+/// Only where this Device may change the Note holding it. Whether it was
+/// changed.
+Future<bool> editRelation(
+  BuildContext context,
+  Store store,
+  ShownRelation shown,
+) async {
+  final relations = Relations(store);
+  final relation = shown.relation;
+  if (!relations.mayEdit(relation.holder)) return false;
+  final picked = await showDialog<(String, String)>(
+    context: context,
+    builder: (_) => _RelateDialog(
+      kinds: _editKinds(relations, relation),
+      kind: relation.kind,
+      note: relation.note,
+      outgoing: shown.outgoing,
+    ),
+  );
+  if (picked == null) return false;
+  final (kind, note) = picked;
+  try {
+    relations.edit(relation.holder, relation.id, kind, note: note);
+  } on ArgumentError {
+    // A sync changed or removed it, or the right, while the dialog was
+    // open: it shows as it is now.
+    return false;
+  }
+  return true;
+}
+
+/// The kinds [relation] may be given (obf-1352): its own first where the
+/// app does not make it, then those of [RelationKinds.all] that are its
+/// own or its holder holds to the same Note under no other Relation.
+List<String> _editKinds(Relations relations, Relation relation) {
+  final taken = {
+    for (final r in relations.heldBy(relation.holder))
+      if (r.id != relation.id && r.target == relation.target) r.kind,
+  };
+  return [
+    if (!RelationKinds.all.contains(relation.kind)) relation.kind,
+    for (final kind in RelationKinds.all)
+      if (kind == relation.kind || !taken.contains(kind)) kind,
   ];
 }
 
@@ -153,13 +207,20 @@ List<String> metTallyLines(
 /// colour as [LinkedFrom]: each as its kind in words and the other
 /// Note's first line, its note under it, and under a "Met" one with a
 /// Tally that Tally's last tick and counts ([metTallyLines], obf-1244); a
-/// tap opens the other Note. Those whose holder is in [removable] have a
-/// remove button, [onRemove]. Nothing while there are none.
+/// tap opens the other Note. At its end (obf-1352) "Add entry" where the
+/// other Note is a Tally in [addsEntry], [onAddEntry]; the pencil, which
+/// opens the other Note in its own editor on top of this one; and where
+/// its holder is in [removable], which may change it, Change Relation,
+/// [onEdit], and the remove button, [onRemove]. Nothing while there are
+/// none.
 class RelationsPart extends StatelessWidget {
   final Store store;
   final List<ShownRelation> relations;
   final Set<String> removable;
   final ValueChanged<Relation> onRemove;
+  final ValueChanged<ShownRelation> onEdit;
+  final Set<String> addsEntry;
+  final ValueChanged<String> onAddEntry;
 
   const RelationsPart({
     super.key,
@@ -167,6 +228,9 @@ class RelationsPart extends StatelessWidget {
     required this.relations,
     required this.removable,
     required this.onRemove,
+    required this.onEdit,
+    required this.addsEntry,
+    required this.onAddEntry,
   });
 
   @override
@@ -175,7 +239,7 @@ class RelationsPart extends StatelessWidget {
     final t = context.t;
     final theme = Theme.of(context);
     final weak = theme.colorScheme.onSurfaceVariant;
-    final when = DateFormat.yMd(Localizations.localeOf(context).toString())
+    final when = numericDate(Localizations.localeOf(context).toString())
         .add_Hm();
     return Column(
       key: const ValueKey('relations'),
@@ -217,14 +281,41 @@ class RelationsPart extends StatelessWidget {
               [] => null,
               final lines => Text(lines.join('\n')),
             },
-            trailing: removable.contains(shown.relation.holder)
-                ? IconButton(
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (addsEntry.contains(shown.other.id))
+                  IconButton(
+                    key: ValueKey('relation-add-entry:${shown.relation.id}'),
+                    tooltip: t.addTallyEntry,
+                    icon: const Icon(Icons.add),
+                    onPressed: () => onAddEntry(shown.other.id),
+                  ),
+                IconButton(
+                  key: ValueKey('relation-open:${shown.relation.id}'),
+                  tooltip: t.relationOpenNote,
+                  icon: const Icon(Icons.edit_outlined),
+                  onPressed: () => followAppLink(
+                    context,
+                    AppLink(AppLinkKind.note, shown.other.id),
+                  ),
+                ),
+                if (removable.contains(shown.relation.holder)) ...[
+                  IconButton(
+                    key: ValueKey('relation-edit:${shown.relation.id}'),
+                    tooltip: t.editRelation,
+                    icon: const Icon(Icons.tune),
+                    onPressed: () => onEdit(shown),
+                  ),
+                  IconButton(
                     key: ValueKey('relation-remove:${shown.relation.id}'),
                     tooltip: t.removeRelation,
                     icon: const Icon(Icons.close),
                     onPressed: () => onRemove(shown.relation),
-                  )
-                : null,
+                  ),
+                ],
+              ],
+            ),
             onTap: () => followAppLink(
               context,
               AppLink(AppLinkKind.note, shown.other.id),
@@ -299,7 +390,7 @@ class _RelateToScreenState extends State<RelateToScreen>
   @override
   Widget build(BuildContext context) {
     final t = context.t;
-    final when = DateFormat.yMd(Localizations.localeOf(context).toString())
+    final when = numericDate(Localizations.localeOf(context).toString())
         .add_Hm();
     return Scaffold(
       appBar: pageBar(
@@ -358,20 +449,32 @@ class _RelateToScreenState extends State<RelateToScreen>
 /// How is it related? (obf-1237): the [kinds] still free as radio
 /// buttons, each worded from this Note to the one picked, the first one
 /// chosen, and the Relation's note, which may stay empty. Pops with the
-/// kind and the note; Cancel pops with nothing.
+/// kind and the note; Cancel pops with nothing. Given the [kind] of a
+/// Relation there is, it is Change Relation (obf-1352): that kind
+/// chosen, the kinds worded from the Note showing it, [outgoing] where
+/// it holds it, its [note] in the field, and Save.
 class _RelateDialog extends StatefulWidget {
   final List<String> kinds;
+  final String? kind;
+  final String note;
+  final bool outgoing;
 
-  const _RelateDialog({required this.kinds});
+  const _RelateDialog({
+    required this.kinds,
+    this.kind,
+    this.note = '',
+    this.outgoing = true,
+  });
 
   @override
   State<_RelateDialog> createState() => _RelateDialogState();
 }
 
 class _RelateDialogState extends State<_RelateDialog> {
-  final _note = TextEditingController();
-  late String _kind = widget.kinds.first;
-  var _tooLong = false;
+  late final _note = TextEditingController(text: widget.note);
+  late String _kind = widget.kind ?? widget.kinds.first;
+  late var _tooLong =
+      utf8.encode(widget.note).length > RelationKeys.maxNoteBytes;
 
   @override
   void dispose() {
@@ -388,7 +491,7 @@ class _RelateDialogState extends State<_RelateDialog> {
   Widget build(BuildContext context) {
     final t = context.t;
     return AlertDialog(
-      title: Text(t.relateHow),
+      title: Text(widget.kind == null ? t.relateHow : t.editRelation),
       scrollable: true,
       content: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -402,7 +505,9 @@ class _RelateDialogState extends State<_RelateDialog> {
                 RadioOption(
                   key: ValueKey('relate-kind-$kind'),
                   value: kind,
-                  title: Text(relationWording(t, kind, outgoing: true)),
+                  title: Text(
+                    relationWording(t, kind, outgoing: widget.outgoing),
+                  ),
                 ),
             ],
           ),
@@ -432,7 +537,7 @@ class _RelateDialogState extends State<_RelateDialog> {
           onPressed: _tooLong
               ? null
               : () => Navigator.of(context).pop((_kind, _note.text.trim())),
-          child: Text(t.relate),
+          child: Text(widget.kind == null ? t.relate : t.save),
         ),
       ],
     );

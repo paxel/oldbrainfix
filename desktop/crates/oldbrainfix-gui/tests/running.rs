@@ -1,10 +1,10 @@
-//! The page Running (obf-1078): View ▸ Running and a click on the line
-//! under the menu bar open it; each job running beside the window shows
-//! there with what it does, how far it is, since when and Abort. Abort
-//! stops a sync, an Import, deleting an Area, the speech model's download
-//! and the reading of Photo Texts at their next safe point; what was done
-//! stays, and the page says how far it came. Driven headless by
-//! egui_kittest.
+//! The page Running (obf-1078): View ▸ Running and a click on the
+//! activity icon in the menu bar (obf-1326) open it; each job running
+//! beside the window shows there with what it does, how far it is, since
+//! when and Abort. Abort stops a sync, an Import, deleting an Area, the
+//! speech model's download and the reading of Photo Texts at their next
+//! safe point; what was done stays, and the page says how far it came.
+//! Driven headless by egui_kittest.
 
 // A test may unwrap, expect, panic and index, its helpers too (#229).
 #![allow(
@@ -25,8 +25,9 @@ use std::time::{Duration, Instant};
 use chrono::Utc;
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
+use oldbrainfix_core::pairing::PairedDevice;
 use oldbrainfix_core::{Notes, Places, SigningKey, Store};
-use oldbrainfix_gui::auto_sync::Syncing;
+use oldbrainfix_gui::auto_sync::{FOLDER, Syncing};
 use oldbrainfix_gui::enrich::{Engine, Enricher, Kind};
 use oldbrainfix_gui::speech::{Download, SpeechModel, Status};
 use oldbrainfix_gui::{App, Page, Selection};
@@ -140,13 +141,55 @@ fn view_running_opens_the_page_which_says_when_nothing_runs() -> TestResult {
     view_running(&mut harness);
     assert_eq!(harness.state().page(), Some(Page::Running));
     assert!(shows(&harness, "Nothing runs in the background."));
-    // Nothing runs: no line to click either.
+    // Nothing runs: no icon to click either.
     assert!(harness.query_by_label("Syncing…").is_none());
     Ok(())
 }
 
 #[test]
-fn a_click_on_the_line_shows_the_sync_whose_abort_pauses_it_until_go_on() -> TestResult {
+fn each_counterpart_syncing_now_has_a_row_of_its_own_by_its_name() -> TestResult {
+    let store = mem()?;
+    store.remember_device(&PairedDevice {
+        id: "desk".into(),
+        name: "Desk".into(),
+        fingerprint: String::new(),
+        host: None,
+        port: None,
+        last_sync: store.now(),
+        shared: false,
+    })?;
+    let mut app = App::new(store, "en");
+    let syncing = Syncing::new(|| {});
+    app.set_syncing(syncing.clone());
+    let mut harness = window(app);
+    // The shared folder and the paired Desk at once, until let go.
+    let (go_folder, held_folder) = channel::<()>();
+    let (go_desk, held_desk) = channel::<()>();
+    let folder = syncing.clone();
+    let desk = syncing.clone();
+    let folder = std::thread::spawn(move || folder.during(FOLDER, || held_folder.recv()));
+    let desk = std::thread::spawn(move || desk.during("desk", || held_desk.recv()));
+    assert!(eventually(|| syncing.with().len() == 2));
+    view_running(&mut harness);
+    assert!(shows(&harness, "Sync · Shared folder"));
+    assert!(shows(&harness, "Sync · Desk"));
+
+    go_desk.send(())?;
+    let _ = desk.join();
+    harness.step();
+    harness.step();
+    assert!(
+        !shows(&harness, "Sync · Desk"),
+        "its row goes when its sync ends"
+    );
+    assert!(shows(&harness, "Sync · Shared folder"));
+    go_folder.send(())?;
+    let _ = folder.join();
+    Ok(())
+}
+
+#[test]
+fn a_click_on_the_icon_shows_the_sync_whose_pause_holds_it_until_resume() -> TestResult {
     let mut app = App::new(mem()?, "en");
     let syncing = Syncing::new(|| {});
     app.set_syncing(syncing.clone());
@@ -154,13 +197,13 @@ fn a_click_on_the_line_shows_the_sync_whose_abort_pauses_it_until_go_on() -> Tes
     // A sync of this Device running, until let go.
     let (go, held) = channel::<()>();
     let running = syncing.clone();
-    let sync = std::thread::spawn(move || running.during(|| held.recv()));
+    let sync = std::thread::spawn(move || running.during(FOLDER, || held.recv()));
     assert!(eventually(|| syncing.running()));
     harness.step();
 
-    // The menus above the line still take their clicks.
+    // The menus beside the icon still take their clicks.
     view_running(&mut harness);
-    assert!(shows(&harness, "Sync with a Device"));
+    assert!(shows(&harness, "Sync · Shared folder"));
     harness.state_mut().close_page();
     harness.step();
     harness.step();
@@ -170,34 +213,31 @@ fn a_click_on_the_line_shows_the_sync_whose_abort_pauses_it_until_go_on() -> Tes
     harness.step();
     harness.step();
     assert_eq!(harness.state().page(), Some(Page::Running));
-    assert!(shows(&harness, "Sync with a Device"));
+    assert!(shows(&harness, "Sync · Shared folder"));
     assert!(shows(&harness, "Since "), "since when");
     assert!(shows(&harness, "The sync under way ends first."));
 
-    harness.get_by_label("Abort").click_accesskit();
+    harness.get_by_label("Pause").click_accesskit();
     harness.step();
     harness.step();
-    assert!(syncing.paused());
-    assert!(shows(&harness, "Stopping…"), "the round under way ends");
+    assert_eq!(syncing.held(), [FOLDER]);
+    assert!(shows(&harness, "Pausing…"), "the round under way ends");
     go.send(())?;
     let _ = sync.join();
     harness.step();
     harness.step();
-    assert!(!shows(&harness, "Stopping…"));
-    assert!(shows(&harness, "Nothing runs in the background."));
-    assert!(shows(
-        &harness,
-        "Paused: this Device syncs only by Sync now"
-    ));
+    assert!(!shows(&harness, "Pausing…"));
+    assert!(shows(&harness, "Paused"));
+    assert!(shows(&harness, "Sync · Shared folder"));
 
-    harness.get_by_label("Go on").click_accesskit();
+    harness.get_by_label("Resume").click_accesskit();
     harness.step();
     harness.step();
-    assert!(!syncing.paused());
-    assert!(!shows(&harness, "Paused:"));
+    assert!(syncing.held().is_empty());
+    assert!(!shows(&harness, "Paused"));
 
     // Sync now ends a pause too.
-    syncing.pause();
+    syncing.pause(FOLDER);
     harness.state_mut().close_page();
     harness.step();
     harness.get_by_label("Sync").click();
@@ -206,7 +246,33 @@ fn a_click_on_the_line_shows_the_sync_whose_abort_pauses_it_until_go_on() -> Tes
     harness.step();
     harness.get_by_label("Sync now").click_accesskit();
     harness.step();
-    assert!(!syncing.paused());
+    assert!(syncing.held().is_empty());
+    Ok(())
+}
+
+#[test]
+fn abort_on_a_sync_stops_it_until_sync_now_without_resume() -> TestResult {
+    let mut app = App::new(mem()?, "en");
+    let syncing = Syncing::new(|| {});
+    app.set_syncing(syncing.clone());
+    let mut harness = window(app);
+    let (go, held) = channel::<()>();
+    let running = syncing.clone();
+    let sync = std::thread::spawn(move || running.during(FOLDER, || held.recv()));
+    assert!(eventually(|| syncing.running()));
+    view_running(&mut harness);
+    harness.get_by_label("Abort").click_accesskit();
+    harness.step();
+    harness.step();
+    assert_eq!(syncing.stopped(), [FOLDER]);
+    assert!(shows(&harness, "Stopping…"), "the round under way ends");
+    go.send(())?;
+    let _ = sync.join();
+    harness.step();
+    harness.step();
+    assert!(shows(&harness, "Nothing runs in the background."));
+    assert!(shows(&harness, "Stopped: no sync with it until Sync now"));
+    assert!(harness.query_by_label("Resume").is_none());
     Ok(())
 }
 
@@ -398,7 +464,7 @@ impl Engine for Gated {
 }
 
 #[test]
-fn reading_photo_texts_aborted_ends_the_one_read_and_goes_on_when_asked() -> TestResult {
+fn reading_photo_texts_paused_ends_the_one_read_and_goes_on_at_resume() -> TestResult {
     let store = Arc::new(mem()?);
     let notes = Notes::new(&store);
     for n in 0..3u8 {
@@ -423,18 +489,18 @@ fn reading_photo_texts_aborted_ends_the_one_read_and_goes_on_when_asked() -> Tes
     assert!(shows(&harness, "Reading the text in photos"));
     assert!(shows(&harness, "0 of 3"));
 
-    harness.get_by_label("Abort").click_accesskit();
+    harness.get_by_label("Pause").click_accesskit();
     harness.step();
     harness.step();
-    assert!(shows(&harness, "Stopping…"));
+    assert!(shows(&harness, "Pausing…"));
     // The one being read ends and is kept; the others wait.
     read.send(())?;
     assert!(eventually(|| reader.busy().is_none()));
     harness.step();
     assert_eq!(notes.unread_photos()?.len(), 2);
-    assert!(shows(&harness, "Stopped: the others wait"));
+    assert!(shows(&harness, "Paused"));
 
-    harness.get_by_label("Go on").click_accesskit();
+    harness.get_by_label("Resume").click_accesskit();
     harness.step();
     harness.step();
     read.send(())?;
@@ -443,6 +509,44 @@ fn reading_photo_texts_aborted_ends_the_one_read_and_goes_on_when_asked() -> Tes
         .unread_photos()
         .is_ok_and(|w| w.is_empty())));
     harness.step();
-    assert!(!shows(&harness, "Stopped: the others wait"));
+    assert!(!shows(&harness, "Paused"));
+    Ok(())
+}
+
+#[test]
+fn reading_photo_texts_aborted_waits_until_the_next_start() -> TestResult {
+    let store = Arc::new(mem()?);
+    let notes = Notes::new(&store);
+    for n in 0..2u8 {
+        let note = notes.capture(&format!("Receipt {n}"), None, None)?;
+        notes.add_photo(&note.id, &[n; 16])?;
+    }
+    let (read, gate) = channel::<()>();
+    let reader = Enricher::spawn(
+        store.clone(),
+        Kind::PhotoTexts,
+        Box::new(Gated(gate)),
+        Box::new(|| {}),
+    );
+    let mut app = App::new(store.clone(), "en");
+    app.set_enrichers(None, Some(reader.clone()), None);
+    assert!(eventually(|| reader.current().is_some()));
+    let mut harness = window(app);
+    harness.state_mut().open(Page::Running);
+    harness.step();
+    harness.step();
+    harness.get_by_label("Abort").click_accesskit();
+    harness.step();
+    harness.step();
+    assert!(shows(&harness, "Stopping…"));
+    read.send(())?;
+    assert!(eventually(|| reader.busy().is_none()));
+    harness.step();
+    assert!(shows(
+        &harness,
+        "Stopped: the others wait until the next start."
+    ));
+    assert!(harness.query_by_label("Resume").is_none());
+    assert_eq!(notes.unread_photos()?.len(), 1);
     Ok(())
 }

@@ -235,8 +235,9 @@ fn review_and_accept(path: &Path) -> TestResult {
     harness.state_mut().open(Page::AiSettings);
     harness.run_steps(4);
     click(&mut harness, t.ai_port_done());
-    assert!(harness.state().ai_port().is_none());
+    assert!(harness.state().ai_port().is_some());
     click(&mut harness, t.ai_accept_all());
+    assert!(harness.state().ai_port().is_none());
     assert!(store.ai_task()?.is_none());
     assert_eq!(harness.state().notice(), Some(t.ai_accepted()));
     harness.run_steps(4);

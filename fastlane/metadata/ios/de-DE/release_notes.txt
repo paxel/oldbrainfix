@@ -1,11 +1,29 @@
-Das „+“ der Agenda ist zurück. Es legt eine neue Erinnerung, eine neue Routine oder, in Erweitert, eine neue Einheit an, statt der Reihe Schaltflächen über den Zeilen der Agenda. Heute ruhig zog in die Leiste der Agenda, und ein Pfeil zurück links von ihrem Titel führt zur Startseite.
+Mails, die du an ein eigenes Postfach weiterleitest, kommen als Notizen in den Bereich „Mail“. Das Postfach richtest du einmal unter Importe, Mail ein, mit einem App-Passwort, wo dein Anbieter eines anbietet. Die Mails werden bei jedem Öffnen der App abgeholt, und Jetzt abholen holt sie sofort.
 
-Die Tage der Agenda klappen ein: Ein Tippen auf die Überschrift eines Tages klappt ihn ein oder auf, und ein eingeklappter Tag zeigt, wie viele Einträge er hat. Die Tage nach morgen beginnen bei jedem Start der App eingeklappt.
+Ein Widget auf dem Startbildschirm öffnet Bereich, Thema oder Notiz mit einem Tipp. Eines für etwas in einem gesperrten Bereich zeigt nur Gesperrt.
 
-Die Leiste der Startseite zeigt das Gehirn und Old Brain Fix, mit deinem Profil an ihrem rechten Ende; die Leiste der Agenda sagt Agenda. Im Hintergrund und Frösche sind Knöpfe der Startseite, und Im Hintergrund verließ die Leiste der Agenda.
+Fragen ist einen Tipp entfernt: Wähle Fragen im Widget „Erfassen“, oder füge es als Steuerelement hinzu. Auf der Seite Fragen wählen zwei Plaketten über der Frage das Modell und lassen Fragen deine Notizen ändern oder nur lesen, mit einem Tipp.
 
-Der Titel einer Seite steht in der oberen Reihe neben ihrem Pfeil zurück und ihren Knöpfen, wo er passt, und nur sonst in einer Zeile darunter. Die Liste der Bereiche hat dieselbe Leiste, mit Neu anordnen als Knopf darin; ihr ⋮ ist weg, und die Importe öffnen sich über Importe auf der Startseite. Alle #Wörter … ist der erste Knopf in der Zeile der #Wörter.
+Später kann länger warten. Unter Einstellungen, Agenda und Alarme bieten die Später-Zeiten Faul mit 1 Std., 2 Std. und 3 Std. und Depression mit 2 Std., 4 Std. und 8 Std., für eine Routine, die du auf später am Tag verschiebst.
 
-Die Seite eines Bereichs zeigt zuerst seine Themen, unter Themen, und darunter seine Notizen, unter Notizen.
+Persönlich austauschen ist eine Seite, aus deinem Profil und von der Seite einer Person: dein QR-Code über der Kamera, und wer zuerst scannt, beginnt. Zwei Geräte in einem Netz tauschen ihre Profile samt Bild, und ein Profil geht auch als AXT-Datei an andere.
 
-Behoben: Der leere Raum unter den Leisten der Startseite, der Agenda und der Einstellungen ist weg. Die kompakte Karte eines Zugangs, etwa unter den Favoriten der Startseite, zeigt seinen Einmalcode mit den verbleibenden Sekunden, und ein Tippen kopiert ihn. Zwei Personen zu vereinen fragt, welches ihrer beiden Bilder bleibt; das andere bleibt ein Foto der Person.
+Gekoppelte Geräte synchronisieren etwa einmal pro Minute, während die App offen ist, und nur mit einem Gerät, das das Netz findet; über mobile Daten synchronisiert nur der geteilte Ordner. Die Seite Im Hintergrund zeigt jede Synchronisierung in einer eigenen Zeile, solange Daten fließen, benannt nach dem Gegenüber. Pausieren hält eine Synchronisierung, einen Import, das Lesen oder den Download des Sprachmodells an, und Fortsetzen macht dort weiter; Abbrechen stoppt nur diese Synchronisierung. Solange etwas läuft, dreht sich ein kleiner Ring am rechten Ende der Leiste, und ein Tippen darauf öffnet Im Hintergrund.
+
+Ein Datumsformat unter Einstellungen, Aussehen, schreibt Daten in Ziffern so, wie deine Region es tut, oder in einer gewählten Form, auf allen deinen Geräten.
+
+Das „+“ der Agenda ist zurück für eine neue Erinnerung, Routine oder Einheit, und ihre Tage klappen mit einem Tippen auf die Überschrift ein.
+
+Du bist weg? Pausieren… im Editor einer Routine hält sie an, bis zu einem Tag deiner Wahl oder bis Fortsetzen: kein Alarm, nichts in der Agenda, nichts Verpasst.
+
+Bankkonto hinzufügen… bei einer Person hält IBAN, BIC und Kontoinhaber eines Kontos fest. Karte hinzufügen… auf der Seite Finanzen legt eine Zahlungskarte ab, Kartennummer und Prüfnummer verdeckt, bis du das Auge tippst. Der Import eines Kontoauszugs behält jede Spalte.
+
+Einstellungen, Aussehen hat Erster Tag der Woche. Das Abhakfeld einer Strichliste zeigt seine letzten drei Wochen als Raster.
+
+Die Suche ist genauer: Tippe + oder -, um eine Art, einen Bereich, ein Thema oder ein #Wort zu zeigen oder auszulassen, etwa -bereich:Arbeit.
+
+Einkaufslisten: Neue Zeilen stehen auf Einmal, eine Plakette an der Liste ändert das. Zeilen auswählen stellt die Wiederkehr mehrerer Zeilen auf einmal ein. Keine heißt jetzt Manuell. Eine einfache Notiz, eine Checkliste oder eine Einkaufsliste lässt sich in eine Liste zusammenführen; ihre Zeilen werden Zeilen der Liste.
+
+Jeder Abschnitt einer Notiz hat ein ⋮, um ihn zu löschen oder das Zusammenführen aufzuheben. Unter Zusammenhänge änderst du eine Beziehung oder öffnest die andere Notiz. Die Karte einer Person zeigt die Strichlisten, mit denen ihr euch getroffen habt. Mit Änderungen kann Fragen jetzt auch Personen mit Adresse, Strichlisten, Listen und Zusammenhänge anlegen.
+
+Behoben: Jedes Handy liest den QR-Code des Profils, wie lang der Name auch ist. Der leere Raum unter den Leisten ist weg. Die kompakte Karte eines Zugangs zeigt seinen Einmalcode mit den verbleibenden Sekunden. Zwei Personen zu vereinen fragt, welches Bild bleibt. „Noch eine“ in der Agenda zeigt die neue Wahl sofort. Das Verlassen der App wartet nicht mehr auf Geräte, die nicht da sind. Bevor Fragen eine Notiz ändert, liest es sie, statt einen Namen zu erfinden.

@@ -128,6 +128,8 @@ class Backlinks {
         case NoteKeys.typeNote:
           add(id);
         case SectionKeys.typeSection:
+          // One in the trash links from nowhere (obf-1349).
+          if (fields[SectionKeys.trashed] != null) continue;
           if (fields[SectionKeys.note] case final owner?) add(owner);
       }
     }

@@ -17,7 +17,11 @@
 //! row, and imports, the next one asking nothing and skipping what is
 //! there; Ctrl+Z takes an import back; a CAMT statement imports at once;
 //! a file of no statement, one that can't be read and a statement in
-//! another currency say so.
+//! another currency say so. A DKB file (obf-1362) picks a payee for
+//! money out and one for money in, its status and its reference; the
+//! text takes columns added and removed; pending rows are left out and
+//! counted; a Transaction's bank details show on its form and an edit
+//! keeps them.
 
 // Tests may compute and slice freely; rust.yml of paxel/gates lints
 // them with these lints allowed (obf-1252).
@@ -263,6 +267,8 @@ fn a_transaction_is_added_edited_deleted_and_brought_back() -> TestResult {
     click_holding(&mut harness, "Bakery")?;
     assert!(shows(&harness, "Transaction"));
     assert_eq!(value_of(&harness, "Amount").as_deref(), Some("12.50"));
+    // Typed by hand: no bank details (obf-1362).
+    assert!(!shows(&harness, "Bank details"));
     pick(&mut harness, "Received");
     click(&mut harness, "Day before")?;
     click(&mut harness, "Transfer")?;
@@ -789,6 +795,18 @@ fn picked(harness: &Harness<'_, App>, label: &str) -> Result<bool, Box<dyn std::
         == Some(Toggled::True))
 }
 
+/// Clicks the chip or button `label` of the Import columns, which
+/// settle over a few more frames as their chips wrap anew.
+fn press(harness: &mut Harness<'_, App>, label: &str) -> TestResult {
+    harness
+        .query_all_by_label(label)
+        .last()
+        .ok_or(format!("{label:?}"))?
+        .click_accesskit();
+    harness.run_steps(8);
+    Ok(())
+}
+
 /// Clicks "Import statement" in `language`; the dialog of the Import
 /// columns, when it opens, settles over a few more frames as its chips
 /// wrap.
@@ -816,10 +834,22 @@ fn import_statement_shows_on_the_page_only_and_while_allowed() -> TestResult {
     assert!(!shows(&harness, "Import statement"));
     // In the trash, nothing may be added.
     let t = L10n::new("en");
-    let page = account_view::read(&store, &t, &id, true)?.ok_or("an Account")?;
+    let page = account_view::read(
+        &store,
+        &t,
+        (&id, Day::parse("2026-03-02").ok_or("a day")?),
+        true,
+    )?
+    .ok_or("an Account")?;
     assert!(page.imports);
     Notes::new(&store).trash(&id)?;
-    let page = account_view::read(&store, &t, &id, true)?.ok_or("an Account")?;
+    let page = account_view::read(
+        &store,
+        &t,
+        (&id, Day::parse("2026-03-02").ok_or("a day")?),
+        true,
+    )?
+    .ok_or("an Account")?;
     assert!(!page.imports);
     Ok(())
 }
@@ -839,26 +869,35 @@ fn a_csv_asks_its_columns_and_the_next_import_asks_nothing() -> TestResult {
         &harness,
         "Pick the columns of the file. They are remembered for this account."
     ));
+    // One name column: the payee of money out and of money in
+    // (obf-1362); no status, no reference.
     for chip in [
         "Date: Booking date",
         "Amount: Amount",
-        "Payee: Payee",
-        "Text: Purpose",
+        "Payee for money out: Payee",
+        "Payee for money in: Payee",
+        "Status: None",
+        "Bank reference: None",
     ] {
         assert!(picked(&harness, chip)?, "{chip}");
     }
-    assert!(shows(&harness, "12/2/2026 · -62.00 EUR · City Power"));
+    assert!(shows(&harness, "Remove: Purpose"));
+    // English in Germany writes dates as Germany does (obf-1377).
+    assert!(shows(&harness, "02.12.2026 · -62.00 EUR · City Power"));
     assert!(shows(&harness, "Electricity December"));
     assert!(enabled(&harness, "Import")?);
-    // Text none: the row without it.
-    pick(&mut harness, "Text: None");
+    // No text: the row without it.
+    press(&mut harness, "Remove: Purpose")?;
+    assert!(!shows(&harness, "Remove: Purpose"));
     assert!(!shows(&harness, "Electricity December"));
     // An amount no row reads: none, and Import waits.
     pick(&mut harness, "Amount: Payee");
     assert!(shows(&harness, "No row can be read with these columns."));
     assert!(!enabled(&harness, "Import")?);
     pick(&mut harness, "Amount: Amount");
-    pick(&mut harness, "Text: Purpose");
+    press(&mut harness, "Add a text column")?;
+    press(&mut harness, "Add a text column: Purpose")?;
+    assert!(shows(&harness, "Remove: Purpose"));
     click(&mut harness, "Import")?;
     assert!(!shows(&harness, "Import columns"));
     let added = accounts.transactions(&id)?;
@@ -871,7 +910,15 @@ fn a_csv_asks_its_columns_and_the_next_import_asks_nothing() -> TestResult {
     // Remembered for this Account.
     assert_eq!(
         AccountStatements::new(&store).import_columns(&id)?,
-        ImportColumns::of("Booking date", "Amount", Some("Payee"), Some("Purpose"))
+        ImportColumns::of(
+            "Booking date",
+            "Amount",
+            Some("Payee"),
+            Some("Payee"),
+            &["Purpose"],
+            None,
+            None
+        )
     );
 
     // The same file again asks nothing and adds nothing.
@@ -923,12 +970,134 @@ fn needed_columns_without_a_suggestion_wait_and_cancel_imports_nothing() -> Test
     pick(&mut harness, "Betrag: Summe");
     assert!(shows(&harness, "2.3.2026 · -5,00 EUR"));
     assert!(enabled(&harness, "Importieren")?);
-    pick(&mut harness, "Zahlungspartner: Wer");
+    pick(&mut harness, "Zahlungspartner bei Ausgang: Wer");
     assert!(shows(&harness, "2.3.2026 · -5,00 EUR · Bäcker"));
     click(&mut harness, "Abbrechen")?;
     assert!(!shows(&harness, "Importspalten"));
     assert!(AccountNotes::new(&store).transactions(&id)?.is_empty());
     assert_eq!(AccountStatements::new(&store).import_columns(&id)?, None);
+    Ok(())
+}
+
+/// DKB's CSV file of the cores' fixture (obf-1362): a payee column for
+/// money out and one for money in, a status, two pending rows, a
+/// reference and further columns.
+const DKB: &str = include_str!("../../../fixtures/account-statements/inputs/dkb.csv");
+
+#[test]
+fn a_dkb_file_picks_both_payees_its_status_and_reference_and_keeps_the_rest() -> TestResult {
+    let (store, elsewhere) = store()?;
+    let id = account(&store, "Girokonto", "EUR")?;
+    let accounts = AccountNotes::new(&store);
+    let dir = tempfile::tempdir()?;
+    let mut harness = dialog(&store, &elsewhere, &id);
+    statement_file(&mut harness, &dir, ("dkb.csv", DKB))?;
+    import(&mut harness, "en")?;
+    assert!(shows(&harness, "Import columns"));
+    for chip in [
+        "Date: Buchungsdatum",
+        "Amount: Betrag (€)",
+        "Payee for money out: Zahlungsempfänger*in",
+        "Payee for money in: Zahlungspflichtige*r",
+        "Status: Status",
+        "Bank reference: Kundenreferenz",
+    ] {
+        assert!(picked(&harness, chip)?, "{chip}");
+    }
+    assert!(shows(&harness, "Remove: Verwendungszweck"));
+    // The first booked row, its payee the one who paid in.
+    assert!(shows(&harness, "Gehalt März"));
+    assert!(shows(&harness, "Bank reference: SAL-2026-03"));
+    assert!(
+        harness
+            .query_all_by_label_contains("Example & Sons GmbH")
+            .next()
+            .is_some()
+    );
+
+    // A second text column joins the first; taken out, the text is one.
+    press(&mut harness, "Add a text column")?;
+    press(&mut harness, "Add a text column: Umsatztyp")?;
+    assert!(shows(&harness, "Gehalt März · Eingang"));
+    press(&mut harness, "Remove: Umsatztyp")?;
+    assert!(!shows(&harness, "Remove: Umsatztyp"));
+    assert!(shows(&harness, "Gehalt März"));
+    // Without the status the pending row comes first; without the
+    // reference none shows.
+    pick(&mut harness, "Status: None");
+    assert!(shows(&harness, "Brötchen"));
+    pick(&mut harness, "Status: Status");
+    assert!(!shows(&harness, "Brötchen"));
+    pick(&mut harness, "Bank reference: None");
+    assert!(!shows(&harness, "Bank reference: SAL-2026-03"));
+    pick(&mut harness, "Bank reference: Kundenreferenz");
+    assert!(shows(&harness, "Bank reference: SAL-2026-03"));
+
+    // The pending rows left out and counted.
+    click(&mut harness, "Import")?;
+    assert!(!shows(&harness, "Import columns"));
+    assert!(shows(
+        &harness,
+        "6 transactions imported, 2 pending, left out"
+    ));
+    assert_eq!(
+        AccountStatements::new(&store).import_columns(&id)?,
+        ImportColumns::of(
+            "Buchungsdatum",
+            "Betrag (€)",
+            Some("Zahlungsempfänger*in"),
+            Some("Zahlungspflichtige*r"),
+            &["Verwendungszweck"],
+            Some("Status"),
+            Some("Kundenreferenz")
+        )
+    );
+    let added = accounts.transactions(&id)?;
+    assert_eq!(added.len(), 6);
+    let salary = added
+        .iter()
+        .find(|t| t.amount == 250_000)
+        .ok_or("the salary")?;
+    assert_eq!(salary.payee.as_deref(), Some("Example & Sons GmbH"));
+    assert_eq!(salary.reference.as_deref(), Some("SAL-2026-03"));
+    let details = [
+        ("Wertstellung".to_string(), "30.03.26".to_string()),
+        ("Umsatztyp".to_string(), "Eingang".to_string()),
+        ("IBAN".to_string(), "DE11520513735120710131".to_string()),
+    ];
+    assert_eq!(salary.details, details);
+
+    // Nothing new again: the pending rows still counted.
+    import(&mut harness, "en")?;
+    assert!(!shows(&harness, "Import columns"));
+    assert!(shows(
+        &harness,
+        "Nothing imported: 6 already there, 2 pending, left out."
+    ));
+    assert_eq!(accounts.transactions(&id)?.len(), 6);
+
+    // Its form shows the bank details read-only; an edit keeps them.
+    click_holding(&mut harness, "Example & Sons GmbH")?;
+    assert!(shows(&harness, "Transaction"));
+    for said in [
+        "Bank details",
+        "Wertstellung",
+        "30.03.26",
+        "Umsatztyp",
+        "IBAN",
+        "DE11520513735120710131",
+    ] {
+        assert!(shows(&harness, said), "{said}");
+    }
+    assert!(!shows(&harness, "Gläubiger-ID"));
+    type_into(&mut harness, "Text", "Salary March")?;
+    click(&mut harness, "Save")?;
+    let edited = accounts
+        .transaction_by_id(&salary.id)?
+        .ok_or("the salary")?;
+    assert_eq!(edited.text.as_deref(), Some("Salary March"));
+    assert_eq!(edited.details, details);
+    assert_eq!(edited.reference.as_deref(), Some("SAL-2026-03"));
     Ok(())
 }
 

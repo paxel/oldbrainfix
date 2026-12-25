@@ -286,6 +286,7 @@ pub fn mark_job(job: &mut LayoutJob, ranges: &[(usize, usize, bool)], dark: bool
                 };
                 out.push(LayoutSection {
                     leading_space: lead,
+                    wrap_indent: 0.0,
                     byte_range: ByteIndex(a)..ByteIndex(b),
                     format,
                 });

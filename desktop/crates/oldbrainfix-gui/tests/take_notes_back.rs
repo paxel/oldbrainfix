@@ -6,6 +6,8 @@
 //! a Pack's tree under its date, the ones from its Trash said to be
 //! there, none ticked but everything under each, and Add brings the
 //! ticked ones back as copies in new Areas, announced, the page closed.
+//! A Login, an Account, a Person and a list without words go by their
+//! kind in that tree, as the lists name them (obf-1393).
 
 // A test may unwrap, expect, panic and index, its helpers too (#229).
 #![allow(
@@ -21,8 +23,11 @@ use std::sync::{Arc, Mutex};
 use egui::accesskit::{Role, Toggled};
 use egui_kittest::kittest::{AccessKitNode, NodeT, Queryable};
 use egui_kittest::{Harness, Node};
+use oldbrainfix_core::account_notes::AccountNotes;
 use oldbrainfix_core::backup::{self, EXTENSION, Kdf, system_random};
-use oldbrainfix_core::{Notes, Places, SigningKey, Store};
+use oldbrainfix_core::logins::Logins;
+use oldbrainfix_core::person_notes::PersonNotes;
+use oldbrainfix_core::{Checklists, Notes, Places, ShoppingLists, SigningKey, Store};
 use oldbrainfix_gui::{App, Page};
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
@@ -264,6 +269,63 @@ fn a_backup_opened_from_the_backups_dialog_gives_back_the_notes_ticked() -> Test
         Some(vec!["Call the plumber".to_string()])
     );
     assert!(Notes::new(store).trashed()?.is_empty());
+    Ok(())
+}
+
+/// The kinds of Note made without words in [`blank_backup`], each by the
+/// name the lists give it (obf-1384).
+const BLANK_KINDS: [&str; 5] = ["Login", "Account", "Person", "Checklist", "Shopping List"];
+
+/// A Backup in `dir` of a Device with its Household: a Login, an
+/// Account, a Person, a Checklist and a Shopping List, none with words.
+/// Its recovery key.
+fn blank_backup(dir: &Path) -> Result<(PathBuf, String), Box<dyn std::error::Error>> {
+    let old = store(7)?;
+    let household = Places::new(&old).add_area("Household")?;
+    let notes = Notes::new(&old);
+    let blank = || notes.capture("", Some(&household.id), None).map(|n| n.id);
+    Logins::new(&old).make(&blank()?)?;
+    AccountNotes::new(&old).make(&blank()?, "EUR")?;
+    PersonNotes::new(&old).make(&blank()?)?;
+    Checklists::new(&old).make(&blank()?)?;
+    ShoppingLists::new(&old).make(&blank()?)?;
+    let code = backup::set_up(&old, "correct horse", CHEAP, &mut system_random)?;
+    let path = dir.join(format!("blank.{EXTENSION}"));
+    backup::write_backup(&old, &path, &mut system_random)?;
+    Ok((path, code))
+}
+
+/// How many boxes in the window have no words, of the tree's rows
+/// among them.
+fn wordless_boxes(harness: &Harness<'_, App>) -> usize {
+    harness
+        .query_all_by_role(Role::CheckBox)
+        .filter(|n| {
+            n.accesskit_node()
+                .label()
+                .is_none_or(|l| l.trim().is_empty())
+        })
+        .count()
+}
+
+#[test]
+fn a_note_without_words_goes_by_its_kind_in_the_backups_tree() -> TestResult {
+    let dir = tempfile::tempdir()?;
+    let (path, _) = blank_backup(dir.path())?;
+    let (mut app, _) = desk(dir.path(), path)?;
+    app.open(Page::Backups);
+    let mut harness = window(app);
+    click(&mut harness, "Open a Backup…");
+    type_into(&mut harness, "Passphrase", "correct horse");
+    // Whatever lies behind the page, none of the tree's rows adds one.
+    let behind = wordless_boxes(&harness);
+    click(&mut harness, "Open");
+    // Each by its kind's name, a Person too, as a Backup holds it whole
+    // (obf-1382); no row without words (obf-1393).
+    for name in BLANK_KINDS {
+        assert!(!ticked(&harness, name), "{name}");
+    }
+    assert_eq!(wordless_boxes(&harness), behind);
     Ok(())
 }
 

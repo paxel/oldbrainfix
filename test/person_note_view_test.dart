@@ -10,6 +10,7 @@ import 'package:oldbrainfix/src/card_glance.dart';
 import 'package:oldbrainfix/src/note_editor_screen.dart';
 import 'package:oldbrainfix/src/note_history_screen.dart';
 import 'package:oldbrainfix/src/person_note_view.dart';
+import 'package:oldbrainfix/src/tally_view.dart';
 import 'package:oldbrainfix/src/text_marks_view.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
@@ -230,6 +231,41 @@ void main() {
     expect(find.text('mobile: 0170 123'), findsOneWidget);
     expect(find.text('030 456'), findsOneWidget);
     expect(key('card-person-website'), findsOneWidget);
+  });
+
+  testWidgets('a detailed card shows the Tally it met as the Tally\'s own '
+      'detailed card (obf-1353)', (tester) async {
+    final id = person();
+    final tallies = Tallies(store);
+    final met = tallies.makeMetWithPerson(id, prefix: 'Met with', check: 'Met');
+    final field = tallies.byNote(met)!.fields.single.id;
+    tallies.add(met, values: {field: 1});
+    tester.view.physicalSize = const Size(800, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(OldBrainFixApp(store: store));
+    await tester.pumpAndSettle();
+    await swipeToAreas(tester);
+    await tap(tester, find.byTooltip('All Notes'));
+    final card = find.byKey(const ValueKey('card-person'));
+    await reveal(tester, key('card-person-tally-$met'));
+    expect(
+      find.descendant(of: card, matching: key('card-person-met-$met')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: card, matching: find.textContaining('Last: today')),
+      findsOneWidget,
+    );
+    // Its Check field's last three weeks, not a chart (obf-1375).
+    expect(
+      find.descendant(of: card, matching: key('check-grid-$field')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: card, matching: find.byType(TallyChart)),
+      findsNothing,
+    );
   });
 
   testWidgets('the History names the change to a Person', (tester) async {

@@ -218,6 +218,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get fileIntoFold => 'Hide its Topics';
 
   @override
+  String get mergeIntoUnfold => 'Show its Notes';
+
+  @override
+  String get mergeIntoFold => 'Hide its Notes';
+
+  @override
   String get fileIntoNoMatch => 'No Area or Topic matches.';
 
   @override
@@ -302,6 +308,31 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get clearSearch => 'Clear search';
+
+  @override
+  String searchFilterKeep(String filter) {
+    return 'Keep: $filter';
+  }
+
+  @override
+  String searchFilterLeaveOut(String filter) {
+    return 'Leave out: $filter';
+  }
+
+  @override
+  String get searchFilterKind => 'Kind';
+
+  @override
+  String get searchFilterArea => 'Area';
+
+  @override
+  String get searchFilterTopic => 'Topic';
+
+  @override
+  String get searchFilterTag => 'Tag';
+
+  @override
+  String get searchFilterSuggestions => 'Search filters';
 
   @override
   String get nothingFound => 'No Note matches.';
@@ -1000,6 +1031,32 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get snooze60 => '1 h';
+
+  @override
+  String snoozeHours(int hours) {
+    return '$hours h';
+  }
+
+  @override
+  String get snoozeLevel => 'Snooze choices';
+
+  @override
+  String get snoozeLevelDetail =>
+      'How long Snooze waits. Longer choices help when you put something off until the evening.';
+
+  @override
+  String get snoozeLevelNormal => 'Normal';
+
+  @override
+  String get snoozeLevelLazy => 'Lazy';
+
+  @override
+  String get snoozeLevelDepression => 'Depression';
+
+  @override
+  String snoozeLevelChoice(String level, String choices) {
+    return '$level: $choices';
+  }
 
   @override
   String get notToday => 'Not today';
@@ -1999,6 +2056,37 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsLook => 'Look';
 
   @override
+  String get dateStyle => 'Date format';
+
+  @override
+  String get dateStyleDetail => 'How dates show on all your Devices.';
+
+  @override
+  String dateStyleRegion(String date) {
+    return 'As the phone\'s region: $date';
+  }
+
+  @override
+  String get firstDay => 'First day of the week';
+
+  @override
+  String get firstDayDetail => 'The day weeks begin on, on all your Devices.';
+
+  @override
+  String firstDayRegion(String day) {
+    return 'As the phone\'s region: $day';
+  }
+
+  @override
+  String get firstDayMonday => 'Monday';
+
+  @override
+  String get firstDaySunday => 'Sunday';
+
+  @override
+  String get firstDaySaturday => 'Saturday';
+
+  @override
   String get themeSystem => 'System';
 
   @override
@@ -2115,7 +2203,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get passwordsAndPasskeysDetail =>
-      'Your Logins fill passwords in other apps and the browser, and sites save their passkeys in them, after the fingerprint or screen lock.';
+      'Your Logins fill passwords in other apps and the browser, your cards fill payment forms, and sites save their passkeys in Logins, after the fingerprint or screen lock.';
 
   @override
   String get passwordsOn => 'Passwords on';
@@ -2551,7 +2639,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get syncAutoIntro =>
-      'Paired Devices on the same Wi-Fi sync on their own, while the app is open and every quarter of an hour in the background.';
+      'Paired Devices on the same Wi-Fi sync on their own about once a minute while the app is open, and every quarter of an hour in the background. On mobile data only the shared folder syncs.';
 
   @override
   String get conflictsTitle => 'Conflicts';
@@ -3067,7 +3155,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get backupsIntro =>
-      'A Backup is an encrypted file of all your Areas, Notes, photos, voice recordings, Routines and their history. Only your passphrase, or the recovery key on the Recovery Sheet, opens it. It also holds this Device\'s settings and which speech model it uses, not the model itself. The App Lock, the Area Locks, the alarm sound, the paired Devices, the shared folder and the Backup folder stay out: set them again after a restore. All your Devices share one passphrase and one recovery key, and each writes Backups of its own.';
+      'A Backup is an encrypted file of all your Areas, Notes, photos, voice recordings, Routines and their history. Only your passphrase, or the recovery key on the Recovery Sheet, opens it. It also holds this Device\'s settings, the App Lock, the Area Locks, the paired Devices, the shared folder, the Backup folder and which speech model it uses, not the model itself. The alarm sound is not in it: set it again after a restore. All your Devices share one passphrase and one recovery key, and each writes Backups of its own.';
 
   @override
   String get backupPassphrase => 'Passphrase';
@@ -3795,6 +3883,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get profileCardShowQrDetail => 'For someone next to you to scan.';
 
   @override
+  String get profileExchangeInPerson => 'Exchange in person';
+
+  @override
+  String get profileExchangeInPersonDetail =>
+      'Your QR and the camera, for someone next to you.';
+
+  @override
   String get profileCardNotYet =>
       'Sync with your other Device first, then try again.';
 
@@ -3816,11 +3911,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get personAdd => 'Add a person';
 
   @override
-  String get personAddDetail => 'From their Profile link or QR.';
+  String get personAddDetail => 'From a QR in a picture or their link.';
 
   @override
   String get personAddIntro =>
-      'Ask the person for their Profile: as a file through a messenger, which opens in Old Brain Fix, or as a QR on their phone next to you. A QR scanned in person marks them verified at once.';
+      'Ask the person to send their Profile through a messenger; the file opens in Old Brain Fix. A QR in a picture or a pasted link adds them here too. Next to you, use Exchange in person.';
 
   @override
   String get personAddScan => 'Scan their QR';
@@ -4146,6 +4241,16 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String tallyCheckDayTicked(String day) {
+    return '$day: ticked';
+  }
+
+  @override
+  String tallyCheckDayNotTicked(String day) {
+    return '$day: not ticked';
+  }
+
+  @override
   String get tallyMetWith => 'Met with someone…';
 
   @override
@@ -4299,10 +4404,45 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get shoppingReappearNone => 'None';
+  String get shoppingReappearManual => 'Manual';
 
   @override
   String get shoppingReappearAfter => 'After';
+
+  @override
+  String get shoppingNewLinesReappear => 'Reappear time for new Lines';
+
+  @override
+  String get shoppingSelectLines => 'Select Lines';
+
+  @override
+  String shoppingSelectLine(String line) {
+    return 'Select $line';
+  }
+
+  @override
+  String get sectionMore => 'More for this Section';
+
+  @override
+  String get sectionUndoMerge => 'Undo Merge';
+
+  @override
+  String get undoSectionDeleted => 'The Section was deleted';
+
+  @override
+  String get undoSectionUnmerged => 'The Merge was undone';
+
+  @override
+  String trashedSectionOf(String note) {
+    return 'Section of $note';
+  }
+
+  @override
+  String get trashedSectionsHeading => 'Sections';
+
+  @override
+  String get spotEditorSectionMore =>
+      'A Section\'s ⋮ deletes it or undoes its Merge.';
 
   @override
   String shoppingDays(int count) {
@@ -4915,7 +5055,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get profileCardNoAppFix =>
-      'Show your QR for them to scan instead, or install a messenger and send it again.';
+      'Use Exchange in person with someone next to you instead, or install a messenger and send it again.';
 
   @override
   String get cardNotAdded => 'Nobody was added from the card.';
@@ -4946,6 +5086,62 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get cardNoQrFix =>
       'Try a picture taken a little closer, or ask the person to send their Profile.';
+
+  @override
+  String get profileExchangeHint =>
+      'Whoever scans first starts it: the other person scans this QR under Exchange in person, or you scan theirs. Both Profiles go both ways at once, pictures included, and the one who scans takes the other as verified.';
+
+  @override
+  String get profileExchangeNetwork =>
+      'Both Devices need the same network, such as the same Wi-Fi.';
+
+  @override
+  String get profileExchangeNotListening =>
+      'Your Profile\'s code cannot be shown now.';
+
+  @override
+  String get profileExchanging => 'Exchanging Profiles…';
+
+  @override
+  String get profileExchangeSent =>
+      'The other person has your Profile now too.';
+
+  @override
+  String get profileExchangeNotSent =>
+      'Your Profile did not reach the other person.';
+
+  @override
+  String get profileExchangeFailed => 'The Profiles were not exchanged.';
+
+  @override
+  String get profileExchangeFailedTitle => 'Profiles not exchanged';
+
+  @override
+  String get profileExchangeNotConnected =>
+      'The other Device could not be reached.';
+
+  @override
+  String get profileExchangeNothingCame =>
+      'The other Device\'s Profile did not come.';
+
+  @override
+  String get profileExchangeNetworkFix =>
+      'Put both Devices on the same network, then scan the code again.';
+
+  @override
+  String get profileExchangeOwn => 'The other side is one of your own Devices.';
+
+  @override
+  String get profileExchangeOwnFix =>
+      'Exchange with the other person\'s Device instead.';
+
+  @override
+  String get profileExchangeNoCode =>
+      'This QR code holds no Profile, or it was changed on the way.';
+
+  @override
+  String get profileExchangeNoCodeFix =>
+      'Scan the QR code under Exchange in person on the other person\'s phone.';
 
   @override
   String get blockedFix =>
@@ -6197,6 +6393,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get accountNoTransactions => 'No transactions yet.';
 
   @override
+  String get transactionsSearchHint => 'Search transactions';
+
+  @override
+  String get transactionsSearchNone => 'No transaction found';
+
+  @override
   String accountOlderTransactions(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -6386,9 +6588,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get noteName => 'Name';
-
-  @override
-  String get addALine => 'Add a Line';
 
   @override
   String get addADescription => 'Add a description';
@@ -7655,15 +7854,17 @@ class AppLocalizationsEn extends AppLocalizations {
       'Off asks the model to answer without thinking first. A model that always thinks, such as qwen3:4b, thinks anyway.';
 
   @override
-  String get phoneAskBotChanges => 'Let Ask change your Notes';
-
-  @override
-  String get phoneAskBotChangesDetail =>
-      'Off, Ask only reads. On, the model may change Notes, Areas and Topics, Routines and Reminders, Logins and Favourites when you ask it to; nothing is kept until you accept it on the Ask page. It never sends, shares or changes settings, nor checks anything off.';
-
-  @override
   String get phoneAskBotChangesContext =>
-      'Changes need a context of 8192 tokens or more. For Ollama, start it with OLLAMA_CONTEXT_LENGTH=8192: its default of 4096 cuts the request, and the model then gets nothing done.';
+      'Changes need a context of 16384 tokens or more. For Ollama, start it with OLLAMA_CONTEXT_LENGTH=16384: its default of 4096 cuts the request, and the model then gets nothing done.';
+
+  @override
+  String get phoneAskChanges => 'Changes';
+
+  @override
+  String get phoneAskModelOther => 'Other model…';
+
+  @override
+  String get phoneAskModelNoneYet => 'None';
 
   @override
   String get phoneAskChangesWaiting => 'Changes by Ask wait for your review';
@@ -8077,6 +8278,14 @@ class AppLocalizationsEn extends AppLocalizations {
       'After a sign-in in another app, Save puts its password into a Login.';
 
   @override
+  String get spotSettingsDateStyle =>
+      'Writes every date in numbers your way, on all your Devices.';
+
+  @override
+  String get spotSettingsSnoozeLevel =>
+      'Put something off until the evening? Longer Snooze choices spare you snoozing it every hour.';
+
+  @override
   String get spotCalendarAgenda =>
       'Shows your calendar\'s appointments among your Routines on the Agenda.';
 
@@ -8140,21 +8349,35 @@ class AppLocalizationsEn extends AppLocalizations {
   String get jobsStopping => 'Stopping…';
 
   @override
-  String get jobsStopped => 'Stopped';
+  String get jobsPause => 'Pause';
 
   @override
-  String get jobsGoOn => 'Go on';
+  String get jobsResume => 'Resume';
+
+  @override
+  String get jobsPaused => 'Paused';
+
+  @override
+  String get jobsPausing => 'Pausing…';
+
+  @override
+  String get jobsStopped => 'Stopped';
 
   @override
   String get jobsSync => 'Sync with a Device';
 
   @override
-  String get jobsSyncAbort =>
-      'The sync under way ends first. Then this Device does not sync on its own until Sync now, Go on or the next start.';
+  String jobsSyncWith(String who) {
+    return 'Sync · $who';
+  }
 
   @override
-  String get jobsSyncPaused =>
-      'Paused: this Device does not sync on its own until Sync now, Go on or the next start.';
+  String get jobsSyncAbort =>
+      'The sync under way ends first. Then there is no sync with it until Sync now or the next start.';
+
+  @override
+  String get jobsSyncStopped =>
+      'Stopped: no sync with it until Sync now or the next start.';
 
   @override
   String jobsImport(String name) {
@@ -8188,11 +8411,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get jobsReadAbort =>
-      'The one being read ends first. The others wait until Go on or the next start.';
+      'The one being read ends first. The others wait until the next start.';
 
   @override
   String get jobsReadStopped =>
-      'Stopped: the others wait until Go on or the next start.';
+      'Stopped: the others wait until the next start.';
 
   @override
   String get jobsModelDownload => 'Downloading the speech model';
@@ -8226,6 +8449,35 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get jobsTrashEmptying => 'Emptying the trash';
+
+  @override
+  String get jobsMail => 'Fetching Mail';
+
+  @override
+  String jobsMailFetched(int done, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$done of $count Mails',
+      one: '$done of 1 Mail',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get jobsMailAbort =>
+      'The Mails taken so far stay Notes; the others stay in the Mailbox for the next fetch.';
+
+  @override
+  String jobsMailStopped(int done, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Stopped: $done of $count Mails fetched',
+      one: 'Stopped: $done of 1 Mail fetched',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get loginCover => 'cover';
@@ -8399,6 +8651,178 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get importPasswordsDetail =>
       'Each row of a CSV export of Chrome, Google Password Manager, Apple Passwords, Firefox, Bitwarden or KeePass becomes a Login in a new Area.';
+
+  @override
+  String get importMail => 'Mail';
+
+  @override
+  String get importMailDetail =>
+      'Mails you forward to a mailbox of your own come in as Notes in the Area Mail.';
+
+  @override
+  String get mailboxMenu => 'Mailbox…';
+
+  @override
+  String get mailboxTitle => 'Mailbox';
+
+  @override
+  String get mailboxIntro =>
+      'Forward the Mails you want to keep to a mailbox with IMAP or POP3. Each Mail fetched becomes a Note in the Area Mail. The setup goes to all your own Devices; each fetches for itself.';
+
+  @override
+  String get mailboxProtocol => 'How the Mailbox is reached';
+
+  @override
+  String get mailboxImap => 'IMAP';
+
+  @override
+  String get mailboxPop3 => 'POP3';
+
+  @override
+  String get mailboxPop3Deletes =>
+      'Each Mail fetched is deleted from the Mailbox once its Note is kept.';
+
+  @override
+  String get mailboxAfterFetch => 'After fetching';
+
+  @override
+  String get mailboxAfterMove => 'Move into Old Brain Fix';
+
+  @override
+  String get mailboxAfterDelete => 'Delete';
+
+  @override
+  String get mailboxHost => 'Server';
+
+  @override
+  String get mailboxHostHint => 'imap.example.org';
+
+  @override
+  String get mailboxPort => 'Port';
+
+  @override
+  String get mailboxUsername => 'Username';
+
+  @override
+  String get mailboxPassword => 'Password';
+
+  @override
+  String get mailboxPasswordHelp =>
+      'An app password, where your provider offers one.';
+
+  @override
+  String get mailboxPasswordKept =>
+      'A password is kept. Leave this empty to keep it.';
+
+  @override
+  String get mailboxRefused =>
+      'Fill in the server and the username; the port is a number from 1 to 65535.';
+
+  @override
+  String get mailboxSaved => 'Saved.';
+
+  @override
+  String get mailboxFetchNow => 'Fetch now';
+
+  @override
+  String get mailboxFetching => 'Fetching…';
+
+  @override
+  String get mailboxRemove => 'Remove the Mailbox…';
+
+  @override
+  String get mailboxRemoveTitle => 'Remove the Mailbox?';
+
+  @override
+  String get mailboxRemoveAsk =>
+      'No Device of yours fetches from it any more, and its password is forgotten. The Area Mail, its Notes and the Mails in the Mailbox stay.';
+
+  @override
+  String mailboxLast(String time) {
+    return 'Last fetch at $time';
+  }
+
+  @override
+  String get mailFetchedNone => 'No new Mails.';
+
+  @override
+  String mailFetchedTaken(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Mails became Notes.',
+      one: '1 Mail became a Note.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String mailFetchedHeld(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Mails were Notes already.',
+      one: '1 Mail was a Note already.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String mailFetchedTooLarge(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Mails are too large and stay in the Mailbox.',
+      one: '1 Mail is too large and stays in the Mailbox.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String mailFetchedFailed(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Mails could not be read and stay in the Mailbox.',
+      one: '1 Mail could not be read and stays in the Mailbox.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String mailFetchedLeft(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Mails wait for the next fetch.',
+      one: '1 Mail waits for the next fetch.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get mailFetchFailed =>
+      'The fetch failed. The Mails stay in the Mailbox for the next one.';
+
+  @override
+  String get mailProblemNotSetUp => 'No Mailbox with a password is set up.';
+
+  @override
+  String get mailProblemArea => 'This Device may not write in the Area Mail.';
+
+  @override
+  String get mailProblemUnreachable =>
+      'Cannot reach the server. Check the server, the port and the connection.';
+
+  @override
+  String get mailProblemCertificate =>
+      'The server\'s certificate is not trusted.';
+
+  @override
+  String get mailProblemLogin => 'The server refused the username or password.';
+
+  @override
+  String get mailProblemServer => 'The server refused a command.';
 
   @override
   String get importPasswordsReading => 'Reading the passwords…';
@@ -8880,6 +9304,9 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get groomingEmptyNote => 'Empty Note';
 
   @override
   String groomingAllChecked(int count) {
@@ -9512,6 +9939,36 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String statementPending(int count) {
+    return '$count pending, left out';
+  }
+
+  @override
+  String get statementColumnPayeeOut => 'Payee for money out';
+
+  @override
+  String get statementColumnPayeeIn => 'Payee for money in';
+
+  @override
+  String get statementColumnStatus => 'Status';
+
+  @override
+  String get statementColumnReference => 'Bank reference';
+
+  @override
+  String get statementColumnTextAdd => 'Add a text column';
+
+  @override
+  String get transactionDetails => 'Bank details';
+
+  @override
+  String get financesAiReadsDetails => 'AI reads the bank details';
+
+  @override
+  String get financesAiReadsDetailsDetail =>
+      'Ask and the AI see the IBAN, mandate and the other columns of your statements. Off: only the day, amount, payee, category and text.';
+
+  @override
   String statementNothing(String details) {
     return 'Nothing imported: $details.';
   }
@@ -9565,6 +10022,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get spotSyncNow =>
       'Each Device shows if it is reachable; Sync now syncs with that one at once.';
+
+  @override
+  String get spotRunningPause =>
+      'Pause holds a job where it is; Resume goes on from there.';
 
   @override
   String groomingEmptyPlaces(int count) {
@@ -9767,6 +10228,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Another app on the same Wi-Fi sends its records here by a code.';
 
   @override
+  String get spotImportsMail =>
+      'Forward Mails to a mailbox of your own, and they come in as Notes.';
+
+  @override
   String get spotAxtRemember =>
       'Ticked, this app\'s later files come in without asking.';
 
@@ -9837,6 +10302,14 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get spotDashboardFavourites =>
       'Add to Favourites, in the ⋮ of an Area, Topic or card, lists it here.';
+
+  @override
+  String get spotDashboardPlaceWidget =>
+      'A home screen widget opens an Area, Topic or Note with one tap.';
+
+  @override
+  String get spotAskWidget =>
+      'Put the Ask widget on your home screen to ask with one tap.';
 
   @override
   String get dashboardLogins => 'Logins';
@@ -10012,4 +10485,168 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get spotFinancesActions =>
       'Import a statement, sort by categories or make a New Account here.';
+
+  @override
+  String get editRelation => 'Change Relation';
+
+  @override
+  String get relationOpenNote => 'Open the other Note';
+
+  @override
+  String get routinePause => 'Pause…';
+
+  @override
+  String get routinePauseTitle => 'Pause this Routine';
+
+  @override
+  String get routinePauseBackOnAsk => 'Come back by itself on a day?';
+
+  @override
+  String get routinePauseBackOnHint =>
+      'Pick the first day it runs again, or none to pause it until you unpause it.';
+
+  @override
+  String get routinePaused => 'Paused';
+
+  @override
+  String routineBackOn(String day) {
+    return 'Back on $day';
+  }
+
+  @override
+  String get routineUnpause => 'Unpause';
+
+  @override
+  String get relationHolds => 'Holds';
+
+  @override
+  String get relationHeldBy => 'Held by';
+
+  @override
+  String get bankAccounts => 'Bank accounts';
+
+  @override
+  String get bankAccountAdd => 'Add bank account…';
+
+  @override
+  String get bankAccountNew => 'New bank account';
+
+  @override
+  String get bankAccountBank => 'Bank';
+
+  @override
+  String get bankAccountIban => 'IBAN';
+
+  @override
+  String get bankAccountBic => 'BIC';
+
+  @override
+  String get bankAccountHolder => 'Account holder';
+
+  @override
+  String get bankAccountIbanInvalid =>
+      'Check this IBAN: its check digits do not match.';
+
+  @override
+  String get bankAccountNothing => 'Type an IBAN, a BIC, a holder or a bank.';
+
+  @override
+  String bankAccountHeldBy(String names) {
+    return 'Held by $names';
+  }
+
+  @override
+  String get bankAccountCopyIban => 'Copy IBAN';
+
+  @override
+  String get bankAccountIbanCopied => 'IBAN copied';
+
+  @override
+  String get accountMine => 'Mine';
+
+  @override
+  String get accountMineDetail => 'Count it in Finances and its totals';
+
+  @override
+  String get accountDetails => 'Account details';
+
+  @override
+  String get accountCard => 'Card';
+
+  @override
+  String get cardAdd => 'Add card…';
+
+  @override
+  String get cardNew => 'New card';
+
+  @override
+  String get cardTitle => 'Name';
+
+  @override
+  String get cardNumber => 'Card number';
+
+  @override
+  String get cardExpiry => 'Valid until (MM/YY)';
+
+  @override
+  String get cardNameOnCard => 'Name on card';
+
+  @override
+  String get cardCode => 'Security code';
+
+  @override
+  String get cardNumberInvalid =>
+      'Check this number: its check digit does not match.';
+
+  @override
+  String get cardNumberBad => 'A card number has 12 to 19 digits.';
+
+  @override
+  String get cardExpiryBad => 'Type the month and year, such as 08/27.';
+
+  @override
+  String get cardExpired => 'Expired';
+
+  @override
+  String get cardNothing => 'Type a card number or a name.';
+
+  @override
+  String get cardShowNumber => 'Show card number';
+
+  @override
+  String get cardHideNumber => 'Hide card number';
+
+  @override
+  String get cardShowCode => 'Show security code';
+
+  @override
+  String get cardHideCode => 'Hide security code';
+
+  @override
+  String get cardCopyNumber => 'Copy card number';
+
+  @override
+  String get cardCopyExpiry => 'Copy expiry';
+
+  @override
+  String get cardCopyName => 'Copy name on card';
+
+  @override
+  String get cardCopyCode => 'Copy security code';
+
+  @override
+  String get spotSettingsFirstDay =>
+      'Pick the day your weeks start on, for the Agenda, Routines and the Month calendar.';
+
+  @override
+  String get spotRoutinePause =>
+      'On vacation? Pause… stops this Routine until a day you pick or until Unpause.';
+
+  @override
+  String get spotPersonBankAccounts =>
+      'Keep this Person\'s bank accounts here, with IBAN, BIC and holder.';
+
+  @override
+  String get spotFinancesAddCard =>
+      'Add card… keeps a payment card in an Account, its number and code hidden.';
 }

@@ -11,7 +11,10 @@
 //! a Tally's entries, the ticks of Lines and Boxes, the check-offs, a
 //! Session's picks and the eaten Frogs, is only read, each with its date.
 //! Nothing reaches other people: no sending, sharing, Profile cards nor
-//! blocking, and settings are only read. Of a Login they read its
+//! blocking, and settings are only read but the person's categories, an
+//! Account's import columns and the mailbox's server, port and username
+//! (obf-1323, ADR 0089), whose password they never read nor write. Of a
+//! Login they read its
 //! username and addresses, its password and one-time code only when
 //! `read_note` is asked for them, never its passkeys; they make a Note a
 //! Login and set its values (obf-1260). They star and unstar Areas,
@@ -40,7 +43,7 @@ use crate::imports::Imports;
 use crate::logins::{Logins, keys as login_keys};
 use crate::note_history::NoteHistory;
 use crate::note_kinds;
-use crate::notes::{Attachment, CapturedDetail, Importance, Note, Notes};
+use crate::notes::{Attachment, CapturedDetail, Importance, Note, Notes, Wordless};
 use crate::one_time_codes::OneTimeCode;
 use crate::people::PersonFilter;
 use crate::person_join::{self, JoinPick, PersonJoin};
@@ -201,7 +204,7 @@ pub fn tools() -> Vec<Value> {
         ),
         tool(
             "read_note",
-            "Reads one Note in full: its text and its format (textFormat: plain, markdown for formatted text, or code for a text shown as written in a fixed-width font) with a Code text's language (codeLanguage: the scope of the grammar it is coloured by, such as source.rust, or null), Sections, Transcripts of its recordings, Photo Texts, photos, attached files (attachments: each file's hash, name, media type, size, pages when counted, and its Attachment Text, the text read out of it, cut after 4000 characters with its whole length in textLength; textState says read, empty when none was found, waiting while it is still to be read, fromComputer while the user's computer is still to read it, removed when the user removed it, or none for a kind of file without text; fileRemoved marks a file the user removed while its text stays), Capture Context, Boxes, Routines and Reminders with each Session's pool, count and picking rule, and its kind with its parts: for every kind but a plain Note its name (the text's first line, shown as its title) and description (the rest of the text, shown small under the name), a Tally's fields, a Session's setup (its pool, count, weekday counts and picking rule) with the Routines that run it, the Lines of a Checklist or Shopping List (on a Shopping List also those checked Once today, marked gone, as they stay struck through on the Agenda for the day), how a Shopping List or a Checklist without a Routine shows on the user's own Agenda (agenda: off, count or lines), a Login's username and addresses (web addresses and domains, apps as androidapp:// and their package) with whether it holds a password, a one-time code and a passkey, its password and one-time code link (oneTimeCode) only with secrets, never a passkey, and its Frogs. Its Relations to other Notes (relations): each with its id, its kind (axt.related, oldbrainfix.part_of, oldbrainfix.about, oldbrainfix.met, oldbrainfix.follows, or another app's kind, kept by its name), its note, the other Note's id (other) and title, and holds: true when this Note holds it, so it reads from this Note to the other (this Note is part of, about, met or follows the other), false when the other Note holds it and it reads from the other to this one. Its parts (parts): the ids of the Notes that are part of it, each holding an oldbrainfix.part_of Relation to it, in the order it shows them below itself as one document. A Note copied from a Pack another person sent, kept with its \"From\" badge, names that person under from. A Note an Import made names under importedFrom the path of its file inside the folder or export imported (path) and the Area that Import made (importArea), where a second Import of the same source adds only what is missing; it cannot be changed here. A Note taken from an AXT file another app or one of the user's Devices wrote names under axtFrom the key of the app that signed it (sender, hexadecimal), the record's id, its type and the version taken; it cannot be changed here.",
+            "Reads one Note in full: its text and its format (textFormat: plain, markdown for formatted text, or code for a text shown as written in a fixed-width font) with a Code text's language (codeLanguage: the scope of the grammar it is coloured by, such as source.rust, or null), Sections, Transcripts of its recordings, Photo Texts, photos, attached files (attachments: each file's hash, name, media type, size, pages when counted, and its Attachment Text, the text read out of it, cut after 4000 characters with its whole length in textLength; textState says read, empty when none was found, waiting while it is still to be read, fromComputer while the user's computer is still to read it, removed when the user removed it, or none for a kind of file without text; fileRemoved marks a file the user removed while its text stays), Capture Context, Boxes, Routines and Reminders with each Session's pool, count and picking rule, and its kind with its parts: for every kind but a plain Note its name (the text's first line, shown as its title) and description (the rest of the text, shown small under the name), a Tally's fields, a Session's setup (its pool, count, weekday counts and picking rule) with the Routines that run it, the Lines of a Checklist or Shopping List (on a Shopping List also those checked Once today, marked gone, as they stay struck through on the Agenda for the day), how a Shopping List or a Checklist without a Routine shows on the user's own Agenda (agenda: off, count or lines), a Login's username and addresses (web addresses and domains, apps as androidapp:// and their package) with whether it holds a password, a one-time code and a passkey, its password and one-time code link (oneTimeCode) only with secrets, never a passkey, an Account's currency, balance, IBAN without spaces (iban; ibanValid false when its check fails, null without an IBAN), BIC, holder and whether it is the user's own (mine: false for someone else's bank account, kept on their Person and left out of Finances), and its payment card (card, null without one: the last four digits of its number (last4) and whether the number passes its check (luhnValid), its expiry month (expiry, YYYY-MM) and whether it has passed (expired), the name on it (nameOnCard) and whether it holds a security code (hasCode); the whole number and the code are never read here, not even with secrets), and its Frogs. Its Relations to other Notes (relations): each with its id, its kind (axt.related, oldbrainfix.part_of, oldbrainfix.about, oldbrainfix.met, oldbrainfix.follows, oldbrainfix.holds, or another app's kind, kept by its name), its note, the other Note's id (other) and title, and holds: true when this Note is the one holding the Relation, whatever its kind, so it reads from this Note to the other (this Note is part of, about, met or follows the other, or, for oldbrainfix.holds, is a Person holding the other, a bank account), false when the other Note holds it and it reads from the other to this one. Its parts (parts): the ids of the Notes that are part of it, each holding an oldbrainfix.part_of Relation to it, in the order it shows them below itself as one document. A Note copied from a Pack another person sent, kept with its \"From\" badge, names that person under from. A Note an Import made names under importedFrom the path of its file inside the folder or export imported (path) and the Area that Import made (importArea), where a second Import of the same source adds only what is missing; it cannot be changed here. A Note taken from an AXT file another app or one of the user's Devices wrote names under axtFrom the key of the app that signed it (sender, hexadecimal), the record's id, its type and the version taken; it cannot be changed here.",
             true,
             json!({
                 "id": id("Note"),
@@ -262,7 +265,7 @@ pub fn tools() -> Vec<Value> {
         ),
         tool(
             "find_notes",
-            "Finds Notes by words, for asking about them (#267): each word is searched in the text, Sections, Transcripts, Photo Texts, attached files' names and Attachment Texts, Tally entries' lines, list Lines, a Login's username and addresses, never its password, and a Person's names, company, emails and phone numbers, ignoring case, and the Notes holding most of the words come first, then the newest. Each Note found names its id, title (its first line), capture time, Area or Topic, the words it holds and a short excerpt of its text; read_note reads it in full. Search again with other words, synonyms and spellings when little is found. Neither the trash nor merged Notes count.",
+            "Finds Notes by words, for asking about them (#267): each word is searched in the text, Sections, Transcripts, Photo Texts, attached files' names and Attachment Texts, Tally entries' lines, list Lines, a Login's username and addresses, never its password, and a Person's names, company, emails and phone numbers, and an Account's IBAN, with or without its spaces, and the last four digits of its card's number, never the whole number nor the card's code, and its transactions' payees and texts, ignoring case, and the Notes holding most of the words come first, then the newest. Each Note found names its id, title (its name as the app shows it), capture time, Area or Topic, the words it holds and a short excerpt of its text; read_note reads it in full. Search again with other words, synonyms and spellings when little is found. Neither the trash nor merged Notes count.",
             true,
             json!({
                 "limit": {"description": "How many Notes at most, 20 when left out, at most 50", "type": "integer"},
@@ -277,7 +280,7 @@ pub fn tools() -> Vec<Value> {
         ),
         tool(
             "list_new",
-            "Lists what is new since a time (#267): the Notes captured since then and those given an Amend or a merged Note since then, newest first, each with its id, title (its first line), capture time, when it was last amended, its Area or Topic or that it is Unsorted, and a short excerpt of its text; read_note reads it in full. Neither the trash nor merged Notes count.",
+            "Lists what is new since a time (#267): the Notes captured since then and those given an Amend or a merged Note since then, newest first, each with its id, title (its name as the app shows it), capture time, when it was last amended, its Area or Topic or that it is Unsorted, and a short excerpt of its text; read_note reads it in full. Neither the trash nor merged Notes count.",
             true,
             json!({
                 "limit": {"description": "How many Notes at most, 50 when left out, at most 200", "type": "integer"},
@@ -297,7 +300,7 @@ pub fn tools() -> Vec<Value> {
         ),
         tool(
             "read_settings",
-            "Reads this Device's settings: the Re-nag interval, the Nudge's repeat, Quiet Hours, from when all-day Routines and Reminders remind (allDayFrom, HH:MM; before it they only show on the Agenda), whether alerts are on, whether the Agenda hides what is checked instead of striking it through (agendaHidesChecked), whether text, icons and tap targets show 1.3 times their size (fatFingers), how large the text of Notes, Lines, Sections, the Agenda's rows and Ask's answers shows, on top of that (textSize: normal, larger at 1.15 or largest at 1.3 times), whether the screens show their tips, each explaining one button once (tipsOn: Show tips; off, no screen shows one), after how many seconds of a pause a voice recording on this Device ends on its own once something was said, kept as Stop keeps it (recordingPauseSeconds: 2, 3, 5 or 10; null while it is Off, as by default, and pauses are ignored), whether Done on a one-time Reminder that is a plain Note's only Routine or Reminder moves the Note to the trash, a setting of the person kept on all of their own Devices (trashesDoneReminder), when today's quiet day ends, a setting of the person too, on which nothing notifies while the Agenda still shows everything (quietDayUntil: midnight, or when End was tapped, as an instant; null while today is not quiet), whether the person chose Simple or Advanced, a setting of the person too (features: simple or advanced; Simple only hides making Tallies, Sessions, Frogs and Topics, the format bar and Shared Area roles in the apps, while every set-up tool here stays available either way), the grammars the person added to colour code in more languages, a setting of the person too (grammars: each one's name and scope; one of a built-in language's scope replaces the built-in one; they are added and removed in the apps only), what the quick note shows besides its text (quickNote: each control switched on, and whether the three Nudge buttons show instead of a single Save), the theme (system, light or dark), who may connect to this port (aiReach: local for this computer only, docker for Docker containers on this computer), whether this port stays open for the next task after the user accepts or rejects one (aiKeepsOpen), whether the user switched on AI (experimental) on this computer (aiOn: the Ask panel and the phone's questions; this port works either way), whether the Ask panel lets an OpenAI-compatible provider's model think before it answers (askThinks: off asks it not to), the model the Ask panel asks now, which stays until the user picks another (askModel; null while none is named), and the models the user removed from the list the provider offers (askModelsRemoved); never the provider's address or key. They cannot be changed here.",
+            "Reads this Device's settings: the Re-nag interval, the Nudge's repeat, Quiet Hours, from when all-day Routines and Reminders remind (allDayFrom, HH:MM; before it they only show on the Agenda), whether alerts are on, whether the Agenda hides what is checked instead of striking it through (agendaHidesChecked), whether text, icons and tap targets show 1.3 times their size (fatFingers), how large the text of Notes, Lines, Sections, the Agenda's rows and Ask's answers shows, on top of that (textSize: normal, larger at 1.15 or largest at 1.3 times), whether the screens show their tips, each explaining one button once (tipsOn: Show tips; off, no screen shows one), after how many seconds of a pause a voice recording on this Device ends on its own once something was said, kept as Stop keeps it (recordingPauseSeconds: 2, 3, 5 or 10; null while it is Off, as by default, and pauses are ignored), whether Done on a one-time Reminder that is a plain Note's only Routine or Reminder moves the Note to the trash, a setting of the person kept on all of their own Devices (trashesDoneReminder), when today's quiet day ends, a setting of the person too, on which nothing notifies while the Agenda still shows everything (quietDayUntil: midnight, or when End was tapped, as an instant; null while today is not quiet), whether the person chose Simple or Advanced, a setting of the person too (features: simple or advanced; Simple only hides making Tallies, Sessions, Frogs and Topics, the format bar and Shared Area roles in the apps, while every set-up tool here stays available either way), how the apps write dates in numbers, a setting of the person too (dateStyle: region as the region of the Device writes them, else as the app's language, dmy for 15.12.2026, d/m/y for 15/12/2026, ymd for 2026-12-15, mdy for 12/15/2026), the grammars the person added to colour code in more languages, a setting of the person too (grammars: each one's name and scope; one of a built-in language's scope replaces the built-in one; they are added and removed in the apps only), what the quick note shows besides its text (quickNote: each control switched on, and whether the three Nudge buttons show instead of a single Save), the theme (system, light or dark), who may connect to this port (aiReach: local for this computer only, docker for Docker containers on this computer), whether this port stays open for the next task after the user accepts or rejects one (aiKeepsOpen), whether the user switched on AI (experimental) on this computer (aiOn: the Ask panel and the phone's questions; this port works either way), whether the Ask panel lets an OpenAI-compatible provider's model think before it answers (askThinks: off asks it not to), the model the Ask panel asks now, which stays until the user picks another (askModel; null while none is named), and the models the user removed from the list the provider offers (askModelsRemoved); never the provider's address or key. They cannot be changed here.",
             true,
             json!({}),
             &[],
@@ -347,7 +350,7 @@ pub fn tools() -> Vec<Value> {
         ),
         tool(
             "merge_notes",
-            "Merges one Note into another of its kind: it becomes a Section of the other and leaves every list. A plain Note merges into a plain Note, of any text format; a checklist into a checklist and a shoppingList into a shoppingList, which takes its Lines, a name the shoppingList has already not twice. A tally and a session never merge, nor two Notes of different kinds, and a login never merges here, neither way.",
+            "Merges one Note into another of its kind: it becomes a Section of the other and leaves every list. A plain Note merges into a plain Note, of any text format, and into a checklist or a shoppingList, each line of its text becoming a Line; a checklist or a shoppingList into a checklist or a shoppingList, which takes its Lines, flat in a shoppingList; into a shoppingList a name it has already never twice. A tally and a session never merge, nor other Notes of different kinds, and a login never merges here, neither way.",
             false,
             json!({"id": id("Note to merge"), "into": id("Note it goes into")}),
             &["id", "into"],
@@ -533,8 +536,36 @@ pub fn tools() -> Vec<Value> {
     all.extend(person_tools());
     all.extend(account_tools());
     all.extend(category_tools());
+    all.extend(mailbox_tools());
     all.extend(data_tools());
     all
+}
+
+/// The tools that read the mailbox Mails are fetched from and set it up
+/// (obf-1323, ADR 0089): its server, port and username. Its password is
+/// never handed out nor written here; a password kept stays while the
+/// server and username stay. None fetches.
+fn mailbox_tools() -> Vec<Value> {
+    vec![
+        tool(
+            "read_mailbox",
+            "Reads the mailbox the user forwards Mails to, which the app fetches into Notes in the Area Mail: its server (host), port and username, whether a password is kept (hasPassword; the password itself is never read), and the id of the Area Mail (area, null when Hidden from AI); null when none is set up. A change drafted here shows only once accepted.",
+            true,
+            json!({}),
+            &[],
+        ),
+        tool(
+            "set_up_mailbox",
+            "Sets up the mailbox the user forwards Mails to: its IMAP server over TLS (host), port and username. The password is never set here: the user types it in the app. A password kept stays while the server and username stay; with another server or username the user types it again. The Mails go into the Area Mail the mailbox has, made with the first Mail.",
+            false,
+            json!({
+                "host": string("The IMAP server, such as imap.example.org"),
+                "port": {"description": "The port of IMAP over TLS, 993 when left out", "type": "integer"},
+                "username": string("The username, often the mail address"),
+            }),
+            &["host", "username"],
+        ),
+    ]
 }
 
 /// A Tally's field as a tool takes it.
@@ -727,7 +758,7 @@ fn set_up_tools() -> Vec<Value> {
         ),
         tool(
             "set_reappear",
-            "Sets how long a Line of a Shopping List stays struck through once checked: none (it stays struck until a time is set; what a new Line has), once (gone once checked), or after a count of days, weeks, months or years (months and years by the calendar, to the last day of a shorter month).",
+            "Sets how long a Line of a Shopping List stays struck through once checked: none (it stays struck until a time is set), once (gone once checked; what a new Line has), or after a count of days, weeks, months or years (months and years by the calendar, to the last day of a shorter month).",
             false,
             json!({
                 "id": id("Line"),
@@ -927,6 +958,13 @@ fn person_tools() -> Vec<Value> {
     ]
 }
 
+/// The bank details `make_account` and `set_account` set (obf-1363, ADR
+/// 0092), as described to the model.
+const IBAN_SAYS: &str =
+    "The IBAN, with or without spaces; one whose check fails is kept and marked";
+const BIC_SAYS: &str = "The BIC of its bank";
+const HOLDER_SAYS: &str = "The name of its holder as the bank has it";
+
 /// The tool that makes a Note an Account (obf-1245, ADR 0078): its
 /// Transactions stay read-only for the AI, as ADR 0026 keeps a Tally's
 /// entries; and the tools that read and set up the columns a CSV
@@ -937,31 +975,50 @@ fn account_tools() -> Vec<Value> {
     vec![
         tool(
             "make_account",
-            "Makes a Note an Account (a household book) in a currency: its first line stays its name. The currency is fixed once made.",
+            "Makes a Note an Account (a household book) in a currency: its first line stays its name. The currency is fixed once made. iban, bic and holder set its bank details when given. With person, it is someone else's bank account that Person holds by a Relation oldbrainfix.holds: the currency may be left out, and it stays out of the user's Finances.",
             false,
             json!({
-                "currency": string("The currency, an ISO 4217 code such as EUR"),
+                "bic": string(BIC_SAYS),
+                "currency": string("The currency, an ISO 4217 code such as EUR; left out only with person"),
+                "holder": string(HOLDER_SAYS),
+                "iban": string(IBAN_SAYS),
                 "id": string("The id of the Note"),
+                "person": string("The id of the Note of the Person who holds it, for someone else's bank account; left out for the user's own"),
             }),
-            &["id", "currency"],
+            &["id"],
+        ),
+        tool(
+            "set_account",
+            "Sets an Account's bank details: its IBAN, its bank's BIC and its holder; what is left out stays, an empty one removes it. Whether it is the user's own is the user's to set.",
+            false,
+            json!({
+                "bic": string(BIC_SAYS),
+                "holder": string(HOLDER_SAYS),
+                "iban": string(IBAN_SAYS),
+                "id": string("The id of the Account's Note"),
+            }),
+            &["id"],
         ),
         tool(
             "read_import_columns",
-            "Reads the columns the user's CSV bank statements of an Account are imported by, each by its header name: date, amount, payee and text, null where none; null when none are remembered yet. A change drafted here shows only once accepted.",
+            "Reads the columns the user's CSV bank statements of an Account are imported by, each by its header name: date, amount, the payee of money out (payeeOut) and of money in (payeeIn), text (a list of columns), status and reference, null or empty where none; null when none are remembered yet. A change drafted here shows only once accepted.",
             true,
             json!({"note": string("The id of the Account's Note")}),
             &["note"],
         ),
         tool(
             "set_import_columns",
-            "Sets the columns the user's CSV bank statements of an Account are imported by, each by its header name as the bank writes it: the date and the amount needed, the payee and the text empty or left out for none. The next CSV import of that Account reads the file by them.",
+            "Sets the columns the user's CSV bank statements of an Account are imported by, each by its header name as the bank writes it: the date and the amount needed; the payee of money out and of money in, the status and the reference empty or left out for none; the text a list of columns whose values are joined, empty for none. A row whose status is vorgemerkt or pending is left out; every column not set is kept as the transaction's details. The next CSV import of that Account reads the file by them.",
             false,
             json!({
                 "amount": column("the amount, money out negative"),
                 "date": column("the day it counts for"),
                 "note": string("The id of the Account's Note"),
-                "payee": column("who was paid or paid; empty for none"),
-                "text": column("the purpose or text; empty for none"),
+                "payeeIn": column("who paid, for money in; empty for none"),
+                "payeeOut": column("who was paid, for money out; empty for none"),
+                "reference": column("the bank's reference of the booking; empty for none"),
+                "status": column("the status, booked or pending; empty for none"),
+                "text": {"description": "The header names of the columns of the purpose or text, in their order; empty for none", "items": {"type": "string"}, "type": "array"},
             }),
             &["note", "date", "amount"],
         ),
@@ -974,7 +1031,10 @@ fn columns_json(columns: &ImportColumns) -> Value {
     json!({
         "amount": columns.amount,
         "date": columns.date,
-        "payee": columns.payee,
+        "payeeIn": columns.payee_in,
+        "payeeOut": columns.payee_out,
+        "reference": columns.reference,
+        "status": columns.status,
         "text": columns.text,
     })
 }
@@ -1067,7 +1127,7 @@ fn login_tools() -> Vec<Value> {
         ),
         tool(
             "relate_notes",
-            "Gives a Note a Relation to another Note, of a kind and with an optional note about it; both Notes show it, read_note lists it under relations. The Note given it holds it, and the kind reads from it to the other: axt.related (the two are related), oldbrainfix.part_of (it is part of the other), oldbrainfix.about (it is about the other), oldbrainfix.met (it met the other) or oldbrainfix.follows (it follows the other). Refused for a Note in the trash or merged, for the Note itself and where the Note holds a Relation of that kind to the other already.",
+            "Gives a Note a Relation to another Note, of a kind and with an optional note about it; both Notes show it, read_note lists it under relations. The Note given it holds it, and the kind reads from it to the other: axt.related (the two are related), oldbrainfix.part_of (it is part of the other), oldbrainfix.about (it is about the other), oldbrainfix.met (it met the other), oldbrainfix.follows (it follows the other) or oldbrainfix.holds (it, a Person, holds the other, an Account of a bank account). Refused for a Note in the trash or merged, for the Note itself and where the Note holds a Relation of that kind to the other already.",
             false,
             json!({
                 "id": id("Note that holds the Relation"),
@@ -1102,7 +1162,11 @@ fn login_tools() -> Vec<Value> {
 
 /// What `read_transactions` does, the same in Ask and the AI port, as
 /// the Dart core's `_transactionsDescription` (obf-1245, ADR 0078).
-const READ_TRANSACTIONS: &str = "Reads the transactions of an Account (a household book), newest first, everyone's, the latest 200 at most (found counts them all), only those of a range of days when one is given: each with its day, amount in the Account's currency (money out negative), payee, category by its name (transfer: true for money moved between the user's own Accounts) and text. Beside them the Account's currency and balance, and for each month of the range its income, spending and the sum of each category, reckoned for you. The range goes by the transaction's day.";
+const READ_TRANSACTIONS: &str = "Reads the transactions of an Account (a household book), newest first, everyone's, the latest 200 at most (found counts them all), only those of a range of days when one is given: each with its day, amount in the Account's currency (money out negative), payee, category by its name (transfer: true for money moved between the user's own Accounts) and text. Beside them the Account's currency and balance, and for each month of the range its income, spending and the sum of each category, reckoned for you. The range goes by the transaction's day. When the user lets the AI read bank details, each also has its details: the further columns of the bank's statement, each with its name and value.";
+
+/// What `read_transactions`' `search` takes, the same in Ask and the AI
+/// port, as the Dart core's `_transactionsSearch` (obf-1362, ADR 0090).
+const TRANSACTIONS_SEARCH: &str = "Only the transactions holding every word of this in their payee, text, category, amount (such as 42.50) or, when the user lets the AI read bank details, reference and details, ignoring case";
 
 /// How many Transactions `read_transactions` gives at most, the latest
 /// (obf-1245).
@@ -1125,7 +1189,10 @@ fn data_tools() -> Vec<Value> {
             "read_transactions",
             READ_TRANSACTIONS,
             true,
-            range_properties(json!({"note": id("Note of the Account")})),
+            range_properties(json!({
+                "note": id("Note of the Account"),
+                "search": string(TRANSACTIONS_SEARCH),
+            })),
             &["note"],
         ),
         tool(
@@ -1183,9 +1250,10 @@ fn data_tools() -> Vec<Value> {
 /// which an AI Task drafts. Its `list_notes` is the phone's
 /// ([`READ_TOOLS`], obf-1224), titles without text, not the AI port's,
 /// which hands out every Note's text at once; a Tally's entries, the
-/// latest 200 (obf-1225); the user guide (obf-1223); no `read_photo`:
+/// latest 200 (obf-1225); the user guide (obf-1223) and its compendium
+/// (obf-1336); no `read_photo`:
 /// only what the model finds and reads is sent.
-pub const ASK_TOOLS: [&str; 16] = [
+pub const ASK_TOOLS: [&str; 17] = [
     "find_notes",
     "list_new",
     "list_notes",
@@ -1198,6 +1266,7 @@ pub const ASK_TOOLS: [&str; 16] = [
     "read_tally_entries",
     "read_transactions",
     "read_guide",
+    "read_compendium",
     "file_note",
     "add_area",
     "add_topic",
@@ -1243,10 +1312,59 @@ pub fn ask_tools() -> Vec<Value> {
 }
 
 /// Whether `name` is a tool of [`tools`].
+/// The words of `text`, lowercased, without "note": what a made-up id
+/// or a title is compared by (obf-1345).
+fn words_of(text: &str) -> Vec<String> {
+    text.split(|c: char| !c.is_alphanumeric())
+        .filter(|w| !w.is_empty())
+        .map(str::to_lowercase)
+        .filter(|w| w != "note")
+        .collect()
+}
+
+/// The arguments of the tool `name` that name a Note, as its schema
+/// describes them (obf-1345).
+fn note_args(name: &str) -> Vec<String> {
+    let names_a_note =
+        |d: &str| d.starts_with("The id of the Note") && d != "The id of the Note or Section";
+    tools()
+        .iter()
+        .filter(|t| t.get("name").and_then(Value::as_str) == Some(name))
+        .filter_map(|t| {
+            t.pointer("/inputSchema/properties")
+                .and_then(Value::as_object)
+        })
+        .flat_map(|properties| {
+            properties
+                .iter()
+                .filter(|(_, p)| {
+                    p.get("description")
+                        .and_then(Value::as_str)
+                        .is_some_and(names_a_note)
+                })
+                .map(|(key, _)| key.clone())
+        })
+        .collect()
+}
+
 pub fn is_tool(name: &str) -> bool {
     tools()
         .iter()
         .any(|t| t.get("name").and_then(Value::as_str) == Some(name))
+}
+
+/// Whether the Ask panel's tool `name` changes the Notes (obf-1346): one
+/// of [`ASK_TOOLS`] that neither only reads nor is of the phone's read
+/// set ([`READ_TOOLS`]). While the user lets Ask change nothing, it is not
+/// offered, and a call of it is refused.
+pub fn ask_changes(name: &str) -> bool {
+    ASK_TOOLS.contains(&name) && !(reads_only(name) || READ_TOOLS.contains(&name))
+}
+
+/// The output of a call refused because there is no tool `name`, as
+/// [`Store::ask_tool_in`] says it (obf-1346).
+pub fn no_tool(name: &str) -> ToolOutput {
+    ToolOutput::failed(&format!("no tool {name}"))
 }
 
 /// Whether the tool `name` only reads.
@@ -1265,6 +1383,16 @@ fn text_arg<'a>(args: &'a Value, key: &str) -> Result<&'a str> {
 
 fn optional_text<'a>(args: &'a Value, key: &str) -> Option<&'a str> {
     args.get(key).and_then(Value::as_str)
+}
+
+/// The bank detail under `key` of `make_account` and `set_account`
+/// (obf-1363): its text, `None` when left out or null.
+fn detail_arg(args: &Value, key: &str) -> Result<Option<String>> {
+    match args.get(key) {
+        None | Some(Value::Null) => Ok(None),
+        Some(Value::String(text)) => Ok(Some(text.clone())),
+        Some(_) => Err(Error::Invalid(format!("{key} is no text"))),
+    }
 }
 
 /// A number or null under `key`, which must be given.
@@ -1388,16 +1516,49 @@ fn cut_to(text: &str, most: usize) -> String {
     out
 }
 
-/// A Note as the asking tools list it (#267): its id, title, capture
-/// time and where it is filed, without its text.
+/// The title the AI tools give `note`: its name as the app shows it
+/// (obf-1364), the first line of [`Note::shown_name`], past the header of
+/// an Extracted text block. Without words, the English word the apps
+/// show there, as their `wordlessTitle` and `l10n::wordless` pick it by
+/// [`Note::wordless`], since the cores name built-in things by their
+/// English word (ADR 0079): "Photo", "Voice recording", a file by its name
+/// ([`Note::wordless_name`]) or "Attachment" when it has none,
+/// "Checklist", "Shopping List", "Login", "Person", "Account", as its
+/// card names one without a name (obf-1245, obf-1384), "Tally" and
+/// "Session" (obf-1389), and "Plain Note" for a Note that holds nothing
+/// (obf-1395). As the Dart core's `_noteTitle`.
+fn note_title(note: &Note) -> String {
+    let name = note.shown_name();
+    if let Some(line) = name.lines().map(str::trim).find(|l| !l.is_empty()) {
+        return line.to_string();
+    }
+    match note.wordless() {
+        Wordless::Photo => "Photo".into(),
+        Wordless::VoiceRecording => "Voice recording".into(),
+        Wordless::File => match note.wordless_name() {
+            file if file.is_empty() => "Attachment".into(),
+            file => file,
+        },
+        Wordless::Checklist => "Checklist".into(),
+        Wordless::ShoppingList => "Shopping List".into(),
+        Wordless::Login => "Login".into(),
+        Wordless::Person => "Person".into(),
+        Wordless::Account => "Account".into(),
+        Wordless::Tally => "Tally".into(),
+        Wordless::Session => "Session".into(),
+        Wordless::Plain => "Plain Note".into(),
+    }
+}
+
+/// A Note as the asking tools list it (#267): its id, title
+/// ([`note_title`], obf-1364), capture time and where it is filed,
+/// without its text.
 fn found_json(note: &Note) -> Value {
-    let text = reads_as(note);
-    let title = text.lines().map(str::trim).find(|l| !l.is_empty());
     json!({
         "captured": dart_iso(note.captured),
         "id": note.id,
         "place": note.place,
-        "title": cut_to(title.unwrap_or_default(), TITLE_CHARS),
+        "title": cut_to(&note_title(note), TITLE_CHARS),
         "unsorted": note.is_unsorted(),
     })
 }
@@ -1722,6 +1883,19 @@ impl Store {
         args: &Value,
         wall: &WallClock,
     ) -> Result<ToolOutput> {
+        self.ai_tool_read(task, name, args, wall, None)
+    }
+
+    /// [`Store::ai_tool`]; with the Notes `read` in Ask's question, a
+    /// change of a Note not among them does nothing (obf-1345).
+    fn ai_tool_read(
+        &self,
+        task: &str,
+        name: &str,
+        args: &Value,
+        wall: &WallClock,
+        read: Option<&[String]>,
+    ) -> Result<ToolOutput> {
         if !is_tool(name) {
             return Err(Error::Invalid(format!("no tool {name}")));
         }
@@ -1730,8 +1904,29 @@ impl Store {
             if reads_only(name) {
                 self.ai_read_as(name, args, wall, true)
             } else {
-                self.drafting(task, || self.ai_change(name, args, wall))
-                    .map(|value| ToolOutput::json(&value))
+                // Looked up while drafting: a Note this task captured counts.
+                // A Note this task drafted on counts as read.
+                let known = read.map(|r| {
+                    let drafted = self.pending_set(task).ok().flatten();
+                    let mut known = r.to_vec();
+                    known.extend(
+                        drafted
+                            .iter()
+                            .flat_map(|s| s.drafts())
+                            .map(|d| d.entity.clone()),
+                    );
+                    known
+                });
+                self.drafting(task, || {
+                    match self.note_ids(name, args, wall, known.as_deref())? {
+                        Err(why) => Ok(Err(why)),
+                        Ok(args) => self.ai_change(name, &args, wall).map(Ok),
+                    }
+                })
+                .map(|done| match done {
+                    Ok(value) => ToolOutput::json(&value),
+                    Err(why) => ToolOutput::failed(&why),
+                })
             }
         });
         Ok(done.unwrap_or_else(|e| ToolOutput::failed(&e.to_string())))
@@ -1743,7 +1938,7 @@ impl Store {
     /// ([`Store::open_ai_task`]) into `task`, where it and every later one
     /// are drafted as [`Store::ai_tool`] drafts them. A tool the panel does
     /// not offer, or one that fails, says why in an output marked as an
-    /// error. `read_guide` reads the English guide
+    /// error. `read_guide` and `read_compendium` read the English guide
     /// ([`Store::ask_tool_in`]).
     pub fn ask_tool(
         &self,
@@ -1755,8 +1950,9 @@ impl Store {
         self.ask_tool_in(name, args, wall, task, "en")
     }
 
-    /// [`Store::ask_tool`], `read_guide` reading the guide in `language`,
-    /// the app's, English where the guide has none (obf-1223). A tool of
+    /// [`Store::ask_tool`], `read_guide` and `read_compendium` reading the
+    /// guide in `language`, the app's, English where the guide has none
+    /// (obf-1223, obf-1336). A tool of
     /// the phone's read set opens no AI Task, also one the AI port has
     /// not.
     pub fn ask_tool_in(
@@ -1767,8 +1963,22 @@ impl Store {
         task: &mut Option<String>,
         language: &str,
     ) -> Result<ToolOutput> {
+        self.ask_tool_read(name, args, wall, task, language, None)
+    }
+
+    /// [`Store::ask_tool_in`]; with the Notes `read` in the question, a
+    /// change of a Note not among them does nothing (obf-1345).
+    pub(crate) fn ask_tool_read(
+        &self,
+        name: &str,
+        args: &Value,
+        wall: &WallClock,
+        task: &mut Option<String>,
+        language: &str,
+        read: Option<&[String]>,
+    ) -> Result<ToolOutput> {
         if !ASK_TOOLS.contains(&name) {
-            return Ok(ToolOutput::failed(&format!("no tool {name}")));
+            return Ok(no_tool(name));
         }
         if reads_only(name) || READ_TOOLS.contains(&name) {
             let done = self.for_ai(|| self.ask_read(name, args, wall, language));
@@ -1782,7 +1992,97 @@ impl Store {
                 id
             }
         };
-        self.ai_tool(&id, name, args, wall)
+        self.ai_tool_read(&id, name, args, wall, read)
+    }
+
+    /// `args` of the change tool `name` with each argument that names a
+    /// Note by its schema holding a Note's id (obf-1345). A model that
+    /// gives a Note's title, or its words, instead gets the one Note
+    /// whose title holds all those words, or without one, in Ask's
+    /// question, the one Note `find_notes` finds for them; with none or
+    /// several, why the tool does nothing, with the Notes `find_notes`
+    /// finds for them. An id of a Note's form (`note:…`) is never a title.
+    /// With the Notes `read` in Ask's question (and those its AI Task
+    /// drafted on), one not among them is not changed: the model is told
+    /// to read it first.
+    fn note_ids(
+        &self,
+        name: &str,
+        args: &Value,
+        wall: &WallClock,
+        read: Option<&[String]>,
+    ) -> Result<std::result::Result<Value, String>> {
+        let notes = Notes::new(self);
+        let mut resolved = args.clone();
+        let unread = |id: &str| {
+            read.filter(|r| !r.iter().any(|n| n == id)).map(|_| {
+                let call = json!({"id": id});
+                format!("not read yet: {id}; call read_note {call} first, then call {name} again by what it holds")
+            })
+        };
+        for key in note_args(name) {
+            let Some(id) = args.get(&key).and_then(Value::as_str) else {
+                continue;
+            };
+            if notes.by_id(id)?.is_some() {
+                if let Some(why) = unread(id) {
+                    return Ok(Err(why));
+                }
+                continue;
+            }
+            // An id of a Note's form names that Note, never a title.
+            let words = if id.starts_with("note:") {
+                Vec::new()
+            } else {
+                words_of(id)
+            };
+            if words.is_empty() {
+                return Ok(Err(format!("not a Note: {id}; find_notes finds its id")));
+            }
+            let search = json!({"words": words});
+            let found = self.ai_read_as("find_notes", &search, wall, true)?;
+            let text: String = found
+                .content
+                .iter()
+                .filter_map(|c| match c {
+                    ToolContent::Text(t) => Some(t.as_str()),
+                    ToolContent::Jpeg(_) => None,
+                })
+                .collect();
+            let shown = serde_json::from_str::<Value>(&text).unwrap_or(Value::Null);
+            let listed = shown.get("notes").and_then(Value::as_array);
+            let titled: Vec<&str> = listed
+                .into_iter()
+                .flatten()
+                .filter(|n| {
+                    let title =
+                        words_of(n.get("title").and_then(Value::as_str).unwrap_or_default());
+                    words.iter().all(|w| title.contains(w))
+                })
+                .filter_map(|n| n.get("id").and_then(Value::as_str))
+                .collect();
+            // Else, in Ask's question only, where the Note must be read
+            // before it changes, the one Note find_notes finds at all.
+            let only: Vec<&str> = match (read, listed.map(Vec::as_slice)) {
+                (Some(_), Some([n])) => n.get("id").and_then(Value::as_str).into_iter().collect(),
+                _ => Vec::new(),
+            };
+            let titled = if titled.is_empty() { only } else { titled };
+            if let ([one], Some(all)) = (titled.as_slice(), resolved.as_object_mut()) {
+                if let Some(why) = unread(one) {
+                    return Ok(Err(why));
+                }
+                all.insert(key, json!(one));
+                continue;
+            }
+            if listed.is_some_and(|l| !l.is_empty()) {
+                return Ok(Err(format!(
+                    "not a Note: {id}; find_notes {search} found these, give one of their ids: {text}"
+                )));
+            }
+            return Ok(Err(format!("not a Note: {id}; find_notes finds its id")));
+        }
+        Ok(Ok(resolved))
     }
 
     /// The Tallies, open Frogs and Sessions, by their Notes.
@@ -1832,13 +2132,23 @@ impl Store {
     }
 
     /// A Routine or Reminder as a tool hands it out, a Session with its
-    /// pool, count and picking rule.
-    fn routine_value(&self, routine: &Routine) -> Result<Value> {
+    /// pool, count and picking rule, and while this person paused it,
+    /// when it comes back on `wall` (obf-1378).
+    fn routine_value(&self, routine: &Routine, wall: &WallClock) -> Result<Value> {
         let mut out = routine_json(routine);
+        let routines = Routines::new(self);
         // The user's own Heads-ups (obf-1046), as they ring here.
-        let heads_ups = Routines::new(self).heads_ups(&routine.id)?;
+        let heads_ups = routines.heads_ups(&routine.id)?;
+        // Their own pause, only while it holds: read, never set (ADR 0091).
+        let pause = routines.pauses()?.holding(routine, self.now(), wall);
         if let Some(all) = out.as_object_mut() {
             all.insert("headsUpMinutes".into(), json!(heads_ups));
+            if let Some(pause) = pause {
+                all.insert("paused".into(), json!(true));
+                if let Some(day) = pause.back_on {
+                    all.insert("backOn".into(), json!(day.to_string()));
+                }
+            }
         }
         if let (Some(session), Some(all)) =
             (Sessions::new(self).by_id(&routine.id)?, out.as_object_mut())
@@ -1862,11 +2172,11 @@ impl Store {
         Ok(seen)
     }
 
-    fn routines_value(&self, routines: &[Routine]) -> Result<Value> {
+    fn routines_value(&self, routines: &[Routine], wall: &WallClock) -> Result<Value> {
         Ok(Value::Array(
             routines
                 .iter()
-                .map(|r| self.routine_value(r))
+                .map(|r| self.routine_value(r, wall))
                 .collect::<Result<_>>()?,
         ))
     }
@@ -1943,7 +2253,11 @@ impl Store {
             "list_notes" => {
                 let place = optional_text(args, "place");
                 let found = match (optional_text(args, "search"), optional_text(args, "which")) {
-                    (Some(query), _) => Search::new(self).notes(query, place)?,
+                    // A Transaction's bank details only while the person
+                    // lets the AI read them (obf-1362, ADR 0090).
+                    (Some(query), _) => Search::new(self)
+                        .reading_bank_details(AccountStatements::new(self).ai_reads_details()?)
+                        .notes(query, place)?,
                     (None, Some("trash")) => notes.trashed()?,
                     (None, Some("unsorted")) => notes.unsorted()?,
                     (None, _) => match place {
@@ -1995,7 +2309,7 @@ impl Store {
                         }))
                     })
                     .collect::<Result<_>>()?;
-                let routines = self.routines_value(&Routines::new(self).of_note(id)?)?;
+                let routines = self.routines_value(&Routines::new(self).of_note(id)?, wall)?;
                 let frogs: Vec<Value> = Frogs::new(self)
                     .of_note(id)?
                     .iter()
@@ -2138,7 +2452,10 @@ impl Store {
                     );
                     // An Account's currency, balance and how many
                     // Transactions it holds (obf-1245, ADR 0078);
-                    // read_transactions reads them.
+                    // read_transactions reads them. Its IBAN, BIC, holder
+                    // and whether it is the user's own, as a Person's
+                    // phone numbers are read, not behind "AI reads the
+                    // bank details" (obf-1363, ADR 0092).
                     let accounts = AccountNotes::new(self);
                     let account = match kind.kind {
                         ACCOUNT => accounts.by_note(id)?,
@@ -2147,13 +2464,37 @@ impl Store {
                     let account = match account {
                         Some(account) => {
                             let currency = account.currency.as_deref();
+                            // Its payment card (obf-1379, ADR 0093): the
+                            // last four digits of its number, never the
+                            // whole number nor the code, not even with
+                            // secrets; the clock read only for an expiry.
+                            let card = match &account.card {
+                                Some(card) => json!({
+                                    "expired": card
+                                        .expiry
+                                        .as_ref()
+                                        .map(|_| card.is_expired(Day::today(self.now(), wall))),
+                                    "expiry": card.expiry,
+                                    "hasCode": card.code.is_some(),
+                                    "last4": card.last_four(),
+                                    "luhnValid": card.number.as_ref().map(|_| card.luhn_valid()),
+                                    "nameOnCard": card.name_on_card,
+                                }),
+                                None => Value::Null,
+                            };
                             json!({
                                 "balance": account_notes::format_amount(
                                     accounts.balance(id)?,
                                     currency,
                                     ".",
                                 ),
+                                "bic": account.bic,
+                                "card": card,
                                 "currency": currency,
+                                "holder": account.holder,
+                                "iban": account.iban,
+                                "ibanValid": account.iban.as_ref().map(|_| account.iban_valid()),
+                                "mine": account.is_mine,
                                 "transactions": accounts.transactions(id)?.len(),
                             })
                         }
@@ -2352,7 +2693,10 @@ impl Store {
                 }
                 let place = optional_text(args, "place");
                 let limit = limit_arg(args, FIND_LIMIT, FIND_MAX);
-                let search = Search::new(self);
+                // A Transaction's bank details only while the person lets
+                // the AI read them (obf-1362, ADR 0090).
+                let search = Search::new(self)
+                    .reading_bank_details(AccountStatements::new(self).ai_reads_details()?);
                 // By id: the Note and the words it holds, in the order
                 // asked.
                 let mut found: BTreeMap<String, (Note, Vec<&str>)> = BTreeMap::new();
@@ -2449,7 +2793,7 @@ impl Store {
                     (Some(note), false) => routines.of_note(note)?,
                     (None, false) => routines.all()?,
                 };
-                ToolOutput::json(&self.routines_value(&found)?)
+                ToolOutput::json(&self.routines_value(&found, wall)?)
             }
             "read_settings" => {
                 let settings = DeviceSettings::new(self);
@@ -2464,6 +2808,10 @@ impl Store {
                         .into_iter()
                         .map(|section| section.name())
                         .collect::<Vec<_>>(),
+                    "dateStyle": match PersonSettings::new(self).date_style()? {
+                        crate::DateStyle::Region => "region",
+                        style => style.wire(),
+                    },
                     "features": if PersonSettings::new(self).advanced()? {
                         "advanced"
                     } else {
@@ -2513,6 +2861,21 @@ impl Store {
                     "quietDayUntil": PersonSettings::new(self).quiet_until(wall)?.map(dart_iso),
                 }))
             }
+            // The mailbox (obf-1323, ADR 0089), from the log alone, as the
+            // categories are; never its password.
+            "read_mailbox" => {
+                let setup = crate::mail::Mail::new(self).setup()?;
+                ToolOutput::json(&match setup {
+                    None => Value::Null,
+                    Some(setup) => json!({
+                        "area": (!self.ai_hides(&setup.area)?).then_some(&setup.area),
+                        "hasPassword": setup.has_password(),
+                        "host": setup.host,
+                        "port": setup.port,
+                        "username": setup.username,
+                    }),
+                })
+            }
             other => ToolOutput::json(&self.ai_read_data(other, args, wall)?),
         })
     }
@@ -2524,7 +2887,11 @@ impl Store {
     /// with how many there are, the Account's currency and balance, and
     /// the months of the range reckoned here. Each category by the name
     /// shown, a built-in one by its English word (obf-1246, ADR 0079);
-    /// none for none and for "Transfer".
+    /// none for none and for "Transfer". With `search`, only those holding
+    /// every word of it ([`AccountNotes::transactions_matching`]), each
+    /// category by its English word as handed out, the details searched
+    /// only while the AI may read them; the months then reckon only those
+    /// (obf-1362).
     fn transactions_json(&self, args: &Value) -> Result<Value> {
         let range = Range::of(args)?;
         let note = text_arg(args, "note")?;
@@ -2534,14 +2901,19 @@ impl Store {
             .ok_or_else(|| Error::Invalid(format!("not an Account: {note}")))?;
         let currency = account.currency.as_deref();
         let amount = |minor: i64| account_notes::format_amount(minor, currency, ".");
+        // Each with its details while the user lets the AI read them, and
+        // with `search` only those holding every word of it, the details
+        // searched only then (obf-1362, ADR 0090).
+        let details = AccountStatements::new(self).ai_reads_details()?;
+        let english = ShownWords::new();
+        let search = optional_text(args, "search").unwrap_or_default();
         let found: Vec<_> = accounts
-            .transactions(note)?
+            .transactions_matching(note, search, &english, details)?
             .into_iter()
             .filter(|t| range.holds(t.date))
             .collect();
         let transfer = account_keys::TRANSFER_CATEGORY;
         let list = AccountCategories::new(self).categories()?;
-        let english = ShownWords::new();
         let named = |category: Option<&str>| match category {
             None | Some("") => None,
             Some(c) if c == transfer => None,
@@ -2573,7 +2945,7 @@ impl Store {
             .iter()
             .take(TRANSACTIONS_MAX)
             .map(|t| {
-                json!({
+                let mut out = json!({
                     "amount": amount(t.amount),
                     "category": named(t.category.as_deref()),
                     "date": t.date.to_string(),
@@ -2581,7 +2953,16 @@ impl Store {
                     "payee": t.payee,
                     "text": t.text,
                     "transfer": t.is_transfer(),
-                })
+                });
+                if details && let Some(map) = out.as_object_mut() {
+                    let pairs: Vec<Value> = t
+                        .details
+                        .iter()
+                        .map(|(name, value)| json!({"name": name, "value": value}))
+                        .collect();
+                    map.insert("details".into(), Value::Array(pairs));
+                }
+                out
             })
             .collect();
         Ok(json!({
@@ -2931,13 +3312,18 @@ impl Store {
                         named.push(self.kind_of(&kinds, &note)?.kind);
                     }
                 }
+                // A plain Note into a list too (obf-1350), and a list into
+                // the other (obf-1351).
+                let lists = [CHECKLIST, SHOPPING_LIST];
                 if let [from, to] = named[..]
-                    && (from != to || ![PLAIN, CHECKLIST, SHOPPING_LIST].contains(&from))
+                    && !(from == to && from == PLAIN)
+                    && !([PLAIN, CHECKLIST, SHOPPING_LIST].contains(&from) && lists.contains(&to))
                 {
                     return Err(Error::Invalid(format!(
                         "a {from} Note does not merge into a {to} Note: a plain Note merges \
-                         into a plain Note, a checklist into a checklist and a shoppingList \
-                         into a shoppingList; a tally and a session never merge"
+                         into a plain Note, a checklist or a shoppingList, a checklist or a \
+                         shoppingList into a checklist or a shoppingList; a tally and a \
+                         session never merge"
                     )));
                 }
                 notes.merge(id()?, into)?;
@@ -3504,6 +3890,12 @@ impl Store {
             }
             "make_login" => {
                 let note = id()?;
+                // A made-up id (obf-1345): say how to find the Note.
+                if Notes::new(self).by_id(note)?.is_none() {
+                    return Err(Error::Invalid(format!(
+                        "not a Note: {note}; find_notes finds its id"
+                    )));
+                }
                 let logins = Logins::new(self);
                 if logins.is_login(note)? {
                     return Err(Error::Invalid(format!(
@@ -3577,22 +3969,74 @@ impl Store {
                 self.ai_set_person(note, args)?;
                 done(note)
             }
+            // An Account, the user's own, or with person someone else's
+            // bank account that Person holds (obf-1363, ADR 0092): never
+            // Mine set by the AI.
             "make_account" => {
                 let note = id()?;
                 let accounts = AccountNotes::new(self);
                 if accounts.is_account(note)? {
                     return Err(Error::Invalid(format!(
-                        "{note} is an Account already; its currency is fixed"
+                        "{note} is an Account already; its currency is fixed, set_account sets its bank details"
                     )));
                 }
-                let typed = text_arg(args, "currency")?;
-                let currency =
-                    account_notes::account_currencies::code_of(typed).ok_or_else(|| {
-                        Error::Invalid(format!(
-                            "no currency: {typed}; an ISO 4217 code such as EUR"
-                        ))
-                    })?;
+                let person = optional_text(args, "person");
+                let currency = match optional_text(args, "currency") {
+                    None => None,
+                    Some(typed) => Some(
+                        account_notes::account_currencies::code_of(typed).ok_or_else(|| {
+                            Error::Invalid(format!(
+                                "no currency: {typed}; an ISO 4217 code such as EUR"
+                            ))
+                        })?,
+                    ),
+                };
+                let details = account_notes::AccountDetails {
+                    iban: detail_arg(args, "iban")?,
+                    bic: detail_arg(args, "bic")?,
+                    holder: detail_arg(args, "holder")?,
+                };
+                if let Some(person) = person {
+                    if !PersonNotes::new(self).is_person(person)? {
+                        return Err(Error::Invalid(format!("not a Person: {person}")));
+                    }
+                    accounts.make_held(note, person, currency.as_deref(), &details)?;
+                    return Ok(done(note));
+                }
+                let currency = currency.ok_or_else(|| {
+                    Error::Invalid("currency is missing; an ISO 4217 code such as EUR".into())
+                })?;
                 accounts.make(note, &currency)?;
+                if details != account_notes::AccountDetails::default() {
+                    accounts.set_details(note, &details)?;
+                }
+                done(note)
+            }
+            "set_account" => {
+                let note = id()?;
+                let accounts = AccountNotes::new(self);
+                let account = accounts.by_note(note)?.ok_or_else(|| {
+                    Error::Invalid(format!("not an Account: {note}; make_account makes one"))
+                })?;
+                let names = ["iban", "bic", "holder"];
+                if names.iter().all(|key| args.get(key).is_none()) {
+                    return Err(Error::Invalid(format!(
+                        "nothing to set: give {}",
+                        names.join(", ")
+                    )));
+                }
+                let value = |key: &str, held: Option<String>| -> Result<Option<String>> {
+                    match args.get(key) {
+                        None => Ok(held),
+                        Some(_) => detail_arg(args, key),
+                    }
+                };
+                let details = account_notes::AccountDetails {
+                    iban: value("iban", account.iban)?,
+                    bic: value("bic", account.bic)?,
+                    holder: value("holder", account.holder)?,
+                };
+                accounts.set_details(note, &details)?;
                 done(note)
             }
             // The person's categories and payee rules (obf-1246, ADR
@@ -3659,11 +4103,21 @@ impl Store {
                 if AccountNotes::new(self).by_note(note)?.is_none() {
                     return Err(Error::Invalid(format!("not an Account: {note}")));
                 }
+                let date = text_arg(args, "date")?;
+                let amount = text_arg(args, "amount")?;
+                let text = match args.get("text") {
+                    None | Some(Value::Null) => Vec::new(),
+                    Some(_) => strings_arg(args, "text")?,
+                };
+                let text: Vec<&str> = text.iter().map(String::as_str).collect();
                 let columns = ImportColumns::of(
-                    text_arg(args, "date")?,
-                    text_arg(args, "amount")?,
-                    optional_text(args, "payee"),
-                    optional_text(args, "text"),
+                    date,
+                    amount,
+                    optional_text(args, "payeeOut"),
+                    optional_text(args, "payeeIn"),
+                    &text,
+                    optional_text(args, "status"),
+                    optional_text(args, "reference"),
                 )
                 .ok_or_else(|| {
                     Error::Invalid("a date and an amount column, by their header names".into())
@@ -3717,6 +4171,29 @@ impl Store {
                 let note = id()?;
                 Relations::new(self).order_parts(note, &strings_arg(args, "parts")?)?;
                 done(note)
+            }
+            // The mailbox's server, port and username (obf-1323, ADR
+            // 0089), a setting of the person; never its password.
+            "set_up_mailbox" => {
+                let port = match args.get("port") {
+                    None | Some(Value::Null) => i64::from(crate::mail::keys::IMAPS_PORT),
+                    Some(v) => v
+                        .as_i64()
+                        .ok_or_else(|| Error::Invalid("port is a whole number".into()))?,
+                };
+                let setup = crate::mail::Mail::new(self).set_up(
+                    text_arg(args, "host")?,
+                    port,
+                    text_arg(args, "username")?,
+                    None,
+                )?;
+                json!({
+                    "hasPassword": setup.has_password(),
+                    "host": setup.host,
+                    "pending": PENDING,
+                    "port": setup.port,
+                    "username": setup.username,
+                })
             }
             _ => return Err(Error::Invalid(format!("no tool {name}"))),
         })

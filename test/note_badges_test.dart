@@ -207,8 +207,8 @@ void main() {
       expect(find.byType(AlertDialog), findsNothing);
     });
 
-    testWidgets('"+" offers Remind me…, Frog and Session at the '
-        'finger; a Routine shows as a badge with its schedule, which opens '
+    testWidgets('"+" offers Remind me… and Session at the finger, no Frog '
+        '(obf-1327); a Routine shows as a badge with its schedule, which opens '
         'its editor (#344)', (tester) async {
       final id = notes.capture('dentist').id;
       await edit(tester, id);
@@ -225,10 +225,11 @@ void main() {
             .last,
       );
       expect((menu.dx - at.dx).abs(), lessThan(16));
-      for (final spawn in ['remind', 'frog', 'session']) {
+      for (final spawn in ['remind', 'session']) {
         expect(key('spawn-$spawn'), findsOneWidget, reason: spawn);
       }
-      for (final words in ['Remind me…', 'Frog', 'Session…']) {
+      expect(key('spawn-frog'), findsNothing);
+      for (final words in ['Remind me…', 'Session…']) {
         expect(find.text(words), findsOneWidget, reason: words);
       }
       await tap(tester, key('spawn-remind'));
@@ -292,7 +293,8 @@ void main() {
       for (final badge in tester.widgetList<SettingBadge>(
         find.byType(SettingBadge),
       )) {
-        if (badge.valueIcon == null) continue;
+        // The Frog's icon is its emoji, drawn as text (obf-1327).
+        if (badge.valueIcon == null || badge.iconWidget != null) continue;
         expect(
           find.descendant(
             of: find.byWidget(badge),
@@ -363,7 +365,7 @@ void main() {
       expect(value(tester, 'badge-agenda'), 'Each open Line on its own row');
       await tap(tester, key('badge-agenda'));
       expect(dialogTitle('Show on the Agenda'), findsOneWidget);
-      expect(key('badge-switch'), findsNothing, reason: 'no switch');
+      expect(find.byType(Switch), findsNothing, reason: 'no switch');
       expect(
         tester
             .widget<RadioGroup<ListOnAgenda>>(
@@ -489,7 +491,9 @@ void main() {
     });
 
     testWidgets('a Checklist becomes a Shopping List with its Lines, the '
-        'checked one checked, and back; its text stays', (tester) async {
+        'checked one gone as Once (obf-1356), and back; its text stays', (
+      tester,
+    ) async {
       final id = notes.capture('Trip\nPassport\nTickets').id;
       final lists = Checklists(store)..make(id);
       lists.check(lists.byNote(id)!.lines.first.id);
@@ -501,12 +505,11 @@ void main() {
       expect(ShoppingLists(store).isShoppingList(id), isTrue);
       expect(lists.isChecklist(id), isFalse);
       expect(value(tester, 'badge-kind'), 'Shopping List');
-      expect(shoppingLines(id), unorderedEquals(['Passport', 'Tickets']));
-      final passport = ShoppingLists(store)
-          .byNote(id, deviceWallClock)!
-          .lines
-          .firstWhere((l) => l.text == 'Passport');
-      expect(passport.struck, isTrue);
+      // A new Line is Once, so the checked Passport is gone (obf-1356).
+      expect(shoppingLines(id), ['Tickets']);
+      final gone = ShoppingLists(store).byNote(id, deviceWallClock)!.gone;
+      expect([for (final l in gone) l.text], ['Passport']);
+      expect(lineFields('Passport'), findsNothing);
       // Each Line once, in the Shopping List only.
       expect(key('shopping'), findsOneWidget);
       expect(key('checklist'), findsNothing);
@@ -518,9 +521,11 @@ void main() {
       await tap(tester, key('kind-checklist'));
       expect(lists.isChecklist(id), isTrue);
       expect(value(tester, 'badge-kind'), 'Checklist');
-      expect([
-        for (final line in lists.byNote(id)!.lines) (line.text, line.checked),
-      ], unorderedEquals([('Passport', true), ('Tickets', false)]));
+      // The gone Passport is left behind (obf-1356).
+      expect(
+        [for (final line in lists.byNote(id)!.lines) (line.text, line.checked)],
+        [('Tickets', false)],
+      );
       expect(key('checklist'), findsOneWidget);
       expect(key('shopping'), findsNothing);
       expect(notes.byId(id)!.text, text);
@@ -564,15 +569,13 @@ void main() {
     });
   });
 
-  testWidgets('Show ticks shows while the text has a box; its switch writes '
-      'it for this Device', (tester) async {
+  testWidgets('Show ticks shows while the text has a box; one tap writes '
+      'it for this Device (obf-1347)', (tester) async {
     final id = notes.capture('☐ milk').id;
     await edit(tester, id);
     expect(value(tester, 'badge-ticks'), 'Off');
     await tap(tester, key('badge-ticks'));
-    expect(dialogTitle('Show ticks'), findsOneWidget);
-    await tap(tester, key('badge-switch'));
-    await tap(tester, key('badge-close'));
+    expect(dialogTitle('Show ticks'), findsNothing);
     expect(showsTicks(store, id), isTrue);
     expect(value(tester, 'badge-ticks'), 'On');
     // Its icon, then the switch's as its value (#192).
@@ -635,7 +638,7 @@ void main() {
     expect(find.bySemanticsLabel('Art: Checkliste'), findsOneWidget);
     semantics.dispose();
     await tapEditorAction(tester, key('badge-add'));
-    for (final words in ['Erinnere mich …', 'Frosch', 'Einheit …']) {
+    for (final words in ['Erinnere mich …', 'Einheit …']) {
       expect(find.text(words), findsOneWidget, reason: words);
     }
     expect(tester.takeException(), isNull);

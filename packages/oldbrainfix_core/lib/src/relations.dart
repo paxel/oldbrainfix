@@ -59,8 +59,12 @@ abstract final class RelationKinds {
   /// The holder follows the target, which is followed by it.
   static const follows = 'oldbrainfix.follows';
 
+  /// The holder, a Person, holds the target, a bank account kept as an
+  /// Account, which is held by it (obf-1363, ADR 0092).
+  static const holds = 'oldbrainfix.holds';
+
   /// The kinds the app makes, in the order it offers and shows them.
-  static const all = [related, partOf, about, met, follows];
+  static const all = [related, partOf, about, met, follows, holds];
 
   /// Whether [kind] is a name AXT takes as a Relation's kind: names of
   /// ASCII letters, digits and `_`, each starting with a letter or `_`,
@@ -368,6 +372,50 @@ class Relations {
       throw ArgumentError.value(holder, 'holder', 'may not be changed');
     }
     store.append(holder, RelationKeys.of(relationId), null);
+  }
+
+  /// Whether this Device may change the kind and the note of the
+  /// Relations the Note [holder] holds (obf-1352): as [mayRemove].
+  bool mayEdit(String holder) => mayRemove(holder);
+
+  /// Gives the Relation [relationId] the Note [holder] holds the kind
+  /// [kind] and the note [note] (obf-1352); the Note it points at stays.
+  /// Writes nothing where it is so already. Throws an [ArgumentError]
+  /// where it holds none such, where [mayEdit] says no, for a new kind
+  /// that is no name ([RelationKinds.isName]), a note longer than
+  /// [RelationKeys.maxNoteBytes], and for a new kind of which [holder]
+  /// holds another one to the same Note already. A kind another app
+  /// wrote may stay as it is.
+  void edit(String holder, String relationId, String kind, {String note = ''}) {
+    final held = heldBy(holder);
+    final relation = held.where((r) => r.id == relationId).firstOrNull;
+    if (relation == null) {
+      throw ArgumentError.value(relationId, 'relationId', 'no such Relation');
+    }
+    if (!mayEdit(holder)) {
+      throw ArgumentError.value(holder, 'holder', 'may not be changed');
+    }
+    if (kind != relation.kind && !RelationKinds.isName(kind)) {
+      throw ArgumentError.value(kind, 'kind', 'not a kind of Relation');
+    }
+    if (utf8.encode(note).length > RelationKeys.maxNoteBytes) {
+      throw ArgumentError.value(note, 'note', 'too long');
+    }
+    if (kind != relation.kind &&
+        held.any(
+          (r) =>
+              r.id != relationId &&
+              r.target == relation.target &&
+              r.kind == kind,
+        )) {
+      throw ArgumentError.value(kind, 'kind', 'related so already');
+    }
+    if (kind == relation.kind && note == relation.note) return;
+    store.append(
+      holder,
+      RelationKeys.of(relationId),
+      Relation.value(kind, relation.target, note),
+    );
   }
 
   /// Every Relation of the log by the Note holding it and by the Note it

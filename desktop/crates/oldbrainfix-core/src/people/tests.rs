@@ -1140,7 +1140,10 @@ mod many_lists {
             let shop = notes.capture(&text, Some(&w.kitchen), None)?.id;
             shopping.make(&shop)?;
             let made = shopping.by_note(&shop, &wall)?.ok_or("a list")?;
-            shopping.check(&made.lines.first().ok_or("a Line")?.id, &wall)?;
+            let milk = &made.lines.first().ok_or("a Line")?.id;
+            // A time set, as a new Line is Once (obf-1356): Milk stays struck.
+            shopping.set_reappear(milk, crate::shopping_lists::Reappear::FALLBACK)?;
+            shopping.check(milk, &wall)?;
             let plain = notes.capture(&format!("Plain {i}"), None, None)?.id;
             let amend = notes.amend(&plain, &format!("Amend {i}"))?;
             let fixed = StoredText::of(PLAIN, &format!("Amend {i}, fixed"), VERSION).encode();

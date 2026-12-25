@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:meta/meta.dart';
 
+import 'account_notes.dart';
 import 'area_keys.dart';
 import 'boxes.dart';
 import 'checklists.dart';
@@ -18,11 +19,14 @@ import 'nudges.dart';
 import 'person_notes.dart';
 import 'places.dart';
 import 'profiles.dart';
+import 'routines.dart';
 import 'schedule.dart';
+import 'sessions.dart';
 import 'shared_areas.dart';
 import 'shopping_lists.dart';
 import 'store.dart';
 import 'sync.dart';
+import 'tallies.dart';
 import 'text_boxes.dart';
 import 'text_format.dart';
 
@@ -153,6 +157,29 @@ abstract final class SectionKeys {
   /// The language of its Code text, as for [NoteKeys.language]
   /// (obf-1236): each Section has its own.
   static const language = NoteKeys.language;
+
+  /// When an Amend's Section was deleted (obf-1349), as for
+  /// [NoteKeys.trashed]: it leaves its Note and waits in the trash for
+  /// [Notes.trashKeep]. A merged Note's Section goes to the trash as the
+  /// Note it is.
+  static const trashed = NoteKeys.trashed;
+}
+
+/// An Amend's Section in the trash (obf-1349): the [section] as it read,
+/// the Note it belongs to and when it was deleted.
+class TrashedSection {
+  final Section section;
+  final Note note;
+  final DateTime trashed;
+
+  const TrashedSection({
+    required this.section,
+    required this.note,
+    required this.trashed,
+  });
+
+  /// When it is purged.
+  DateTime get purgeAt => trashed.add(Notes.trashKeep);
 }
 
 /// How much a Note matters (CONTEXT.md).
@@ -161,8 +188,9 @@ enum Importance { unimportant, normal, important }
 /// What a Note without words is titled as where only its words fit, as
 /// in a row or an alarm: a photo, a voice recording, or a file, which
 /// goes by its name ([Note.wordlessName]); a list without a Name and
-/// any of them by the list it is (#309), and a Login by its kind
-/// (obf-1195).
+/// any of them by the list it is (#309), a Login, a Person, an Account,
+/// a Tally and a Session by its kind (obf-1195, obf-1241, obf-1384,
+/// obf-1389), and a Plain Note that holds nothing as one (obf-1395).
 enum Wordless {
   photo,
   voiceRecording,
@@ -171,7 +199,20 @@ enum Wordless {
   shoppingList,
   login,
   person,
+  account,
+  tally,
+  session,
+  plain,
 }
+
+/// The list kinds a Note without words is titled by ([Note.wordless]).
+const _titledLists = {
+  ChecklistKeys.checklist,
+  ShoppingKeys.shopping,
+  LoginKeys.login,
+  PersonKeys.person,
+  AccountKeys.account,
+};
 
 /// The largest file that can be attached: the most a bundle, a Backup and
 /// the local network carry of one (ADR 0003, 0047).
@@ -581,6 +622,30 @@ class Note {
   /// any other Note.
   final List<String> personTexts;
 
+  /// The IBAN of an Account, compact and in groups of four (obf-1363, ADR
+  /// 0092), and the last four digits of its card's number (obf-1379, ADR
+  /// 0093), which search reads beside its text. Empty for any other Note.
+  final List<String> accountTexts;
+
+  /// Whether it is titled a Tally while it has no words ([wordless],
+  /// obf-1389): a field of a Tally lies on it ([Tallies.holdsAField]), or,
+  /// for a Note without media or a list kind that shows no words, decided
+  /// exactly for every text (obf-1395), on a Note merged into it, as
+  /// [NoteKinds.of] reads a Tally. Only such a Note is looked up: the set
+  /// the lookup asks is kept until the log changes, but worked out again
+  /// for each Note asked while another thread writes, so a Note with
+  /// words never asks it. For one with words it means nothing.
+  final bool wordlessTally;
+
+  /// Whether it is titled a Session while it has no words ([wordless],
+  /// obf-1389): it holds the pool of a Session ([SessionKeys.pool]), or,
+  /// for a Note as [wordlessTally] looks up, an older version left its
+  /// setup on a Routine of it, as [NoteKinds.of] reads a Session: asked
+  /// only of a Note that a Routine holding a pool names, a set kept as
+  /// [wordlessTally]'s (obf-1395). As [wordlessTally], it means nothing
+  /// for a Note with words.
+  final bool wordlessSession;
+
   const Note({
     required this.id,
     required this.text,
@@ -611,6 +676,9 @@ class Note {
     this.listKind,
     this.loginTexts = const [],
     this.personTexts = const [],
+    this.accountTexts = const [],
+    this.wordlessTally = false,
+    this.wordlessSession = false,
   });
 
   /// When the Note was captured.
@@ -665,8 +733,16 @@ class Note {
   /// What the Note is titled as while its text is blank, removed photos,
   /// recordings and files whose texts stay included: a photo when it has
   /// one; else a voice recording when it has one; else a file when it has
-  /// one, by [wordlessName]; else a Checklist or a Shopping List by the
-  /// list it is (#309); a photo otherwise.
+  /// one, by [wordlessName]; else a Tally or a Session by its kind, as
+  /// [NoteKinds.of] orders them (obf-1389); else a Checklist or a Shopping
+  /// List by the list it is (#309), a Login, a Person or an Account by its
+  /// kind, as its card names it (obf-1384); a Plain Note otherwise, one
+  /// that holds nothing (obf-1395). Only meaningful while [shownName] is
+  /// empty, as nothing titles a Note with words by it; then it is right
+  /// for every text, as a legacy Session or a Note a Tally was merged
+  /// into is looked up for every text that shows no words: blank, marks
+  /// alone, an empty code block, a link without a label, an Extracted
+  /// text header with nothing under it ([certainlyShowsWords]).
   Wordless get wordless {
     if (photos.isNotEmpty || removedPhotos.isNotEmpty) return Wordless.photo;
     if (recordings.isNotEmpty || removedRecordings.isNotEmpty) {
@@ -675,12 +751,15 @@ class Note {
     if (attachments.isNotEmpty || removedAttachments.isNotEmpty) {
       return Wordless.file;
     }
+    if (wordlessTally) return Wordless.tally;
+    if (wordlessSession) return Wordless.session;
     return switch (listKind) {
       ChecklistKeys.checklist => Wordless.checklist,
       ShoppingKeys.shopping => Wordless.shoppingList,
       LoginKeys.login => Wordless.login,
       PersonKeys.person => Wordless.person,
-      _ => Wordless.photo,
+      AccountKeys.account => Wordless.account,
+      _ => Wordless.plain,
     };
   }
 
@@ -698,13 +777,7 @@ class Note {
   /// included (obf-1234), from the first line with words after the
   /// header of a block it starts with ([ExtractedText.unheaded]); empty
   /// when it has none, and then it is titled by [wordless].
-  String get shownName {
-    final screen = TextFormats.screen(
-      textFormat,
-      ExtractedText.unheaded(shownText),
-    );
-    return screen.trim().isEmpty ? '' : screen;
-  }
+  String get shownName => _nameShown(textFormat, shownText);
 
   /// What a calendar entry of the Note reads, its first line the entry's
   /// title and the whole its description: its text as it reads on the
@@ -825,6 +898,74 @@ class Section {
   List<String> get photosBeside =>
       MarkdownImages.beside(textFormat, text, photos);
 }
+
+/// The name a Note's [shownText] in [format] is shown by
+/// ([Note.shownName]); empty when it shows no words.
+String _nameShown(String format, String shownText) {
+  final screen = TextFormats.screen(format, ExtractedText.unheaded(shownText));
+  return screen.trim().isEmpty ? '' : screen;
+}
+
+/// Whether the Note whose stored text is [text] in [format] certainly
+/// shows words as its name ([Note.shownName]), told from the text alone
+/// by looking for a few marks and a letter in it (obf-1395). Never yes
+/// for a text whose name is empty; no for some that show words, whose
+/// name [Notes] then works out.
+///
+/// What can hide every word of a text: an Extracted text header
+/// ([ExtractedText.unheaded], `8<` in its scissors line), in any format;
+/// in a formatted one also a link's or an image's destination (`](`),
+/// the names of a bracketed or a doodle's span (`]{`) and of a
+/// highlight's colour (`=={`), a code fence's info string (three
+/// backticks or tildes), a table's delimiter row, the line marking its
+/// first column and its cells beyond its header's (`|`, which every
+/// delimiter row holds) and a numbered item's number. A text of any other format shows all it holds but a
+/// box's id, whose glyph stays; a formatted one without those marks
+/// shows every letter, and every character beyond ASCII that is no
+/// space Dart's `trim` takes off. As the desktop core's
+/// `certainly_shows_words`.
+@visibleForTesting
+bool certainlyShowsWords(String format, String text) {
+  if (text.contains('8<')) return false;
+  if (format != TextFormats.markdown) return text.trim().isNotEmpty;
+  for (final mark in _hidingMarks) {
+    if (text.contains(mark)) return false;
+  }
+  for (final c in text.runes) {
+    if ((c >= 0x41 && c <= 0x5A) || (c >= 0x61 && c <= 0x7A)) return true;
+    if (c > 0x7F && !_trimmed(c)) return true;
+  }
+  return false;
+}
+
+/// Whether a Note whose stored text is [text], with [boxes], shows words
+/// as its name ([Note.shownName]), decided exactly: none when it is
+/// blank, else by the text alone where that tells
+/// ([certainlyShowsWords]), else by working the name out (obf-1395).
+bool _showsWords(StoredText text, List<ShownBox> boxes) {
+  if (text.text.trim().isEmpty) return false;
+  if (certainlyShowsWords(text.format, text.text)) return true;
+  final shown = _shownText(text.text, text.editable, boxes);
+  return _nameShown(text.format, shown).isNotEmpty;
+}
+
+/// The marks without which nothing of a formatted text hides its
+/// letters ([certainlyShowsWords]).
+const _hidingMarks = ['](', ']{', '=={', '```', '~~~', '|'];
+
+/// Whether Dart's `trim` takes [c], beyond ASCII, off a text's ends: a
+/// space of Unicode's White_Space or the byte order mark.
+bool _trimmed(int c) =>
+    c == 0x85 ||
+    c == 0xA0 ||
+    c == 0x1680 ||
+    (c >= 0x2000 && c <= 0x200A) ||
+    c == 0x2028 ||
+    c == 0x2029 ||
+    c == 0x202F ||
+    c == 0x205F ||
+    c == 0x3000 ||
+    c == 0xFEFF;
 
 /// [text] with each of [boxes] in the glyph of its state and no ids,
 /// when [editable]; else as it is.
@@ -1831,7 +1972,8 @@ class Notes {
   ///
   /// Only Notes whose Kinds fit merge ([mayMergeInto], obf-1236); the
   /// others are refused with an [ArgumentError]. A Checklist or Shopping
-  /// List merged into one of its kind gives it its Lines, in the same
+  /// List merged into one of its kind gives it its Lines, and a Plain
+  /// Note merged into one the lines of its text (obf-1350), in the same
   /// batch ([moveMergedLines]).
   void merge(String noteId, String intoId) {
     _requireMergeable(noteId, intoId);
@@ -1891,9 +2033,11 @@ class Notes {
   /// [intoId] (obf-1236): both in the lists, two of them, [noteId] this
   /// Device's to change ([SharedAreas.mayChange]), Hidden from AI and a
   /// Shared Area not meeting ([merge]), and their Kinds fitting: a Plain
-  /// Note into a Plain Note, of any text format; a Checklist into a
-  /// Checklist and a Shopping List into a Shopping List, whose Lines
-  /// move, where this Device may add Lines to the target and both lie in
+  /// Note into a Plain Note, of any text format, and into a Checklist or
+  /// Shopping List where this Device may add Lines to it and its text is
+  /// in a format known here (obf-1350); a Checklist or Shopping List into
+  /// a Checklist or Shopping List, either into the other too (obf-1351),
+  /// whose Lines move, where this Device may add Lines to the target and both lie in
   /// one Area or neither in a Shared Area, as a Line is judged by the
   /// Area of the Note it was made in; a Login into a Login of the same
   /// account ([Logins.sameAccount]). A Tally, a Session, a Person (ADR
@@ -1921,7 +2065,18 @@ class Notes {
   bool _kindsMerge(String noteId, String intoId) {
     final kinds = NoteKinds(store);
     final kind = kinds.of(noteId);
-    if (kinds.of(intoId) != kind) return false;
+    final into = kinds.of(intoId);
+    // A Plain Note into a list gives it its text's lines as new Lines
+    // (obf-1350), made in the list: no Line moves Areas.
+    if (kind == NoteKind.plain &&
+        (into == NoteKind.checklist || into == NoteKind.shoppingList)) {
+      return store.mayWriteIn(intoId) && byId(noteId)?.textEditable == true;
+    }
+    // A Checklist and a Shopping List merge into each other (obf-1351).
+    const lists = [NoteKind.checklist, NoteKind.shoppingList];
+    if (into != kind && !(lists.contains(kind) && lists.contains(into))) {
+      return false;
+    }
     switch (kind) {
       case NoteKind.plain:
         return true;
@@ -1996,9 +2151,12 @@ class Notes {
   void _unmerge(String noteId) {
     final into = store.current(noteId, NoteKeys.merged);
     store.append(noteId, NoteKeys.merged, null);
-    if (into != null &&
-        parseListKind(store.current(noteId, ChecklistKeys.kind)) != null) {
+    if (into == null) return;
+    if (parseListKind(store.current(noteId, ChecklistKeys.kind)) != null) {
       returnMergedLines(store, noteId, into);
+    } else {
+      // A Plain Note merged into a list (obf-1350).
+      takeBackMergedText(store, noteId, into);
     }
   }
 
@@ -2346,13 +2504,18 @@ class Notes {
   }
 
   /// Purges every Note that has been in the trash for [trashKeep], with
-  /// its Sections, the Notes merged into it included. The log keeps their
+  /// its Sections, the Notes merged into it included, and every Amend's
+  /// Section deleted on its own as long (obf-1349). The log keeps their
   /// entries; nothing shows them again.
   void purgeTrash() {
     final now = store.clock().toUtc();
     store.batch(() {
       for (final id in purgeable(due: now)) {
         purge(id);
+      }
+      // An Amend's Section deleted on its own (obf-1349).
+      for (final id in purgeableSections(due: now)) {
+        store.append(id, SectionKeys.type, null);
       }
     });
   }
@@ -2390,9 +2553,101 @@ class Notes {
         gone.add(section.id);
       }
     }
+    // Its Sections in the trash go with it (obf-1349).
+    for (final section in _trashedSectionsOf(id)) {
+      if (store.mayChange(section)) {
+        store.append(section, SectionKeys.type, null);
+        gone.add(section);
+      }
+    }
     store.append(id, NoteKeys.type, null);
     return gone..add(id);
   }
+
+  /// The Amends of the Note [noteId] in the trash, by id, sorted
+  /// (obf-1349).
+  List<String> _trashedSectionsOf(String noteId) => [
+    for (final id in store.everWith(SectionKeys.note, noteId))
+      if (store.currentFields(id) case final fields
+          when fields[SectionKeys.type] == SectionKeys.typeSection &&
+              fields[SectionKeys.note] == noteId &&
+              fields[SectionKeys.trashed] != null)
+        id,
+  ]..sort();
+
+  /// Whether this Device may delete the Section [id] (obf-1349): an
+  /// Amend's Section shown under its Note, or a Note merged into another
+  /// ([mayUndoMerge]), that this Device may change
+  /// ([SharedAreas.mayChange]), as for its text.
+  bool mayDeleteSection(String id) => id.startsWith('note:')
+      ? mayUndoMerge(id)
+      : _section(id) != null && store.mayChange(id);
+
+  /// Moves the Amend's Section [id] to the trash (obf-1349): it leaves its
+  /// Note and can be restored until [trashKeep] has passed. A merged
+  /// Note's Section goes as the Note it is ([Routines.trashMergedNote]).
+  /// Refused unless [mayDeleteSection].
+  void deleteSection(String id) {
+    if (id.startsWith('note:') || !mayDeleteSection(id)) {
+      throw StateError('the Section $id may not be deleted here');
+    }
+    store.append(
+      id,
+      SectionKeys.trashed,
+      store.clock().toUtc().toIso8601String(),
+    );
+  }
+
+  /// Brings the Amend's Section [id] back from the trash, to its place in
+  /// its Note (obf-1349). Refused for one not in the trash or that this
+  /// Device may not change.
+  void restoreSection(String id) {
+    final fields = store.currentFields(id);
+    if (fields[SectionKeys.type] != SectionKeys.typeSection ||
+        fields[SectionKeys.trashed] == null) {
+      throw ArgumentError.value(id, 'id', 'not a Section in the trash');
+    }
+    if (!store.mayChange(id)) {
+      throw StateError('the Section $id may not be restored here');
+    }
+    store.append(id, SectionKeys.trashed, null);
+  }
+
+  /// The Amends' Sections in the trash that can still be restored, most
+  /// recently deleted first (obf-1349): those whose Note is there and not
+  /// in the trash itself, with which they would come back.
+  List<TrashedSection> trashedSections() {
+    final now = store.clock().toUtc();
+    final found = <TrashedSection>[];
+    for (final id in store.entitiesOfType(SectionKeys.typeSection)) {
+      final fields = store.currentFields(id);
+      final at = DateTime.tryParse(fields[SectionKeys.trashed] ?? '');
+      if (at == null || !now.isBefore(at.add(trashKeep))) continue;
+      final note = byId(fields[SectionKeys.note] ?? '');
+      if (note == null || note.isTrashed) continue;
+      final section = _section(id, fields: fields, trashedToo: true);
+      if (section == null) continue;
+      found.add(TrashedSection(section: section, note: note, trashed: at));
+    }
+    found.sort((a, b) => b.trashed.compareTo(a.trashed));
+    return found;
+  }
+
+  /// The Amends' Sections in the trash a purge removes, by id (obf-1349):
+  /// with [due], those that have been there for [trashKeep] by then;
+  /// without, every one, as "Empty the trash now" removes them. As for
+  /// [purgeable], only those in the trash in the log that this Device may
+  /// change; one whose Note is in the trash goes with it, not here.
+  @internal
+  List<String> purgeableSections({DateTime? due}) => [
+    for (final id in store.entitiesOfType(SectionKeys.typeSection))
+      if (DateTime.tryParse(store.current(id, SectionKeys.trashed) ?? '')
+          case final at? when due == null || !due.isBefore(at.add(trashKeep)))
+        if (store.logged(id, SectionKeys.trashed) != null)
+          if (byId(store.current(id, SectionKeys.note) ?? '')?.isTrashed !=
+              true)
+            if (store.mayChange(id)) id,
+  ];
 
   /// The Note [id], trashed or not, or null when there is none.
   Note? byId(String id) => _note(id, store.currentFields(id));
@@ -2460,6 +2715,36 @@ class Notes {
       for (final hash in _blobs(fields, NoteKeys.filePrefix, null))
         if (_hasText(attachmentTexts[hash])) hash,
     ];
+    final removedPhotos = [
+      for (final hash in _blobs(fields, NoteKeys.photoPrefix, null))
+        if (_hasText(photoTexts[hash])) hash,
+    ];
+    final removedRecordings = [
+      for (final hash in _blobs(fields, NoteKeys.audioPrefix, null))
+        if (_hasText(transcripts[hash])) hash,
+    ];
+    final listKind = parseListKind(fields[ChecklistKeys.kind])?.list;
+    final ownTally = Tallies.holdsAField(fields);
+    final ownPool = fields[SessionKeys.pool] != null;
+    final boxes = _boxes(id, text, fields);
+    // Only a Note that would be titled a Plain Note and shows no words is
+    // looked up further (obf-1389): the sets the lookups ask are not kept
+    // while another thread writes, and then they are worked out for each
+    // Note asked. Whether it shows words is decided exactly, its name
+    // worked out only where its text alone does not tell (obf-1395).
+    final bare =
+        !ownTally &&
+        !ownPool &&
+        photos.isEmpty &&
+        removedPhotos.isEmpty &&
+        recordings.isEmpty &&
+        removedRecordings.isEmpty &&
+        attachments.isEmpty &&
+        gone.isEmpty &&
+        !_titledLists.contains(listKind) &&
+        !_showsWords(text, boxes);
+    final tally = ownTally || (bare && _mergedTally(id));
+    final session = ownPool || (bare && !tally && _leftSession(id, fields));
     return Note(
       id: id,
       text: text.text,
@@ -2484,14 +2769,8 @@ class Notes {
       recordings: recordings,
       transcripts: transcripts,
       photoTexts: photoTexts,
-      removedPhotos: [
-        for (final hash in _blobs(fields, NoteKeys.photoPrefix, null))
-          if (_hasText(photoTexts[hash])) hash,
-      ],
-      removedRecordings: [
-        for (final hash in _blobs(fields, NoteKeys.audioPrefix, null))
-          if (_hasText(transcripts[hash])) hash,
-      ],
+      removedPhotos: removedPhotos,
+      removedRecordings: removedRecordings,
       // Only while the file stays: of a file that is gone, nothing is
       // left once its text is removed (obf-1207).
       removedTranscripts: [
@@ -2509,8 +2788,8 @@ class Notes {
         for (final file in attachments)
           if (_removedText(fields, NoteKeys.fileText(file.hash))) file.hash,
       ],
-      boxes: _boxes(id, text, fields),
-      listKind: parseListKind(fields[ChecklistKeys.kind])?.list,
+      boxes: boxes,
+      listKind: listKind,
       loginTexts:
           parseListKind(fields[ChecklistKeys.kind])?.list == LoginKeys.login
           ? [
@@ -2519,8 +2798,77 @@ class Notes {
             ]
           : const [],
       personTexts: PersonNotes.searchTextsOf(fields),
+      accountTexts: AccountNotes.searchTextsOf(fields),
+      wordlessTally: tally,
+      wordlessSession: session,
     );
   }
+
+  /// Whether a Note merged into the Note [id] makes it a Tally, as
+  /// [Tallies.isTally] reads one (obf-1389), without reading [Tallies],
+  /// which reads Notes.
+  bool _mergedTally(String id) => _kindHolders().mergedTallies.contains(id);
+
+  /// Whether an older version left the setup of a Session on a Routine of
+  /// the Note [id], whose current [fields] hold no pool, as
+  /// [Sessions.setupOf] reads one (obf-1389): asked only when a Routine
+  /// holding a pool names it (obf-1395), the only Notes
+  /// [Sessions.setupOf] finds such a setup for.
+  bool _leftSession(String id, Map<String, String?> fields) {
+    if (fields.containsKey(SessionKeys.pool)) return false;
+    if (!_kindHolders().sessionNotes.contains(id)) return false;
+    return Sessions(store).isSessionNote(id);
+  }
+
+  /// The Notes a Tally merged into them makes Tallies, and the Notes that
+  /// a Routine holding the pool of a Session names (obf-1389, obf-1395),
+  /// kept until the log changes; worked out while another thread writes,
+  /// it is not kept, so only a Note that shows no words asks it. Only a
+  /// Note that holds a field of a Tally and was merged, and an entity
+  /// that holds a pool, is read; the others are found by their fields'
+  /// keys alone.
+  ({Set<String> mergedTallies, Set<String> sessionNotes}) _kindHolders() =>
+      store.workedOut((Notes, #kindHolders), () {
+        final merged = {
+          for (final (id, field) in store.fieldsWithPrefix(NoteKeys.merged))
+            if (field == NoteKeys.merged) id,
+        };
+        final holders = {
+          for (final (id, _) in store.fieldsWithPrefix(TallyKeys.fieldPrefix))
+            if (merged.contains(id)) id,
+        };
+        final into = <String>{};
+        if (holders.isNotEmpty) {
+          for (final MapEntry(key: id, value: fields)
+              in store.currentFieldsOf(holders).entries) {
+            if (fields[NoteKeys.type] != NoteKeys.typeNote ||
+                fields[NoteKeys.captured] == null ||
+                !Tallies.holdsAField(fields)) {
+              continue;
+            }
+            if (_mergedInto(id) case final target?) into.add(target);
+          }
+        }
+        final pools = {
+          for (final (id, field) in store.fieldsWithPrefix(SessionKeys.pool))
+            if (field == SessionKeys.pool) id,
+        };
+        // As [Sessions.setupOf] finds a setup left on a Routine: by the
+        // Note a Routine not in the trash that holds a pool names now.
+        final named = <String>{};
+        if (pools.isNotEmpty) {
+          for (final fields in store.currentFieldsOf(pools).values) {
+            final note = fields[RoutineKeys.note];
+            if (note != null &&
+                fields[RoutineKeys.type] == RoutineKeys.typeRoutine &&
+                fields[RoutineKeys.trashed] == null &&
+                fields[SessionKeys.pool] != null) {
+              named.add(note);
+            }
+          }
+        }
+        return (mergedTallies: into, sessionNotes: named);
+      });
 
   /// The removed files [hashes] of the Note [id] as they were attached:
   /// each by the value of its field that wins by latest wins among those
@@ -2733,16 +3081,20 @@ class Notes {
 
   /// The Section [id]; shown under [noteId] when given, for the Amends of
   /// a merged Note. Its current [fields] and its [history], when given,
-  /// are not read again, nor what [pass] read.
+  /// are not read again, nor what [pass] read. One in the trash is none,
+  /// unless [trashedToo].
   Section? _section(
     String id, {
     String? noteId,
     Map<String, String?>? fields,
     List<Entry>? history,
     _Pass? pass,
+    bool trashedToo = false,
   }) {
     fields ??= store.currentFields(id);
     if (fields[SectionKeys.type] != SectionKeys.typeSection) return null;
+    // One in the trash shows nowhere but there (obf-1349).
+    if (!trashedToo && fields[SectionKeys.trashed] != null) return null;
     final owner = fields[SectionKeys.note];
     final captured = fields[SectionKeys.captured];
     if (owner == null || captured == null) return null;

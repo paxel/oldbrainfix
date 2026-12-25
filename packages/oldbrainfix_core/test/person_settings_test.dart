@@ -55,6 +55,247 @@ void main() {
     });
   });
 
+  group('how dates are written (obf-1328)', () {
+    test('as the region until chosen; the same again writes nothing', () {
+      expect(ann.dateStyle, DateStyle.region);
+      ann.dateStyle = DateStyle.yearMonthDay;
+      expect(ann.dateStyle, DateStyle.yearMonthDay);
+      expect(
+        ann.current(PersonSettingKeys.entity, PersonSettingKeys.dateStyle),
+        'ymd',
+      );
+      final written = ann.allEntries().length;
+      ann.dateStyle = DateStyle.yearMonthDay;
+      expect(ann.allEntries().length, written);
+      ann.dateStyle = DateStyle.region;
+      expect(
+        ann.current(PersonSettingKeys.entity, PersonSettingKeys.dateStyle),
+        isNull,
+      );
+    });
+
+    test('a value no app writes reads as the region', () {
+      ann.append(PersonSettingKeys.entity, PersonSettingKeys.dateStyle, 'dym');
+      expect(ann.dateStyle, DateStyle.region);
+    });
+
+    test('the day first with slashes is kept apart from the one with dots', () {
+      // 15/12/2026 (obf-1377) is a value of its own; "dmy" stays the dots.
+      ann.dateStyle = DateStyle.dayMonthYearSlashed;
+      expect(ann.dateStyle, DateStyle.dayMonthYearSlashed);
+      expect(
+        ann.current(PersonSettingKeys.entity, PersonSettingKeys.dateStyle),
+        'd/m/y',
+      );
+      final written = ann.allEntries().length;
+      ann.dateStyle = DateStyle.dayMonthYearSlashed;
+      expect(ann.allEntries().length, written);
+      ann.dateStyle = DateStyle.dayMonthYear;
+      expect(
+        ann.current(PersonSettingKeys.entity, PersonSettingKeys.dateStyle),
+        'dmy',
+      );
+      for (final odd in ['dmy/', 'D/M/Y', 'd/m/y ', 'd.m.y']) {
+        ann.append(PersonSettingKeys.entity, PersonSettingKeys.dateStyle, odd);
+        expect(ann.dateStyle, DateStyle.region, reason: odd);
+      }
+      expect(DateStyle.values, hasLength(5));
+    });
+
+    test('"As the language" written before reads as the region', () {
+      // It was written as null, the default then; a choice made before
+      // stays (obf-1377).
+      ann.append(PersonSettingKeys.entity, PersonSettingKeys.dateStyle, 'mdy');
+      expect(ann.dateStyle, DateStyle.monthDayYear);
+      ann.append(PersonSettingKeys.entity, PersonSettingKeys.dateStyle, null);
+      expect(ann.dateStyle, DateStyle.region);
+      ann.append(
+        PersonSettingKeys.entity,
+        PersonSettingKeys.dateStyle,
+        'language',
+      );
+      expect(ann.dateStyle, DateStyle.region);
+    });
+
+    test("each region's date style, as CLDR has it", () {
+      for (final region in ['US', 'PH', 'PR', 'GU', 'PA']) {
+        expect(
+          dateStyleOfRegion(region),
+          DateStyle.monthDayYear,
+          reason: region,
+        );
+      }
+      for (final region in [
+        'CA',
+        'CN',
+        'JP',
+        'KR',
+        'TW',
+        'HU',
+        'LT',
+        'SE',
+        'ZA',
+      ]) {
+        expect(
+          dateStyleOfRegion(region),
+          DateStyle.yearMonthDay,
+          reason: region,
+        );
+      }
+      for (final region in [
+        'DE',
+        'AT',
+        'CH',
+        'NO',
+        'DK',
+        'FI',
+        'PL',
+        'RU',
+        'UA',
+        'TR',
+      ]) {
+        expect(
+          dateStyleOfRegion(region),
+          DateStyle.dayMonthYear,
+          reason: region,
+        );
+      }
+      // Day first with slashes (obf-1377), Arabic's too.
+      for (final region in [
+        'GB',
+        'FR',
+        'IN',
+        'AU',
+        'BR',
+        'IE',
+        'ES',
+        'IT',
+        'PT',
+        'MX',
+        'AR',
+        'NZ',
+        'BE',
+        'LU',
+        'GR',
+        'CY',
+        'SG',
+        'HK',
+        'TH',
+        'VN',
+        'EG',
+        'SA',
+        'AE',
+        'BZ',
+        'FM',
+        'HT',
+        'PY',
+      ]) {
+        expect(
+          dateStyleOfRegion(region),
+          DateStyle.dayMonthYearSlashed,
+          reason: region,
+        );
+      }
+      // Day first with dashes, CLDR at odds there, or a code of no country
+      // today: the language decides.
+      for (final region in [
+        'NL',
+        'CL',
+        'LK',
+        'MT',
+        'ET',
+        'BI',
+        'IQ',
+        'MA',
+        'DZ',
+        'ML',
+        'BF',
+        'UK',
+        'ZR',
+        'ZZ',
+      ]) {
+        expect(dateStyleOfRegion(region), isNull, reason: region);
+      }
+      // In any case; no region, or none of two letters, leaves it open.
+      expect(dateStyleOfRegion('de'), DateStyle.dayMonthYear);
+      expect(dateStyleOfRegion('Us'), DateStyle.monthDayYear);
+      expect(dateStyleOfRegion('gB'), DateStyle.dayMonthYearSlashed);
+      for (final region in [null, '', 'D', 'DEU', '419', 'D1', 'ÜS']) {
+        expect(dateStyleOfRegion(region), isNull, reason: region);
+      }
+    });
+
+    test("it travels between one's own Devices", () {
+      final desk = device(clock, 'Ann at the desk');
+      exchange(desk, ann);
+      ann.dateStyle = DateStyle.dayMonthYear;
+      exchange(desk, ann);
+      expect(desk.dateStyle, DateStyle.dayMonthYear);
+    });
+  });
+
+  group('the first day of the week (obf-1376)', () {
+    test('as the region until chosen; the same again writes nothing', () {
+      expect(ann.firstDay, FirstDay.region);
+      ann.firstDay = FirstDay.saturday;
+      expect(ann.firstDay, FirstDay.saturday);
+      expect(
+        ann.current(PersonSettingKeys.entity, PersonSettingKeys.firstDay),
+        'saturday',
+      );
+      final written = ann.allEntries().length;
+      ann.firstDay = FirstDay.saturday;
+      expect(ann.allEntries().length, written);
+      ann.firstDay = FirstDay.region;
+      expect(
+        ann.current(PersonSettingKeys.entity, PersonSettingKeys.firstDay),
+        isNull,
+      );
+    });
+
+    test('a value no app writes reads as the region', () {
+      ann.append(PersonSettingKeys.entity, PersonSettingKeys.firstDay, 'Mon');
+      expect(ann.firstDay, FirstDay.region);
+    });
+
+    test("it travels between one's own Devices", () {
+      final desk = device(clock, 'Ann at the desk');
+      exchange(desk, ann);
+      ann.firstDay = FirstDay.sunday;
+      exchange(desk, ann);
+      expect(desk.firstDay, FirstDay.sunday);
+    });
+
+    test('the week starts as chosen, else as the region, else unknown', () {
+      expect(ann.weekStart('DE'), DateTime.monday);
+      expect(ann.weekStart('us'), DateTime.sunday);
+      expect(ann.weekStart(null), isNull);
+      ann.firstDay = FirstDay.saturday;
+      expect(ann.weekStart('DE'), DateTime.saturday);
+      expect(ann.weekStart(null), DateTime.saturday);
+      ann.firstDay = FirstDay.monday;
+      expect(ann.weekStart('US'), DateTime.monday);
+    });
+
+    test("each region's first day, as CLDR's week data has it", () {
+      for (final region in ['US', 'CA', 'JP', 'BR', 'MX', 'IL', 'IN', 'ZA']) {
+        expect(firstDayOfRegion(region), DateTime.sunday, reason: region);
+      }
+      for (final region in ['AE', 'EG', 'IR', 'QA']) {
+        expect(firstDayOfRegion(region), DateTime.saturday, reason: region);
+      }
+      for (final region in ['DE', 'GB', 'AU', 'FR', 'NZ', 'CH', 'ZZ']) {
+        expect(firstDayOfRegion(region), DateTime.monday, reason: region);
+      }
+      // In any case; no region, or none of two letters, leaves it open.
+      expect(firstDayOfRegion('us'), DateTime.sunday);
+      expect(firstDayOfRegion('Eg'), DateTime.saturday);
+      for (final region in [null, '', 'U', 'USA', '419', 'U1', 'ÜS']) {
+        expect(firstDayOfRegion(region), isNull, reason: region);
+      }
+    });
+  });
+
   group('Simple or Advanced', () {
     test('Advanced until Simple is chosen; the same again writes nothing', () {
       expect(ann.advanced, isTrue);
@@ -338,6 +579,19 @@ void main() {
       );
       ann.applyEntries([forged], verifiedDevice: ben.deviceId);
       expect(ann.advanced, isTrue);
+    });
+
+    test("a first day another person's Device wrote counts for nothing", () {
+      exchange(ben, ann);
+      final forged = ben.append(
+        PersonSettingKeys.entity,
+        PersonSettingKeys.firstDay,
+        FirstDay.saturday.wire,
+      );
+      ann.applyEntries([forged], verifiedDevice: ben.deviceId);
+      expect(ann.allEntries().map((e) => e.id), contains(forged.id));
+      expect(ann.firstDay, FirstDay.region);
+      expect(ann.weekStart('DE'), DateTime.monday);
     });
 
     test("what another person's Device wrote counts for nothing", () {

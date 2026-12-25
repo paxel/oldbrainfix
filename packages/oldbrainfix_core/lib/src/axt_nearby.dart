@@ -172,9 +172,11 @@ final class AxtNearbyTake {
             _descriptions[t.type.name] = json;
           }
         }
-        // The manifest takes any type: every one offered.
+        // The manifest takes any type: every one offered, but a Profile
+        // card, which only the exchange of Profiles takes (obf-1332).
         await connection.answerOffer(offerId, {
-          for (final t in types) t.type.name,
+          for (final t in types)
+            if (t.type.name != AxtTypes.profileCard) t.type.name,
         });
       case ConnectionEnded():
         // What the library wrote after the last record goes too.
@@ -254,6 +256,8 @@ extension on AxtFiles {
     Map<String, Map<String, Object?>> descriptions,
     WallClock wallClock,
   ) {
+    // A Profile card is never a Note (obf-1332).
+    if (change.type == AxtTypes.profileCard) return false;
     final value = change.value;
     final type = value == null ? null : change.type;
     final record = AxtRecord(

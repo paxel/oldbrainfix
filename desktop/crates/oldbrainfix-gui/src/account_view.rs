@@ -6,7 +6,10 @@
 //! may add one, and in the Note dialog "Import statement" beside it
 //! (obf-1247, [`crate::statement_view`]); its Transactions, newest first, the latest
 //! [`SHOWN_TRANSACTIONS`] and the older folded under how many they are,
-//! each opening its form for who may change it; then its months, the
+//! each opening its form for who may change it, in the Note dialog under
+//! the search of its Transactions on its band (obf-1362, obf-1387),
+//! which shows only those holding every word typed, unfolded, All
+//! beside it emptying it (obf-1392); then its months, the
 //! latest with its income, spending and categories, the older folded
 //! under "Older months". The folds are kept per Note on this Device, by
 //! the phone's settings. A compact card says its balance under its name.
@@ -21,7 +24,7 @@
 //! exists has Delete, which removes it without asking; Ctrl+Z brings it
 //! back.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use egui::{Align, Id, Layout, Response, RichText, Role, Sense, Ui, WidgetInfo};
 use oldbrainfix_core::account_categories::{self as categories, AccountCategories, ShownWords};
@@ -32,12 +35,17 @@ use oldbrainfix_core::account_notes::{
 use oldbrainfix_core::account_statements::AccountStatements;
 use oldbrainfix_core::{Day, Result, Store};
 
-use crate::app::{chip_row, embossed, icon_button};
+use crate::app::{
+    BandSizes, band_button, band_button_width, band_search, chip_row, embossed, icon_button,
+    name_field,
+};
+use crate::bank_account_view::DetailsAsk;
 use crate::design;
 use crate::icons;
 use crate::l10n::L10n;
 use crate::leave_saves::Leaving;
 use crate::month_view;
+use crate::payment_card_view::{self, CardAsk, CardPart};
 use crate::schedule_text::day_text;
 use crate::tally_view::{FormIntent, decimal_sign, field_error, page_bar};
 use crate::theme::{self, Tones};
@@ -112,10 +120,7 @@ pub fn category_name(t: &L10n, names: &HashMap<String, String>, category: Option
 
 /// `day` as a short date without its weekday: `3/2/2026` or `2.3.2026`.
 pub(crate) fn date_text(t: &L10n, day: Day) -> String {
-    match t.locale() {
-        "de" => format!("{}.{}.{}", day.day, day.month, day.year),
-        _ => format!("{}/{}/{}", day.month, day.day, day.year),
-    }
+    crate::dates::numeric(t, day.year, day.month, day.day)
 }
 
 /// One Transaction and whether this Device may change it.
@@ -147,14 +152,35 @@ pub struct AccountShown {
     /// The name shown for the category of each of its Transactions, by
     /// value (obf-1246).
     pub names: HashMap<String, String>,
+    /// The names of the Persons holding it (obf-1363), for "Held by".
+    pub holders: Vec<String>,
+    /// Whether this Device may change its bank details and Mine, and
+    /// give it a currency it has none of; read for the Note dialog only
+    /// (obf-1363).
+    pub details: bool,
+    pub gives_currency: bool,
+    /// Whether this Device may change its payment card, or give it one;
+    /// read for the Note dialog only (obf-1379).
+    pub card_changes: bool,
+    /// Whether its card has expired today (obf-1379).
+    pub expired: bool,
+    /// The ids of its Transactions the search of the Note dialog finds,
+    /// [`found`]; `None` while nothing is typed (obf-1362).
+    pub found: Option<HashSet<String>>,
 }
 
 /// The Account the Note `note_id` is, as its card shows it and, with
 /// `page`, the Note dialog with "All accounts"; `None` while it is none.
 /// The desktop has no Area Locks (UI laws, "What the desktop does not
 /// have"), so every Account in the lists counts there. Its categories
-/// show by their names in `t`'s language.
-pub fn read(store: &Store, t: &L10n, note_id: &str, page: bool) -> Result<Option<AccountShown>> {
+/// show by their names in `t`'s language; its card is "Expired" once
+/// past `today` (obf-1379).
+pub fn read(
+    store: &Store,
+    t: &L10n,
+    (note_id, today): (&str, Day),
+    page: bool,
+) -> Result<Option<AccountShown>> {
     let accounts = AccountNotes::new(store);
     let Some(account) = accounts.by_note(note_id)? else {
         return Ok(None);
@@ -169,7 +195,9 @@ pub fn read(store: &Store, t: &L10n, note_id: &str, page: bool) -> Result<Option
     }
     let balance = account_notes::sum_held(transactions.iter().map(|t| t.transaction.amount));
     let months = account_notes::months_of(transactions.iter().map(|t| &t.transaction));
-    let totals = match page {
+    // Someone else's Account shows no sums of the person's own, as on
+    // the phone (obf-1363).
+    let totals = match page && account.is_mine {
         true => {
             let ids = accounts.accounts()?;
             match ids.len() > 1 {
@@ -194,6 +222,11 @@ pub fn read(store: &Store, t: &L10n, note_id: &str, page: bool) -> Result<Option
     }
     Ok(Some(AccountShown {
         names,
+        holders: crate::bank_account_view::holder_names(store, note_id)?,
+        details: page && accounts.may_change_details(note_id)?,
+        gives_currency: page && accounts.may_set_currency(note_id, None)?,
+        card_changes: page && accounts.may_change_card(note_id)?,
+        expired: account.card.as_ref().is_some_and(|c| c.is_expired(today)),
         adds: accounts.may_add_to(note_id)?,
         imports: page && AccountStatements::new(store).may_import(note_id)?,
         all_shown: shown(transactions_shown_setting(note_id))?,
@@ -203,12 +236,66 @@ pub fn read(store: &Store, t: &L10n, note_id: &str, page: bool) -> Result<Option
         transactions,
         months,
         totals,
+        found: None,
     }))
+}
+
+/// What is typed into the search of the Transactions of the Account
+/// shown in the Note dialog (obf-1362), kept for that Account alone.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct TransactionSearch {
+    note: String,
+    pub query: String,
+}
+
+impl TransactionSearch {
+    /// Follows the Account of the Note `note` shown: another one, or
+    /// none, starts with nothing typed.
+    pub fn follow(&mut self, note: Option<&str>) {
+        let note = note.unwrap_or_default();
+        if self.note != note {
+            *self = TransactionSearch {
+                note: note.to_string(),
+                query: String::new(),
+            };
+        }
+    }
+
+    /// What is typed for the Account of the Note `note`, nothing for
+    /// another one.
+    pub fn of(&self, note: &str) -> &str {
+        match self.note == note {
+            true => &self.query,
+            false => "",
+        }
+    }
+}
+
+/// The ids of the Transactions of the Account `note_id` that hold every
+/// word of `query` (obf-1362, ADR 0090): in its payee, text, reference,
+/// the values of its bank details, its category's name in `t`'s language
+/// or its amount written with either decimal sign, as the phone's search
+/// of an Account finds them; `None` while `query` is blank.
+pub fn found(
+    store: &Store,
+    t: &L10n,
+    note_id: &str,
+    query: &str,
+) -> Result<Option<HashSet<String>>> {
+    if query.trim().is_empty() {
+        return Ok(None);
+    }
+    let words = category_words(t);
+    let found = AccountNotes::new(store).transactions_matching(note_id, query, &words, true)?;
+    Ok(Some(found.into_iter().map(|hit| hit.id).collect()))
 }
 
 /// What was asked of an Account on its card or in the Note dialog.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum AccountAction {
+    /// The search of the Transactions of the Account of this Note
+    /// changed: what it finds is looked for again (obf-1362).
+    Search(String),
     /// Opens the form of a new Transaction of the Account of this Note.
     Add(String),
     /// Picks a bank's statement and imports it into the Account of this
@@ -222,15 +309,35 @@ pub enum AccountAction {
     AllShown(String, bool),
     /// Keeps whether its older months show.
     MonthsShown(String, bool),
+    /// The pencil of its bank details: changes the IBAN, BIC and holder
+    /// of the Account of this Note (obf-1363).
+    EditDetails(String),
+    /// Puts this IBAN, without spaces, on the clipboard.
+    CopyIban(String),
+    /// Switches Mine of the Account of this Note on or off.
+    Mine(String, bool),
+    /// Gives the Account of this Note, which has none, its currency.
+    GiveCurrency(String),
+    /// The pencil of its card, or "Add card…": changes the payment card
+    /// of the Account of this Note, or gives it one (obf-1379).
+    EditCard(String),
+    /// Puts this part of the card of the Account of this Note on the
+    /// clipboard, read again there.
+    CopyCard(String, CardPart),
 }
 
 /// What a compact card says under the Account's name: its balance with
-/// its currency code.
+/// its currency code, then who holds it (obf-1363).
 pub fn card_rows(ui: &mut Ui, t: &L10n, shown: &AccountShown) {
     let weak = ui.visuals().weak_text_color();
     let currency = shown.account.currency.as_deref();
     let balance = amount_text(shown.balance, currency, decimal_sign(t));
     ui.label(RichText::new(t.account_balance(&balance)).color(weak));
+    if let Some(held) = crate::bank_account_view::held_by(t, &shown.holders) {
+        ui.label(RichText::new(held).color(weak));
+    }
+    // Its card's masked number and "Expired" (obf-1379), never a secret.
+    payment_card_view::card_line(ui, t, &shown.account, shown.expired);
 }
 
 /// A fold under a part of the Account: `said` beside its arrow, open or
@@ -267,13 +374,18 @@ fn sum_row(ui: &mut Ui, label: &str, amount: &str, indent: f32) {
 }
 
 /// The Account on its Note's detailed card and, with `page`, in the Note
-/// dialog, where "All accounts" and its tip show too. The card leaves its
-/// own click out of where this lies, so its buttons take theirs.
+/// dialog, where its bank details and its payment card above it
+/// (obf-1363, obf-1379), "All accounts" and its tip show too; "Held by"
+/// under its balance on both, and on the card the card's masked number. The card leaves
+/// its own click out of where this lies, so its buttons take theirs.
+/// With `search`, what is typed into it, the search of its Transactions
+/// stands on its band under their heading while it has any (obf-1362,
+/// obf-1387).
 pub fn card(
     ui: &mut Ui,
     t: &L10n,
     shown: &AccountShown,
-    page: bool,
+    (page, search): (bool, Option<&mut String>),
     actions: &mut Vec<AccountAction>,
 ) {
     let weak = ui.visuals().weak_text_color();
@@ -282,6 +394,26 @@ pub fn card(
     let decimal = decimal_sign(t);
     ui.vertical(|ui| {
         ui.spacing_mut().item_spacing.y = 6.0;
+        // Its IBAN, BIC, holder and Mine above it, as the phone's
+        // (obf-1363).
+        if page {
+            let may = (shown.details, shown.gives_currency);
+            let asked = crate::bank_account_view::details(ui, t, &shown.account, may);
+            actions.extend(asked.map(|ask| match ask {
+                DetailsAsk::Edit => AccountAction::EditDetails(note.clone()),
+                DetailsAsk::Copy(iban) => AccountAction::CopyIban(iban),
+                DetailsAsk::Mine(on) => AccountAction::Mine(note.clone(), on),
+                DetailsAsk::Currency => AccountAction::GiveCurrency(note.clone()),
+            }));
+            // Its payment card under them (obf-1379).
+            let may = (shown.card_changes, shown.expired);
+            let asked = payment_card_view::section(ui, t, &shown.account, may);
+            actions.extend(asked.map(|ask| match ask {
+                CardAsk::Edit => AccountAction::EditCard(note.clone()),
+                CardAsk::Copy(part) => AccountAction::CopyCard(note.clone(), part),
+            }));
+            ui.add_space(8.0);
+        }
         let balance = amount_text(shown.balance, currency, decimal);
         // A section's heading, as the phone's.
         let drawn = ui.label(RichText::new(t.account_balance(&balance)).strong());
@@ -289,6 +421,14 @@ pub fn card(
             // Its tip says what an Account keeps and how a transfer is
             // written (obf-1245).
             crate::spotlight::anchor(ui, "note-account", drawn.rect);
+        }
+        if let Some(held) = crate::bank_account_view::held_by(t, &shown.holders) {
+            ui.label(RichText::new(held).color(ui.visuals().text_color()));
+        }
+        // The page shows the card whole above; a card says its masked
+        // number and "Expired" (obf-1379).
+        if !page {
+            payment_card_view::card_line(ui, t, &shown.account, shown.expired);
         }
         if page && !shown.totals.is_empty() {
             let sums = shown
@@ -328,26 +468,88 @@ pub fn card(
         if shown.transactions.is_empty() {
             ui.label(RichText::new(t.account_no_transactions()).color(weak));
         }
-        let older = shown.transactions.len().saturating_sub(SHOWN_TRANSACTIONS);
-        let count = if shown.all_shown || older == 0 {
-            shown.transactions.len()
-        } else {
-            SHOWN_TRANSACTIONS
-        };
-        for transaction in shown.transactions.iter().take(count) {
-            let row = (note, currency, &shown.names);
-            transaction_row(ui, t, row, transaction, actions);
+        // Their search (obf-1362): the list band's field, its magnifier
+        // and ✕, under their heading on a band of its own as every search
+        // over what it lists (obf-1387, UI laws, "The header band"), the
+        // Transactions 4 under its line, as on the phone; inside the
+        // card, so it scrolls with the Note, and nothing scrolls under
+        // it. All beside the field empties it, as the phone's (obf-1392).
+        // Ctrl+F stays the Note's find bar. The balance and the
+        // months stay the whole Account's, as the Finances page's This
+        // month does whatever its search.
+        let found = shown.found.as_ref().filter(|_| search.is_some());
+        if let Some(query) = search.filter(|_| !shown.transactions.is_empty()) {
+            let hint = t.transactions_search_hint();
+            let id = Id::unique(("transactions search", ui.layer_id(), note));
+            let sizes = BandSizes::of(ui);
+            let all = t.people_all();
+            let (field, cleared, emptied) = theme::search_band(ui, |ui| {
+                ui.horizontal(|ui| {
+                    // Inside the band's margins, All's room kept.
+                    let gap = ui.spacing().item_spacing.x;
+                    let room = band_button_width(ui, all, sizes) + gap;
+                    let width = ui.available_width() - room;
+                    let (field, cleared) =
+                        band_search(ui, t, query, (id, hint), width, sizes, None);
+                    let button = (icons::ACCOUNT, all, all);
+                    let emptied = band_button(ui, button, sizes, None).clicked();
+                    (field, cleared, emptied)
+                })
+                .inner
+            });
+            ui.add_space(4.0);
+            name_field(ui, &field, hint);
+            // All: the search emptied, every Transaction listed, the
+            // older folded as before.
+            if emptied {
+                query.clear();
+            }
+            if field.changed() || cleared || emptied {
+                actions.push(AccountAction::Search(note.clone()));
+            }
+            // The cursor back in the field, to type anew.
+            if cleared {
+                field.request_focus();
+            }
         }
-        // The older ones folded under the latest, as a Tally's entries
-        // (#190).
-        if older > 0
-            && fold(
-                ui,
-                &t.account_older_transactions(older as i64),
-                shown.all_shown,
-            )
-        {
-            actions.push(AccountAction::AllShown(note.clone(), !shown.all_shown));
+        let row = (note, currency, &shown.names);
+        match found.filter(|_| !shown.transactions.is_empty()) {
+            // A search lists its hits alone, all of them, none folded.
+            Some(found) => {
+                let mut hits = shown
+                    .transactions
+                    .iter()
+                    .filter(|shown| found.contains(&shown.transaction.id))
+                    .peekable();
+                if hits.peek().is_none() {
+                    ui.label(RichText::new(t.transactions_search_none()).color(weak));
+                }
+                for transaction in hits {
+                    transaction_row(ui, t, row, transaction, actions);
+                }
+            }
+            None => {
+                let older = shown.transactions.len().saturating_sub(SHOWN_TRANSACTIONS);
+                let count = if shown.all_shown || older == 0 {
+                    shown.transactions.len()
+                } else {
+                    SHOWN_TRANSACTIONS
+                };
+                for transaction in shown.transactions.iter().take(count) {
+                    transaction_row(ui, t, row, transaction, actions);
+                }
+                // The older ones folded under the latest, as a Tally's
+                // entries (#190).
+                if older > 0
+                    && fold(
+                        ui,
+                        &t.account_older_transactions(older as i64),
+                        shown.all_shown,
+                    )
+                {
+                    actions.push(AccountAction::AllShown(note.clone(), !shown.all_shown));
+                }
+            }
         }
         let Some((latest, rest)) = shown.months.split_first() else {
             return;
@@ -902,6 +1104,15 @@ impl TransactionForm {
                         );
                     });
                 });
+                // What else the bank wrote (obf-1362, ADR 0090): shown
+                // as it is, never greyed; Save keeps it.
+                if let Some(found) = &self.transaction
+                    && !found.details.is_empty()
+                {
+                    embossed(ui, tones, false, None, |ui| {
+                        details_rows(ui, t, &found.details);
+                    });
+                }
             });
         intent
     }
@@ -945,6 +1156,21 @@ impl TransactionForm {
         if self.day_wrong() {
             field_error(ui, t.date_invalid());
         }
+    }
+}
+
+/// A Transaction's bank details (obf-1362) under "Bank details", read
+/// only: each column's name small, its value under it, in the order of
+/// the statement.
+fn details_rows(ui: &mut Ui, t: &L10n, details: &[(String, String)]) {
+    let text = ui.visuals().text_color();
+    let weak = ui.visuals().weak_text_color();
+    ui.spacing_mut().item_spacing.y = 2.0;
+    ui.label(RichText::new(t.transaction_details()).strong());
+    for (name, value) in details {
+        ui.add_space(4.0);
+        ui.label(RichText::new(name).small().color(weak));
+        ui.label(RichText::new(value).color(text));
     }
 }
 

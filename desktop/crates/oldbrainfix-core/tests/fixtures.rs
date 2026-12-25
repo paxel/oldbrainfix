@@ -54,7 +54,7 @@ use std::collections::{BTreeMap, HashSet};
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
 
-const SCENARIOS: [&str; 52] = [
+const SCENARIOS: [&str; 53] = [
     "account-categories",
     "account-statements",
     "accounts",
@@ -98,6 +98,7 @@ const SCENARIOS: [&str; 52] = [
     "quiet-day",
     "relations",
     "rings",
+    "routine-pauses",
     "routines",
     "sections",
     "session-legacy",
@@ -259,9 +260,14 @@ fn note_json(note: &Note) -> Value {
         "removedRecordings": note.removed_recordings,
         "removedTranscripts": note.removed_transcripts,
         "removedPhotoTexts": note.removed_photo_texts,
-        "wordless": note.wordless().name(),
     });
+    // Only while it shows no words, where it means something
+    // (obf-1395), as the generator; in its place there.
+    let wordless = note.shown_name().is_empty();
     if let Some(all) = out.as_object_mut() {
+        if wordless {
+            all.insert("wordless".into(), json!(note.wordless().name()));
+        }
         all.extend(files_json(
             &note.attachments,
             &note.attachment_texts,
@@ -274,7 +280,7 @@ fn note_json(note: &Note) -> Value {
                 json!(note.alone_file().map(|a| a.hash.clone())),
             );
         }
-        if note.wordless() == Wordless::File {
+        if wordless && note.wordless() == Wordless::File {
             all.insert("wordlessName".into(), json!(note.wordless_name()));
         }
     }
@@ -1985,6 +1991,23 @@ fn write_trash(store: &Store) -> Built {
     let e = notes.capture("The other", None, None)?;
     notes.merge(&d.id, &e.id)?;
     notes.trash(&e.id)?;
+    // Sections deleted from their ⋮ (obf-1349).
+    let f = notes.capture("Plumber on Monday", None, None)?;
+    let gone = notes.amend(&f.id, "Bring the key")?;
+    notes.delete_section(&gone.id)?;
+    let back = notes.amend(&f.id, "Ring twice")?;
+    notes.delete_section(&back.id)?;
+    notes.restore_section(&back.id)?;
+    let old = notes.amend(&f.id, "Paid in cash")?;
+    store.append(
+        &old.id,
+        note_keys::TRASHED,
+        Some(&dart_iso(utc(2025, 11, 1, 0)?)),
+        None,
+    )?;
+    let g = notes.capture("Plumber number", None, None)?;
+    notes.merge(&g.id, &f.id)?;
+    Routines::new(store).trash_merged_note(&g.id)?;
     Ok(())
 }
 
@@ -2496,6 +2519,8 @@ fn write_relations(store: &Store) -> Built {
     relations.relate(&later, &anna, kinds::RELATED, "")?;
     notes.merge(&later, &trip)?;
     notes.undo_merge(&later)?;
+    // "Holds" (obf-1363) shows after the five kinds before it.
+    relations.relate(&anna, &trip, kinds::HOLDS, "")?;
     Ok(())
 }
 
@@ -2564,9 +2589,11 @@ fn relations_json(
 
 #[test]
 fn relations_read_as_the_dart_core_reads_them() -> TestResult {
+    use oldbrainfix_core::relations::kinds;
     use std::collections::HashSet;
     let dir = fixtures().join("relations");
     let expected = read_json(&dir.join("relations.json"))?;
+    assert_eq!(expected["kinds"], json!(kinds::ALL));
     let closed: HashSet<String> = expected["closed"]
         .as_array()
         .ok_or("closed")?
@@ -2812,7 +2839,10 @@ fn write_grooming(store: &Store) -> Built {
     checklists.check(&checklists.add(&trip, "Socks", None, false)?)?;
     let groceries = notes.capture("Groceries", None, None)?.id;
     shopping.make(&groceries)?;
-    shopping.check(&shopping.add(&groceries, "Milk", &berlin)?, &berlin)?;
+    let milk = shopping.add(&groceries, "Milk", &berlin)?;
+    // A time set, as a new Line is Once (obf-1356): Milk stays struck.
+    shopping.set_reappear(&milk, Reappear::After(1, ReappearUnit::Week))?;
+    shopping.check(&milk, &berlin)?;
     let shorter = notes
         .capture(
             "Garden plan\nTomatoes by the wall\nBeans along the fence\nHerbs",
@@ -3211,6 +3241,7 @@ fn merge_kinds_reads(store: &Store) -> Result<Value, Box<dyn std::error::Error>>
                     "from": f.get(line_keys::FROM),
                     "checked": f.get(line_keys::CHECKED).is_some(),
                     "indent": f.get(line_keys::INDENT) == Some("true"),
+                    "reappear": f.get(oldbrainfix_core::shopping_lists::keys::REAPPEAR),
                 }),
             );
         }
@@ -3223,10 +3254,12 @@ fn merge_kinds_reads(store: &Store) -> Result<Value, Box<dyn std::error::Error>>
         .by_note(&groceries, &berlin)?
         .ok_or("groceries")?
         .lines;
-    shopping.check(&bought[0].id, &berlin)?;
-    shopping.check(&bought[2].id, &berlin)?;
     let marked = shopping.by_note(&market, &berlin)?.ok_or("market")?.lines;
-    shopping.check(&marked[3].id, &berlin)?;
+    // A time set, as a new Line is Once (obf-1356): they stay struck.
+    for line in [&bought[0], &bought[2], &marked[3]] {
+        shopping.set_reappear(&line.id, Reappear::After(1, ReappearUnit::Week))?;
+        shopping.check(&line.id, &berlin)?;
+    }
     notes.merge(&more, &packing)?;
     step("checklist merged")?;
     notes.merge(&market, &groceries)?;
@@ -3250,6 +3283,31 @@ fn merge_kinds_reads(store: &Store) -> Result<Value, Box<dyn std::error::Error>>
     step("merged at once")?;
     notes.undo_merge_all([&a, &b])?;
     step("undone at once")?;
+    // A Plain Note into a list gives its lines as Lines (obf-1350).
+    let trip = notes.capture("Trip\n\n  Torch \nmilk", None, None)?.id;
+    notes.merge(&trip, &packing)?;
+    step("plain note merged")?;
+    notes.undo_merge(&trip)?;
+    step("plain note undone")?;
+    let buy = notes.capture("Eggs\nmilk", None, None)?.id;
+    notes.merge(&buy, &groceries)?;
+    step("plain note into a shopping list")?;
+    // A Checklist and a Shopping List into each other (obf-1351).
+    let party = list("Party\nSnacks\n  Chips\nCups", false)?;
+    let cups = checklists
+        .by_note(&party)?
+        .and_then(|c| c.lines.last().map(|l| l.id.clone()))
+        .ok_or("Cups")?;
+    checklists.check(&cups)?;
+    notes.merge(&party, &groceries)?;
+    step("checklist into a shopping list")?;
+    notes.undo_merge(&party)?;
+    step("checklist back")?;
+    let stall = list("Stall\nApples\nPears", true)?;
+    notes.merge(&stall, &packing)?;
+    step("shopping list into a checklist")?;
+    notes.undo_merge(&stall)?;
+    step("shopping list back")?;
 
     let note = notes.capture("Notes", None, None)?.id;
     let rust = notes.amend(&note, "let x = 1;")?.id;
@@ -3585,7 +3643,7 @@ fn the_persons_categories_and_payee_rules_read_as_the_dart_core_reads_them() -> 
 
 /// The inputs of the generator's `account-statements` scenario, in the
 /// order its `_statementInputs` holds them.
-const STATEMENT_INPUTS: [&str; 9] = [
+const STATEMENT_INPUTS: [&str; 12] = [
     "camt053-02.xml",
     "camt053-08.xml",
     "sparkasse-utf8.csv",
@@ -3595,6 +3653,9 @@ const STATEMENT_INPUTS: [&str; 9] = [
     "sparkasse-short.csv",
     "not-camt.xml",
     "one-column.csv",
+    "dkb.csv",
+    "dkb-overlap.csv",
+    "camt053-details.xml",
 ];
 
 /// The probes of the generator's `_amountProbes`, `_dateProbes`,
@@ -3655,7 +3716,7 @@ const STATEMENT_CAMT_AMOUNTS: [&str; 9] = [
     "1,5",
     "1000000000000000.00",
 ];
-const STATEMENT_COLUMNS: [&str; 10] = [
+const STATEMENT_COLUMNS: [&str; 16] = [
     r#"{"date":" Tag ","amount":"Betrag","payee":""}"#,
     r#"{"date":"Tag","amount":"Betrag","text":null,"x":1}"#,
     r#"{"amount":"Betrag","date":"Tag","payee":"Name","text":"Zweck"}"#,
@@ -3666,7 +3727,160 @@ const STATEMENT_COLUMNS: [&str; 10] = [
     r#"{"date":"","amount":"Betrag"}"#,
     r#"{"date":"Tag","amount":1}"#,
     r#"{"date":"Tag","amount":"Betrag","payee":2}"#,
+    r#"{"amount":"Betrag","date":"Tag","payeeIn":"Von","payeeOut":"An","reference":"Ref","status":"Status","text":["Zweck"," Info ","","Zweck"]}"#,
+    r#"{"amount":"Betrag","date":"Tag","payee":"Name","payeeOut":"An"}"#,
+    r#"{"amount":"Betrag","date":"Tag","payee":"Name","payeeIn":null}"#,
+    r#"{"amount":"Betrag","date":"Tag","text":["Zweck",1]}"#,
+    r#"{"amount":"Betrag","date":"Tag","text":{}}"#,
+    r#"{"amount":"Betrag","date":"Tag","status":true}"#,
 ];
+
+/// What the generator's `account-statements` scenario searches for once
+/// its statements are in (obf-1362), its `_transactionQueries`.
+const TRANSACTION_QUERIES: [&str; 19] = [
+    "",
+    "Stadtwerke",
+    "müller",
+    "REWE",
+    "Gehalt",
+    "SAL-2026-03",
+    "e2e-strom",
+    "M-4711",
+    "DE98ZZZ",
+    "MOBIL-0815",
+    "Ausgang",
+    "Mandatsreferenz",
+    "Wertstellung",
+    "54,99",
+    "-54.99",
+    "kranz kaffee",
+    "parkplatz 40,00",
+    "Buchhandlung",
+    "Oma",
+];
+
+/// The searches of the generator's `account-statements` scenario
+/// (obf-1362, ADR 0090), its `_transactionSearch`: what [`Search`] finds
+/// with and without the bank details, reading every Note finding the
+/// same, and what DKB's own search finds, before and after an Account not
+/// Mine is added and a Transaction added, edited and removed; what
+/// `find_notes` and `read_transactions` with a search hand out while the
+/// AI reads the bank details and once it does not, and with DKB Hidden
+/// from AI.
+fn transaction_search(store: &Store, dkb: &str) -> Result<Value, Box<dyn std::error::Error>> {
+    use oldbrainfix_core::account_categories::ShownWords;
+    use oldbrainfix_core::account_notes::AccountNotes;
+    use oldbrainfix_core::account_statements::AccountStatements;
+    use oldbrainfix_core::ai_tools::ToolContent;
+    let notes = Notes::new(store);
+    let accounts = AccountNotes::new(store);
+    let statements = AccountStatements::new(store);
+    let english = ShownWords::new();
+    let ids = |found: Vec<Note>| found.into_iter().map(|n| n.id).collect::<Vec<_>>();
+    let searched = || -> Result<Value, Box<dyn std::error::Error>> {
+        let mut out = serde_json::Map::new();
+        for (key, details) in [("notes", true), ("withoutDetails", false)] {
+            let mut by = serde_json::Map::new();
+            for q in TRANSACTION_QUERIES {
+                let indexed = ids(Search::new(store)
+                    .reading_bank_details(details)
+                    .notes(q, None)?);
+                let scanned = ids(Search::scanning(store)
+                    .reading_bank_details(details)
+                    .notes(q, None)?);
+                assert_eq!(indexed, scanned, "{key}: {q:?}");
+                by.insert(q.to_string(), json!(indexed));
+            }
+            out.insert(key.to_string(), Value::Object(by));
+        }
+        for (key, details) in [("matching", true), ("matchingWithoutDetails", false)] {
+            let mut by = serde_json::Map::new();
+            for q in TRANSACTION_QUERIES {
+                let found: Vec<String> = accounts
+                    .transactions_matching(dkb, q, &english, details)?
+                    .into_iter()
+                    .map(|t| t.id)
+                    .collect();
+                by.insert(q.to_string(), json!(found));
+            }
+            out.insert(key.to_string(), Value::Object(by));
+        }
+        Ok(Value::Object(out))
+    };
+    let text = |name: &str, args: &Value| {
+        store
+            .read_tool(name, args, &berlin)
+            .content
+            .iter()
+            .filter_map(|c| match c {
+                ToolContent::Text(t) => Some(t.as_str()),
+                ToolContent::Jpeg(_) => None,
+            })
+            .collect::<Vec<_>>()
+            .join("\n")
+    };
+    let asked = || -> Result<Value, Box<dyn std::error::Error>> {
+        let mut transactions = serde_json::Map::new();
+        for q in ["mobil", "ausgang", "parkplatz", ""] {
+            let args = json!({"note": dkb, "search": q});
+            transactions.insert(q.to_string(), json!(text("read_transactions", &args)));
+        }
+        let words = json!({"words": ["MOBIL-0815", "Stadtwerke", "SAL-2026-03", "Wertstellung"]});
+        Ok(json!({
+            "aiReadsDetails": statements.ai_reads_details()?,
+            "findNotes": text("find_notes", &words),
+            "readTransactions": transactions,
+        }))
+    };
+    let before = searched()?;
+    let on = asked()?;
+    statements.set_ai_reads_details(false)?;
+    let off = asked()?;
+    let held = notes.capture("Anna savings", None, None)?.id;
+    accounts.make(&held, "EUR")?;
+    accounts.set_mine(&held, false)?;
+    accounts.add(
+        &held,
+        Day::new(2026, 4, 12),
+        5000,
+        Some("Oma Erna"),
+        None,
+        None,
+    )?;
+    let late = accounts.add(
+        dkb,
+        Day::new(2026, 4, 12),
+        -1990,
+        Some("Buchladen"),
+        None,
+        Some("Roman"),
+    )?;
+    accounts.edit_transaction(
+        &late.id,
+        Day::new(2026, 4, 12),
+        -1990,
+        Some("Buchhandlung"),
+        None,
+        Some("Roman"),
+    )?;
+    let stadtwerke = accounts
+        .transactions(dkb)?
+        .into_iter()
+        .find(|t| t.payee.as_deref() == Some("Stadtwerke"))
+        .ok_or("no Stadtwerke")?;
+    accounts.trash_transaction(&stadtwerke.id)?;
+    let after = searched()?;
+    store.set_hidden_from_ai(dkb, true)?;
+    let hidden = asked()?;
+    store.set_hidden_from_ai(dkb, false)?;
+    Ok(json!({
+        "before": before,
+        "aiOn": on,
+        "aiOff": off,
+        "after": after,
+        "hidden": hidden,
+    }))
+}
 
 /// A statement's row as the generator's `_statementRow` writes it.
 fn statement_row(r: &oldbrainfix_core::account_statements::StatementRow) -> Value {
@@ -3676,6 +3890,7 @@ fn statement_row(r: &oldbrainfix_core::account_statements::StatementRow) -> Valu
         "payee": r.payee,
         "text": r.text,
         "reference": r.reference,
+        "details": r.details.iter().map(|(n, v)| json!([n, v])).collect::<Vec<_>>(),
     })
 }
 
@@ -3689,6 +3904,7 @@ fn statement_rows(r: &oldbrainfix_core::account_statements::StatementRows) -> Va
         },
         "rows": r.rows.iter().map(statement_row).collect::<Vec<_>>(),
         "refused": r.refused,
+        "pending": r.pending,
         "otherCurrency": r.other_currency,
         "columns": r.columns.as_ref().map(|c| c.encode()),
     })
@@ -3717,8 +3933,11 @@ fn statement_reading(reading: &oldbrainfix_core::account_statements::StatementRe
                 "suggested": {
                     "date": t.suggested.date,
                     "amount": t.suggested.amount,
-                    "payee": t.suggested.payee,
+                    "payeeOut": t.suggested.payee_out,
+                    "payeeIn": t.suggested.payee_in,
                     "text": t.suggested.text,
+                    "status": t.suggested.status,
+                    "reference": t.suggested.reference,
                 },
                 "preview": preview,
             })
@@ -3735,7 +3954,11 @@ fn account_statements_reads(store: &Store) -> Result<Value, Box<dyn std::error::
     use oldbrainfix_core::account_notes::AccountNotes;
     use oldbrainfix_core::account_statements::{
         self as statements, AccountStatements, ImportColumns, StatementReading, StatementRows,
+        keys as statement_keys,
     };
+    use oldbrainfix_core::ai_tools::ToolContent;
+    use oldbrainfix_core::person_settings::keys as setting_keys;
+    use std::cell::RefCell;
     type Steps = Vec<Value>;
     let dir = fixtures().join("account-statements").join("inputs");
     let notes = Notes::new(store);
@@ -3748,12 +3971,18 @@ fn account_statements_reads(store: &Store) -> Result<Value, Box<dyn std::error::
     let cash = notes.capture("Cash", None, None)?.id;
     accounts.make(&cash, "EUR")?;
     AccountCategories::new(store).set_payee_rule("REWE Markt GmbH", Some(category_keys::FOOD))?;
-    let names = [
-        (giro.as_str(), "Giro"),
-        (checking.as_str(), "Checking"),
-        (cash.as_str(), "Cash"),
-    ];
-    let name = |id: &str| names.iter().find(|(i, _)| *i == id).map(|(_, n)| *n);
+    let names = RefCell::new(vec![
+        (giro.clone(), "Giro"),
+        (checking.clone(), "Checking"),
+        (cash.clone(), "Cash"),
+    ]);
+    let name = |id: &str| {
+        names
+            .borrow()
+            .iter()
+            .find(|(i, _)| i == id)
+            .map(|(_, n)| *n)
+    };
     let mut steps: Steps = Vec::new();
     let read = |steps: &mut Steps,
                 account: &str,
@@ -3776,6 +4005,7 @@ fn account_statements_reads(store: &Store) -> Result<Value, Box<dyn std::error::
             "added": done.added,
             "skipped": done.skipped,
             "refused": done.refused,
+            "pending": done.pending,
             "otherCurrency": done.other_currency,
             "entries": store.all_entries()?.len(),
         }));
@@ -3815,14 +4045,92 @@ fn account_statements_reads(store: &Store) -> Result<Value, Box<dyn std::error::
     read(&mut steps, &giro, "sparkasse-short.csv")?;
     let usd = chosen(read(&mut steps, &checking, "usd-comma.csv")?, None)?;
     imported(&mut steps, &checking, &usd)?;
-    let columns = ImportColumns::of("Datum", "Betrag", Some("Name"), None);
+    let columns = ImportColumns::of(
+        "Datum",
+        "Betrag",
+        Some("Name"),
+        Some("Name"),
+        &[],
+        None,
+        None,
+    );
     let tab = chosen(read(&mut steps, &cash, "tab-slash.csv")?, columns)?;
     imported(&mut steps, &cash, &tab)?;
     read(&mut steps, &cash, "tab-slash.csv")?;
     read(&mut steps, &giro, "not-camt.xml")?;
     read(&mut steps, &giro, "one-column.csv")?;
+    // A value written before obf-1362 still reads, and an import by it
+    // writes nothing new.
+    store.append(
+        setting_keys::ENTITY,
+        &statement_keys::import_columns(&cash),
+        Some(r#"{"amount":"Betrag","date":"Datum","payee":"Name","text":"Memo"}"#),
+        None,
+    )?;
+    let old = ready(read(&mut steps, &cash, "tab-slash.csv")?)?;
+    imported(&mut steps, &cash, &old)?;
+    let dkb = notes.capture("DKB", None, None)?.id;
+    accounts.make(&dkb, "EUR")?;
+    names.borrow_mut().push((dkb.clone(), "DKB"));
+    accounts.add(
+        &dkb,
+        Day::new(2026, 3, 29),
+        -250,
+        Some("Café Kranz"),
+        None,
+        None,
+    )?;
+    accounts.add(&dkb, Day::new(2026, 3, 26), -4120, Some("Rewe"), None, None)?;
+    let StatementReading::Table(march) = read(&mut steps, &dkb, "dkb.csv")? else {
+        return Err("no table".into());
+    };
+    let suggested = march.suggested.columns().ok_or("no columns")?;
+    let text: Vec<&str> = suggested
+        .text
+        .iter()
+        .map(String::as_str)
+        .chain(["Umsatztyp"])
+        .collect();
+    let texts = ImportColumns::of(
+        &suggested.date,
+        &suggested.amount,
+        suggested.payee_out.as_deref(),
+        suggested.payee_in.as_deref(),
+        &text,
+        suggested.status.as_deref(),
+        suggested.reference.as_deref(),
+    )
+    .ok_or("no columns")?;
+    steps.push(json!({
+        "columns": texts.encode(),
+        "preview": march.preview(&texts).map(|row| statement_row(&row)),
+    }));
+    imported(&mut steps, &dkb, &march.rows_with(&suggested))?;
+    let overlap = ready(read(&mut steps, &dkb, "dkb-overlap.csv")?)?;
+    imported(&mut steps, &dkb, &overlap)?;
+    let april = ready(read(&mut steps, &dkb, "camt053-details.xml")?)?;
+    imported(&mut steps, &dkb, &april)?;
+    let transactions_read = || {
+        let out = store.read_tool("read_transactions", &json!({"note": dkb}), &berlin);
+        out.content
+            .iter()
+            .filter_map(|c| match c {
+                ToolContent::Text(t) => Some(t.as_str()),
+                ToolContent::Jpeg(_) => None,
+            })
+            .collect::<Vec<_>>()
+            .join("\n")
+    };
+    let hidden = transactions_read();
+    reader.set_ai_reads_details(true)?;
+    let handed = transactions_read();
+    steps.push(json!({
+        "readTransactions": hidden,
+        "aiReadsDetails": reader.ai_reads_details()?,
+        "readTransactionsOn": handed,
+    }));
     let mut held = serde_json::Map::new();
-    for (id, name) in names {
+    for (id, name) in names.borrow().iter() {
         let transactions: Vec<Value> = accounts
             .transactions(id)?
             .iter()
@@ -3835,6 +4143,7 @@ fn account_statements_reads(store: &Store) -> Result<Value, Box<dyn std::error::
                     "category": t.category,
                     "text": t.text,
                     "reference": t.reference,
+                    "details": t.details.iter().map(|(n, v)| json!([n, v])).collect::<Vec<_>>(),
                 })
             })
             .collect();
@@ -3894,6 +4203,7 @@ fn account_statements_reads(store: &Store) -> Result<Value, Box<dyn std::error::
             (p.to_string(), json!(read))
         })
         .collect();
+    let search = transaction_search(store, &dkb)?;
     Ok(json!({
         "steps": steps,
         "accounts": held,
@@ -3902,6 +4212,7 @@ fn account_statements_reads(store: &Store) -> Result<Value, Box<dyn std::error::
         "dates": dates,
         "camtAmounts": camt_amounts,
         "storedColumns": stored,
+        "search": search,
     }))
 }
 
@@ -4334,6 +4645,399 @@ fn accounts_reads(store: &Store) -> Result<Value, Box<dyn std::error::Error>> {
     for typed in [" eur ", "Eur", "EURO", "E1R", "", "ÄBC", "ｅｕｒ"] {
         code_of.insert(typed.into(), json!(account_currencies::code_of(typed)));
     }
+    // The totals as the Dart core reads them, before the dinar account
+    // is made someone else's below.
+    let totals_before = json!({
+        "giro and dinar": totals(&[&giro, &dinar])?,
+        "twice": totals(&[&giro, &giro, &plain])?,
+        "none": totals(&[])?,
+    });
+    // Bank accounts a Person holds (obf-1363, ADR 0092): the IBAN, BIC
+    // and holder, Mine, a currency given later, search by IBAN.
+    let bank = {
+        use oldbrainfix_core::account_notes::{AccountDetails, ibans};
+        use oldbrainfix_core::person_notes::PersonNotes;
+        let details =
+            |iban: Option<&str>, bic: Option<&str>, holder: Option<&str>| AccountDetails {
+                iban: iban.map(str::to_string),
+                bic: bic.map(str::to_string),
+                holder: holder.map(str::to_string),
+            };
+        let mut refused: Vec<&str> = Vec::new();
+        let mut refuse = |what: &'static str, result: oldbrainfix_core::Result<()>| {
+            if result.is_err() {
+                refused.push(what);
+            }
+        };
+        let anna = PersonNotes::new(store).add("Anna Weber", None)?;
+        let held = accounts.add_bank_account(
+            &anna,
+            "",
+            &details(
+                Some("de89 3704 0044 0532 0130 00"),
+                Some("cobadeffxxx"),
+                Some(" Anna Weber "),
+            ),
+        )?;
+        let named = accounts.add_bank_account(
+            &anna,
+            "Sparkasse",
+            &details(Some("DE88 3704 0044 0532 0130 00"), None, None),
+        )?;
+        accounts.set_details(
+            &giro,
+            &details(Some("GB82 WEST 1234 5698 7654 32"), None, Some("Ann")),
+        )?;
+        accounts.set_mine(&dinar, false)?;
+        refuse(
+            "nothing to hold",
+            accounts
+                .add_bank_account(&anna, "", &details(None, None, None))
+                .map(drop),
+        );
+        refuse(
+            "a holder of two lines",
+            accounts
+                .add_bank_account(&anna, "", &details(Some("DE89"), None, Some("Anna\nWeber")))
+                .map(drop),
+        );
+        refuse(
+            "no Person",
+            accounts
+                .add_bank_account(&plain, "", &details(Some("DE89"), None, None))
+                .map(drop),
+        );
+        refuse("Mine of no Account", accounts.set_mine(&plain, false));
+        accounts.add(&held, day(2026, 3, 2), -2500, Some("Anna"), None, None)?;
+        refuse("yen once it holds one", accounts.set_currency(&held, "JPY"));
+        accounts.set_currency(&held, "EUR")?;
+        refuse("a currency twice", accounts.set_currency(&held, "CHF"));
+        refuse("a currency it has", accounts.set_currency(&giro, "USD"));
+        accounts.set_mine(&held, true)?;
+        // Values as no app writes them.
+        store.append(
+            &old,
+            keys::IBAN,
+            Some(" de89 3704 0044 0532 0130 00\n"),
+            None,
+        )?;
+        store.append(&yen, keys::MINE, Some("no"), None)?;
+        let none = HashSet::new();
+        let mut read = serde_json::Map::new();
+        for id in all.iter().copied().chain([&held, &named]) {
+            let value = match accounts.by_note(id)? {
+                None => Value::Null,
+                Some(a) => {
+                    let holders: Vec<Value> = accounts
+                        .holders_of(id, &none)?
+                        .iter()
+                        .map(|h| json!({"person": h.person.id, "name": h.name}))
+                        .collect();
+                    json!({
+                        "currency": a.currency,
+                        "iban": a.iban,
+                        "ibanValid": a.iban_valid(),
+                        "bic": a.bic,
+                        "holder": a.holder,
+                        "mine": a.is_mine,
+                        "maySetCurrency": accounts.may_set_currency(id, None)?,
+                        "holders": holders,
+                    })
+                }
+            };
+            read.insert(id.clone(), value);
+        }
+        let all_accounts = accounts.all_accounts()?;
+        let all_refs: Vec<&str> = all_accounts.iter().map(String::as_str).collect();
+        let held_by: Vec<Value> = accounts
+            .accounts_held_by(&anna, &none)?
+            .iter()
+            .map(|a| json!({"note": a.note.id, "iban": a.account.iban}))
+            .collect();
+        let mut search = serde_json::Map::new();
+        for query in [
+            "DE89 3704 0044 0532 0130 00",
+            "de89370400440532013000",
+            "gb82 west",
+            "0532 0130",
+            "DE88370400440532013000",
+            "DE89 37040044",
+        ] {
+            let found: Vec<String> = Search::new(store)
+                .notes(query, None)?
+                .into_iter()
+                .map(|n| n.id)
+                .collect();
+            search.insert(query.into(), json!(found));
+        }
+        let iban_reads: Vec<Value> = [
+            "DE89 3704 0044 0532 0130 00",
+            "de89370400440532013000",
+            "DE88 3704 0044 0532 0130 00",
+            "GB82 WEST 1234 5698 7654 32",
+            "NO9386011117947",
+            " de89\u{a0}3704\u{2003}0044\t0532 0130 00 ",
+            "DE89 3704 0044 0532 0130 0é",
+            "DE89 3704 0044 0532 0130 0\u{1F600}",
+            "ｄｅ89 3704",
+            "89DE 3704 0044 0532 0130 00",
+            "DE89",
+            "",
+        ]
+        .iter()
+        .map(|typed| {
+            json!({
+                "typed": typed,
+                "compact": ibans::compact(typed),
+                "grouped": ibans::grouped(typed),
+                "valid": ibans::is_valid(typed),
+            })
+        })
+        .collect();
+        json!({
+            "refused": refused,
+            "notes": read,
+            "accounts": accounts.accounts()?,
+            "allAccounts": all_accounts,
+            "totals": totals(&all_refs)?,
+            "heldBy": held_by,
+            "search": search,
+            "ibans": iban_reads,
+        })
+    };
+    // Payment cards kept in an Account (obf-1379, ADR 0093): the number,
+    // expiry, name on the card and code, the number masked, checked by
+    // Luhn and found by its last four digits only.
+    let card = {
+        use oldbrainfix_core::account_notes::{CardDetails, cards};
+        let details = |number: Option<&str>,
+                       expiry: Option<&str>,
+                       name_on_card: Option<&str>,
+                       code: Option<&str>| CardDetails {
+            number: number.map(str::to_string),
+            expiry: expiry.map(str::to_string),
+            name_on_card: name_on_card.map(str::to_string),
+            code: code.map(str::to_string),
+        };
+        let mut refused: Vec<&str> = Vec::new();
+        let mut refuse = |what: &'static str, result: oldbrainfix_core::Result<()>| {
+            if result.is_err() {
+                refused.push(what);
+            }
+        };
+        let visa = accounts.add_card(
+            " Visa ",
+            "EUR",
+            &details(
+                Some("4111 1111 1111 1111"),
+                Some("05/27"),
+                Some(" ADA LOVELACE "),
+                Some(" 737 "),
+            ),
+        )?;
+        let nameless = accounts.add_card(
+            "",
+            "USD",
+            &details(Some("4012-8888-8888-1881"), None, None, None),
+        )?;
+        accounts.set_card(
+            &giro,
+            &details(
+                Some("5555 5555 5555 4444"),
+                Some("2025-12"),
+                Some("Ann"),
+                Some("8642"),
+            ),
+        )?;
+        accounts.set_card(
+            &visa,
+            &details(
+                Some("4111 1111 1111 1112"),
+                Some("5/2027"),
+                Some("ADA LOVELACE"),
+                None,
+            ),
+        )?;
+        refuse(
+            "nothing to name it by",
+            accounts
+                .add_card(" ", "EUR", &details(None, None, None, Some("123")))
+                .map(drop),
+        );
+        refuse(
+            "no currency code",
+            accounts
+                .add_card("Visa", "eur", &details(None, None, None, None))
+                .map(drop),
+        );
+        refuse(
+            "a number too short",
+            accounts.set_card(&giro, &details(Some("4111 1111 111"), None, None, None)),
+        );
+        refuse(
+            "a number with a letter",
+            accounts.set_card(
+                &giro,
+                &details(Some("4111 1111 1111 111O"), None, None, None),
+            ),
+        );
+        refuse(
+            "a month 13",
+            accounts.set_card(&giro, &details(None, Some("13/27"), None, None)),
+        );
+        refuse(
+            "a name of two lines",
+            accounts.set_card(&giro, &details(None, None, Some("Ann\nB"), None)),
+        );
+        refuse(
+            "a code of two lines",
+            accounts.set_card(&giro, &details(None, None, None, Some("1\n2"))),
+        );
+        refuse(
+            "no Account",
+            accounts.set_card(
+                &plain,
+                &details(Some("4111 1111 1111 1111"), None, None, None),
+            ),
+        );
+        // Values as no app writes them.
+        store.append(&yen, keys::CARD_NUMBER, Some(" 4111 1111 1111 1111 "), None)?;
+        store.append(&dinar, keys::CARD_NUMBER, Some("4111"), None)?;
+        store.append(&dinar, keys::CARD_EXPIRY, Some("2027-13"), None)?;
+        store.append(&old, keys::CARD_EXPIRY, Some(" 2027-05 "), None)?;
+        store.append(&plain, keys::CARD_NUMBER, Some("4111111111111111"), None)?;
+        let mut read = serde_json::Map::new();
+        for id in all.iter().copied().chain([&visa, &nameless]) {
+            let value = match accounts.by_note(id)? {
+                None => Value::Null,
+                Some(a) => {
+                    let card = match &a.card {
+                        None => Value::Null,
+                        Some(c) => {
+                            let expired: Vec<bool> =
+                                [day(2026, 3, 1), day(2027, 5, 31), day(2027, 6, 1)]
+                                    .into_iter()
+                                    .map(|d| c.is_expired(d))
+                                    .collect();
+                            json!({
+                                "number": c.number,
+                                "lastFour": c.last_four(),
+                                "masked": c.masked(),
+                                "luhnValid": c.luhn_valid(),
+                                "expiry": c.expiry,
+                                "expired": expired,
+                                "nameOnCard": c.name_on_card,
+                                "code": c.code,
+                            })
+                        }
+                    };
+                    json!({
+                        "text": notes.by_id(id)?.map(|n| n.text),
+                        "mine": a.is_mine,
+                        "mayChangeCard": accounts.may_change_card(id)?,
+                        "card": card,
+                    })
+                }
+            };
+            read.insert(id.clone(), value);
+        }
+        let mut search = serde_json::Map::new();
+        for query in [
+            "1112",
+            "4444",
+            "1881",
+            "1111",
+            "4111111111111112",
+            "4111 1111 1111 1112",
+            "\u{2022}\u{2022}\u{2022}\u{2022} 1881",
+            "737",
+            "8642",
+            "ADA LOVELACE",
+        ] {
+            let found: Vec<String> = Search::new(store)
+                .notes(query, None)?
+                .into_iter()
+                .map(|n| n.id)
+                .collect();
+            search.insert(query.into(), json!(found));
+        }
+        let numbers: Vec<Value> = [
+            "4111 1111 1111 1111",
+            "4111-1111-1111-1112",
+            "4012888888881881",
+            "5555 5555 5555 4444",
+            "3782 822463 10005",
+            "411111111111",
+            "4111111111111111111",
+            "4111 1111 111",
+            "41111111111111111111",
+            "4111 1111 1111 111O",
+            "\u{ff14}\u{ff11}\u{ff11}\u{ff11} 1111 1111 1111",
+            "\u{664}\u{661}\u{661}\u{661} 1111 1111 1111",
+            "4111\u{a0}1111\u{2003}1111\t1111",
+            "4111.1111.1111.1111",
+            "4111 1111 1111 1111 \u{1F600}",
+            "-",
+            "",
+        ]
+        .iter()
+        .map(|typed| {
+            let number = cards::number_of(typed);
+            json!({
+                "typed": typed,
+                "number": number,
+                "luhnValid": cards::is_luhn_valid(typed),
+                "lastFour": number.as_deref().map(cards::last_four),
+                "masked": number.as_deref().map(cards::masked),
+                "grouped": number.as_deref().map(cards::grouped),
+            })
+        })
+        .collect();
+        let expiries: Vec<Value> = [
+            "05/27",
+            " 5 / 27 ",
+            "5/2027",
+            "12/2030",
+            "2027-05",
+            " 2027-05 ",
+            "2027-5",
+            "13/27",
+            "00/27",
+            "2027-13",
+            "05/7",
+            "05/027",
+            "005/27",
+            "05-27",
+            "1/1/27",
+            "May 2027",
+            "\u{ff10}\u{ff15}/27",
+            "05/\u{1F600}",
+            "\u{1F600}27-05",
+            "",
+        ]
+        .iter()
+        .map(|typed| {
+            let expired: Vec<bool> = [day(2026, 12, 31), day(2027, 5, 31), day(2027, 6, 1)]
+                .into_iter()
+                .map(|d| cards::is_expired(typed, d))
+                .collect();
+            json!({
+                "typed": typed,
+                "expiry": cards::expiry_of(typed),
+                "shown": cards::shown_expiry(typed),
+                "expired": expired,
+            })
+        })
+        .collect();
+        json!({
+            "refused": refused,
+            "notes": read,
+            "accounts": accounts.accounts()?,
+            "search": search,
+            "numbers": numbers,
+            "expiries": expiries,
+        })
+    };
     Ok(json!({
         "steps": steps,
         "refused": refused,
@@ -4341,11 +5045,7 @@ fn accounts_reads(store: &Store) -> Result<Value, Box<dyn std::error::Error>> {
         "ids": [salary.id, moved.id],
         "ranges": ranges,
         "monthTotals": month_totals,
-        "totals": {
-            "giro and dinar": totals(&[&giro, &dinar])?,
-            "twice": totals(&[&giro, &giro, &plain])?,
-            "none": totals(&[])?,
-        },
+        "totals": totals_before,
         "formatted": formatted,
         "parsed": parsed,
         "stored": stored,
@@ -4355,6 +5055,8 @@ fn accounts_reads(store: &Store) -> Result<Value, Box<dyn std::error::Error>> {
         "forRegion": for_region,
         "decimals": decimals,
         "codeOf": code_of,
+        "bank": bank,
+        "card": card,
     }))
 }
 
@@ -4385,6 +5087,8 @@ fn accounts_read_and_write_as_the_dart_core_has_them() -> TestResult {
         "forRegion",
         "decimals",
         "codeOf",
+        "bank",
+        "card",
     ] {
         assert_eq!(ours[key], expected[key], "{key}");
     }
@@ -6310,7 +7014,7 @@ fn photos_and_recordings_are_kept_as_the_dart_core_keeps_them() -> TestResult {
 
 #[test]
 fn every_scenario_written_here_is_the_dart_cores_log_byte_for_byte() -> TestResult {
-    let writers: [(&str, Writer); 52] = [
+    let writers: [(&str, Writer); 53] = [
         ("account-categories", write_account_categories),
         ("account-statements", write_account_statements),
         ("accounts", write_accounts),
@@ -6354,6 +7058,7 @@ fn every_scenario_written_here_is_the_dart_cores_log_byte_for_byte() -> TestResu
         ("quiet-day", write_quiet_day),
         ("relations", write_relations),
         ("rings", write_rings),
+        ("routine-pauses", write_routine_pauses),
         ("routines", write_routines),
         ("sections", write_sections),
         ("session-legacy", write_session_legacy),
@@ -7029,6 +7734,16 @@ fn write_session_legacy(store: &Store) -> Built {
         &[],
     )?;
     sessions.unmake(&yoga)?;
+    // Without words, titled a Session by its Routine (obf-1389).
+    let blank = notes.capture("", None, None)?.id;
+    old(
+        &blank,
+        &every_day(&[at(9, 0)?])?,
+        &push_ups,
+        "1",
+        "rolling",
+        &[],
+    )?;
     sessions.pick_today(&frog_day(1))?;
     Ok(())
 }
@@ -7779,6 +8494,157 @@ fn quiet_day_check(store: &Store) -> Result<Value, Box<dyn std::error::Error>> {
     }))
 }
 
+// ------------------------------------------------------- Routine pauses
+
+/// The generator's `routine-pauses` scenario (obf-1378).
+fn write_routine_pauses(store: &Store) -> Built {
+    use oldbrainfix_core::person_settings::keys::ENTITY;
+    use oldbrainfix_core::routine_pauses::keys;
+    let routines = Routines::new(store);
+    let pills = routines
+        .create(
+            "Take the pills",
+            &schedule(
+                Day::new(2026, 1, 1),
+                &[at(8, 0)?, at(20, 0)?],
+                Some("FREQ=DAILY"),
+            )?,
+        )?
+        .id;
+    routines.set_heads_ups(&pills, &[60])?;
+    let stretch = routines
+        .create(
+            "Stretch",
+            &schedule(
+                Day::new(2026, 1, 5),
+                &[at(9, 0)?],
+                Some("FREQ=WEEKLY;BYDAY=MO"),
+            )?,
+        )?
+        .id;
+    routines.set_heads_ups(&stretch, &[60])?;
+    let walk = routines
+        .create(
+            "Walk",
+            &schedule(Day::new(2026, 1, 1), &[], Some("FREQ=DAILY"))?,
+        )?
+        .id;
+    let dentist = routines
+        .create(
+            "Dentist",
+            &schedule(Day::new(2026, 1, 7), &[at(10, 0)?], None)?,
+        )?
+        .id;
+    // Tuesday the 6th, 09:00: the pills until Friday, the walk until
+    // Unpause.
+    jump(Duration::days(4) + Duration::hours(22));
+    routines.pause(&pills, Some(Day::new(2026, 1, 9)), &berlin)?;
+    routines.pause(&pills, Some(Day::new(2026, 1, 9)), &berlin)?;
+    routines.pause(&walk, None, &berlin)?;
+    // A Reminder is never paused: nothing is written.
+    assert!(routines.pause(&dentist, None, &berlin).is_err());
+    // As no app writes them.
+    store.append(ENTITY, &keys::pause(&stretch), Some("2026-1-12"), None)?;
+    store.append(ENTITY, &keys::pause(&stretch), Some("Rude"), None)?;
+    // Thursday the 8th, 13:00: the walk unpaused, the pills now until
+    // Saturday.
+    jump(Duration::days(2) + Duration::hours(4));
+    routines.unpause(&walk, &berlin)?;
+    routines.unpause(&walk, &berlin)?;
+    routines.pause(&pills, Some(Day::new(2026, 1, 10)), &berlin)?;
+    Ok(())
+}
+
+fn routine_pause_json(p: Option<oldbrainfix_core::RoutinePause>) -> Value {
+    p.map_or(Value::Null, |p| {
+        json!([
+            dart_iso(p.from),
+            p.back_on.map(|d| d.to_string()),
+            iso(p.ended)
+        ])
+    })
+}
+
+fn routine_pauses_adherence(a: &Adherence) -> Value {
+    json!({"done": a.done, "missed": a.missed, "skipped": a.skipped})
+}
+
+/// What this core makes of the `routine-pauses` log at one held moment,
+/// in the shape of a check in the generator's `pauses.json`.
+fn routine_pauses_check(store: &Store) -> Result<Value, Box<dyn std::error::Error>> {
+    let now = store.now();
+    let routines = Routines::new(store);
+    let alarms = Alarms::new(store);
+    let agenda = routines.agenda(&berlin)?;
+    let missed = alarms.missed(&berlin)?;
+    let rows = |rows: &[AgendaRow]| {
+        json!(
+            rows.iter()
+                .map(|r| json!([r.routine.id, r.occurrence.key(), iso(r.done())]))
+                .collect::<Vec<_>>()
+        )
+    };
+    let mut pause_of = serde_json::Map::new();
+    let mut histories = Vec::new();
+    for r in routines.all()? {
+        pause_of.insert(
+            r.id.clone(),
+            routine_pause_json(routines.pause_of(&r.id, &berlin)?),
+        );
+        let h = routines.history(&r, &berlin, oldbrainfix_core::history::MONDAY)?;
+        histories.push(json!({
+            "routine": r.id,
+            "thisWeek": routine_pauses_adherence(&h.this_week),
+            "thisMonth": routine_pauses_adherence(&h.this_month),
+            "entries": h.entries.iter()
+                .map(|e| json!([e.occurrence.key(), e.status.name()]))
+                .collect::<Vec<_>>(),
+        }));
+    }
+    let mut open_of = serde_json::Map::new();
+    for note in Notes::new(store).all()? {
+        let open: Vec<Value> = alarms
+            .open_of(&note.id, &berlin)?
+            .iter()
+            .map(|o| json!([o.routine.id, o.occurrence.key(), o.missed]))
+            .collect();
+        open_of.insert(note.id, json!(open));
+    }
+    let ask = store.ask_tool("list_routines", &json!({}), &berlin, &mut None)?;
+    let [oldbrainfix_core::ai_tools::ToolContent::Text(ask)] = &ask.content[..] else {
+        return Err("no text".into());
+    };
+    Ok(json!({
+        "now": dart_iso(now),
+        "pauseOf": pause_of,
+        "agenda": {
+            "today": rows(&agenda.today_rows),
+            "tomorrow": rows(&agenda.tomorrow_rows),
+        },
+        "alarms": alarms.plan(&berlin)?.iter()
+            .map(|a| json!([a.id(), dart_iso(a.at), dart_iso(a.ends_at)]))
+            .collect::<Vec<_>>(),
+        "headsUps": alarms.heads_ups(&berlin)?.iter()
+            .map(|h| json!([h.id(), dart_iso(h.at)]))
+            .collect::<Vec<_>>(),
+        "missed": {
+            "count": missed.count(),
+            "nextChange": iso(missed.next_change),
+            "routines": missed.routines.iter().map(|m| {
+                let mut row = vec![json!(m.routine.id)];
+                row.extend(m.missed.iter().map(|o| json!([o.occurrence.key(), dart_iso(o.missed_at)])));
+                Value::Array(row)
+            }).collect::<Vec<_>>(),
+        },
+        "openOf": open_of,
+        "recentlyDone": alarms.recently_done(&berlin)?.iter()
+            .map(|(id, o)| json!([id, o.key()]))
+            .collect::<Vec<_>>(),
+        "histories": histories,
+        "ask": ask,
+    }))
+}
+
 /// The generator's `rings` scenario (obf-1256).
 fn write_rings(store: &Store) -> Built {
     use oldbrainfix_core::routines::keys as routine_keys;
@@ -8125,6 +8991,44 @@ fn sounds_of_ones_own_come_to_what_the_dart_core_says() -> TestResult {
     );
     assert_eq!(own_sounds_read(&reader)?, expected["after"]["routines"]);
     own_sounds_blobs(&reader, &expected["after"], "after the next change")
+}
+
+#[test]
+fn routine_pauses_come_to_what_the_dart_core_says() -> TestResult {
+    let dir = fixtures().join("routine-pauses");
+    let expected = read_json(&dir.join("pauses.json"))?;
+    let read_at = read_json(&dir.join("expected.json"))?;
+    let store = load("routine-pauses", read_at["now"].as_str().ok_or("now")?)?;
+    let pauses: serde_json::Map<String, Value> = Routines::new(&store)
+        .pauses()?
+        .by_routine
+        .iter()
+        .map(|(id, found)| {
+            let found: Vec<Value> = found.iter().map(|p| routine_pause_json(Some(*p))).collect();
+            (id.clone(), json!(found))
+        })
+        .collect();
+    assert_eq!(Value::Object(pauses), expected["pauses"]);
+    let checks = expected["checks"].as_array().ok_or("checks")?;
+    assert_eq!(checks.len(), 4);
+    for check in checks {
+        let now = check["now"].as_str().ok_or("now")?;
+        let ours = routine_pauses_check(&load("routine-pauses", now)?)?;
+        for key in [
+            "pauseOf",
+            "agenda",
+            "alarms",
+            "headsUps",
+            "missed",
+            "openOf",
+            "recentlyDone",
+            "histories",
+            "ask",
+        ] {
+            assert_eq!(ours[key], check[key], "{now} {key}");
+        }
+    }
+    Ok(())
 }
 
 #[test]
@@ -8744,6 +9648,11 @@ fn write_list_switch(store: &Store) -> Built {
     lists.make(&shop)?;
     lists.set_reappear(&line(&shop, "Bread")?, Reappear::Once)?;
     lists.check(&line(&shop, "Bread")?, &wall)?;
+    // A time set, as a new Line is Once (obf-1356): Milk stays struck.
+    lists.set_reappear(
+        &line(&shop, "Milk")?,
+        Reappear::After(1, ReappearUnit::Week),
+    )?;
     lists.check(&line(&shop, "Milk")?, &wall)?;
     lists.switch_list(&shop, &wall)?;
     let hardware = notes.capture("Hardware\nNails\nGlue", None, None)?.id;
@@ -8851,9 +9760,10 @@ fn write_shopping_lists(store: &Store) -> Built {
         )?
         .id;
     lists.make(&week)?;
-    for text in ["Milk", "Tea", "Bread"] {
+    for text in ["Milk", "Tea"] {
         lists.set_reappear(&line(&week, text)?, Reappear::FALLBACK)?;
     }
+    // Marked, Bread is checked Once and so gone (obf-1356).
     lists.set_reappear(&line(&week, "Eggs")?, Reappear::Once)?;
     lists.set_reappear(
         &line(&week, "Apples")?,
@@ -8928,6 +9838,8 @@ fn write_shopping_lists(store: &Store) -> Built {
     lists.check(&line(&week, "Bread")?, &wall)?;
     let hardware = notes.capture("Hardware\nNails\n✓ Glue", None, None)?.id;
     lists.make(&hardware)?;
+    // A time set, as a new Line is Once (obf-1356): Nails stays struck.
+    lists.set_reappear(&line(&hardware, "Nails")?, Reappear::FALLBACK)?;
     lists.check(&line(&hardware, "Nails")?, &wall)?;
     lists.to_plain(&hardware, &wall)?;
     lists.make(&hardware)?;
@@ -8969,6 +9881,10 @@ fn write_shopping_lists(store: &Store) -> Built {
         ("Soap", Reappear::After(1, ReappearUnit::Year)),
     ] {
         lists.set_reappear(&line(&pantry, text)?, time)?;
+    }
+    // None set by hand, as a new Line is Once (obf-1356).
+    for text in ["Wax", "Matches"] {
+        lists.set_reappear(&line(&pantry, text)?, Reappear::Unset)?;
     }
     for text in ["Yeast", "Flour", "Honey", "Soap", "Wax", "Matches"] {
         lists.check(&line(&pantry, text)?, &wall)?;
@@ -9492,6 +10408,11 @@ fn write_tallies(store: &Store) -> Built {
     let two = tallies.add(&anna, &tick, "", Some(utc(2026, 1, 5, 10)?))?;
     store.append(&two.id, &value(&met), Some("2"), None)?;
     tallies.make_met_with("Ben", "Treffen mit", "Getroffen", None)?;
+    // As a version before obf-1236 merged any Kinds (obf-1389).
+    let host = notes.capture("", None, None)?.id;
+    let laps = notes.capture("Laps", None, None)?.id;
+    tallies.add_field(&laps, "Laps", "", None, None)?;
+    store.append(&laps, note_keys::MERGED, Some(&host), None)?;
     Ok(())
 }
 
@@ -10033,9 +10954,10 @@ fn addresses_by_hand_are_read_as_the_dart_core_does() -> TestResult {
 
 /// The generator's `ask-changes` fixture (obf-1288): the change tools of
 /// the phone's Ask are the AI port's of the same names, word for word,
-/// the phone's model is told the desktop's `SYSTEM`, and each call drafts
-/// the same changes into the AI Task, with the same outputs, as the AI
-/// port's tool does here; what the Dart core refuses is refused here too.
+/// since obf-1355 every one of them, the phone's model is told the
+/// desktop's `SYSTEM`, and each call drafts the same changes into the AI
+/// Task, with the same outputs, as the AI port's tool does here; what the
+/// Dart core refuses is refused here too.
 #[test]
 fn the_change_tools_of_the_phones_ask_draft_as_the_ai_port_does() -> TestResult {
     use oldbrainfix_core::ai_tools::{ToolContent, tools};
@@ -10048,7 +10970,13 @@ fn the_change_tools_of_the_phones_ask_draft_as_the_ai_port_does() -> TestResult 
     assert_eq!(text(&fixture["system"])?, SYSTEM);
     let port = tools();
     let phone = fixture["tools"].as_array().ok_or("tools")?;
-    assert_eq!(phone.len(), 30);
+    // Every change tool of the port (obf-1355).
+    let changes = port
+        .iter()
+        .filter(|t| t.pointer("/annotations/readOnlyHint") == Some(&Value::Bool(false)))
+        .count();
+    assert_eq!(phone.len(), changes);
+    assert_eq!(phone.len(), 65);
     for tool in phone {
         let mut same = port
             .iter()
@@ -10309,6 +11237,45 @@ fn the_tools_of_ask_answer_as_the_dart_core_does() -> TestResult {
             call["isError"],
             "{language} {}",
             call["args"]
+        );
+    }
+    // A box's section of the compendium, long ones cut (obf-1336).
+    let compendium = fixture["compendium"].as_array().ok_or("compendium")?;
+    assert!(compendium.len() >= 10);
+    for call in compendium {
+        let language = text(&call["language"])?;
+        let out = store.read_tool_in("read_compendium", &call["args"], &berlin, &language);
+        let said: Vec<&str> = out
+            .content
+            .iter()
+            .filter_map(|c| match c {
+                ToolContent::Text(t) => Some(t.as_str()),
+                ToolContent::Jpeg(_) => None,
+            })
+            .collect();
+        assert_eq!(
+            said.join("\n"),
+            text(&call["output"])?,
+            "{language} {}",
+            call["args"]
+        );
+        assert_eq!(
+            json!(out.is_error),
+            call["isError"],
+            "{language} {}",
+            call["args"]
+        );
+    }
+    // Both languages' cuts are among them, the English one for French.
+    for cut in [
+        "/de/compendium/capture-and-sort.html#",
+        "/en/compendium/formatted-text",
+    ] {
+        assert!(
+            compendium
+                .iter()
+                .any(|c| c["output"].as_str().unwrap_or_default().contains(cut)),
+            "{cut}"
         );
     }
     Ok(())
@@ -12219,6 +13186,74 @@ fn profile_card_files_go_as_the_dart_core_makes_and_opens_them() -> TestResult {
     Ok(())
 }
 
+#[test]
+fn axt_profile_files_go_as_the_dart_core_writes_and_reads_them() -> TestResult {
+    use oldbrainfix_core::axt::profile;
+    let fixture = read_json(&fixtures().join("cards").join("axt-profile.json"))?;
+    let at = Utc
+        .with_ymd_and_hms(2026, 3, 1, 9, 0, 0)
+        .single()
+        .ok_or("a time")?;
+    let ada = Store::in_memory(Box::new(move || at), || Ok(writer_key()))?;
+    let ben = Store::in_memory(Box::new(move || at), || Ok(joiner_key()))?;
+    for (store, which) in [(&ada, "maker"), (&ben, "receiver")] {
+        for (key, value) in fixture[which].as_object().ok_or(which)? {
+            store.set_local_setting(key, value.as_str().ok_or("a value")?)?;
+        }
+    }
+    // The same type, the same card and the same record, byte for byte.
+    assert_eq!(
+        json!(oldbrainfix_core::axt::types::PROFILE_CARD),
+        fixture["type"]
+    );
+    assert_eq!(json!(profile::fingerprint()?), fixture["fingerprint"]);
+    assert_eq!(json!(ada.profile_card_text_with(false)?), fixture["card"]);
+    assert_eq!(json!(ada.profile_card_text_with(true)?), fixture["back"]);
+    let card = fixture["card"].as_str().ok_or("a card")?;
+    assert_eq!(
+        json!(hex::encode(profile::record_bytes(card)?)),
+        fixture["record"]
+    );
+    let names = fixture["names"].as_array().ok_or("names")?;
+    for pair in names {
+        let name = pair[0].as_str().ok_or("a name")?;
+        assert_eq!(
+            json!(oldbrainfix_core::cards::axt_file_name(name)),
+            pair[1],
+            "{name:?}"
+        );
+    }
+    assert_eq!(names.len(), 12);
+    // Ben reads her file as the Dart core reads it, and opens its card.
+    let bytes =
+        std::fs::read(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/axt/profile.axt"))?;
+    let utc = |at: DateTime<Utc>| at.naive_utc();
+    let file = ben.axt_read(&bytes, &utc)?.map_err(|_| "no AXT file")?;
+    assert_eq!(
+        json!({
+            "sender": file.sender,
+            "records": file.records.len(),
+            "asks": file.asks,
+            "profileCards": file.profile_cards,
+        }),
+        fixture["read"]
+    );
+    let opened: Vec<Value> = ben
+        .axt_open_profiles(&file)?
+        .into_iter()
+        .map(|o| json!({"taken": o.taken.name(), "id": o.id, "offerBack": o.offer_back}))
+        .collect();
+    assert_eq!(json!(opened), fixture["opened"]);
+    assert_eq!(card_people(&ben)?, fixture["people"]);
+    let keys: serde_json::Map<String, Value> = ben
+        .local_settings_with_prefix("key:")?
+        .into_iter()
+        .map(|(k, v)| (k, json!(v)))
+        .collect();
+    assert_eq!(Value::Object(keys), fixture["keys"]);
+    Ok(())
+}
+
 // ---------------------------------------------------------------- Packs
 
 /// A Pack's tree item in the shape of the generator's `item`.
@@ -12428,6 +13463,55 @@ fn packs_go_as_the_dart_core_makes_and_opens_them() -> TestResult {
     Ok(())
 }
 
+/// What the generator's `backup-notes` fixture reads of the Account `id`
+/// of `store` taken back (`_takenAccountOf`, obf-1383, obf-1391).
+fn taken_account_of(store: &Store, id: &str) -> Result<Value, Box<dyn std::error::Error>> {
+    use oldbrainfix_core::account_notes::{AccountNotes, transaction_keys};
+    use oldbrainfix_core::account_statements::AccountStatements;
+    let accounts = AccountNotes::new(store);
+    let account = accounts.by_note(id)?;
+    let card = account.as_ref().and_then(|a| a.card.as_ref());
+    let card = card.map(|c| {
+        json!({
+            "number": c.number,
+            "expiry": c.expiry,
+            "nameOnCard": c.name_on_card,
+            "code": c.code,
+        })
+    });
+    let transactions: Vec<Value> = accounts
+        .transactions(id)?
+        .iter()
+        .map(|t| {
+            json!({
+                "date": t.date.to_string(),
+                "amount": t.amount,
+                "payee": t.payee,
+                "category": t.category,
+                "text": t.text,
+            })
+        })
+        .collect();
+    let mut removed = Vec::new();
+    for t in accounts.removed_transactions(id)? {
+        removed.push(json!({
+            "date": t.date.to_string(),
+            "amount": t.amount,
+            "written": dart_iso(t.written),
+            "trashed": store.current(&t.id, transaction_keys::TRASHED)?,
+        }));
+    }
+    let columns = AccountStatements::new(store).import_columns(id)?;
+    Ok(json!({
+        "mine": account.map(|a| a.is_mine),
+        "card": card,
+        "balance": accounts.balance(id)?,
+        "transactions": transactions,
+        "removed": removed,
+        "columns": columns.map(|c| c.encode()),
+    }))
+}
+
 #[test]
 fn notes_are_taken_back_from_a_backup_as_the_dart_core_takes_them() -> TestResult {
     use oldbrainfix_core::backup::{Problem, add_notes, open_notes, read_header, unlock};
@@ -12500,6 +13584,102 @@ fn notes_are_taken_back_from_a_backup_as_the_dart_core_takes_them() -> TestResul
     assert_eq!(
         json!({"areas": added.areas, "notes": added.notes}),
         expected["added"]
+    );
+    // Her Accounts as they were: Mine as before, card and Transactions.
+    let mut taken = serde_json::Map::new();
+    for text in ["Visa", "Giro"] {
+        let id = newest_note(&ada, text)?.ok_or("the Account taken back")?;
+        taken.insert(text.to_string(), taken_account_of(&ada, &id)?);
+    }
+    assert_eq!(Value::Object(taken), expected["accounts"]);
+    // Anna as she was: a Person with her fields, holding the Giro.
+    let back = newest_note(&ada, "Anna Weber")?.ok_or("Anna taken back")?;
+    let held = newest_note(&ada, "Giro")?.ok_or("the Giro taken back")?;
+    let mut fields = Vec::new();
+    for key in oldbrainfix_core::person_notes::keys::ALL {
+        if let Some(value) = ada.current(&back, key)? {
+            fields.push(json!([key, value]));
+        }
+    }
+    let holders: Vec<String> = oldbrainfix_core::account_notes::AccountNotes::new(&ada)
+        .holders_of(&held, &HashSet::new())?
+        .into_iter()
+        .map(|h| h.name)
+        .collect();
+    let kind = oldbrainfix_core::note_kinds::NoteKind::of(&ada, &back)?;
+    // Her birthday Routine marked, on her birthday (obf-1390).
+    let mut birthday_routines = Vec::new();
+    for r in oldbrainfix_core::routines::Routines::new(&ada).of_note(&back)? {
+        let mark = ada.current(&r.id, oldbrainfix_core::routines::keys::BIRTHDAY)?;
+        if let Some(mark) = mark {
+            let times: Vec<String> = r.schedule.times.iter().map(|t| t.to_string()).collect();
+            birthday_routines.push(json!([
+                mark,
+                r.schedule.start.to_string(),
+                times.join(","),
+                r.schedule.rule.as_ref().map(|rule| rule.format()),
+            ]));
+        }
+    }
+    // Bert's fields unseen on his Plain Note (obf-1390).
+    let once = match newest_note(&ada, "Bert")? {
+        Some(once) => {
+            let mut fields = Vec::new();
+            for key in oldbrainfix_core::person_notes::keys::ALL {
+                if let Some(value) = ada.current(&once, key)? {
+                    fields.push(json!([key, value]));
+                }
+            }
+            let kind = oldbrainfix_core::note_kinds::NoteKind::of(&ada, &once)?;
+            json!({"kind": kind_name(kind), "fields": fields})
+        }
+        None => Value::Null,
+    };
+    // The Relations the copies hold, each to a copy (obf-1390).
+    let mut relations = serde_json::Map::new();
+    for text in ["Anna Weber", "Bert", "Call the vet"] {
+        let id = newest_note(&ada, text)?.unwrap_or_default();
+        let held: Vec<Value> = oldbrainfix_core::relations::Relations::new(&ada)
+            .held_by(&id)?
+            .into_iter()
+            .map(|r| json!([r.kind, r.note, r.target]))
+            .collect();
+        relations.insert(text.to_string(), Value::Array(held));
+    }
+    assert_eq!(
+        json!({
+            "kind": kind_name(kind),
+            "fields": fields,
+            "holders": holders,
+            "birthdayRoutines": birthday_routines,
+            "once": once,
+            "relations": relations,
+        }),
+        expected["person"]
+    );
+    // The Training's parts in their order by the copies, the bike left
+    // out, and Bert's Amend linking to the vet's copy and to the bike as
+    // before (obf-1391).
+    let ties = oldbrainfix_core::relations::Relations::new(&ada);
+    let training = newest_note(&ada, "Training")?.ok_or("the Training taken back")?;
+    let bert = newest_note(&ada, "Bert")?.ok_or("Bert taken back")?;
+    let parts: Vec<String> = ties
+        .parts_of(&training, &HashSet::new())?
+        .into_iter()
+        .map(|p| p.other.id)
+        .collect();
+    let sections: Vec<String> = Notes::new(&ada)
+        .sections(&bert)?
+        .into_iter()
+        .map(|s| s.text)
+        .collect();
+    assert_eq!(
+        json!({
+            "partsOrder": ties.parts_order_of(&training)?,
+            "parts": parts,
+            "sections": sections,
+        }),
+        expected["whole"]
     );
     let names: serde_json::Map<String, Value> = Places::new(&ada)
         .areas()?
@@ -12701,13 +13881,15 @@ fn transcripts_are_guarded_as_the_dart_core_guards_them() -> TestResult {
 
 // ---------------------------------------------------------- Kind filter
 
-/// The generator's `kind_filters.json` (obf-1299): the words of each
-/// language and queries read into their Kind and words as the Dart core
-/// reads them.
+/// The generator's `kind_filters.json` (obf-1299, obf-1360): the words
+/// of each language, the names the queries may name, and queries read
+/// into their filters and words as the Dart core reads them.
 #[test]
 fn kind_filters_are_read_as_the_dart_core_reads_them() -> TestResult {
-    use oldbrainfix_core::kind_filter::{LANGUAGES, parse, typed};
+    use oldbrainfix_core::findings::fold;
+    use oldbrainfix_core::kind_filter::{Field, FilterNames, LANGUAGES, parse, typed};
     use oldbrainfix_core::note_kinds::NoteKind;
+    use std::collections::{HashMap, HashSet};
     fn name(kind: NoteKind) -> &'static str {
         match kind {
             NoteKind::Plain => "plain",
@@ -12720,20 +13902,33 @@ fn kind_filters_are_read_as_the_dart_core_reads_them() -> TestResult {
             NoteKind::Account => "account",
         }
     }
+    fn field_name(field: Field) -> &'static str {
+        match field {
+            Field::Kind => "kind",
+            Field::Area => "area",
+            Field::Topic => "topic",
+            Field::Tag => "tag",
+        }
+    }
     let fixture = read_json(&fixtures().join("kind_filters.json"))?;
     let languages = fixture["languages"].as_object().ok_or("languages")?;
     assert_eq!(languages.len(), LANGUAGES.len());
     for language in &LANGUAGES {
         let theirs = &languages[language.code];
-        assert_eq!(theirs["prefix"].as_str(), Some(language.prefix));
+        let fields: serde_json::Map<String, Value> = language
+            .fields
+            .iter()
+            .map(|(field, word)| (field_name(*field).to_string(), json!(word)))
+            .collect();
+        assert_eq!(theirs["fields"], Value::Object(fields), "{}", language.code);
         let words: serde_json::Map<String, Value> = language
-            .words
+            .kinds
             .iter()
             .map(|(kind, word)| (name(*kind).to_string(), json!(word)))
             .collect();
         assert_eq!(theirs["words"], Value::Object(words), "{}", language.code);
         let typed_words: serde_json::Map<String, Value> = language
-            .words
+            .kinds
             .iter()
             .map(|(kind, _)| (name(*kind).to_string(), json!(typed(*kind, language.code))))
             .collect();
@@ -12744,15 +13939,50 @@ fn kind_filters_are_read_as_the_dart_core_reads_them() -> TestResult {
             language.code
         );
     }
+    let listed = |key: &str| -> Result<Vec<String>, Box<dyn std::error::Error>> {
+        Ok(fixture["names"][key]
+            .as_array()
+            .ok_or("names")?
+            .iter()
+            .filter_map(|n| n.as_str().map(str::to_string))
+            .collect())
+    };
+    let by_name = |names: Vec<String>| -> HashMap<String, HashSet<String>> {
+        names
+            .into_iter()
+            .map(|n| {
+                let folded = fold(&n);
+                (n, HashSet::from([folded]))
+            })
+            .collect()
+    };
+    let names = FilterNames {
+        areas: by_name(listed("areas")?),
+        topics: by_name(listed("topics")?),
+        area_of_topic: HashMap::new(),
+        tags: listed("tags")?.iter().map(|t| fold(t)).collect(),
+    };
     let cases = fixture["cases"].as_array().ok_or("cases")?;
-    assert!(cases.len() >= 20);
+    assert!(cases.len() >= 50);
     for case in cases {
         let query = case["query"].as_str().ok_or("query")?;
-        let filter = parse(query);
+        let read = parse(query, &names);
+        let filters: Vec<Value> = read
+            .filters
+            .iter()
+            .map(|f| {
+                json!({
+                    "field": field_name(f.field),
+                    "include": f.include,
+                    "kinds": f.kinds.iter().map(|k| name(*k)).collect::<Vec<_>>(),
+                    "values": f.values,
+                })
+            })
+            .collect();
         let ours = json!({
-            "kind": filter.kind.map(name),
+            "filters": filters,
             "query": query,
-            "words": filter.words,
+            "words": read.words,
         });
         assert_eq!(&ours, case, "{query:?}");
     }
@@ -12816,6 +14046,48 @@ fn texts_are_paged_as_the_dart_core_pages_them() -> TestResult {
             .collect();
         let ours = json!({ "formatted": formatted, "pages": pages, "text": text });
         assert_eq!(&ours, case, "{text:?}");
+    }
+    Ok(())
+}
+
+/// The generator's `date_styles.json` (obf-1328, obf-1377, ADR 0094):
+/// each date style's value in the log in the order offered, what values
+/// read as, and the fixed form of every two letters as a region, as the
+/// Dart core has them, so both region tables are compared whole.
+#[test]
+fn dates_are_written_in_the_forms_the_dart_core_writes_them() -> TestResult {
+    use oldbrainfix_core::{DateStyle, date_style_of_region};
+    let fixture = read_json(&fixtures().join("date_styles.json"))?;
+    let styles: Vec<&str> = DateStyle::ALL.iter().map(|style| style.wire()).collect();
+    assert_eq!(fixture["styles"], json!(styles));
+    let reads = fixture["reads"].as_array().ok_or("reads")?;
+    assert!(reads.len() >= 10);
+    for read in reads {
+        let value = read["value"].as_str();
+        assert_eq!(
+            json!(DateStyle::of(value).wire()),
+            read["style"],
+            "{value:?}"
+        );
+    }
+    let regions = fixture["regions"].as_object().ok_or("regions")?;
+    assert_eq!(regions.len(), 26 * 26);
+    for (region, style) in regions {
+        assert_eq!(
+            &json!(date_style_of_region(Some(region.as_str())).map(DateStyle::wire)),
+            style,
+            "{region}"
+        );
+    }
+    let cases = fixture["cases"].as_array().ok_or("cases")?;
+    assert!(!cases.is_empty());
+    for case in cases {
+        let region = case["region"].as_str().ok_or("region")?;
+        assert_eq!(
+            json!(date_style_of_region(Some(region)).map(DateStyle::wire)),
+            case["style"],
+            "{region:?}"
+        );
     }
     Ok(())
 }
@@ -14906,6 +16178,169 @@ fn rings_go_in_packs_as_the_dart_core_makes_and_opens_them() -> TestResult {
     Ok(())
 }
 
+/// The newest Note of `store` whose text is `text`, by id, as the
+/// generator's `_newestNote`.
+fn newest_note(store: &Store, text: &str) -> Result<Option<String>, Box<dyn std::error::Error>> {
+    Ok(Notes::new(store)
+        .all()?
+        .into_iter()
+        .filter(|n| n.text == text)
+        .map(|n| n.id)
+        .max())
+}
+
+/// What the generator's `pack-accounts` fixture reads of the Note `id`
+/// of `store` (`_packAccountOf`).
+fn pack_account_of(store: &Store, id: &str) -> Result<Value, Box<dyn std::error::Error>> {
+    use oldbrainfix_core::account_notes::AccountNotes;
+    use oldbrainfix_core::relations::Relations;
+    let accounts = AccountNotes::new(store);
+    let relations = Relations::new(store);
+    let account = accounts.by_note(id)?.map(|a| {
+        json!({
+            "iban": a.iban,
+            "ibanValid": a.iban_valid(),
+            "bic": a.bic,
+            "holder": a.holder,
+            "currency": a.currency,
+            "mine": a.is_mine,
+            "card": a.card.is_some(),
+        })
+    });
+    let holds: Vec<Value> = relations
+        .held_by(id)?
+        .into_iter()
+        .map(|r| json!([r.kind, r.target]))
+        .collect();
+    let held_by: Vec<Value> = relations
+        .pointing_at(id)?
+        .into_iter()
+        .map(|r| json!([r.kind, r.holder]))
+        .collect();
+    Ok(json!({
+        "id": id,
+        "account": account,
+        "transactions": accounts.transactions(id)?.len(),
+        "holds": holds,
+        "heldBy": held_by,
+    }))
+}
+
+#[test]
+fn accounts_go_in_packs_as_the_dart_core_makes_and_opens_them() -> TestResult {
+    use oldbrainfix_core::account_notes::AccountNotes;
+    use oldbrainfix_core::packs::{EXTENSION, item_keys};
+    let dir = fixtures().join("pack-accounts");
+    let expected = read_json(&dir.join("expected.json"))?;
+    let clock = held_clock("2026-01-10T12:00:00.000Z")?;
+    let held = clock.clone();
+    let ada = Store::in_memory(Box::new(move || *held.lock()), || Ok(writer_key()))?;
+    ada.set_local_setting("author", "Ada")?;
+    insert_lines(&ada, &dir.join("sender.jsonl"))?;
+    let held = clock.clone();
+    let mut ben = Store::in_memory(Box::new(move || *held.lock()), || Ok(joiner_key()))?;
+    ben.set_local_setting("author", "Ben")?;
+
+    let people = Places::new(&ada)
+        .areas()?
+        .into_iter()
+        .find(|a| a.name == "People")
+        .ok_or("People")?;
+    let pack = ada.pack_of(&people.id, &HashSet::new())?;
+    let items: Vec<Value> = pack.tree().iter().map(pack_item_json).collect();
+    assert_eq!(json!(items), expected["items"]);
+    assert_eq!(json!(pack.size(&pack.all_keys())), expected["allSize"]);
+    assert_eq!(
+        json!(pack.size(&pack.export_ticks())),
+        expected["startSize"]
+    );
+    let file = ada.write_pack(&pack, &pack.all_keys(), false)?;
+    assert!(file == std::fs::read(dir.join(format!("pack.{EXTENSION}")))?);
+    let text = String::from_utf8(file.clone())?;
+    for (leak, found) in expected["leaks"].as_object().ok_or("leaks")? {
+        assert_eq!(json!(text.contains(leak.as_str())), *found, "{leak}");
+    }
+
+    // Ben adds it as the Dart core does: the Accounts not Mine, the
+    // Relation between his copies.
+    *clock.lock() = parse_time("2026-01-11T18:00:00.000Z")?;
+    let wall = |at: DateTime<Utc>| at.naive_utc();
+    counted_ids(&mut ben, 0x1100);
+    let opened = ben.open_pack(&file)?.map_err(|e| e.name())?;
+    let accounts: Vec<Value> = opened
+        .pack
+        .notes
+        .iter()
+        .map(|n| n.account.as_ref().map_or(Value::Null, |a| a.to_json()))
+        .collect();
+    assert_eq!(json!(accounts), expected["accounts"]);
+    let relations: Vec<Value> = opened
+        .pack
+        .relations
+        .iter()
+        .map(|r| json!([r.from, r.to]))
+        .collect();
+    assert_eq!(json!(relations), expected["relations"]);
+    let mark = ben.current_seq()?;
+    let all = opened.pack.all_keys();
+    ben.add_pack(&opened, &all, true, &wall, "Pack", "From a Pack")?;
+    assert_eq!(
+        lines_after(&ben, mark)?,
+        lines_of(&dir.join("added.jsonl"))?
+    );
+    let texts = [
+        "Anna Weber",
+        "Sparkasse",
+        "DE88 3704 0044 0532 0130 00",
+        "Visa",
+    ];
+    let read = |ben: &Store| -> Result<Value, Box<dyn std::error::Error>> {
+        let mut out = serde_json::Map::new();
+        for text in texts {
+            if let Some(id) = newest_note(ben, text)? {
+                out.insert(text.to_string(), pack_account_of(ben, &id)?);
+            }
+        }
+        Ok(Value::Object(out))
+    };
+    assert_eq!(read(&ben)?, expected["added"]);
+    let held = newest_note(&ben, "Sparkasse")?.unwrap_or_default();
+    let holders: Vec<String> = AccountNotes::new(&ben)
+        .holders_of(&held, &HashSet::new())?
+        .into_iter()
+        .map(|h| h.name)
+        .collect();
+    assert_eq!(json!(holders), expected["holders"]);
+    for (query, found) in expected["search"].as_object().ok_or("search")? {
+        let got: Vec<String> = Search::new(&ben)
+            .notes(query, None)?
+            .into_iter()
+            .map(|n| n.id)
+            .collect();
+        assert_eq!(json!(got), *found, "{query}");
+    }
+
+    // Again without the Person: the Relation stays out.
+    counted_ids(&mut ben, 0x1200);
+    let mark = ben.current_seq()?;
+    let person = opened
+        .pack
+        .notes
+        .iter()
+        .position(|n| n.text == "Anna Weber")
+        .ok_or("Anna Weber")?;
+    let ticks = opened
+        .pack
+        .tick(&opened.pack.all_keys(), &item_keys::note(person), false);
+    ben.add_pack(&opened, &ticks, true, &wall, "Pack", "From a Pack")?;
+    assert_eq!(
+        lines_after(&ben, mark)?,
+        lines_of(&dir.join("unticked.jsonl"))?
+    );
+    assert_eq!(read(&ben)?, expected["unticked"]);
+    Ok(())
+}
+
 /// What the generator's `sent-shopping` fixture reads of the Note `id`.
 fn read_shopping_of(store: &Store, id: &str) -> Result<Value, Box<dyn std::error::Error>> {
     let note = Notes::new(store).by_id(id)?.ok_or("the Note")?;
@@ -15716,5 +17151,43 @@ fn logins_go_out_as_the_dart_core_exports_them() -> TestResult {
         }
     }
     assert_eq!(Value::Object(held_logins), expected["logins"]);
+    Ok(())
+}
+
+/// Each Mail of `mail/inputs` reads into what the Dart core read it into
+/// (obf-1323): its key, subject, sender, date, format and Note text, and
+/// its photos and files by SHA-256 and size.
+#[test]
+fn mails_read_as_the_dart_core_reads_them() -> TestResult {
+    use sha2::{Digest, Sha256};
+    let dir = fixtures().join("mail");
+    let expected = read_json(&dir.join("mail.json"))?;
+    let expected = expected.as_object().ok_or("mail.json is an object")?;
+    assert!(!expected.is_empty());
+    let blob =
+        |bytes: &[u8]| json!({"sha256": hex::encode(Sha256::digest(bytes)), "size": bytes.len()});
+    for (name, want) in expected {
+        let raw = std::fs::read(dir.join("inputs").join(name))?;
+        let got = match oldbrainfix_core::MailNote::read(&raw) {
+            None => Value::Null,
+            Some(mail) => json!({
+                "cut": mail.cut,
+                "date": mail.date.map(dart_iso),
+                "files": mail.files.iter().map(|f| {
+                    let mut file = blob(&f.bytes);
+                    file["mediaType"] = json!(f.media_type);
+                    file["name"] = json!(f.name);
+                    file
+                }).collect::<Vec<_>>(),
+                "format": mail.format,
+                "from": mail.from,
+                "key": mail.key,
+                "photos": mail.photos.iter().map(|p| blob(p.as_slice())).collect::<Vec<_>>(),
+                "subject": mail.subject,
+                "text": mail.text(),
+            }),
+        };
+        assert_eq!(&got, want, "{name}");
+    }
     Ok(())
 }

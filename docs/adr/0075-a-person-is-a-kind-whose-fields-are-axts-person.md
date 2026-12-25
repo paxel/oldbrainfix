@@ -37,7 +37,7 @@ The model is ready for them; nothing of them is built here.
 - Birthday reminders (obf-1243) read `person:birthday`, with and without its year: built, see ADR 0076.
 - "Met with" (obf-1244) relates a Note to a Person with the Relation `oldbrainfix.met` (ADR 0072): built, see below.
 - An Import of contacts and vCards (obf-1242) writes these fields and files into the Area for people: built, see ADR 0077. AXT import and export of a Person map AXT's `Person` field by field: its `display_name` the Name, its `notes` the Description, its relations the Relations (ADR 0072), company, role, website and photo an extension of the app's own. AXT import is built (obf-1033, ADR 0085): a `Person` becomes a Person with its name parts, birthday, phones, emails and addresses, its relations Relations; AXT export of a Person is not yet.
-- A Pack, a Sent Item, Share to an app, the vault and an AXT export still carry a Person as a Plain Note of its Name and Description, without its fields, as a Relation is not carried yet (ADR 0072). A Backup holds everything. A Note's History does not list the changes of its fields yet; they stay in the log.
+- A Pack, a Sent Item, Share to an app, the vault and an AXT export still carry a Person as a Plain Note of its Name and Description, without its fields, as a Relation is not carried yet (ADR 0072). A Backup holds everything; its Notes taken back and a Legacy space's Area taken over bring a Person back as a Person with its fields since obf-1382 (below). A Note's History does not list the changes of its fields yet; they stay in the log.
 
 ## Considered Options
 
@@ -77,3 +77,7 @@ Amended by obf-1244 (#576, Q11 of 2026-12-06): "Met with someone…" on the New 
 ## Joining two Persons (obf-1281)
 
 Amended by ADR 0087: a Person still never merges, but two Persons that are one are joined on the People page, field by field; the other moves to the trash, its Routines, Relations and app links moved to the kept one.
+
+## Taken back from a Backup and taken over from a Legacy space (obf-1382)
+
+Amended by obf-1382 (#718, ADR 0092): a Person taken back from the person's own Backup came back a Plain Note, though the Notes taken back from a Backup come back whole (ADR 0064). Both ways now bring it back a Person: its kind of a new making and every field that held a value, written as it was (`PersonWhole`), its picture where its photo came along. Its birthday writes no Routine on the way back: as first built, the Backup's way brought the birthday Routine as an ordinary Routine, without the mark that ties it to the birthday, so a birthday changed later made a second Routine, and a Legacy space's Routines stayed in the space. Since obf-1390 both ways bring the birthday Routine with its mark, the fields a Note that was a Person once holds unseen, and its Relations to the other Notes that come along (ADR 0092). A Pack's file still carries a Person as a Plain Note.

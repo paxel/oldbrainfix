@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import 'l10n.dart';
+import 'dates.dart';
 import 'look.dart';
 import 'note_editor_screen.dart';
 import 'routine_editor_screen.dart';
@@ -462,14 +463,13 @@ class _CardSessionState extends State<CardSession> {
       for (final today in _sessions.today(deviceWallClock))
         if (today.session.noteId == widget.noteId) today,
     ];
-    final first = MaterialLocalizations.of(context).firstDayOfWeekIndex;
     _weeks = runs.isEmpty
         ? const []
         : sessionWeeks(
             Routines(_store),
             runs,
             today: Day.today(_store.clock(), deviceWallClock),
-            weekStart: first == 0 ? DateTime.sunday : first,
+            weekStart: weekStartOf(context),
             weeks: CardSession.weeks,
           );
   }

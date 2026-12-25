@@ -13,7 +13,8 @@ use chrono::{DateTime, Utc};
 use egui::{Color32, RichText, Role, Sense, Ui, WidgetInfo};
 use oldbrainfix_core::schedule::WallClock;
 use oldbrainfix_core::{
-    Adherence, ClockTime, Day, DayTally, DoneTiming, HistoryEntry, OccurrenceStatus, RoutineHistory,
+    Adherence, ClockTime, Day, DayTally, DoneTiming, HistoryEntry, OccurrenceStatus,
+    PersonSettings, RoutineHistory, Store,
 };
 
 use crate::app::{embossed, list_scroll};
@@ -40,10 +41,27 @@ pub struct HistoryShown {
     pub tomorrow: BTreeSet<String>,
 }
 
+/// The week's first day, 1 for Monday to 7 for Sunday (obf-1376): the
+/// person's First day of the week in `store`, else the one of `region`,
+/// the ISO country code the system reports, else as `t`'s language
+/// starts it ([`language_week_start`]), as the phone's `weekStartOf`.
+pub fn week_start(store: &Store, t: &L10n, region: Option<&str>) -> oldbrainfix_core::Result<u32> {
+    Ok(PersonSettings::new(store)
+        .week_start(region)?
+        .unwrap_or_else(|| language_week_start(t)))
+}
+
+/// The week's first day of `region` ([`oldbrainfix_core::first_day_of_region`]),
+/// else as `t`'s language starts it: what "As this computer's region"
+/// names (obf-1376).
+pub fn region_week_start(t: &L10n, region: Option<&str>) -> u32 {
+    oldbrainfix_core::first_day_of_region(region).unwrap_or_else(|| language_week_start(t))
+}
+
 /// The week's first day in `t`'s language, 1 for Monday to 7 for
 /// Sunday, as the phone takes it from its locale: Monday in German,
 /// Sunday in English.
-pub fn week_start(t: &L10n) -> u32 {
+pub fn language_week_start(t: &L10n) -> u32 {
     match t.locale() {
         "de" => 1,
         _ => 7,

@@ -26,6 +26,10 @@ abstract final class ShoppingKeys {
   /// code.
   static const reappear = 'reappear';
 
+  /// On the Note of a Shopping List (obf-1358): the reappear time its new
+  /// Lines get, a [Reappear]'s code; absent or null for Once.
+  static const newReappear = 'newReappear';
+
   /// On the user's own `agenda:<note id>` entity
   /// ([ChecklistKeys.agendaPrefix]), beside a Checklist's field: how the
   /// Shopping List shows on their Agenda (#186), a [ShoppingOnAgenda]'s
@@ -72,11 +76,11 @@ final class Reappear {
     return Reappear._(count, unit, false);
   }
 
-  /// None: a checked Line stays struck until a time is set. What a new
-  /// Line gets.
+  /// None: a checked Line stays struck until a time is set.
   static const unset = Reappear._(0, null, false);
 
-  /// Gone once checked.
+  /// Gone once checked. What a new Line gets (obf-1356) until its list
+  /// says otherwise (obf-1358).
   static const once = Reappear._(0, null, true);
 
   /// What a Line without a reappear time, or with one not known here,
@@ -1038,12 +1042,66 @@ class ShoppingLists {
     store.append(lineId, ChecklistKeys.text, StoredText.plain(named).encode());
   }
 
+  /// The reappear time the new Lines of the Shopping List of [noteId]
+  /// get (obf-1358): Once until it is set, a code not known here one
+  /// week, as on a Line.
+  Reappear newReappear(String noteId) =>
+      switch (store.current(noteId, ShoppingKeys.newReappear)) {
+        null => Reappear.once,
+        final code => Reappear.read(code),
+      };
+
+  /// Whether this Device may set the reappear time of the new Lines of
+  /// the Shopping List of [noteId]: one not in the trash nor merged, as
+  /// it may change the Note.
+  bool maySetNewReappear(String noteId) =>
+      mayShowOnAgenda(noteId) && store.mayChange(noteId);
+
+  /// Sets the reappear time the Lines added to the Shopping List of
+  /// [noteId] from now on get (obf-1358); the Lines it has keep theirs.
+  /// The same again writes nothing.
+  void setNewReappear(String noteId, Reappear reappear) {
+    if (making(noteId) == null) {
+      throw ArgumentError.value(noteId, 'noteId', 'not a Shopping List');
+    }
+    if (!maySetNewReappear(noteId)) {
+      throw StateError('may not change $noteId');
+    }
+    if (newReappear(noteId) == reappear) return;
+    store.append(noteId, ShoppingKeys.newReappear, reappear.code);
+  }
+
   /// Sets how long the Line [lineId] stays struck once checked.
   void setReappear(String lineId, Reappear reappear) {
     final fields = _requireEditable(lineId);
     if (Reappear.read(fields[ShoppingKeys.reappear]) == reappear) return;
     store.append(lineId, ShoppingKeys.reappear, reappear.code);
   }
+
+  /// Sets the reappear time of each of the Lines [lineIds] in one batch
+  /// (obf-1359): of those that show and this Device may change; the
+  /// others, and those that have it already, stay as they are. The ids
+  /// written, in the order given.
+  List<String> setReappearOf(Iterable<String> lineIds, Reappear reappear) =>
+      store.batch(() {
+        final written = <String>[];
+        for (final id in {...lineIds}) {
+          final Map<String, String?> fields;
+          try {
+            fields = _requireEditable(id);
+          } on ArgumentError {
+            continue;
+          } on StateError {
+            continue;
+          }
+          if (Reappear.read(fields[ShoppingKeys.reappear]) == reappear) {
+            continue;
+          }
+          store.append(id, ShoppingKeys.reappear, reappear.code);
+          written.add(id);
+        }
+        return written;
+      });
 
   /// Moves the open Line [lineId] to just before the open Line [before],
   /// or after the open Lines (#283): its key goes where [add] puts a new
@@ -1190,8 +1248,8 @@ class ShoppingLists {
     );
   }
 
-  /// Writes a new Line, inside a batch, with the reappear time new Lines
-  /// get; returns its id.
+  /// Writes a new Line, inside a batch, with the reappear time the new
+  /// Lines of its list get ([newReappear]); returns its id.
   String _writeLine(
     String noteId,
     String making,
@@ -1210,7 +1268,12 @@ class ShoppingLists {
       checked: checked,
       date: now,
     );
-    store.append(id, ShoppingKeys.reappear, Reappear.unset.code, date: now);
+    store.append(
+      id,
+      ShoppingKeys.reappear,
+      newReappear(noteId).code,
+      date: now,
+    );
     return id;
   }
 

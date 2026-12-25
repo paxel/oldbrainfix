@@ -13,7 +13,8 @@ use crate::store::Store;
 use crate::sync::{BLOB_KINDS, split_blob_ref};
 
 /// What "Empty the trash now" removes, or removed, as the Dart core's
-/// `TrashEmptied`: the Notes and the Routines and Reminders by id, in
+/// `TrashEmptied`: the Notes, the Routines and Reminders and the Amends'
+/// Sections (obf-1349) by id, in
 /// the order they are purged, and the files of those Notes whose bytes
 /// left this Device.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -23,6 +24,8 @@ pub struct TrashEmptied {
     /// The Routines and Reminders, those trashed with their Note
     /// included.
     pub routines: Vec<String>,
+    /// The Amends' Sections deleted on their own (obf-1349).
+    pub sections: Vec<String>,
     /// The photos, recordings and attached files whose bytes were let
     /// go, as `photo/<hash>`, `audio/<hash>` and `file/<hash>`, sorted;
     /// none for [`Trash::to_empty`].
@@ -32,7 +35,7 @@ pub struct TrashEmptied {
 impl TrashEmptied {
     /// Whether nothing is, or was, removed.
     pub fn is_empty(&self) -> bool {
-        self.notes.is_empty() && self.routines.is_empty()
+        self.notes.is_empty() && self.routines.is_empty() && self.sections.is_empty()
     }
 }
 
@@ -61,6 +64,7 @@ impl<'a> Trash<'a> {
         Ok(TrashEmptied {
             notes: self.notes()?,
             routines: self.routines()?,
+            sections: Notes::new(self.store).purgeable_sections(None)?,
             blobs: Vec::new(),
         })
     }
@@ -159,6 +163,13 @@ impl<'a> Trash<'a> {
                             purged.push(section.id);
                         }
                     }
+                    // Its Sections in the trash go with it (obf-1349).
+                    for section in notes.trashed_sections_of(id)? {
+                        if self.store.may_change(&section)? {
+                            self.store.append(&section, note_keys::TYPE, None, None)?;
+                            purged.push(section);
+                        }
+                    }
                     self.store.append(id, note_keys::TYPE, None, None)?;
                     purged.push(id.clone());
                     gone.push(id.clone());
@@ -194,6 +205,33 @@ impl<'a> Trash<'a> {
                 Ok((gone, held))
             })?;
             emptied.routines.extend(gone);
+            refs.extend(held);
+        }
+        // An Amend's Section deleted on its own (obf-1349); one whose
+        // Note was purged above went with it.
+        let selected = notes.purgeable_sections(None)?;
+        for ids in selected.chunks(PER_BATCH) {
+            if !next() {
+                return Ok(());
+            }
+            let (gone, held) = self.store.batch(|| {
+                let mut gone = Vec::new();
+                for id in ids {
+                    if self.still_purgeable(
+                        id,
+                        (note_keys::TYPE, note_keys::TYPE_SECTION),
+                        note_keys::TRASHED,
+                        &|id| self.store.may_change(id),
+                    )? {
+                        self.store.append(id, note_keys::TYPE, None, None)?;
+                        gone.push(id.clone());
+                    }
+                }
+                // Its photos and recordings go as a Note's do.
+                let held = self.refs_of(&gone)?;
+                Ok((gone, held))
+            })?;
+            emptied.sections.extend(gone);
             refs.extend(held);
         }
         Ok(())

@@ -31,7 +31,14 @@ type Read = (i64, Result<Counted, String>);
 pub fn count(store: &Store) -> Result<Counted, String> {
     Trash::new(store)
         .to_empty()
-        .map(|to| (to.notes.len(), to.routines.len()))
+        // An Amend's Section counts with the Notes, as part of one
+        // (obf-1349).
+        .map(|to| {
+            (
+                to.notes.len().saturating_add(to.sections.len()),
+                to.routines.len(),
+            )
+        })
         .map_err(|e| e.to_string())
 }
 
@@ -39,7 +46,12 @@ pub fn count(store: &Store) -> Result<Counted, String> {
 pub fn empty(store: &Store) -> Emptied {
     Trash::new(store)
         .empty()
-        .map(|gone| (gone.notes.len(), gone.routines.len()))
+        .map(|gone| {
+            (
+                gone.notes.len().saturating_add(gone.sections.len()),
+                gone.routines.len(),
+            )
+        })
         .map_err(|e| e.to_string())
 }
 

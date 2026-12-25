@@ -1,0 +1,722 @@
+<!-- page: title="Sicherungen, Sperren und Privatsphäre" track="compendium" order=9 summary="Sicherungen, Sperren und Privatsphäre ausführlich: Passphrase und Wiederherstellungsblatt, wiederherstellen und Notizen zurückholen, wöchentliche Sicherung und Google-Sicherung, Nachlasskontakte, App-Sperre und Bereichssperren, Zugänge und Einmalcodes, Vor KI verborgen, Blockieren, wo deine Daten liegen, und Feedback, mit Beispielen." -->
+<p class="lede">
+  Diese Seite erklärt ausführlich, wie verschlüsselte <a href="../reference/glossary.html#backup">Sicherungen</a>
+  arbeiten und wie du deine <a href="../reference/glossary.html#note">Notizen</a> aus ihnen
+  zurückbekommst, wie jemand, dem du vertraust, sie später öffnen kann, wie die Sperren des Handys
+  arbeiten, wie die App Passwörter aufbewahrt, wie du Notizen von der KI und von anderen fernhältst,
+  und was die App wo aufbewahrt. Die Seite
+  <a href="../guide/backups-locks-and-privacy.html">Sicherungen, Sperren und Privatsphäre</a> der
+  Anleitung zeigt dasselbe in Kürze. Am Ende jedes Teils stehen Beispiele, bei manchen auch technische
+  Details.
+</p>
+
+<compendium-section name="set-up">
+<h2>Sicherungen einrichten</h2>
+<p>
+  Eine Sicherung ist eine verschlüsselte Datei. Sie enthält all deine
+  <a href="../reference/glossary.html#area">Bereiche</a>, Notizen, Fotos, Sprachaufnahmen,
+  <a href="../reference/glossary.html#routine">Routinen</a> und ihren Verlauf. Sie enthält auch die
+  Einstellungen des <a href="../reference/glossary.html#device">Geräts</a>, das sie geschrieben hat,
+  außer den wenigen, die an dieses Gerät gebunden sind. Nur deine Passphrase öffnet sie, oder der
+  Wiederherstellungsschlüssel auf dem
+  <a href="../reference/glossary.html#recovery-sheet">Wiederherstellungsblatt</a>.
+</p>
+<compendium-frame device="desktop" frame="compendium/backups-locks-and-privacy/open-backup" alt="Eine geöffnete Sicherung am Desktop mit zwei angehakten Dingen zum Zurückholen">Hake an, was aus der Sicherung zurückkommen soll; deine übrigen Notizen bleiben, wie sie sind.</compendium-frame>
+<p>
+  Um auf dem Handy Sicherungen einzurichten, tippe auf der
+  <a href="../reference/glossary.html#dashboard">Startseite</a> auf <strong>Profil</strong>. Tippe
+  unter „Sicherungen und Wiederherstellung“ auf <strong>Dieses Gerät sichern</strong>. Auf dem Desktop
+  klicke <strong>Synchronisieren ▸ Sicherungen …</strong>.
+</p>
+<ol>
+  <li>Tippe eine Passphrase unter <strong>Passphrase</strong> ein und dieselbe unter <strong>Passphrase wiederholen</strong>. Sie braucht mindestens 8 Zeichen. Ein kurzer Satz ist leicht zu merken.</li>
+  <li>Tippe oder klicke <strong>Sicherungen einrichten</strong>. Die Seite sagt „Wird eingerichtet … das dauert ein paar Sekunden.“</li>
+  <li>Das Wiederherstellungsblatt erscheint. Auf dem Handy öffnet <strong>Drucken oder speichern</strong> den Druckdialog, und <strong>Teilen</strong> gibt das PDF an eine App, die du wählst. Auf dem Desktop fragt die App sofort, wo sie das Blatt speichern soll; drucke es von dort.</li>
+</ol>
+<p>
+  Das Wiederherstellungsblatt ist eine PDF-Seite mit deinem Wiederherstellungsschlüssel, als Text und
+  als QR-Code. Es sagt auch, wie man wiederherstellt. Der Wiederherstellungsschlüssel öffnet die
+  Sicherungen all deiner Geräte, auch wenn du die Passphrase vergisst. Wer das Blatt hat, kann also
+  deine Sicherungen lesen. Bewahre es sicher auf, etwa in einer Schublade oder einem Passwort-Manager,
+  und nie neben den Sicherungen. Die Seite der Sicherungen bietet das Blatt jederzeit wieder an; auf dem
+  Desktop speichert <strong>Wiederherstellungsblatt speichern …</strong> es noch einmal.
+</p>
+<p>
+  All deine Geräte teilen sich eine Passphrase und einen Wiederherstellungsschlüssel, und jedes schreibt
+  eigene Sicherungen. Hast du die Sicherungen schon auf einem anderen deiner Geräte eingerichtet, musst
+  du sie hier nicht noch einmal einrichten. Synchronisiere mit diesem Gerät, dann übernimmt dieses
+  dieselbe Passphrase und denselben Wiederherstellungsschlüssel. Während eine Synchronisierung läuft,
+  dreht sich ein kleiner Kreis rechts in der oberen Leiste; auf dem Desktop in der Menüleiste.
+</p>
+<h3>Eine Sicherung wiederherstellen</h3>
+<p>
+  Eine Sicherung stellst du beim ersten Start eines Geräts wieder her, das noch keine Notizen enthält,
+  mit <strong>Aus einer Sicherung wiederherstellen</strong>. Der Kasten
+  <a href="../guide/getting-started.html#aus-einer-sicherung-wiederherstellen">Aus einer Sicherung
+  wiederherstellen</a> der Anleitung zeigt die Schritte, sein
+  <a href="getting-started.html#restore">Abschnitt im Kompendium</a> die Einzelheiten. Du wählst die
+  Sicherungsdatei, dann tippst du die Passphrase oder den Wiederherstellungsschlüssel ein; das Handy
+  kann den Schlüssel auch scannen.
+</p>
+<p>
+  Die Einstellungen des Geräts kommen mit ihr zurück: Benachrichtigungen, die
+  <a href="../reference/glossary.html#quiet-hours">Ruhezeit</a>, das Design, die Textgröße, die Tipps und
+  die Schalter der <a href="../reference/glossary.html#agenda">Agenda</a>. Einfach oder Erweitert und die Papierkorb-Einstellung kommen auch zurück.
+  Ebenso die <a href="../reference/glossary.html#app-lock">App-Sperre</a> mit ihrer PIN, die
+  <a href="../reference/glossary.html#area-lock">Bereichssperren</a>, der geteilte Ordner, der
+  Sicherungsordner und die gekoppelten Geräte. Auf dem Handy öffnet der letzte Schritt die Ordnerauswahl
+  bei jedem Ordner, denn erst dann lässt das Handy die App wieder an einen Ordner. Der Alarmton ist nicht
+  in einer Sicherung: Stell ihn danach neu ein.
+</p>
+<ul>
+  <li>Das wiederhergestellte Gerät behält eine eigene Identität. Deine anderen Geräte setzen es beim nächsten Synchronisieren an die Stelle des alten, ohne neuen Code.</li>
+  <li>Schreibt das alte Gerät noch einmal, geht nichts verloren. Es erscheint als zweites Gerät und wird für das Synchronisieren im Netz neu per Code gekoppelt.</li>
+  <li>Die Sicherung eines Handys bringt auf dem Desktop die Einstellungen und gekoppelten Geräte mit, die beide Apps haben, und umgekehrt. Ihre Ordner bleiben zurück.</li>
+  <li>Die Kopie einer Sicherung bei Google (siehe <a href="backups-locks-and-privacy.html#folder">Jede Woche sichern</a>) bringt keine Sperren, Ordner oder gekoppelten Geräte mit.</li>
+</ul>
+<p>
+  Das Sprachmodell selbst ist nicht in einer Sicherung, nur welches Modell verwendet wurde. Auf dem
+  Handy nennt „Sprachnotizen auf dem Telefon transkribieren?“ gleich nach der Wiederherstellung dieses
+  Modell. <strong>Herunterladen</strong> lädt es im Hintergrund herunter. Für ein Modell aus einer Datei
+  fragt <strong>Datei noch einmal wählen</strong> nach dieser Datei. <strong>Jetzt nicht</strong> lehnt
+  das Angebot ab. Fehlt das Modell beim nächsten Start noch immer, bietet die Zeile oben es noch einmal
+  an, und ein Tippen holt es. Auf dem Desktop sagt die Zeile oben, sobald du „Sicherung
+  wiederhergestellt.“ weggeklickt hast, dass das zuvor verwendete Sprachmodell noch nicht auf diesem
+  Computer ist. <strong>Herunterladen</strong> lädt es herunter, oder <strong>Eigene Datei
+  verwenden</strong> fragt noch einmal nach der Datei. <strong>Jetzt nicht</strong> lehnt das Angebot
+  ab; Einstellungen ▸ Sprachmodell lädt jederzeit ein Modell. Ist dieses Modell hier schon in Gebrauch,
+  wird nichts angeboten.
+</p>
+<h3>Notizen aus einer Sicherung zurückholen</h3>
+<p>
+  Manchmal willst du nur eine Notiz zurück, nicht das ganze Gerät: eine endgültig gelöschte Notiz oder
+  eine frühere Fassung einer Liste. Unter „Notizen zurückholen“ auf der Seite der Sicherungen tut
+  <strong>Sicherung öffnen …</strong> das, ohne etwas wiederherzustellen. Auf dem Desktop steht es auch
+  im Menü Datei.
+</p>
+<ol>
+  <li>Wähle die Sicherungsdatei. Auf einem Android-Handy und auf dem Desktop beginnt die Dateiauswahl im Sicherungsordner.</li>
+  <li>Tippe die Passphrase oder den Wiederherstellungsschlüssel ein und tippe oder klicke <strong>Öffnen</strong>. Das Handy kann den Schlüssel auch scannen.</li>
+  <li>Die Seite zeigt die Notizen der Sicherung als Baum eines <a href="../reference/glossary.html#pack">Pakets</a>, unter dem Datum, an dem die Sicherung erstellt wurde. Eine Notiz, die in ihrem Papierkorb lag, sagt „Im Papierkorb“. Zu Beginn ist keine Notiz angehakt.</li>
+  <li>Hake die Notizen an, die du willst, und tippe oder klicke <strong>Hinzufügen</strong>.</li>
+</ol>
+<p>
+  Die angehakten Notizen kommen als Kopien zurück, mit ihren Fotos, Aufnahmen und Routinen, in neue
+  Bereiche, benannt nach denen der Sicherung. Gibt es hier schon einen Bereich dieses Namens, bekommt der
+  neue „(Sicherung)“ dahinter. Notizen ohne Bereich kommen in einen Bereich „Aus einer Sicherung“. Wie
+  bei einem Paket kommt eine Kopie ohne die Einträge ihrer
+  <a href="../reference/glossary.html#tally">Strichliste</a>, Haken, Erledigt-Haken und ihren Verlauf.
+  Sonst ändert sich auf dem Gerät nichts. Auf dem Handy fehlen die Notizen eines gesperrten Bereichs, der
+  zu ist: <strong>Entsperren und zeigen</strong> fragt nach der PIN und nimmt sie in den Baum auf.
+</p>
+<h3>Beispiel: einrichten</h3>
+<p>
+  Tippe <code>meine Katze schläft auf dem roten Sofa</code> in beide Felder und tippe
+  <strong>Sicherungen einrichten</strong>. Nach ein paar Sekunden erscheint das Wiederherstellungsblatt.
+  Tippe <strong>Drucken oder speichern</strong> und drucke es. Hättest du <code>Sofa</code> getippt,
+  stünde am Feld „Bitte mindestens 8 Zeichen.“; wären die beiden Felder verschieden, „Die beiden stimmen
+  nicht überein.“
+</p>
+<h3>Beispiel: eine Notiz zurückholen</h3>
+<p>
+  Du hast die Notiz „Passnummern“ aus dem Bereich Arzt endgültig gelöscht. Öffne die Sicherung von
+  letzter Woche, tippe deine Passphrase ein, hake „Passnummern“ im Baum an und tippe
+  <strong>Hinzufügen</strong>. Da du noch einen Bereich Arzt hast, kommt die Notiz in einem neuen Bereich
+  „Arzt (Sicherung)“ zurück. Verschiebe sie, wohin du willst.
+</p>
+<h3>Technische Details</h3>
+<ul>
+  <li>Der Wiederherstellungsschlüssel hat 52 Zeichen in Vierergruppen, in Crockford-Base32: der 256-Bit-Sicherungsschlüssel und 4 Prüfbits, damit sich ein Tippfehler von einem falschen Schlüssel unterscheiden lässt. Der QR-Code enthält denselben Text.</li>
+  <li>Aus der Passphrase, ohne Leerzeichen an ihren Enden, leitet Argon2id einen Schlüssel ab (64 MiB, 3 Durchgänge, ein zufälliges 16-Byte-Salz). Dieser Schlüssel versiegelt den Sicherungsschlüssel. Das Gerät behält den Sicherungsschlüssel und seine versiegelte Kopie, nie die Passphrase; so muss für eine wöchentliche Sicherung niemand etwas eintippen.</li>
+  <li>Jede Datei bekommt einen zufälligen Inhaltsschlüssel, versiegelt mit dem Sicherungsschlüssel. Der Inhalt ist in Stücken von 64 KiB mit XChaCha20-Poly1305 versiegelt; ein geändertes, verschobenes, fehlendes oder abgeschnittenes Stück lässt sich nicht öffnen.</li>
+  <li>Die zwei Einstellungen der Person, Einfach oder Erweitert und „Notiz in den Papierkorb legen, wenn ihre einmalige <a href="../reference/glossary.html#reminder">Erinnerung</a> erledigt ist“, sind keine Einstellungen des Geräts. Sie werden mit deinen eigenen Geräten synchronisiert und kommen mit einer Sicherung mit.</li>
+</ul>
+</compendium-section>
+
+<compendium-section name="folder">
+<h2>Jede Woche sichern</h2>
+<p>
+  Sicherungen brauchen einen Ort. Die Seite der Sicherungen sagt es: „Sicherungen kommen in einen Ordner
+  deiner Wahl: auf diesem Gerät, auf einem USB-Stick oder in einer Cloud-App.“ <strong>Ordner
+  wählen</strong> wählt den Ordner und schreibt sofort die erste Sicherung hinein.
+</p>
+<p>
+  <strong>Jede Woche sichern</strong> ist anfangs an: „Die letzten 4 Sicherungen dieses Geräts bleiben,
+  ältere gehen.“ Sicherungen deiner anderen Geräte im selben Ordner bleiben unberührt. <strong>Jetzt
+  sichern</strong> schreibt sofort eine. Die Seite zeigt, wann die letzte Sicherung geschrieben wurde,
+  als „Letzte Sicherung:“ und die Zeit. Konnte eine Sicherung nicht geschrieben werden, sagt die Seite es
+  und fragt „Gibt es den Ordner noch?“
+</p>
+<ul>
+  <li>Das Handy schreibt die wöchentliche Sicherung, sobald seit der letzten eine Woche vergangen ist: wenn die App in den Blick kommt oder bei seiner Arbeit im Hintergrund.</li>
+  <li>Der Desktop schreibt sie, solange die App läuft, auch im Infobereich. Nur unter Linux ohne Infobereich endet die App mit ihrem Fenster.</li>
+</ul>
+<h3>Google-Sicherung auf Android</h3>
+<p>
+  Auf einem Android-Handy bietet die Seite der Sicherungen außerdem <strong>Die neueste Sicherung auch
+  in meinem Google-Konto aufbewahren</strong> an. Der Schalter ist anfangs aus. „Die Sicherung von
+  Android bewahrt dann die neueste Sicherungsdatei, verschlüsselt wie sie ist, in deinem Google-Konto
+  auf, sonst nichts von der App. Auf einem neuen Handy kommt sie mit deinen Apps zurück, und die App
+  fragt nach der Passphrase oder dem Wiederherstellungsschlüssel.“ Ist er an, braucht die wöchentliche
+  Sicherung keinen Ordner.
+</p>
+<p>
+  Google nimmt höchstens 25 MB. Eine größere Sicherung wird dort nicht aufbewahrt, und die Seite sagt
+  es; ein Ordner nimmt sie weiter. Google behält nur die neueste Sicherung. Der Desktop hat keine Google-Sicherung.
+</p>
+<h3>Auf dem iPhone</h3>
+<p>
+  Die eigene Datensicherung des iPhones in iCloud oder auf einen Computer lässt deine Notizen, Fotos,
+  Aufnahmen und Einstellungen in Old Brain Fix aus. Deine Sicherungen im gewählten Ordner sind die Kopie
+  zum Wiederherstellen.
+</p>
+<h3>Beispiel</h3>
+<p>
+  Tippe <strong>Ordner wählen</strong> und wähle einen Ordner „Sicherungen“ auf einem USB-Stick. Die
+  erste Sicherung wird sofort geschrieben, und die Seite zeigt „Letzte Sicherung:“ mit dem heutigen
+  Datum. Fünf Wochen später sind sechs Sicherungen geschrieben: Der Ordner enthält die vier neuesten
+  dieses Geräts, und die zwei ältesten sind gegangen. Eine Sicherung, die dein Desktop in denselben Ordner geschrieben hat, bleibt.
+</p>
+<h3>Technische Details</h3>
+<ul>
+  <li>Jede Sicherung ist benannt nach der Zeit, zu der sie geschrieben wurde, in UTC, und den ersten 8 Zeichen der Kennung des Geräts, etwa <code>oldbrainfix-20261218-143000-3f9a2c1d.obfbackup</code>. So sortieren sich Sicherungen nach der Zeit, und die anderer Geräte lassen sich unterscheiden.</li>
+  <li>Ist die Google-Sicherung an, legt das Handy eine Kopie der neuesten Sicherung in den eigenen Speicher der App, und die Sicherung von Android gibt Google diese eine Datei. Die Datenbank gibt sie nie weiter.</li>
+</ul>
+</compendium-section>
+
+<compendium-section name="legacy">
+<h2>Deine Notizen jemandem hinterlassen, dem du vertraust</h2>
+<p>
+  Ein <a href="../reference/glossary.html#legacy-contact">Nachlasskontakt</a> ist ein Gerät eines
+  anderen Menschen. Immer wenn es sich mit einem deiner Geräte synchronisiert, bekommt es deine neueste
+  Sicherung, für es noch einmal versiegelt, und behält nur die neueste. Es öffnet diese Kopie nur
+  zusammen mit dem <a href="../reference/glossary.html#legacy-sheet">Nachlassblatt</a> dieses Menschen,
+  alle Sperren eingeschlossen. Weder das Blatt noch das Gerät öffnet allein etwas. Jeder Kontakt bekommt
+  ein eigenes Nachlassblatt, getrennt von deinem Wiederherstellungsblatt.
+</p>
+<compendium-frame device="phone" frame="backups-locks-and-privacy/legacy" alt="Die Seite Nachlasskontakte mit einem Nachlasskontakt">Ein Nachlasskontakt wartet auf die nächste Sicherung, mit seinem Nachlassblatt.</compendium-frame>
+<p>
+  Auf dem Handy öffnet Sicherungen ▸ <strong>Nachlasskontakte zeigen</strong> die Liste; auf dem Desktop
+  stehen die Nachlasskontakte im Dialog Sicherungen. Benennen lassen sich nur Geräte von Menschen, mit
+  denen du einen Bereich teilst; sonst sagt die App es. Eine Kopie entsteht mit jeder Sicherung, darum
+  müssen zuerst die Sicherungen eingerichtet sein. Ohne sie sagt die Seite „Eine Nachlasskopie entsteht
+  mit jeder Sicherung, und Sicherungen sind noch nicht eingerichtet.“ Der Desktop macht die Kopie mit den
+  Sicherungen, die er in den auf diesem Computer gewählten Ordner schreibt.
+</p>
+<p>
+  Jeder Kontakt zeigt, wie seine Kopie steht:
+</p>
+<ul>
+  <li>„Wartet auf die nächste Sicherung.“: Für ihn ist noch keine Kopie gemacht.</li>
+  <li>„Wartet auf die nächste Synchronisierung: Dann geht die Kopie an das Gerät dieses Menschen.“</li>
+  <li>„Kopie übergeben: die Sicherung vom“ und ihr Datum.</li>
+</ul>
+<p>
+  Wurde die letzte Kopie für andere Kontakte gemacht als die jetzt benannten, sagt die Seite, dass die
+  nächste Sicherung eine neue macht, und bietet <strong>Jetzt sichern</strong> an. Kopien gehen nur
+  hinüber, wenn sich das Gerät des Kontakts mit einem deiner Geräte synchronisiert; zwei Desktops geben
+  einander keine.
+</p>
+<p>
+  <strong>Entfernen</strong> fragt einmal: „… als Nachlasskontakt entfernen?“ Sein Nachlassblatt öffnet
+  dann keine Sicherung mehr, die danach entsteht, und sein Gerät wird aufgefordert, seine Kopie zu
+  löschen. Ein Kontakt mit einem neuen Handy muss neu benannt werden und bekommt ein neues Blatt.
+</p>
+<h3>Beispiel</h3>
+<p>
+  Du teilst den Bereich Haushalt mit Lena. Tippe <strong>Nachlasskontakte zeigen</strong>, dann
+  <strong>Nachlasskontakt benennen</strong>, und tippe Lenas Handy. Ihr Nachlassblatt erscheint; tippe
+  <strong>Drucken oder speichern</strong>, drucke es und gib es ihr. Ihr Eintrag sagt „Wartet auf die
+  nächste Sicherung.“, und die Seite bietet <strong>Jetzt sichern</strong> an. Tippe darauf: Der Eintrag
+  sagt nun „Wartet auf die nächste Synchronisierung“, bis sich ihr Handy das nächste Mal mit deinem
+  synchronisiert. Dann sagt er „Kopie übergeben: die Sicherung vom“ und das Datum dieser Sicherung.
+</p>
+<h3>Technische Details</h3>
+<ul>
+  <li>Der Nachlassschlüssel auf dem Blatt hat dieselbe Form wie der Wiederherstellungsschlüssel: 52 Zeichen Crockford-Base32 in Vierergruppen, mit einem QR-Code. Er ist ein eigener Schlüssel: Er öffnet keine deiner Sicherungen.</li>
+  <li>Zum Öffnen braucht es den Nachlassschlüssel und den geheimen Schlüssel des Geräts des Kontakts, der dieses Gerät nie verlässt. Passphrase und Wiederherstellungsschlüssel öffnen keine Nachlasskopie.</li>
+  <li>Die Kopie reist nur über die gekoppelte Verbindung einer Synchronisierung, nie über den Host der Kopplung, und ist höchstens 4 GiB groß.</li>
+</ul>
+</compendium-section>
+
+<compendium-section name="open-legacy">
+<h2>Die Notizen öffnen, die dir jemand hinterlassen hat</h2>
+<p>
+  „Nachlässe, die du verwahrst“ erscheint nur auf einem Gerät, das für jemanden eine Kopie verwahrt:
+  „Kopien der Sicherungen anderer Menschen, die dieses Gerät als ihr Nachlasskontakt verwahrt.“ Jeder
+  Eintrag nennt den Menschen und das Datum seiner Sicherung. Der Schlüssel auf seinem Nachlassblatt
+  öffnet die Kopie nur auf dem Gerät, dem sie übergeben wurde, und nur mit dem Blatt, das für dich
+  gemacht ist.
+</p>
+<p>
+  Auf dem Handy tippe den Nachlassschlüssel ein oder tippe <strong>Nachlassblatt scannen</strong>. Auf
+  dem Desktop tippe den Schlüssel ein und klicke <strong>Öffnen</strong>. Ein falscher Schlüssel steht
+  unter dem Feld, und nichts wird geöffnet oder geht verloren:
+</p>
+<ul>
+  <li>„Das ist kein Nachlassschlüssel. Vergleich ihn mit dem Nachlassblatt.“</li>
+  <li>„Dieser Schlüssel öffnet die Kopie auf diesem Gerät nicht. Vergleich ihn mit dem Nachlassblatt dieses Menschen.“</li>
+</ul>
+<p>
+  Die Kopie öffnet sich als „Nachlass“ mit dem Namen des Menschen: ein
+  <a href="../reference/glossary.html#legacy-space">Nachlass</a> für sich, getrennt von deinen Notizen.
+  Er enthält seine Bereiche, Notizen, <a href="../reference/glossary.html#login">Zugänge</a> und Dateien,
+  alle Sperren offen. Nichts darin wird synchronisiert, gekoppelt, in seinem Namen verschickt oder
+  klingelt: Seine Routinen und Erinnerungen bleiben
+  still. Auf dem Handy liest du ihn auf seiner Seite. Auf dem Desktop öffnet er sich in einem eigenen
+  Fenster, in dem du seine Notizen auch ändern kannst; ein Band oben in diesem Fenster sagt, was es ist.
+</p>
+<p>
+  Um einen Bereich zu behalten, übernimm ihn. Auf dem Handy tippe beim Bereich <strong>In meine Notizen
+  übernehmen</strong>. Auf dem Desktop wähle links den Bereich, dann klicke <strong>„…“ in meine Notizen
+  übernehmen</strong>. Der Bereich wird ein neuer eigener Bereich, mit seinen Notizen, Zugängen, Fotos,
+  Aufnahmen und Dateien. Seine Routinen, Erinnerungen und
+  Frösche bleiben im Nachlass; nur die Geburtstagsroutine einer Person kommt mit. Hast du schon einen Bereich
+  dieses Namens, bekommt der neue „(Nachlass)“ dahinter. Der Nachlass selbst bleibt, wie er war.
+</p>
+<p>
+  <strong>Schließen</strong> fragt einmal und löscht den Nachlass von diesem Gerät. Was darin geändert
+  wurde, geht verloren, außer du hast seinen Bereich übernommen. Die verwahrte Kopie bleibt und öffnet
+  sich mit dem Nachlassblatt wieder.
+</p>
+<h3>Beispiel</h3>
+<p>
+  Lena hat dich als Nachlasskontakt benannt. Klicke auf deinem Desktop <strong>Synchronisieren ▸
+  Sicherungen …</strong>. Klicke unter „Nachlässe, die du verwahrst“ bei Lena auf <strong>Öffnen
+  …</strong>, tippe die 52 Zeichen von ihrem Blatt ein und klicke <strong>Öffnen</strong>. Ein Fenster
+  „Nachlass Lena“ öffnet sich. Wähle links ihren Bereich Garten und klicke <strong>„Garten“ in meine
+  Notizen übernehmen</strong>. Du hast noch keinen Bereich Garten, also erscheint ein neuer Bereich
+  Garten unter deinen eigenen, mit ihren Notizen und Fotos.
+</p>
+</compendium-section>
+
+<compendium-section name="app-lock">
+<h2>Die App mit einer PIN sperren</h2>
+<p>
+  Die App-Sperre „fragt nach der PIN, bevor deine Notizen zu sehen sind. <a href="../reference/glossary.html#capture">Erfassen</a> und Alarme brauchen sie
+  nie.“ Du findest sie in den Einstellungen unter „Privatsphäre“. Es gibt sie nur auf dem Handy.
+</p>
+<p>
+  Die PIN hat 4 bis 12 Ziffern. Die App fragt zweimal nach ihr, wenn du zum ersten Mal eine Sperre
+  einschaltest. Sie entsperrt die App-Sperre und die Bereichssperren auf diesem Handy. <strong>PIN
+  ändern</strong> ändert sie. Sobald eine PIN gesetzt ist, erscheint <strong>Mit Fingerabdruck oder
+  Displaysperre entsperren</strong>, wo das Handy sie hat; es einzuschalten fragt zuerst nach der PIN. Die
+  PIN funktioniert immer auch. Auf dem iPhone heißt der Schalter <strong>Mit Face ID oder Touch ID
+  entsperren</strong>, und der Code des iPhones geht, wenn sie scheitern.
+</p>
+<p>
+  <strong>Wieder sperren nach</strong> legt fest, wie lange die App im Hintergrund sein darf, bevor sie
+  wieder sperrt: <strong>Sofort</strong> oder nach 1, 5 oder 15 Minuten. Anfangs ist es 1 Minute. Eine
+  Sperre auszuschalten und die PIN zu ändern fragt zuerst nach der PIN oder dem Fingerabdruck.
+</p>
+<p>
+  Solange die App gesperrt ist, zeigt sie „Old Brain Fix ist gesperrt“, das PIN-Feld und
+  <strong>Entsperren</strong>. Ihr „+“ öffnet weiter die Wege zum Erfassen des Abschnitts „Schnell“ der
+  Startseite, ohne Editor und Erinnerung und ohne zu entsperren. Eine gesendete Notiz oder eine
+  Profilkartendatei, die aus einer anderen App geöffnet wird, wartet, bis du entsperrst, ebenso ein
+  Tippen auf den <a href="../reference/glossary.html#changes-nudge">Änderungs-Stupser</a>.
+</p>
+<p>
+  Die App-Sperre, die Bereichssperren und die PIN sind Einstellungen des Handys, auf dem sie gesetzt
+  wurden. Sie werden nicht synchronisiert, und eine Sicherung bringt sie nur auf ein Handy zurück. Der
+  Desktop hat keine App-Sperre: Wer das offene Benutzerkonto des Computers nutzt, sieht jede Notiz in
+  seinem Fenster. Sperre stattdessen den Bildschirm des Computers.
+</p>
+<h3>Beispiel</h3>
+<p>
+  Schalte die <strong>App-Sperre</strong> ein, tippe zweimal <code>4821</code> und wähle 5 Minuten unter
+  <strong>Wieder sperren nach</strong>. Wechsle für 3 Minuten in deine Mail-App und zurück: Deine Notizen
+  erscheinen sofort. Bleib 10 Minuten weg: Die App zeigt „Old Brain Fix ist gesperrt“, bis du
+  <code>4821</code> eintippst. <code>482</code> als neue PIN ergäbe
+  „Mindestens 4 Ziffern“.
+</p>
+</compendium-section>
+
+<compendium-section name="area-locks">
+<h2>Einen Bereich hinter der PIN verbergen</h2>
+<p>
+  Eine Bereichssperre hält einen Bereich zu, auch während die App offen ist. Unter der App-Sperre in
+  Einstellungen ▸ Privatsphäre listet <strong>Bereichssperren</strong> jeden Bereich mit seinem Schalter:
+  „Ein gesperrter Bereich und seine Notizen bleiben verborgen, bis du ihn entsperrst.“ Die App-Sperre
+  muss dafür nicht an sein. Die erste Sperre einzuschalten fragt nach einer neuen PIN, wenn noch keine
+  gesetzt ist.
+</p>
+<compendium-frame device="phone" frame="compendium/backups-locks-and-privacy/masked-agenda" alt="Die Agenda mit den verdeckten Routinen eines gesperrten Bereichs">Solange der Bereich gesperrt ist, klingeln und erscheinen seine Routinen ohne ihre Worte.</compendium-frame>
+<p>
+  In der Liste der Bereiche fragt ein gesperrter Bereich beim Öffnen nach der PIN oder dem Fingerabdruck.
+  Er bleibt offen, bis die App wieder sperrt oder du zurück auf der Agenda bist. <strong>… dauerhaft
+  entsperren</strong> fragt ebenso, bevor eine Sperre ausgeht. Sperrt der Bereich wieder, während seine
+  Seite, eines seiner Themen oder eine seiner Notizen offen
+  ist, deckt die Seite sein Name, „Gesperrt“ und <strong>… entsperren</strong> zu. Entsperrt bist du
+  wieder, wo du warst, mit dem getippten Text.
+</p>
+<p>
+  Solange ein Bereich gesperrt ist, wählt „Alarme und Agenda zeigen“, wie seine Alarme aussehen:
+</p>
+<ul>
+  <li><strong>Maskiert</strong>, die Vorgabe: Seine <a href="../reference/glossary.html#occurrence">Fälligkeiten</a> erscheinen in Benachrichtigungen und auf der Agenda als „Private Routine, 08:00“ oder „Private Erinnerung“, ohne den Text der Notiz. Abhaken kannst du sie trotzdem. Auf der Agenda erscheinen ein <a href="../reference/glossary.html#frog">Frosch</a>, eine <a href="../reference/glossary.html#shopping-list">Einkaufsliste</a> und eine <a href="../reference/glossary.html#checklist">Checkliste</a> eines <a href="../reference/glossary.html#masked">maskierten</a> Bereichs als „Privater Frosch“, „Private Einkaufsliste“ und „Private Checkliste“, und die Auswahl einer <a href="../reference/glossary.html#session">Einheit</a> daraus als „Private Strichliste“.</li>
+  <li><strong>Vollständig</strong>: Sie erscheinen wie bei jedem anderen Bereich. Das zu wählen fragt nach der PIN oder dem Fingerabdruck.</li>
+</ul>
+<p>
+  Die Sperre reicht weiter als die Seite des Bereichs:
+</p>
+<ul>
+  <li>Das Agenda-Widget auf dem Startbildschirm zeigt die Reihen eines maskierten Bereichs so wie die Agenda.</li>
+  <li>Im Verlauf einer Notiz heißt ein Bereich oder <a href="../reference/glossary.html#topic">Thema</a> eines gesperrten Bereichs, der nicht offen ist, „Ein gesperrter Bereich“, nie mit seinem Namen.</li>
+  <li>Eine Routine eines maskierten Bereichs, die in deinen Kalender geschrieben wird, steht dort als „Private Routine“.</li>
+  <li>Eine Notiz eines gesperrten Bereichs wird nie an eine andere App gegeben, solange der Bereich zu ist. Die eine Ausnahme ist das Ausfüllen eines Passworts in einer anderen App, nach Fingerabdruck oder Displaysperre (siehe <a href="backups-locks-and-privacy.html#passwords">Ein Passwort aufbewahren</a>).</li>
+</ul>
+<p>
+  Die Sperren und die PIN sind Einstellungen des Handys, auf dem sie gesetzt wurden: Sie werden nicht
+  synchronisiert, und eine Sicherung bringt sie nur auf ein Handy zurück. Der Desktop hat keine
+  Bereichssperren, also ist dort nichts maskiert. Ein auf dem Handy gesperrter Bereich erscheint auf dem
+  Desktop vollständig, mit seinen Notizen, seinen Routinen und deren Benachrichtigungen.
+</p>
+<h3>Beispiel</h3>
+<p>
+  Sperre den Bereich Haushalt und lass ihn <strong>Maskiert</strong>. Seine Routine „Blumen gießen“ um
+  08:00 klingelt als „Private Routine, 08:00“, und du kannst sie in der Benachrichtigung abhaken. Die
+  Agenda zeigt dieselbe Zeile. Tippe in der Liste der Bereiche auf Haushalt: Die App fragt nach der PIN
+  und zeigt dann seine Notizen, bis die App wieder sperrt.
+</p>
+</compendium-section>
+
+<compendium-section name="passwords">
+<h2>Ein Passwort aufbewahren</h2>
+<p>
+  Ein <a href="../reference/glossary.html#login">Zugang</a> ist eine
+  <a href="../reference/glossary.html#kind">Art</a> von Notiz für ein Passwort. Seine erste Zeile ist sein
+  Name, der Rest seine <a href="../reference/glossary.html#description">Beschreibung</a>. Darunter stehen seine Adressen, sein Benutzername, sein Passwort,
+  sein <a href="../reference/glossary.html#one-time-code">Einmalcode</a> und, wenn er einen hat, ein
+  Passkey.
+</p>
+<compendium-frame device="phone" frame="backups-locks-and-privacy/passwords" alt="Ein Login am Handy mit verdecktem Passwort">Das Passwort bleibt verdeckt; darunter stehen Kopieren und „Passwort erzeugen“.</compendium-frame>
+<compendium-frame device="desktop" frame="backups-locks-and-privacy/passwords" alt="Ein Login am Desktop mit seinem Einmalcode">Der Einmalcode zeigt sich mit den Sekunden, die ihm bleiben.</compendium-frame>
+<h3>Einen Zugang anlegen</h3>
+<p>
+  Mach aus einer <a href="../reference/glossary.html#plain-note">einfachen Notiz</a> einen Zugang mit
+  <strong>Diese Notiz</strong> ▸ <strong>Art</strong> ▸ <strong>Zugang</strong>. Die Zeilen der Notiz
+  füllen die Felder:
+</p>
+<ul>
+  <li>eine Zeile, die mit <code>user:</code>, <code>Benutzername:</code>, <code>login:</code> oder <code>email:</code> beginnt, füllt den Benutzernamen;</li>
+  <li><code>pass:</code>, <code>Passwort:</code>, <code>Kennwort:</code> oder <code>pw:</code> füllt das Passwort;</li>
+  <li><code>otp:</code> füllt den Einmalcode;</li>
+  <li><code>url:</code> oder eine Zeile, die nur eine Webadresse ist, fügt eine Adresse hinzu.</li>
+</ul>
+<p>
+  Mehrere Beschriftungen können sich eine Zeile nach einem Komma teilen, wie in
+  <code>user: emil, pass: geheim</code>. Alles andere bleibt die Beschreibung, und eine Zeile, die der
+  Zugang nicht verwenden kann, bleibt, wie sie geschrieben ist. Mit dem Abzeichen „Art“ wieder zur
+  einfachen Notiz gemacht, werden die Felder wieder Zeilen ihres Textes, das Passwort in einem
+  formatierten Text verdeckt.
+</p>
+<h3>Das Passwort</h3>
+<p>
+  Das Passwort erscheint als Punkte, bis du auf das Auge daneben tippst. Es wird wieder verdeckt, wenn du
+  die Notiz verlässt oder die App in den Hintergrund geht. <strong>Kopieren</strong> darunter, auf dem Desktop <strong>Passwort kopieren</strong>, legt es
+  in die Zwischenablage und leert die Zwischenablage 30 Sekunden später, außer du hast inzwischen etwas
+  anderes kopiert. <strong>Passwort erzeugen</strong> erzeugt eines: 20 Zeichen aus Buchstaben, Ziffern
+  und Sonderzeichen, jede Sorte abschaltbar, 4 bis 128 Zeichen lang. Eine Webadresse öffnet sich im
+  Browser.
+</p>
+<h3>Der Einmalcode</h3>
+<p>
+  Viele Websites verlangen nach dem Passwort einen zweiten Schritt: einen Code aus 6 oder 8 Ziffern, der
+  sich mit der Zeit ändert. Wenn du ihn dort einschaltest, zeigt die Website einen QR-Code.
+  Dieser QR-Code enthält einen Link mit <code>otpauth://</code> am Anfang, und oft zeigt die Website auch
+  den geheimen Schlüssel als Buchstaben und Ziffern.
+</p>
+<ul>
+  <li>Das Handy nimmt ihn mit <strong>QR-Code scannen</strong>, <strong>QR-Code aus einem Bild</strong> oder <strong>Link einfügen</strong>.</li>
+  <li>Der Desktop hat keine Kamera: Füge den Link ein oder tippe den Schlüssel in das Feld unter Einmalcode, und klicke <strong>Code speichern</strong>.</li>
+</ul>
+<p>
+  Der Zugang zeigt dann den aktuellen Code mit den Sekunden, die er noch gilt, etwa „noch 12 s“, und den
+  nächsten, wenn sie abgelaufen sind. Ein Tippen oder Klicken auf den Code kopiert ihn, und die
+  Zwischenablage wird 30 Sekunden später geleert; auf dem Handy steht darunter, wann. Nur Codes, die sich
+  mit der Zeit ändern (TOTP), gehen. Ein Link oder Schlüssel, aus dem sich kein Code berechnen lässt,
+  wird nicht gespeichert, und der Grund steht unter dem Feld. Den Code zu entfernen fragt vorher:
+  „Einmalcode entfernen?“
+</p>
+<h3>Wohin die Geheimnisse gehen</h3>
+<ul>
+  <li>Das Passwort, der Einmalcode und die Passkeys liegen nie im Text der Notiz. Die Suche und die KI finden einen Zugang über seinen Namen, seine Beschreibung, seinen Benutzernamen und seine Adressen, nie über ein Geheimnis. Fragen erfährt nur, ob er eines hat.</li>
+  <li>Eine <a href="../reference/glossary.html#ai-task">KI-Aufgabe</a> über den KI-Port des Desktops darf sein Passwort und seinen Einmalcode lesen und setzen; jede Änderung wartet auf deine Prüfung.</li>
+  <li>Die Karte zeigt den Namen, den Benutzernamen und die erste Adresse. Ihre <a href="../reference/glossary.html#detailed-view">Detailansicht</a> zeigt auch den aktuellen Einmalcode, den auch dort ein Tippen oder Klicken kopiert.</li>
+  <li>Der Verlauf einer Notiz zeigt jede Änderung des Passworts und des Einmalcodes verdeckt, bis du darauf tippst oder klickst.</li>
+  <li>Text kopieren, <a href="../reference/glossary.html#share-to-an-app">Mit einer App teilen</a>, An eine Person senden, Als Paket exportieren…, Als AXT-Datei exportieren…, Als Markdown speichern … und der <a href="../reference/glossary.html#vault">Markdown-Ordner</a> fragen zuerst, ob die Passwörter und Einmalcodes mitgehen. <strong>Nein</strong> ist vorgewählt: Dann geht ein Zugang nur mit seinem Namen, Benutzernamen und seinen Adressen.</li>
+  <li>Eine Sicherung enthält alles.</li>
+</ul>
+<h3>Ein Bereich für deine Passwörter</h3>
+<p>
+  Wenn du deinen ersten Zugang anlegst, bietet die App einen eigenen Bereich an. Das Handy fragt „Ein
+  Bereich für deine Passwörter?“, der Desktop „Deine Passwörter in einem eigenen Bereich aufbewahren, vor
+  KI verborgen?“ <strong>Bereich Passwörter anlegen</strong> legt den Bereich Passwörter an, vor KI
+  verborgen, und verschiebt den Zugang hinein. Auf dem Handy wird er außerdem mit der Bereichssperre
+  gesperrt, wenn eine PIN gesetzt ist.
+</p>
+<h3>Passwörter von anderswo mitnehmen</h3>
+<p>
+  Exportiere deine Passwörter als CSV-Datei aus Chrome, dem Google Passwortmanager, Apple Passwörter,
+  Firefox, Bitwarden oder KeePass. Wähle die Datei dann mit <strong>Importe ▸ Passwörter
+  importieren</strong> auf der Startseite des Handys oder <strong>Datei ▸ Importieren … ▸ Passwörter
+  (CSV) …</strong> am Desktop. Jede Zeile wird ein Zugang in einem neuen Bereich, der nach der Datei
+  benannt ist. Zeilen ohne Passwort und ohne Adresse und Notizen werden übersprungen und gezählt. Danach
+  bietet die App an, diesen Bereich vor KI zu verbergen und ihn auf dem Handy mit einer PIN zu sperren.
+  Die exportierte Datei enthält deine Passwörter für jeden lesbar: Lösche sie, sobald sie importiert
+  sind.
+</p>
+<h3>Passwörter auf Android ausfüllen</h3>
+<p>
+  Auf einem Android-Handy kann Old Brain Fix deine Zugänge in anderen Apps und im Browser ausfüllen.
+  Einstellungen ▸ Erfassen ▸ <strong>Passwörter und Passkeys</strong> sagt, was an ist, etwa „Passwörter
+  an · Passkeys aus“. Ab Android 14 öffnet <strong>In Android ändern</strong> die Liste der Anbieter von
+  Android, in der du beides ein- und ausschaltest. Vor Android 14 öffnet <strong>Einschalten</strong> die
+  Seite von Android, auf der du die App als Autofill-Dienst wählst, und <strong>Ausschalten</strong>
+  beendet es. Es braucht Android 10 oder neuer.
+</p>
+<ul>
+  <li>Ein Feld für Benutzername, Passwort oder Einmalcode bietet dann „Old Brain Fix: entsperren zum Ausfüllen“ an. Es fragt jedes Mal nach Fingerabdruck, Gesicht oder Displaysperre.</li>
+  <li>Es zeigt die Zugänge, deren App oder Webadresse passt, auch die in gesperrten Bereichen, und füllt Benutzername, Passwort und den aktuellen Einmalcode des angetippten aus. Ohne passenden Zugang sagt es „Kein Zugang für diese App“.</li>
+  <li>Eine Webadresse gilt nur von einem bekannten Browser, damit keine andere App nach dem Passwort deiner Bank fragen kann.</li>
+  <li>Wenn du eine Anmeldung absendest, bietet Android an, das Passwort in Old Brain Fix zu speichern. Speichern fragt nach Fingerabdruck, Gesicht oder Displaysperre. Dann ändert es das Passwort des Zugangs mit diesem Benutzernamen und dieser App oder Webadresse, oder legt einen neuen Zugang in <a href="../reference/glossary.html#unsorted">Unsortiert</a> an, und sagt, was es getan hat. Eine Anmeldung über zwei Seiten behält den Benutzernamen der ersten.</li>
+</ul>
+<h3>Passkeys</h3>
+<p>
+  Ab Android 14 bewahrt das Handy auch Passkeys auf: die Anmeldung ohne Passwort, die viele Websites
+  anbieten. Schalte sie ein mit Einstellungen ▸ Erfassen ▸ <strong>Passwörter und Passkeys</strong> ▸
+  <strong>In Android ändern</strong>. Bietet eine Website im Browser an, einen Passkey anzulegen, wähle
+  „Old Brain Fix“. Es fragt nach Fingerabdruck, Gesicht oder Displaysperre und bewahrt den Passkey im
+  Zugang dieser Website und dieses Benutzernamens auf, oder in einem neuen Zugang in Unsortiert. Zum
+  Anmelden tippe auf „Old Brain Fix: entsperren für Passkeys“; es fragt jedes Mal wieder und zeigt dann
+  die Passkeys der Website mit Benutzername und Zugang.
+</p>
+<p>
+  Ein Passkey liegt in seinem Zugang und wird mit ihm auf deine anderen Geräte synchronisiert; mit einem
+  Export geht er nie mit. Er geht nur im Browser: Eine App bekommt „Passkeys aus Old Brain Fix gehen im
+  Browser“. Ein Zugang in einem <a href="../reference/glossary.html#shared-area">geteilten Bereich</a>,
+  den du nicht ändern darfst, sagt „Dieser Zugang kann auf diesem Telefon nicht geändert werden“. Der
+  Desktop bewahrt keine Passkeys für Websites auf und hat kein Autofill; ein Zugang zeigt dort nur „Hat
+  einen Passkey“.
+</p>
+<h3>Beispiel</h3>
+<p>Schreib diese Notiz:</p>
+<pre><code>Bank
+https://bank.example.com
+user: emil, pass: tulpe-42-fluss</code></pre>
+<p>
+  Mach daraus einen Zugang. Sein Name ist „Bank“, seine Adresse <code>https://bank.example.com</code>, sein
+  Benutzername <code>emil</code>, und sein Passwort erscheint als Punkte. Der Text enthält das Passwort
+  nicht mehr. Schalte auf der Website der Bank die Anmeldung in zwei Schritten ein, tippe dann
+  <strong>QR-Code scannen</strong> und scanne den Code, den die Website zeigt. Der Zugang zeigt den
+  aktuellen Code mit den Sekunden, die er noch gilt; tippe darauf und füge ihn auf der Website ein.
+</p>
+<h3>Technische Details</h3>
+<ul>
+  <li>Beschriftungen werden ohne Rücksicht auf Groß- und Kleinschreibung gelesen. Außer den oben genannten liest die App auch <code>username:</code>, <code>password:</code>, <code>e-mail:</code>, <code>Benutzer:</code>, <code>pwd:</code>, <code>totp:</code>, <code>web:</code>, <code>website:</code> und <code>site:</code>.</li>
+  <li>Einmalcodes: nur TOTP, mit SHA1, SHA256 oder SHA512, 6 oder 8 Ziffern und einer Dauer von 1 bis 300 Sekunden. Ein zählerbasierter Code (HOTP) wird abgelehnt. Der geheime Schlüssel ist Base32: Buchstaben A bis Z und Ziffern 2 bis 7.</li>
+  <li>Die Sonderzeichen eines erzeugten Passworts sind <code>!#$%&amp;*+-.:=?@^_~</code>.</li>
+</ul>
+</compendium-section>
+
+<compendium-section name="make-login">
+<h2>Aus dem Text einer Notiz einen Zugang machen</h2>
+<p>
+  Nicht jede Notiz mit einem Passwort hat Beschriftungen wie <code>user:</code>. <strong>Zugang
+  anlegen…</strong> lässt dich sagen, welche Zeile welche ist. Es zeigt sich bei einer einfachen Notiz,
+  die das Abzeichen „Art“ zu einem Zugang machen könnte.
+</p>
+<p>
+  Der Dialog hat die Felder Webadresse, Benutzername und Passwort. Jedes bietet jede Zeile der Notiz an,
+  auch ihren Namen und ihre Überschrift, so wie sie sich zeigen. Die Felder beginnen mit dem, was das
+  Abzeichen „Art“ eintragen würde: der ersten Webadresse, dem Wert der Zeile <code>user:</code> und dem
+  Wert der Zeile <code>pass:</code>. Ein Feld ohne solche Zeile beginnt leer. Du kannst auch in ein Feld
+  tippen. Eine Zeile mit Beschriftung trägt ihren Wert ein, so gibt <code>user: ada</code> dem
+  Benutzernamen <code>ada</code>.
+</p>
+<p>
+  <strong>Anlegen</strong> macht die Notiz zu einem Zugang wie das Abzeichen „Art“. Die Zeilen mit
+  Beschriftung oder Webadresse verlassen ihren Text, der Rest bleibt Name und Beschreibung, und die
+  Felder halten, was du gewählt oder getippt hast. Die Zeile, aus der das Passwort kommt, verlässt den
+  Text auch, damit das Passwort nie darin liegt. Weitere Webadressen der Notiz bleiben nach der ersten.
+  <strong>Abbrechen</strong> lässt die Notiz, wie sie war.
+</p>
+<h3>Beispiel</h3>
+<p>Deine Notiz lautet:</p>
+<pre><code>Bücherei
+ada.lovelace
+tulpe-42-fluss
+https://buecherei.example.org</code></pre>
+<p>
+  Öffne <strong>Zugang anlegen…</strong>. Webadresse enthält schon
+  <code>https://buecherei.example.org</code>; Benutzername und Passwort sind leer. Wähle
+  <code>ada.lovelace</code> für Benutzername und <code>tulpe-42-fluss</code> für Passwort, dann tippe
+  <strong>Anlegen</strong>. Der Zugang heißt „Bücherei“. Die Zeile mit der Webadresse und die Zeile mit
+  dem Passwort verlassen den Text. Die Zeile <code>ada.lovelace</code> bleibt in der Beschreibung, weil
+  keine Beschriftung sie markiert hat.
+</p>
+</compendium-section>
+
+<compendium-section name="hidden-from-ai">
+<h2>Eine Notiz vor der KI verbergen</h2>
+<p>
+  Eine Notiz oder ein Bereich mit der Markierung <strong>Vor KI verborgen</strong> existiert für die KI
+  nicht. Weder der KI-Port des Computers noch eine KI-Aufgabe liest, durchsucht oder zählt sie oder sieht
+  ihre Routinen und Erinnerungen. Eine Notiz in einem verborgenen Bereich ist mit ihm verborgen. Die
+  Markierung geht nur an deine eigenen Geräte, nie an andere Menschen. Du siehst und sicherst weiter
+  alles wie bisher.
+</p>
+<p>
+  Ein Schild neben der Karte der Notiz oder dem Namen des Bereichs zeigt die Markierung. Im Notiz-Editor
+  schaltet das Abzeichen <strong>Vor KI verborgen</strong> sie, und es sagt „Aus, über ihren Bereich
+  verborgen“, wenn nur ihr Bereich die Notiz verbirgt. Tippe erneut auf den Schalter, um die Markierung
+  abzunehmen.
+</p>
+<p>
+  Verborgen und geteilt schließen sich aus: In einem geteilten Bereich wird der Schalter nicht
+  angeboten. Manches würde eine verborgene Notiz an andere geben und fragt darum zuerst:
+</p>
+<ul>
+  <li>eine verborgene Notiz in einen geteilten Bereich ablegen;</li>
+  <li>eine verborgene Notiz und eine Notiz eines geteilten Bereichs zusammenführen, in beide Richtungen;</li>
+  <li>einen Bereich teilen, der verborgen ist oder eine verborgene Notiz enthält;</li>
+  <li>eine verborgene Notiz an eine Person senden und sie als Paket exportieren.</li>
+</ul>
+<p>
+  Die Frage lautet „…: vor KI verborgen. Was vor KI verborgen ist, geht an niemanden sonst. Zeige es
+  zuerst der KI.“ <strong>Der KI zeigen</strong> nimmt die Markierung ab und macht weiter; Abbrechen
+  ändert nichts. Eine Notiz, die ihr Bereich verbirgt, wird von dort aus nicht der KI gezeigt: Die Frage
+  nennt den Bereich, dessen Markierung in seinem eigenen Menü abgeht, sodass seine anderen Notizen
+  verborgen bleiben.
+</p>
+<h3>Beispiel</h3>
+<p>
+  Deine Notiz „Tagebuch“ liegt im Bereich Haushalt. Markiere sie <strong>Vor KI verborgen</strong>: Ein
+  Schild erscheint auf ihrer Karte, und eine KI-Aufgabe, die die Notizen des Haushalts auflistet, findet
+  sie nicht mehr. Später willst du „Tagebuch“ an Lena senden. Die App fragt „Tagebuch: vor KI verborgen.
+  …“. Tippe <strong>Der KI zeigen</strong>, um sie zu senden, oder Abbrechen, damit sie verborgen bleibt.
+</p>
+</compendium-section>
+
+<compendium-section name="block">
+<h2>Eine Person blockieren</h2>
+<p>
+  Eine Blockierung hält alles, was ein Mensch schreibt, von deinen Geräten fern. Im
+  <a href="../reference/glossary.html#profile">Profil</a> eines anderen Menschen sitzt
+  <strong>Blockieren</strong> in der Leiste; auf dem Desktop am Ende des Profils. Die Vorschau einer
+  <a href="../reference/glossary.html#sent-item">gesendeten Notiz</a> oder eines geteilten Bereichs
+  bietet auch <strong>Ablehnen und blockieren</strong> an.
+</p>
+<p>
+  Der Dialog fragt „… blockieren?“ und sagt: „Alles, was … geschrieben hat, wird außer den Erledigt-Haken
+  von deinen Geräten gelöscht, und nichts Neues dieser Person wird behalten. Ein geteilter Ordner kann
+  noch verschlüsselte Dateien dieser Person enthalten, die die App nie öffnet; verlässt du den Ordner,
+  sind sie fort.“
+</p>
+<ul>
+  <li>Die Blockierung geht an all deine eigenen Geräte. Nichts, was der Mensch danach schreibt, wird behalten oder gezeigt, in keinem geteilten Bereich und von keinem Gerät, das es weiterreicht. Keine gesendete Notiz von ihm wird gezeigt.</li>
+  <li>Seine Erledigt-Haken bleiben, ohne seinen Namen und sein Bild, damit die Agenda stimmt.</li>
+  <li>Der Mensch erfährt es nicht.</li>
+  <li>Einen <a href="../reference/glossary.html#manager">Verwalter</a> eines geteilten Bereichs zu blockieren, in dem du bist, heißt, diesen Bereich zu verlassen. Der Dialog nennt die Bereiche und bietet <strong>Blockieren und verlassen</strong> an. Was der Bereich enthielt, bleibt auf deinen Geräten.</li>
+  <li>Notizen, die du vor der Blockierung als gesendete Notizen von ihm angenommen hast, bleiben.</li>
+</ul>
+<p>
+  Blockierte Menschen verlassen die Liste <a href="../reference/glossary.html#people">Menschen</a> und
+  stehen darunter im eingeklappten Teil <strong>Blockiert</strong>, ohne ihr Bild. <strong>Blockierung
+  aufheben</strong> in ihrem Profil fragt zuerst: „Was diese Person geschrieben hat, kommt mit der
+  nächsten Synchronisierung mit einem Gerät zurück, das es noch hat.“ Um anzunehmen, was die Person
+  sendet, heb die Blockierung auf und lass es dir dann noch einmal senden.
+</p>
+<h3>Beispiel</h3>
+<p>
+  Tom teilt den Bereich Auto mit dir, und Lena verwaltet ihn. Blockiere Tom: Alles, was er in Auto
+  geschrieben hat, verschwindet von deinen Geräten, aber die Routinen, die er abgehakt hat, bleiben
+  erledigt, ohne seinen Namen. Blockierst du stattdessen Lena, bietet der Dialog <strong>Blockieren und
+  verlassen</strong> an, denn sie verwaltet Auto; du verlässt den Bereich, und seine Notizen bleiben auf
+  deinen Geräten.
+</p>
+</compendium-section>
+
+<compendium-section name="privacy">
+<h2>Nachsehen, was die App wo aufbewahrt</h2>
+<p>
+  Alles, was du erfasst, bleibt auf deinen eigenen Geräten: auf dem Gerät, auf dem du es erfasst hast,
+  auf den Geräten, die du damit gekoppelt hast, und bei einer Notiz in einem geteilten Bereich auf den
+  Geräten der Menschen dieses Bereichs. Es gibt keinen Server und kein Konto. Fragen schickt deine Frage
+  und die Notizen, die das Modell liest, an den KI-Anbieter, den du eingetragen hast. Die
+  <a href="../reference/privacy-policy.html">Datenschutzerklärung</a> nennt, was die App speichert, wann
+  sie online geht und wofür jede Berechtigung dient.
+</p>
+<p>
+  Die meisten Einstellungen bleiben auf dem Gerät, auf dem sie gesetzt wurden. Die Zeile unter dem
+  Suchfeld der Einstellungen sagt, welche nicht: „Einfach oder Erweitert und die Papierkorb-Einstellung
+  werden mit deinen eigenen Geräten synchronisiert; die anderen Einstellungen gelten nur für dieses
+  Handy.“ Diese zwei sind Einstellungen von dir als Person. Sie gehen an deine eigenen Geräte und in deine
+  Sicherungen, nie an jemand anderen.
+</p>
+<p>
+  Das Suchfeld über dieser Zeile findet eine Einstellung nach ihrem Namen oder ihrer Beschreibung; findet
+  die Suche nichts, sagt sie es. Auf dem Desktop setzt Strg+F den Cursor hinein. Die Einstellungen laufen
+  unter dem Streifen durch, auf dem das Suchfeld steht.
+</p>
+<p>
+  Die App schickt nichts von selbst. Wurde die App auf dem Handy unerwartet beendet, sagt es der nächste
+  Start oben. Ein Tippen zeigt, was passiert ist, mit <strong>Schließen</strong> und
+  <strong>Melden</strong>. <strong>Melden</strong> öffnet deine Mail-App mit diesem Text an den
+  Entwickler, um ihn von dort zu senden; <strong>Schließen</strong> schickt nichts. Ein Fehler, der oben
+  gezeigt wird, auf dem Handy oder dem Desktop, bietet dasselbe an.
+</p>
+<p>
+  Auf dem iPhone lässt die eigene Datensicherung des Handys in iCloud oder auf einen Computer deine
+  Notizen, Fotos, Aufnahmen und Einstellungen in Old Brain Fix aus. Deine Sicherungen, im Ordner, den du
+  gewählt hast, sind die Kopie zum Wiederherstellen.
+</p>
+<h3>Beispiel</h3>
+<p>
+  Stell die App auf dem Handy auf Erweitert und schalte die Ruhezeit ein. Dein Desktop wechselt beim
+  nächsten Synchronisieren auch zu Erweitert; die Ruhezeit bleibt eine Einstellung des Handys. Tippe
+  <code>ruhe</code> in das Suchfeld der Einstellungen, um die Ruhezeit wiederzufinden.
+</p>
+</compendium-section>
+
+<compendium-section name="feedback">
+<h2>Feedback senden</h2>
+<p>
+  <strong>Feedback senden</strong> lässt dich dem Entwickler schreiben und genau wählen, was mitgeht.
+  Nichts wird gesendet, bis du es selbst aus der gewählten App sendest.
+</p>
+<compendium-frame device="desktop" frame="backups-locks-and-privacy/feedback" alt="Feedback senden am Desktop mit seinen Häkchen und der Vorschau">Was mitgeht, wird einzeln angehakt; die Vorschau zeigt genau, was gesendet wird.</compendium-frame>
+<p>
+  Unter „Was mitgeht“ sind die Version, das System und das Gerät und woher die App installiert wurde
+  zuerst angehakt. Jeder Haken zeigt seinen Wert darunter. Die Herkunft lautet Play, F-Droid, eine APK,
+  Homebrew, Scoop, ein .deb und so weiter; auf dem iPhone „App Store“, „TestFlight“ oder „unknown“. Der
+  letzte Absturzbericht, auf dem Handy, und Notizen als Paket sind zuerst nicht angehakt. Die Vorschau
+  zeigt genau den Text, der gesendet wird.
+</p>
+<ul>
+  <li><strong>Mail</strong> öffnet deine Mail-App mit dem Text an den Entwickler. Ein Mail-Link nimmt etwa 1800 Zeichen mit. Ein längerer Text geht auf dem Handy über <strong>Teilen …</strong>, auf dem Desktop über <strong>Als Datei speichern …</strong>.</li>
+  <li><strong>Notizen als Paket</strong> öffnet den Baum des Pakets mit jedem Bereich, nichts angehakt; die Notizen, die du anhakst, gehen als Paketdatei mit. Ein Mail-Link kann es nicht mitnehmen. Auf dem Handy gibt <strong>Teilen …</strong> den Text und das Paket an die App, die du wählst, eine Mail-App mit der Adresse des Entwicklers schon eingetragen. Auf dem Desktop speichert <strong>Paket speichern …</strong> es, um es an die Mail anzuhängen.</li>
+  <li>Ein gesperrter Bereich, der nicht offen ist, hat keine Notizen im Baum.</li>
+</ul>
+<p>
+  Manche Haken erscheinen erst, nachdem etwas passiert ist, und sind dann auch angehakt. Keiner von ihnen
+  enthält den Text einer Notiz:
+</p>
+<ul>
+  <li>Auf dem Handy, sobald du eine Benachrichtigung angetippt hast, <strong>Die zuletzt angetippten Benachrichtigungen</strong>: die letzten zehn, jede mit ihrer Zeit, der Art der Benachrichtigung und ihren IDs, ob die App lief, im Hintergrund war oder erst startete, und wohin es ging.</li>
+  <li>Auf dem Desktop, sobald du eine Benachrichtigung angeklickt hast, <strong>Klicks auf Benachrichtigungen</strong>: die letzten acht Klicks seit dem Start der App, jeder mit Uhrzeit, Art und Kennungen der Benachrichtigung, dem Knopf, ob das Fenster zu sehen war, und wohin er führte.</li>
+  <li>Auf dem Desktop, sobald das Fenster länger als 10 Sekunden stillstand, <strong>Wo die App hing</strong>: das letzte Mal, mit Uhrzeit, den letzten Schritten des Fensters und den Namen der Threads der App.</li>
+</ul>
+<h3>Beispiel</h3>
+<p>
+  Eine Routine hat heute früh zweimal geklingelt. Schreib <code>Die Routine Blumen gießen hat um 08:00
+  zweimal geklingelt</code>, lass die Haken, wie sie sind, und lies die Vorschau: dein Text, dann die
+  Version, das System und die Herkunft der App. Tippe <strong>Mail</strong> und sende die Mail aus deiner
+  Mail-App.
+</p>
+<h3>Technische Details</h3>
+<ul>
+  <li>Der Desktop schreibt die letzten fünf Male, die das Fenster hing, in <code>hangs.log</code> neben seiner Datenbank. Ein offener Dateidialog zählt nicht.</li>
+</ul>
+</compendium-section>

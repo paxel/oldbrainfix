@@ -169,6 +169,10 @@ pub struct SyncHost {
     /// Whether a session, hosted or joined, went through since hosting
     /// started.
     synced: bool,
+    /// The PIN and port to host with instead of a fresh PIN on a free
+    /// port; the guide's frame of the pairing page sets them, so its
+    /// code is the same on every run.
+    pub fixed: Option<(String, u16)>,
 }
 
 impl SyncHost {
@@ -182,9 +186,10 @@ impl SyncHost {
         self.found = 0;
         self.reload_conflicts(store);
         self.no_network = self.bind.is_none() && lan_address().is_none();
+        let (pin, port) = self.fixed.clone().unwrap_or_else(|| (new_pin(), 0));
         match store
             .tls_identity()
-            .and_then(|identity| Host::start(&identity, &new_pin(), self.bind))
+            .and_then(|identity| Host::start_on(&identity, &pin, self.bind, port))
         {
             Ok(host) => self.host = Some(host),
             Err(e) => self.error = Some((true, format!("host: {e}"))),
@@ -550,9 +555,7 @@ impl SyncHost {
                         }
                         for (index, version) in conflict.versions.iter().enumerate() {
                             let value = conflict_value(t, conflict, &version.values);
-                            let when = wall(version.entry.recorded_at)
-                                .format("%Y-%m-%d %H:%M")
-                                .to_string();
+                            let when = crate::dates::stamp(wall(version.entry.recorded_at));
                             let origin = conflict_origin(t, store, &version.entry, &when);
                             let words = format!("{value}\n{origin}");
                             let button = egui::Button::new(RichText::new(&words).color(text));
@@ -1111,7 +1114,7 @@ pub fn folder_status_lines(t: &L10n, store: &Store, wall: &Wall) -> Vec<(String,
     let Some(status) = store.folder_status().ok().flatten() else {
         return vec![(t.folder_not_yet().to_string(), false)];
     };
-    let when = wall(status.at).format("%Y-%m-%d %H:%M").to_string();
+    let when = crate::dates::stamp(wall(status.at));
     if status.failed {
         return vec![(t.folder_unreachable(&when), true)];
     }

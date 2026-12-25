@@ -483,6 +483,20 @@ void main() {
       expect(lists.byNote(note)!.lines.first.checked, isFalse);
     });
 
+    testWidgets('lines pasted into a Line become a Line each, without '
+        'their list marks, and "[x]" checks one (obf-1369)', (tester) async {
+      final note = notes.capture('Shop\nMilk\nEggs').id;
+      lists.make(note);
+      await openEditor(tester, 'Shop');
+      final eggs = idOf(note, 'Eggs');
+      const pasted = '\n- Bread\n[x] Tea\n\n• Jam';
+      await type(tester, eggs, 'Eggs$pasted', 4 + pasted.length);
+      expect(shown(note), ['Milk', 'Eggs', 'Bread', '[x] Tea', 'Jam']);
+      expect(cursor(tester), ('Jam', 3));
+      await leave(tester);
+      expect(shown(note), ['Milk', 'Eggs', 'Bread', '[x] Tea', 'Jam']);
+    });
+
     testWidgets('joining a Line with a group keeps the group, under the Line '
         'above now', (tester) async {
       final note = notes.capture('Shop\nMilk\nEggs\n  Soap').id;
@@ -886,6 +900,28 @@ void main() {
       await tap(tester, key('checklist-menu-$bread'));
       expect(key('checklist-up'), findsOneWidget);
       expect(key('checklist-delete'), findsOneWidget);
+    });
+
+    testWidgets('a tap under the Lines takes a Member into the empty Line '
+        'under the author\'s, then to the end of his own last Line '
+        '(obf-1374)', (tester) async {
+      await startAtNotes(tester, ben);
+      await tester.longPress(find.text('Shop'));
+      await tester.pumpAndSettle();
+      expect(cursor(tester), isNull, reason: 'opened without a cursor');
+      await tap(tester, key('checklist-below-lines'));
+      expect(cursor(tester), ('', 0));
+      expect(tester.testTextInput.isVisible, isTrue);
+      await type(tester, 'new-1', 'Bread', 5);
+      await leave(tester);
+      expect(shown(note, ben), ['Milk', 'Eggs', 'Bread']);
+
+      await tester.longPress(find.text('Shop'));
+      await tester.pumpAndSettle();
+      expect(cursor(tester), isNull);
+      await tap(tester, key('checklist-below-lines'));
+      expect(cursor(tester), ('Bread', 5));
+      expect(key('checklist-field-new-1'), findsNothing, reason: 'no new row');
     });
   });
 

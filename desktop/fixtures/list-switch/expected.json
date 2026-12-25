@@ -1,5 +1,5 @@
 {
-  "now": "2026-01-02T10:03:52.000Z",
+  "now": "2026-01-02T10:03:53.000Z",
   "device": "65b60673d6ed884bf01c2c222d82ada0",
   "areas": [],
   "notes": [
@@ -30,8 +30,7 @@
       "removedPhotos": [],
       "removedRecordings": [],
       "removedTranscripts": [],
-      "removedPhotoTexts": [],
-      "wordless": "shoppingList"
+      "removedPhotoTexts": []
     },
     {
       "id": "note:0000000000000000000000000000000a",
@@ -60,8 +59,7 @@
       "removedPhotos": [],
       "removedRecordings": [],
       "removedTranscripts": [],
-      "removedPhotoTexts": [],
-      "wordless": "checklist"
+      "removedPhotoTexts": []
     },
     {
       "id": "note:00000000000000000000000000000012",
@@ -69,7 +67,7 @@
       "textFormat": "plain",
       "textVersion": 1,
       "textEditable": true,
-      "captured": "2026-01-01T10:01:42.000Z",
+      "captured": "2026-01-01T10:01:43.000Z",
       "context": {
         "location": null,
         "namedPlace": null,
@@ -90,8 +88,7 @@
       "removedPhotos": [],
       "removedRecordings": [],
       "removedTranscripts": [],
-      "removedPhotoTexts": [],
-      "wordless": "shoppingList"
+      "removedPhotoTexts": []
     },
     {
       "id": "note:0000000000000000000000000000001c",
@@ -99,7 +96,7 @@
       "textFormat": "plain",
       "textVersion": 1,
       "textEditable": true,
-      "captured": "2026-01-01T10:02:30.000Z",
+      "captured": "2026-01-01T10:02:31.000Z",
       "context": {
         "location": null,
         "namedPlace": null,
@@ -120,8 +117,7 @@
       "removedPhotos": [],
       "removedRecordings": [],
       "removedTranscripts": [],
-      "removedPhotoTexts": [],
-      "wordless": "photo"
+      "removedPhotoTexts": []
     },
     {
       "id": "note:0000000000000000000000000000001e",
@@ -129,7 +125,7 @@
       "textFormat": "plain",
       "textVersion": 1,
       "textEditable": true,
-      "captured": "2026-01-01T10:02:39.000Z",
+      "captured": "2026-01-01T10:02:40.000Z",
       "context": {
         "location": null,
         "namedPlace": null,
@@ -150,8 +146,7 @@
       "removedPhotos": [],
       "removedRecordings": [],
       "removedTranscripts": [],
-      "removedPhotoTexts": [],
-      "wordless": "photo"
+      "removedPhotoTexts": []
     },
     {
       "id": "note:0000000000000000000000000000001f",
@@ -159,7 +154,7 @@
       "textFormat": "plain",
       "textVersion": 1,
       "textEditable": true,
-      "captured": "2026-01-01T10:02:43.000Z",
+      "captured": "2026-01-01T10:02:44.000Z",
       "context": {
         "location": null,
         "namedPlace": null,
@@ -180,8 +175,7 @@
       "removedPhotos": [],
       "removedRecordings": [],
       "removedTranscripts": [],
-      "removedPhotoTexts": [],
-      "wordless": "shoppingList"
+      "removedPhotoTexts": []
     },
     {
       "id": "note:00000000000000000000000000000023",
@@ -189,7 +183,7 @@
       "textFormat": "plain",
       "textVersion": 1,
       "textEditable": true,
-      "captured": "2026-01-01T10:03:04.000Z",
+      "captured": "2026-01-01T10:03:05.000Z",
       "context": {
         "location": null,
         "namedPlace": null,
@@ -219,7 +213,7 @@
       "textFormat": "plain",
       "textVersion": 1,
       "textEditable": true,
-      "captured": "2026-01-01T10:03:26.000Z",
+      "captured": "2026-01-01T10:03:27.000Z",
       "context": {
         "location": null,
         "namedPlace": null,
@@ -240,8 +234,7 @@
       "removedPhotos": [],
       "removedRecordings": [],
       "removedTranscripts": [],
-      "removedPhotoTexts": [],
-      "wordless": "login"
+      "removedPhotoTexts": []
     },
     {
       "id": "note:00000000000000000000000000000029",
@@ -249,7 +242,7 @@
       "textFormat": "markdown",
       "textVersion": 1,
       "textEditable": true,
-      "captured": "2026-01-01T10:03:39.000Z",
+      "captured": "2026-01-01T10:03:40.000Z",
       "context": {
         "location": null,
         "namedPlace": null,
@@ -270,8 +263,7 @@
       "removedPhotos": [],
       "removedRecordings": [],
       "removedTranscripts": [],
-      "removedPhotoTexts": [],
-      "wordless": "photo"
+      "removedPhotoTexts": []
     }
   ],
   "all": [
@@ -386,7 +378,6 @@
     " e ": [
       "note:00000000000000000000000000000029",
       "note:00000000000000000000000000000027",
-      "note:00000000000000000000000000000023",
       "note:0000000000000000000000000000001e",
       "note:00000000000000000000000000000012",
       "note:0000000000000000000000000000000a",

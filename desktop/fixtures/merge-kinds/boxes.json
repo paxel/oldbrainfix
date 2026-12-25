@@ -36,6 +36,13 @@
       "boxes": []
     },
     {
+      "id": "note:00000000000000000000000000000030",
+      "text": "",
+      "shown": "",
+      "visible": "",
+      "boxes": []
+    },
+    {
       "id": "note:00000000000000000000000000000013",
       "text": "Market",
       "shown": "Market",
@@ -100,61 +107,89 @@
     },
     {
       "id": "note:0000000000000000000000000000002c",
+      "text": "Trip\n\n  Torch \nmilk",
+      "shown": "Trip\n\n  Torch \nmilk",
+      "visible": "Trip\n\n  Torch \nmilk",
+      "boxes": []
+    },
+    {
+      "id": "note:00000000000000000000000000000030",
+      "text": "",
+      "shown": "",
+      "visible": "",
+      "boxes": []
+    },
+    {
+      "id": "note:00000000000000000000000000000032",
+      "text": "Party",
+      "shown": "Party",
+      "visible": "Party",
+      "boxes": []
+    },
+    {
+      "id": "note:00000000000000000000000000000037",
+      "text": "Stall",
+      "shown": "Stall",
+      "visible": "Stall",
+      "boxes": []
+    },
+    {
+      "id": "note:0000000000000000000000000000003b",
       "text": "Notes",
       "shown": "Notes",
       "visible": "Notes",
       "boxes": []
     },
     {
-      "id": "section:0000000000000000000000000000002d",
+      "id": "section:0000000000000000000000000000003c",
       "text": "let x = 1;",
       "shown": "let x = 1;",
       "visible": "let x = 1;",
       "boxes": []
     },
     {
-      "id": "section:0000000000000000000000000000002e",
+      "id": "section:0000000000000000000000000000003d",
       "text": "Some **words**",
       "shown": "Some **words**",
       "visible": "Some words",
       "boxes": []
     },
     {
-      "id": "note:0000000000000000000000000000002f",
+      "id": "note:0000000000000000000000000000003e",
       "text": "print(1)",
       "shown": "print(1)",
       "visible": "print(1)",
       "boxes": []
     },
     {
-      "id": "note:0000000000000000000000000000002f",
+      "id": "note:0000000000000000000000000000003e",
       "text": "print(1)",
       "shown": "print(1)",
       "visible": "print(1)",
       "boxes": []
     },
     {
-      "id": "note:00000000000000000000000000000030",
+      "id": "note:0000000000000000000000000000003f",
       "text": "Shopping\nMilk\nEggs\n\nBread",
       "shown": "Shopping\nMilk\nEggs\n\nBread",
       "visible": "Shopping\nMilk\nEggs\n\nBread",
       "boxes": []
     },
     {
-      "id": "note:00000000000000000000000000000031",
+      "id": "note:00000000000000000000000000000040",
       "text": "Call Mum",
       "shown": "Call Mum",
       "visible": "Call Mum",
       "boxes": []
     },
     {
-      "id": "note:00000000000000000000000000000032",
-      "text": "Tâsks 🧠 ☐󠁱󠁰󠀳󠀹󠁿 first\n\nDone",
+      "id": "note:00000000000000000000000000000041",
+      "text": "Tâsks 🧠 ☐󠁺󠀸󠁴󠁧󠁿 first\n\nDone",
       "shown": "Tâsks 🧠 ☐ first\n\nDone",
       "visible": "Tâsks 🧠 ☐ first\n\nDone",
       "boxes": [
         {
-          "id": "qp39",
+          "id": "z8tg",
           "state": "open",
           "starting": "open",
           "start": 8,
@@ -168,13 +203,13 @@
       ]
     },
     {
-      "id": "note:00000000000000000000000000000036",
-      "text": "- ☐󠀰󠀴󠁩󠀴󠁿 Paint\n- ✅󠁣󠁩󠁲󠁧󠁿 Fix door",
+      "id": "note:00000000000000000000000000000045",
+      "text": "- ☐󠀸󠁶󠁫󠀳󠁿 Paint\n- ✅󠁦󠀷󠁱󠀱󠁿 Fix door",
       "shown": "- ☐ Paint\n- ✅ Fix door",
       "visible": "☐ Paint\n✅ Fix door",
       "boxes": [
         {
-          "id": "04i4",
+          "id": "8vk3",
           "state": "open",
           "starting": "open",
           "start": 2,
@@ -186,7 +221,7 @@
           "history": []
         },
         {
-          "id": "cirg",
+          "id": "f7q1",
           "state": "done",
           "starting": "done",
           "start": 12,
@@ -200,56 +235,56 @@
       ]
     },
     {
-      "id": "note:00000000000000000000000000000039",
+      "id": "note:00000000000000000000000000000048",
       "text": "Project",
       "shown": "Project",
       "visible": "Project",
       "boxes": []
     },
     {
-      "id": "section:0000000000000000000000000000003a",
+      "id": "section:00000000000000000000000000000049",
       "text": "fn a() {}",
       "shown": "fn a() {}",
       "visible": "fn a() {}",
       "boxes": []
     },
     {
-      "id": "note:0000000000000000000000000000003c",
+      "id": "note:0000000000000000000000000000004b",
       "text": "Tail",
       "shown": "Tail",
       "visible": "Tail",
       "boxes": []
     },
     {
-      "id": "note:0000000000000000000000000000003b",
+      "id": "note:0000000000000000000000000000004a",
       "text": "fn b() {}",
       "shown": "fn b() {}",
       "visible": "fn b() {}",
       "boxes": []
     },
     {
-      "id": "note:0000000000000000000000000000003c",
+      "id": "note:0000000000000000000000000000004b",
       "text": "Tail",
       "shown": "Tail",
       "visible": "Tail",
       "boxes": []
     },
     {
-      "id": "note:0000000000000000000000000000003d",
+      "id": "note:0000000000000000000000000000004c",
       "text": "Merged in",
       "shown": "Merged in",
       "visible": "Merged in",
       "boxes": []
     },
     {
-      "id": "note:0000000000000000000000000000003e",
+      "id": "note:0000000000000000000000000000004d",
       "text": "Secret",
       "shown": "Secret",
       "visible": "Secret",
       "boxes": []
     },
     {
-      "id": "note:0000000000000000000000000000003f",
+      "id": "note:0000000000000000000000000000004e",
       "text": "Pin 1234",
       "shown": "Pin 1234",
       "visible": "Pin 1234",

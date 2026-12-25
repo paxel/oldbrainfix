@@ -46,6 +46,17 @@ fn a_note_without_words_is_titled_by_what_it_holds() {
     );
     assert_eq!(wordless(&de, Wordless::File, "Lease.pdf"), "Lease.pdf");
     assert_eq!(wordless(&en, Wordless::File, ""), "Attachment");
+    // A blank Account by its kind, as its card (obf-1384).
+    assert_eq!(wordless(&en, Wordless::Account, ""), "Account");
+    assert_eq!(wordless(&de, Wordless::Account, ""), "Konto");
+    // A blank Tally and a blank Session by their kinds (obf-1389).
+    assert_eq!(wordless(&en, Wordless::Tally, ""), "Tally");
+    assert_eq!(wordless(&de, Wordless::Tally, ""), "Strichliste");
+    assert_eq!(wordless(&en, Wordless::Session, ""), "Session");
+    assert_eq!(wordless(&de, Wordless::Session, ""), "Einheit");
+    // A Plain Note that holds nothing as one, not as a photo (obf-1395).
+    assert_eq!(wordless(&en, Wordless::Plain, ""), "Plain Note");
+    assert_eq!(wordless(&de, Wordless::Plain, ""), "Einfache Notiz");
 }
 
 #[test]

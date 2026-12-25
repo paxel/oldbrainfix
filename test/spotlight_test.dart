@@ -51,6 +51,7 @@ const _new110 = {
     'editor-show-formatted',
     'editor-rich-paste',
     'editor-split',
+    'editor-section-more',
     'editor-relate',
     'editor-parts',
     'editor-person',
@@ -80,6 +81,26 @@ const _new120 = {
 /// (obf-1305).
 const _new121 = {
   'agenda': ['agenda-add', 'agenda-fold'],
+};
+
+/// The tips of 1.3.0's new things: never in [before070] either. The
+/// Date format under Look (obf-1328), Pause and Resume on the page
+/// Running (obf-1325), the place widget (obf-1329), and Mail on the
+/// Imports (obf-1323).
+const _new130 = {
+  // The date format (obf-1328) and the first day of the week (obf-1376).
+  'settings': ['settings-date-style', 'settings-first-day'],
+  'running': ['running-pause'],
+  // Pause… in the Routine editor (obf-1378).
+  'routine': ['routine-pause'],
+  // A Person's bank accounts (obf-1363).
+  'editor': ['editor-bank-accounts'],
+  // Add card… on the Finances page (obf-1379).
+  'finances': ['finances-add-card'],
+  // The place widget (obf-1329), on the Favourites' heading.
+  'dashboard': ['dashboard-place-widget'],
+  // The Mailbox (obf-1323), on the Imports' Mail.
+  'imports': ['imports-mail'],
 };
 
 /// The tips [before070] names whose element left its screen since, so
@@ -169,7 +190,14 @@ void main() {
       }
       // Each map on its own: a screen with tips in several releases is a
       // key of each.
-      for (final added in [_new070, _new100, _new110, _new120, _new121]) {
+      for (final added in [
+        _new070,
+        _new100,
+        _new110,
+        _new120,
+        _new121,
+        _new130,
+      ]) {
         for (final MapEntry(key: screen, value: ids) in added.entries) {
           for (final id in ids) {
             expect(spotlightScreenOf(id), screen, reason: id);

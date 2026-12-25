@@ -15,6 +15,7 @@ use crate::nudges::{
     NudgeSnooze, PlannedChangesNudge, PlannedNudge, QuietHours, changes_nudge_plan, nudge_plan,
 };
 use crate::person_settings::PersonSettings;
+use crate::routine_pauses::RoutinePauses;
 pub use crate::routines::own_sound_of;
 use crate::routines::{OWN_SOUND_KIND, Routine, Routines, SHIPPED_SOUNDS};
 use crate::saturating::{SaturatingAdd, SaturatingMul, SaturatingSub};
@@ -372,8 +373,9 @@ pub fn snooze_key(routine_id: &str, occurrence: &Occurrence) -> String {
 /// escalates (obf-1045). An Occurrence that starts on one of the
 /// `quiet_days` has no alarm, and one that began before the quiet
 /// stretch `now` lies in Re-nags again from its end, at the first Re-nag
-/// after it (obf-1044). Each rings with its Routine's shipped sound
-/// ([`Routine::sound`], obf-1256) or sound of one's own as stored
+/// after it (obf-1044). One that starts in one of the `pauses` of its
+/// Routine has no alarm (obf-1378). Each rings with its Routine's shipped
+/// sound ([`Routine::sound`], obf-1256) or sound of one's own as stored
 /// (obf-1258), else with `sound`, this Device's, `None` for the app's
 /// own (obf-1255).
 #[expect(
@@ -389,6 +391,7 @@ pub fn alarm_plan(
     all_day_from: ClockTime,
     quiet: Option<QuietHours>,
     quiet_days: &QuietDays,
+    pauses: &RoutinePauses,
     sound: Option<&str>,
 ) -> Vec<PlannedAlarm> {
     let today = Day::today(now, wall);
@@ -418,8 +421,9 @@ pub fn alarm_plan(
             if snoozed.is_some_and(|s| s >= t.ends_at) {
                 continue;
             }
-            // A quiet day rings nothing of its own (obf-1044).
-            if quiet_days.holding(t.start, wall).is_some() {
+            // A quiet day rings nothing of its own (obf-1044), nor does a
+            // pause (obf-1378).
+            if quiet_days.holding(t.start, wall).is_some() || pauses.holds(routine, t.start, wall) {
                 continue;
             }
             let mut start = t.start;
@@ -623,7 +627,12 @@ fn all_day_ring(
 /// [`ALARMS_PER_ROUTINE`] per Routine, the soonest first and at most
 /// [`ALARM_LIMIT`]. In `quiet` they show without sound, whether the
 /// Routine escalates or not. None warns of an Occurrence that starts on
-/// one of the `quiet_days`, nor fires on one (obf-1044).
+/// one of the `quiet_days`, nor fires on one (obf-1044), nor of one that
+/// starts in one of the `pauses` of its Routine (obf-1378).
+#[expect(
+    clippy::too_many_arguments,
+    reason = "its inputs are separate values its callers hold; a struct for them would be built only to be taken apart"
+)]
 pub fn heads_up_plan(
     routines: &[(Routine, Option<Note>, Vec<i64>)],
     snoozes: &BTreeMap<String, DateTime<Utc>>,
@@ -632,6 +641,7 @@ pub fn heads_up_plan(
     all_day_from: ClockTime,
     quiet: Option<QuietHours>,
     quiet_days: &QuietDays,
+    pauses: &RoutinePauses,
 ) -> Vec<PlannedHeadsUp> {
     let today = Day::today(now, wall);
     let mut heads_ups = Vec::new();
@@ -656,6 +666,7 @@ pub fn heads_up_plan(
                 || routine.skipped_at(&occurrence).is_some()
                 || snoozes.contains_key(&snooze_key(&routine.id, &occurrence))
                 || quiet_days.holding(t.start, wall).is_some()
+                || pauses.holds(routine, t.start, wall)
             {
                 continue;
             }
@@ -750,7 +761,8 @@ impl MissedSummary {
 /// skipped that became Missed after `seen` (or within [`ALARM_HORIZON_DAYS`] when never seen,
 /// and never further back than that), by Routine. One that starts on one
 /// of the `quiet_days` is never Missed: left undone, it counts as skipped
-/// (obf-1044).
+/// (obf-1044). One that starts in one of the `pauses` of its Routine is
+/// not there (obf-1378).
 pub fn missed_summary(
     routines: &[(Routine, Option<Note>)],
     seen: Option<DateTime<Utc>>,
@@ -758,6 +770,7 @@ pub fn missed_summary(
     wall: &WallClock,
     all_day_from: ClockTime,
     quiet_days: &QuietDays,
+    pauses: &RoutinePauses,
 ) -> MissedSummary {
     let today = Day::today(now, wall);
     let from = today.add_days(-ALARM_HORIZON_DAYS);
@@ -770,6 +783,7 @@ pub fn missed_summary(
             if routine.done_at(&t.occurrence).is_some()
                 || routine.skipped_at(&t.occurrence).is_some()
                 || quiet_days.holding(t.start, wall).is_some()
+                || pauses.holds(routine, t.start, wall)
             {
                 continue;
             }
@@ -824,13 +838,15 @@ pub struct OpenOccurrence {
 /// open. What is Done, from its check-off, its entries or its Lines, asks
 /// for nothing, nor does what is skipped. One that starts on one of the
 /// `quiet_days` asks while it is due on its day, and is never Missed
-/// (obf-1044).
+/// (obf-1044). One that starts in one of the `pauses` of its Routine asks
+/// for nothing (obf-1378).
 pub fn open_occurrences(
     routines: &[Routine],
     now: DateTime<Utc>,
     wall: &WallClock,
     all_day_from: ClockTime,
     quiet_days: &QuietDays,
+    pauses: &RoutinePauses,
 ) -> Vec<OpenOccurrence> {
     let today = Day::today(now, wall);
     let from = today.add_days(-ALARM_HORIZON_DAYS);
@@ -842,6 +858,7 @@ pub fn open_occurrences(
             if routine.done_at(&t.occurrence).is_some()
                 || routine.skipped_at(&t.occurrence).is_some()
                 || t.start > now
+                || pauses.holds(routine, t.start, wall)
             {
                 continue;
             }
@@ -924,6 +941,7 @@ impl<'a> Alarms<'a> {
             settings.all_day_from()?,
             quiet,
             &PersonSettings::new(self.store).quiet_days()?,
+            &*Routines::new(self.store).pauses()?,
             // Unreadable, it rings the own sound: an alarm never stays
             // silent over a setting.
             settings.alarm_sound().ok().flatten().as_deref(),
@@ -971,6 +989,7 @@ impl<'a> Alarms<'a> {
             settings.all_day_from()?,
             quiet,
             &PersonSettings::new(self.store).quiet_days()?,
+            &*Routines::new(self.store).pauses()?,
         ))
     }
 
@@ -1058,6 +1077,7 @@ impl<'a> Alarms<'a> {
             wall,
             settings.all_day_from()?,
             &PersonSettings::new(self.store).quiet_days()?,
+            &*Routines::new(self.store).pauses()?,
         ))
     }
 
@@ -1073,6 +1093,7 @@ impl<'a> Alarms<'a> {
             wall,
             settings.all_day_from()?,
             &PersonSettings::new(self.store).quiet_days()?,
+            &*Routines::new(self.store).pauses()?,
         ))
     }
 
@@ -1083,10 +1104,12 @@ impl<'a> Alarms<'a> {
 
     /// The Occurrences Done or skipped from yesterday to tomorrow on
     /// `wall`, by Routine id, and those starting on a quiet day
-    /// (obf-1044): their notifications, if still showing, can go.
+    /// (obf-1044) or in a pause of their Routine (obf-1378): their
+    /// notifications, if still showing, can go.
     pub fn recently_done(&self, wall: &WallClock) -> Result<Vec<(String, Occurrence)>> {
         let today = Day::today(self.store.now(), wall);
         let quiet_days = PersonSettings::new(self.store).quiet_days()?;
+        let pauses = Routines::new(self.store).pauses()?;
         let all_day = DeviceSettings::new(self.store).all_day_from()?;
         let quieted = |occurrence: &Occurrence| {
             let start = start_of(occurrence, all_day);
@@ -1100,6 +1123,7 @@ impl<'a> Alarms<'a> {
                 if routine.done_at(&occurrence).is_some()
                     || routine.skipped_at(&occurrence).is_some()
                     || quieted(&occurrence)
+                    || pauses.holds_occurrence(&routine, &occurrence, wall, all_day)
                 {
                     out.push((routine.id.clone(), occurrence));
                 }

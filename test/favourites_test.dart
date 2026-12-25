@@ -445,14 +445,14 @@ void main() {
     final badge = key('badge-favourite');
     String? shown() => tester.widget<SettingBadge>(badge).value;
     expect(shown(), 'Off');
+    // One tap switches it, no dialog (obf-1347).
     await tap(tester, badge);
-    await tap(tester, key('badge-switch'));
     expect(store.isStarred(milk), isTrue);
-    await tap(tester, key('badge-switch'));
-    expect(store.isStarred(milk), isFalse);
-    await tap(tester, key('badge-switch'));
-    await tap(tester, key('badge-close'));
     expect(shown(), 'On');
+    expect(key('badge-close'), findsNothing);
+    await tap(tester, badge);
+    expect(store.isStarred(milk), isFalse);
+    expect(shown(), 'Off');
   });
 }
 

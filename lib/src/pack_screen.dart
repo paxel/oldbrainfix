@@ -163,7 +163,9 @@ class _PackExportScreenState extends State<PackExportScreen> {
           fix: fix,
           details: details,
         );
-    final path = await files.exportPath(packFileName(widget.store.clock()));
+    final path = await files.exportPath(
+      packFileName(widget.pack.picked(_ticks), widget.store.clock().toLocal()),
+    );
     if (path == null) {
       notSent(t.packNotWrittenCause, t.nothingLostFix, 'pack: no path');
       return;
@@ -649,6 +651,24 @@ class PackTreeView extends StatelessWidget {
     PackItemKind.area || PackItemKind.topic => null,
   };
 
+  /// What the Note [note] of the Pack goes by without words: its kind's
+  /// name, as the lists call it; a Plain Note by its photo, its recording
+  /// or its file's name, and "Plain Note" when it holds nothing, as a
+  /// Person does that a Pack's file carries plain (obf-1393).
+  static String _wordless(AppLocalizations t, PackNote note) =>
+      switch (note.kind) {
+        NoteKind.tally => t.tallyHeading,
+        NoteKind.session => t.session,
+        final kind => untitledList(t, kind),
+      } ??
+      switch (note) {
+        PackNote(photos: [_, ...]) => t.photo,
+        PackNote(recordings: [_, ...]) => t.voiceRecording,
+        PackNote(attachments: [final file, ...]) =>
+          file.name.isEmpty ? t.attachment : file.name,
+        _ => t.kindPlain,
+      };
+
   String _label(AppLocalizations t, String locale, PackItem item) {
     // An Area or a Topic has no Note, and the Pack's photos, recordings
     // and Routines always come with their index: anything else is
@@ -658,10 +678,10 @@ class PackTreeView extends StatelessWidget {
     final note = pack.notes[at];
     String start(String? text) => (text ?? '').split('\n').first.trim();
     return switch ((item.kind, item.index)) {
-      // A list without a name by its kind (#309).
+      // A Note without words by its kind, as the lists name it (#309,
+      // obf-1393); a Plain Note by what it holds.
       (PackItemKind.note, _) => switch (_firstLine(note)) {
-        '' when note.lines != null =>
-          note.shopping ? t.shoppingHeading : t.checklistHeading,
+        '' => _wordless(t, note),
         final line => line,
       },
       (PackItemKind.photo, final i?) => t.packPhoto(

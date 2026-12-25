@@ -1,11 +1,29 @@
-The Agenda's "+" is back. It makes a new Reminder, a new Routine or, in Advanced, a new Session, in place of the row of buttons over the Agenda's rows. Quiet today moved into the Agenda's bar, and a back arrow left of its title leads to the Dashboard.
+Mails you forward to a mailbox of your own come in as Notes in the Area Mail. Set up the Mailbox once under Imports, Mail, with an app password where your provider offers one. The Mails are fetched each time the app opens, and Fetch now fetches them at once.
 
-The Agenda's days fold: a tap on a day's heading folds or unfolds it, and a folded day shows how many entries it holds. The days after tomorrow start folded each time the app starts.
+A home screen widget opens an Area, Topic or Note with one tap. One for something in a locked Area shows only Locked.
 
-The Dashboard's bar shows the brain and Old Brain Fix, with your Profile at its right end; the Agenda's bar says Agenda. Running and Frogs are buttons on the Dashboard, and Running left the Agenda's bar.
+Ask is one tap away: pick Ask in the Capture widget, or add it as a control. On the Ask page, two badges above the question pick the model and let Ask change your Notes or only read them, with one tap.
 
-A page's title stands in the top row beside its back arrow and buttons where it fits, and on a line below only where it does not. The Areas list has the same bar, with Rearrange as a button in it; its ⋮ is gone, and the Imports open from the Dashboard's Imports. All tags… is the first chip in the row of tags.
+Snooze can wait longer. Under Settings, Agenda and alarms, Snooze choices offers Lazy with 1 h, 2 h and 3 h, and Depression with 2 h, 4 h and 8 h, for a Routine you put off until later in the day.
 
-An Area's page lists its Topics first, under Topics, and its Notes below them, under Notes.
+Exchange in person is one page, from your Profile and from a Person's page: your QR above the camera, and whoever scans first starts it. Two Devices on one network swap Profiles with their pictures, and a Profile also goes to others as an AXT file.
 
-Fixed: the empty room under the bars of the Dashboard, the Agenda and Settings is gone. A Login's compact card, as under the Dashboard's Favourites, shows its one-time code with the seconds left, and a tap copies it. Joining two People asks which of their two pictures to keep; the other stays a photo of the Person.
+Paired Devices sync about once a minute while the app is open, and only with a Device found on the network; on mobile data only the shared folder syncs. The page Running shows each sync on its own row while data moves, named by whom it is with. Pause holds a sync, an Import, the reading or the speech model's download, and Resume goes on where it stopped; Abort stops only that sync. While something runs, a small ring turns at the right end of the bar, and a tap on it opens Running.
+
+A Date format under Settings, Look, writes dates in numbers as your region does or in a form you pick, on all your Devices.
+
+The Agenda's "+" is back for a new Reminder, Routine or Session, and its days fold with a tap on their heading.
+
+Going away? Pause… in a Routine's editor stops it until a day you pick or until Unpause: no alarms, nothing in the Agenda, nothing Missed.
+
+Add bank account… on a Person keeps an account's IBAN, BIC and holder. Add card… on the Finances page keeps a payment card, its number and security code covered until you tap the eye. A bank statement's import keeps every column.
+
+Settings, Look has First day of the week. A Tally's Check field shows its last three weeks as a grid.
+
+The search is finer: type + or - to show or leave out a Kind, Area, Topic or tag, like -area:Work.
+
+Shopping Lists: new Lines are Once, and a badge on the list changes that. Select Lines sets the time of several Lines at once. None is now called Manual. You can merge a Plain Note, a Checklist or a Shopping List into a list; its lines become Lines.
+
+Each Section of a Note has a ⋮ to delete it or undo its Merge. Under Related you can change a Relation or open the other Note. A Person's card shows the Tallies you met with. With Changes on, Ask can now also add Persons with their address, Tallies, lists and Relations.
+
+Fixed: any phone reads the Profile's QR, however long the name. The empty room under the bars is gone. A Login's compact card shows its one-time code with the seconds left. Joining two People asks which picture to keep. Another one in the Agenda shows the new pick at once. Leaving the app no longer waits for Devices that are not there. Before Ask changes a Note, it reads it instead of making up a name.

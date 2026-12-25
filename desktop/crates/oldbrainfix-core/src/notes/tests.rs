@@ -53,6 +53,458 @@ fn a_note_without_words_is_titled_by_what_it_holds() -> Result<()> {
 }
 
 #[test]
+fn a_note_that_holds_nothing_is_titled_a_plain_note() -> Result<()> {
+    let store = crate::store::tests::store();
+    let notes = Notes::new(&store);
+    let wordless =
+        |id: &str| -> Result<Option<Wordless>> { Ok(notes.by_id(id)?.map(|n| n.wordless())) };
+    // Not a photo (obf-1395).
+    let empty = notes.capture("", None, None)?.id;
+    let blank = notes.capture(" \n ", None, None)?.id;
+    assert_eq!(wordless(&empty)?, Some(Wordless::Plain));
+    assert_eq!(wordless(&blank)?, Some(Wordless::Plain));
+    assert_eq!(
+        notes.by_id(&empty)?.map(|n| n.wordless_name()),
+        Some(String::new())
+    );
+    assert_eq!(Wordless::Plain.name(), "plain");
+    Ok(())
+}
+
+#[test]
+fn a_photo_note_is_titled_a_photo_also_once_its_photo_went_and_its_text_stayed() -> Result<()> {
+    let store = crate::store::tests::store();
+    let notes = Notes::new(&store);
+    let receipt = notes.capture_with("", None, None, &[photo(1)], &[])?;
+    let titled =
+        || -> Result<Option<Wordless>> { Ok(notes.by_id(&receipt.id)?.map(|n| n.wordless())) };
+    assert_eq!(titled()?, Some(Wordless::Photo));
+    // As versions before obf-1084 removed a photo: its Photo Text stayed
+    // beside the Note, and no words went into its text (obf-1395).
+    let shot = receipt.photos[0].clone();
+    store.append(&receipt.id, &keys::ocr(&shot), Some("RECEIPT"), None)?;
+    store.append(&receipt.id, &keys::photo(&shot), None, None)?;
+    let removed = notes
+        .by_id(&receipt.id)?
+        .ok_or(Error::Invalid("the Note".into()))?;
+    assert!(removed.photos.is_empty());
+    assert_eq!(removed.removed_photos, [shot]);
+    assert_eq!(removed.shown_name(), "");
+    assert_eq!(titled()?, Some(Wordless::Photo));
+    Ok(())
+}
+
+#[test]
+fn an_account_without_words_is_titled_an_account_unless_it_holds_a_photo() -> Result<()> {
+    let store = crate::store::tests::store();
+    let notes = Notes::new(&store);
+    let accounts = crate::account_notes::AccountNotes::new(&store);
+    let wordless =
+        |id: &str| -> Result<Option<Wordless>> { Ok(notes.by_id(id)?.map(|n| n.wordless())) };
+    // Not a photo (obf-1384), as its card and the AI tools name it.
+    let giro = notes.capture("", None, None)?;
+    accounts.make(&giro.id, "EUR")?;
+    assert_eq!(wordless(&giro.id)?, Some(Wordless::Account));
+    assert_eq!(Wordless::Account.name(), "account");
+    // What it holds comes first, as for a list.
+    let card = notes.capture_with("", None, None, &[photo(5)], &[])?;
+    accounts.make(&card.id, "EUR")?;
+    assert_eq!(wordless(&card.id)?, Some(Wordless::Photo));
+    Ok(())
+}
+
+/// A daily schedule from 1 January 2026, as a Session's Routine runs.
+fn daily() -> Result<crate::schedule::Schedule> {
+    use crate::schedule::{Day, Frequency, Recurrence, Schedule};
+    let rule = Some(Recurrence::every(Frequency::Daily, 1));
+    Schedule::new(Day::new(2026, 1, 1), &[], rule)
+        .ok_or_else(|| crate::Error::Invalid("a schedule".into()))
+}
+
+#[test]
+fn a_tally_and_a_session_without_words_are_titled_by_their_kind() -> Result<()> {
+    use crate::sessions::{SessionRule, Sessions};
+    let store = crate::store::tests::store();
+    let notes = Notes::new(&store);
+    let tallies = crate::tallies::Tallies::new(&store);
+    let sessions = Sessions::new(&store);
+    let wordless =
+        |id: &str| -> Result<Option<Wordless>> { Ok(notes.by_id(id)?.map(|n| n.wordless())) };
+    // Not a photo (obf-1389), by the kind its card shows.
+    let push_ups = notes.capture("", None, None)?;
+    tallies.add_field(&push_ups.id, "Times", "", None, None)?;
+    assert_eq!(wordless(&push_ups.id)?, Some(Wordless::Tally));
+    assert_eq!(Wordless::Tally.name(), "tally");
+    let sport = notes.capture("", None, None)?;
+    let pool = [push_ups.id];
+    sessions.spawn(&sport.id, &daily()?, &pool, 1, SessionRule::Rolling)?;
+    assert_eq!(wordless(&sport.id)?, Some(Wordless::Session));
+    assert_eq!(Wordless::Session.name(), "session");
+    // A Plain Note again (obf-1395).
+    sessions.unmake(&sport.id)?;
+    assert_eq!(wordless(&sport.id)?, Some(Wordless::Plain));
+    // What it holds comes first, as for a list.
+    let chart = notes.capture_with("", None, None, &[photo(6)], &[])?;
+    tallies.add_field(&chart.id, "Times", "", None, None)?;
+    assert_eq!(wordless(&chart.id)?, Some(Wordless::Photo));
+    Ok(())
+}
+
+#[test]
+fn a_tally_or_a_session_whose_kind_lies_elsewhere_as_older_versions_wrote_it_is_titled_by_it()
+-> Result<()> {
+    use crate::note_kinds::NoteKind;
+    use crate::sessions::{Sessions, keys as session_keys};
+    let store = crate::store::tests::store();
+    let notes = Notes::new(&store);
+    let tallies = crate::tallies::Tallies::new(&store);
+    let wordless =
+        |id: &str| -> Result<Option<Wordless>> { Ok(notes.by_id(id)?.map(|n| n.wordless())) };
+    // A Tally merged into a Note without words, as a version before
+    // obf-1236 merged any Kinds (obf-1389).
+    let host = notes.capture("", None, None)?.id;
+    let laps = notes.capture("Laps", None, None)?.id;
+    tallies.add_field(&laps, "Laps", "", None, None)?;
+    store.append(&laps, keys::MERGED, Some(&host), None)?;
+    assert_eq!(NoteKind::of(&store, &host)?, NoteKind::Tally);
+    assert_eq!(wordless(&host)?, Some(Wordless::Tally));
+    // The Merge undone, a Plain Note (obf-1395).
+    store.append(&laps, keys::MERGED, None, None)?;
+    assert_eq!(NoteKind::of(&store, &host)?, NoteKind::Plain);
+    assert_eq!(wordless(&host)?, Some(Wordless::Plain));
+    // A Session whose setup an older version left on its Routine.
+    let push_ups = notes.capture("Push-ups", None, None)?.id;
+    tallies.add_field(&push_ups, "Times", "", None, None)?;
+    let sport = notes.capture("", None, None)?.id;
+    crate::routines::Routines::new(&store).spawn_with(&sport, &daily()?, |id| {
+        store.append(id, session_keys::POOL, Some(&push_ups), None)?;
+        store.append(id, session_keys::COUNT, Some("1"), None)?;
+        store.append(id, session_keys::RULE, Some("rolling"), None)?;
+        Ok(())
+    })?;
+    assert_eq!(NoteKind::of(&store, &sport)?, NoteKind::Session);
+    assert_eq!(wordless(&sport)?, Some(Wordless::Session));
+    // Made a plain Note again, its Routine a plain one.
+    Sessions::new(&store).unmake(&sport)?;
+    assert_eq!(NoteKind::of(&store, &sport)?, NoteKind::Plain);
+    assert_eq!(wordless(&sport)?, Some(Wordless::Plain));
+    Ok(())
+}
+
+/// A photo's hash, as an image in a formatted text names it.
+fn hash() -> String {
+    "0123456789abcdef".repeat(4)
+}
+
+/// Formatted texts that show no words, one per way a text can hide all
+/// of them (obf-1395): an empty code block, one with a language, a link
+/// without a label, an image without an alt text, a bracketed and a
+/// doodle's span without words, a highlight of its colour around a byte
+/// order mark, a numbered item without words, an empty table marked to
+/// head its first column, a table's cell beyond its header's, an
+/// Extracted text header with nothing under it.
+fn showing_no_words() -> Vec<String> {
+    use crate::markdown::table::HEADING_COLUMN_LINE;
+    vec![
+        "```\n```".to_string(),
+        "```js\n```".to_string(),
+        "[](https://example.org)".to_string(),
+        format!("![](photo:{})", hash()),
+        "[]{.red}".to_string(),
+        "[]{.ring}".to_string(),
+        "==\u{feff}=={.green}".to_string(),
+        "1.".to_string(),
+        format!("{HEADING_COLUMN_LINE}\n| |\n|-|"),
+        "| |\n|-|\n| | Laps".to_string(),
+        format!("{}\n", extracted_text::HEADER),
+    ]
+}
+
+#[test]
+fn a_kind_lying_elsewhere_titles_a_note_whatever_its_text_while_it_shows_no_words() -> Result<()> {
+    use crate::note_kinds::NoteKind;
+    use crate::sessions::keys as session_keys;
+    use crate::text_format::MARKDOWN;
+    let store = crate::store::tests::store();
+    let notes = Notes::new(&store);
+    let tallies = crate::tallies::Tallies::new(&store);
+    let routines = crate::routines::Routines::new(&store);
+    let wordless =
+        |id: &str| -> Result<Option<Wordless>> { Ok(notes.by_id(id)?.map(|n| n.wordless())) };
+    let shown =
+        |id: &str| -> Result<Option<String>> { Ok(notes.by_id(id)?.map(|n| n.shown_name())) };
+    let capture =
+        |text: &str| -> Result<String> { Ok(notes.capture_as(text, MARKDOWN, None, None)?.id) };
+    let merge_tally = |into: &str| -> Result<()> {
+        let tally = notes.capture("Laps", None, None)?.id;
+        tallies.add_field(&tally, "Laps", "", None, None)?;
+        store.append(&tally, keys::MERGED, Some(into), None)?;
+        Ok(())
+    };
+    let push_ups = notes.capture("Push-ups", None, None)?.id;
+    tallies.add_field(&push_ups, "Times", "", None, None)?;
+    let leave_session = |note: &str| -> Result<()> {
+        routines.spawn_with(note, &daily()?, |id| {
+            store.append(id, session_keys::POOL, Some(&push_ups), None)?;
+            store.append(id, session_keys::COUNT, Some("1"), None)?;
+            store.append(id, session_keys::RULE, Some("rolling"), None)?;
+            Ok(())
+        })?;
+        Ok(())
+    };
+    for text in &showing_no_words() {
+        let host = capture(text)?;
+        assert_eq!(shown(&host)?, Some(String::new()), "{text}");
+        merge_tally(&host)?;
+        assert_eq!(wordless(&host)?, Some(Wordless::Tally), "{text}");
+        let sport = capture(text)?;
+        leave_session(&sport)?;
+        assert_eq!(NoteKind::of(&store, &sport)?, NoteKind::Session, "{text}");
+        assert_eq!(shown(&sport)?, Some(String::new()), "{text}");
+        assert_eq!(wordless(&sport)?, Some(Wordless::Session), "{text}");
+    }
+    // One with words goes by them; what it would be titled without them
+    // is never read.
+    let named = capture("Lap log")?;
+    merge_tally(&named)?;
+    assert_eq!(NoteKind::of(&store, &named)?, NoteKind::Tally);
+    assert_eq!(shown(&named)?, Some("Lap log".to_string()));
+    // So does one whose words its text alone cannot tell (obf-1395).
+    for text in [
+        "[Lap log](https://example.org)",
+        "```js\n```\nLap log",
+        "| Lap | log |\n|-|-|",
+    ] {
+        let host = capture(text)?;
+        merge_tally(&host)?;
+        assert_eq!(NoteKind::of(&store, &host)?, NoteKind::Tally, "{text}");
+        let name = shown(&host)?.unwrap_or_default();
+        assert_eq!(dart_trim(&name), "Lap log", "{text}");
+    }
+    Ok(())
+}
+
+#[test]
+fn a_note_is_told_by_its_text_alone_to_show_words_only_when_it_shows_some() -> Result<()> {
+    use crate::markdown::table::HEADING_COLUMN_LINE as LINE;
+    use crate::text_format::{MARKDOWN, PLAIN};
+    let store = crate::store::tests::store();
+    let notes = Notes::new(&store);
+    let h = extracted_text::HEADER;
+    // The samples the tests of the formatted text and of the text read
+    // out use, the ways to hide words and mixes of them with words.
+    let mut samples: Vec<String> = [
+        "# Héading\r\n- **milk** 🧠\n\t* x\\y",
+        "# Shop\r\n- **milk**\n\n> `x` [y](z)",
+        "<b>bold</b>",
+        "&amp;",
+        "-x",
+        "1.x",
+        "1234567890. ten digits",
+        "---",
+        "    > four spaces",
+        "[no link] (u)",
+        "[a](u \"title\")",
+        "[a [b](c)](d)",
+        "**not bold** *nor* ~~this~~ `or` [this](u) ![or](this)",
+        r"C:\path\*x \\ end\",
+        "#tag snake_case my_tag _x_ a~b ~~",
+        "| a | b |\n|---|:-:|\n| c | d |",
+        "- | -\n|-|\nx",
+        "a | b\n-|-",
+        "a\nb\n| c | d |\n|---|---|\n# e",
+        "```",
+        "```\n```",
+        "~~~ x\n~~~",
+        "```sh\necho hi\n```",
+        "☐ milk\n✅ eggs",
+        "- ☐ milk",
+        "||secret||",
+        "a ||b|| c",
+        "==x=={.green}",
+        "==x==",
+        "[text]{.red .large}",
+        "[word]{.ring}",
+        "[a]{.from-1} [b]{.to-1}",
+        "#a `#b` [#c](https://x.org/#d) #e\n# Heading #f",
+        " -----8<-------- \r\n# Extracted text \r\nA",
+        "-----8<--------\nA",
+        "  \nShed",
+        "",
+        " \n\t",
+        "#",
+        "# ",
+        "> ",
+        "- ",
+        "12. ",
+        "`` ``",
+        "**",
+        "\u{a0}",
+        "\u{feff}",
+        "\u{2003}x",
+        "\u{200b}",
+        "[](https://example.org) Lap",
+        "[]{.red} x",
+        "1. one",
+        "| a |\n|-|\n| | x",
+    ]
+    .into_iter()
+    .map(str::to_string)
+    .collect();
+    samples.extend([
+        format!("{LINE}\na|b\n-|-"),
+        format!("{LINE}\nx"),
+        format!("# T\r\n{LINE}\r\n| a | *b* |\r\n|---|---|\r\n|  | c |"),
+        format!("{h}\nRECEIPT\nTotal"),
+        format!("\n \n{h}\n\n  \nRECEIPT\n\nTotal"),
+        format!("{h}\n{h}\nA\n{h}\nB"),
+        format!("{h}\n \n"),
+        h.to_string(),
+        format!("Shed\n\n{h}\nA"),
+        format!("![x](photo:{})", hash()),
+        format!("{h}\nLap"),
+    ]);
+    samples.extend(showing_no_words());
+    for format in [MARKDOWN, PLAIN] {
+        for text in &samples {
+            let note = notes.capture_as(text, format, None, None)?;
+            if !certainly_shows_words(&note.text_format, &note.text) {
+                continue;
+            }
+            let shown = notes.by_id(&note.id)?.map(|n| n.shown_name());
+            assert!(shown.is_some_and(|s| !s.is_empty()), "{format}: {text:?}");
+        }
+    }
+    // And mixes of the marks, as a Note's name would be worked out.
+    let alphabet = [
+        " ",
+        "\n",
+        "\r\n",
+        "\t",
+        "|",
+        "-",
+        ":",
+        "[",
+        "]",
+        "(",
+        ")",
+        "{",
+        "}",
+        ".",
+        "=",
+        "==",
+        "1",
+        "1.",
+        "a",
+        "é",
+        "`",
+        "```",
+        "~",
+        "~~~",
+        "<!--",
+        LINE,
+        extracted_text::SCISSORS,
+        "# Extracted text",
+        "☐",
+        "\u{a0}",
+        "!",
+        "\\",
+        ".red",
+        ".ring",
+        "#",
+        ">",
+        "*",
+        "_",
+        "+",
+        "||",
+        "https://x.org",
+    ];
+    let mut seed: u64 = 1395;
+    let mut next = |n: usize| {
+        seed = seed
+            .wrapping_mul(6364136223846793005)
+            .wrapping_add(1442695040888963407);
+        (seed >> 33) as usize % n.max(1)
+    };
+    for _ in 0..5000 {
+        let mut text = String::new();
+        for _ in 0..next(12) {
+            text.push_str(alphabet[next(alphabet.len())]);
+        }
+        for format in [MARKDOWN, PLAIN] {
+            if !certainly_shows_words(format, &text) {
+                continue;
+            }
+            let shown = name_shown(format, &shown_text(&text, true, &[]));
+            assert!(!shown.is_empty(), "{format}: {text:?}");
+        }
+    }
+    // A text with words and none of the marks is told by itself.
+    assert!(certainly_shows_words(MARKDOWN, "# Lap log"));
+    assert!(certainly_shows_words(PLAIN, "[](x)"));
+    assert!(!certainly_shows_words(MARKDOWN, "[](x)"));
+    assert!(!certainly_shows_words(PLAIN, " \n"));
+    Ok(())
+}
+
+#[test]
+fn a_note_of_every_kind_without_words_is_titled_by_its_kind_a_plain_one_as_a_plain_note()
+-> Result<()> {
+    use crate::note_kinds::NoteKind;
+    use crate::sessions::{SessionRule, Sessions};
+    let store = crate::store::tests::store();
+    let notes = Notes::new(&store);
+    let tallies = crate::tallies::Tallies::new(&store);
+    let picked = notes.capture("Push-ups", None, None)?;
+    tallies.add_field(&picked.id, "Times", "", None, None)?;
+    let pool = [picked.id];
+    let every = [
+        NoteKind::Plain,
+        NoteKind::Checklist,
+        NoteKind::ShoppingList,
+        NoteKind::Tally,
+        NoteKind::Session,
+        NoteKind::Login,
+        NoteKind::Person,
+        NoteKind::Account,
+    ];
+    for kind in every {
+        let id = notes.capture("", None, None)?.id;
+        // A kind added to NoteKind breaks this match until the walk makes
+        // one of it too (obf-1389).
+        match kind {
+            NoteKind::Plain => {}
+            NoteKind::Checklist => crate::checklists::Checklists::new(&store).make(&id)?,
+            NoteKind::ShoppingList => {
+                crate::shopping_lists::ShoppingLists::new(&store).make(&id)?
+            }
+            NoteKind::Tally => {
+                tallies.add_field(&id, "Times", "", None, None)?;
+            }
+            NoteKind::Session => {
+                Sessions::new(&store).spawn(&id, &daily()?, &pool, 1, SessionRule::Rolling)?;
+            }
+            NoteKind::Login => crate::logins::Logins::new(&store).make(&id)?,
+            NoteKind::Person => crate::person_notes::PersonNotes::new(&store).make(&id)?,
+            NoteKind::Account => {
+                crate::account_notes::AccountNotes::new(&store).make(&id, "EUR")?
+            }
+        }
+        assert_eq!(NoteKind::of(&store, &id)?, kind);
+        let titled = notes.by_id(&id)?.map(|n| n.wordless());
+        if kind == NoteKind::Plain {
+            assert_eq!(titled, Some(Wordless::Plain));
+        } else {
+            assert!(
+                titled.is_some_and(|w| w != Wordless::Photo && w != Wordless::Plain),
+                "{kind:?} is titled {titled:?}"
+            );
+        }
+    }
+    Ok(())
+}
+
+#[test]
 fn a_note_without_typed_text_is_named_by_the_text_read_out_of_its_files() -> Result<()> {
     let store = crate::store::tests::store();
     let notes = Notes::new(&store);
@@ -172,7 +624,7 @@ fn a_note_of_files_without_words_is_titled_by_its_first_files_name() -> Result<(
     assert_eq!(notes.by_id(&rent.id)?.map(|n| n.attachments.len()), Some(0));
     assert_eq!(titled(&rent.id)?, file_of("Rent.txt"));
     let words = notes.capture("Words", None, None)?;
-    assert_eq!(titled(&words.id)?, Some((Wordless::Photo, String::new())));
+    assert_eq!(titled(&words.id)?, Some((Wordless::Plain, String::new())));
     Ok(())
 }
 
@@ -196,11 +648,12 @@ fn a_list_without_a_name_is_titled_by_its_kind() -> Result<()> {
         .id;
     ShoppingLists::new(&store).make_from_text(&receipt)?;
     assert_eq!(wordless(&receipt)?, Some(Wordless::Photo));
-    // Back to a plain Note, and a kind no app writes, nothing but a photo.
+    // Back to a plain Note, and a kind no app writes, a Plain Note
+    // (obf-1395).
     Checklists::new(&store).to_plain(&socks)?;
-    assert_eq!(wordless(&socks)?, Some(Wordless::Photo));
+    assert_eq!(wordless(&socks)?, Some(Wordless::Plain));
     store.append(&milk, crate::checklists::keys::KIND, Some("tally:x"), None)?;
-    assert_eq!(wordless(&milk)?, Some(Wordless::Photo));
+    assert_eq!(wordless(&milk)?, Some(Wordless::Plain));
     Ok(())
 }
 
@@ -3769,5 +4222,229 @@ fn moving_still_owes_the_items_of_a_recording_not_transcribed_yet() -> TestResul
     assert_eq!(notes.move_extracted_texts(&wall)?, 1);
     assert_eq!(lines_of(&ann, &list)?, ["Flour", "Milk"]);
     assert_eq!(lists.owed_to(&capture.id)?, Some(list.clone()));
+    Ok(())
+}
+
+// ------------------------------------- Deleting a Section (obf-1349)
+
+fn section_ids(sections: &[Section]) -> Vec<String> {
+    sections.iter().map(|s| s.id.clone()).collect()
+}
+
+#[test]
+fn an_amends_section_goes_to_the_trash_and_out_of_search_and_backlinks() -> TestResult {
+    let ann = Devices::new().device(1, "Ann")?;
+    let notes = Notes::new(&ann);
+    let note = notes.capture("Plumber on Monday", None, None)?;
+    let key = notes.amend(&note.id, "Bring the key")?;
+    let kept = notes.amend(&note.id, "Ring twice")?;
+    let linking = notes.capture("See the plumber", None, None)?;
+    let link = notes.amend_as(
+        &linking.id,
+        &format!(
+            "[Plumber]({})",
+            crate::app_link::AppLink::Note(note.id.clone()).url()
+        ),
+        crate::text_format::MARKDOWN,
+    )?;
+    let backlinks = |id: &str| -> Result<Vec<String>> {
+        Ok(crate::backlinks::Backlinks::new(&ann)
+            .to(id, &HashSet::new())?
+            .into_iter()
+            .map(|n| n.id)
+            .collect())
+    };
+    assert_eq!(backlinks(&note.id)?, vec![linking.id.clone()]);
+
+    assert!(notes.may_delete_section(&key.id)?);
+    notes.delete_section(&key.id)?;
+    notes.delete_section(&link.id)?;
+
+    assert_eq!(
+        section_ids(&notes.sections(&note.id)?),
+        vec![kept.id.clone()]
+    );
+    assert_eq!(notes.section_by_id(&key.id)?, None);
+    assert!(found(&ann, "key")?.is_empty());
+    assert_eq!(found(&ann, "twice")?, vec![note.id.clone()]);
+    assert!(backlinks(&note.id)?.is_empty());
+    assert!(!notes.may_delete_section(&key.id)?);
+    assert!(notes.trashed()?.is_empty(), "a Note's trash as it was");
+    let trashed = notes.trashed_sections()?;
+    let listed: Vec<&str> = trashed.iter().map(|t| t.section.id.as_str()).collect();
+    assert_eq!(listed, [link.id.as_str(), key.id.as_str()]);
+    let last = trashed.last().ok_or("a Section in the trash")?;
+    assert_eq!(last.note.id, note.id);
+    assert_eq!(last.section.text, "Bring the key");
+    assert_eq!(last.purge_at(), last.trashed + Notes::trash_keep());
+    Ok(())
+}
+
+#[test]
+fn a_deleted_section_comes_back_to_its_place() -> TestResult {
+    let ann = Devices::new().device(1, "Ann")?;
+    let notes = Notes::new(&ann);
+    let note = notes.capture("Plumber on Monday", None, None)?;
+    let first = notes.amend(&note.id, "Bring the key")?;
+    let second = notes.amend(&note.id, "Ring twice")?;
+    notes.delete_section(&first.id)?;
+    notes.restore_section(&first.id)?;
+    assert_eq!(
+        section_ids(&notes.sections(&note.id)?),
+        vec![first.id.clone(), second.id.clone()]
+    );
+    assert!(notes.trashed_sections()?.is_empty());
+    assert!(notes.restore_section(&first.id).is_err());
+    Ok(())
+}
+
+#[test]
+fn a_merged_notes_section_is_not_deleted_as_an_amend() -> TestResult {
+    let ann = Devices::new().device(1, "Ann")?;
+    let notes = Notes::new(&ann);
+    let into = notes.capture("Plumber", None, None)?;
+    let merged = notes.capture("Plumber number", None, None)?;
+    notes.merge(&merged.id, &into.id)?;
+    assert!(notes.may_delete_section(&merged.id)?);
+    assert!(notes.delete_section(&merged.id).is_err());
+    Ok(())
+}
+
+#[test]
+fn a_deleted_section_is_not_listed_once_its_note_is_in_the_trash_and_goes_with_it() -> TestResult {
+    let ann = Devices::new().device(1, "Ann")?;
+    let notes = Notes::new(&ann);
+    let note = notes.capture("Plumber on Monday", None, None)?;
+    let key = notes.amend(&note.id, "Bring the key")?;
+    notes.delete_section(&key.id)?;
+    notes.trash(&note.id)?;
+    assert!(notes.trashed_sections()?.is_empty());
+    let emptied = crate::trash::Trash::new(&ann).empty()?;
+    assert_eq!(emptied.notes, vec![note.id.clone()]);
+    assert!(emptied.sections.is_empty());
+    assert_eq!(ann.current(&key.id, keys::TYPE)?, None);
+    Ok(())
+}
+
+#[test]
+fn a_deleted_section_is_due_for_the_purge_after_30_days_and_emptied_at_once() -> TestResult {
+    let ann = Devices::new().device(1, "Ann")?;
+    let notes = Notes::new(&ann);
+    let note = notes.capture("Plumber on Monday", None, None)?;
+    let key = notes.amend(&note.id, "Bring the key")?;
+    let kept = notes.amend(&note.id, "Ring twice")?;
+    notes.delete_section(&key.id)?;
+    let at = notes
+        .trashed_sections()?
+        .first()
+        .ok_or("a Section in the trash")?
+        .trashed;
+    let before = at + Notes::trash_keep() - Duration::seconds(1);
+    assert!(notes.purgeable_sections(Some(before))?.is_empty());
+    let due = at + Notes::trash_keep();
+    assert_eq!(notes.purgeable_sections(Some(due))?, vec![key.id.clone()]);
+    let trash = crate::trash::Trash::new(&ann);
+    let to_empty = trash.to_empty()?;
+    assert!(to_empty.notes.is_empty());
+    assert_eq!(to_empty.sections, vec![key.id.clone()]);
+    assert!(!to_empty.is_empty());
+    let emptied = trash.empty()?;
+    assert_eq!(emptied.sections, vec![key.id.clone()]);
+    assert_eq!(ann.current(&key.id, keys::TYPE)?, None);
+    assert_eq!(section_ids(&notes.sections(&note.id)?), vec![kept.id]);
+    assert!(trash.to_empty()?.is_empty());
+    Ok(())
+}
+
+#[test]
+fn deleting_a_merged_notes_section_undoes_the_merge_and_trashes_it() -> TestResult {
+    let ann = Devices::new().device(1, "Ann")?;
+    let notes = Notes::new(&ann);
+    let routines = crate::routines::Routines::new(&ann);
+    let into = notes.capture("Plumber", None, None)?;
+    let merged = notes.capture("Plumber number", None, None)?;
+    notes.merge(&merged.id, &into.id)?;
+    routines.trash_merged_note(&merged.id)?;
+    assert!(notes.sections(&into.id)?.is_empty());
+    let gone = note(&ann, &merged.id)?;
+    assert_eq!(gone.merged_into, None);
+    assert!(gone.is_trashed());
+    let in_trash: Vec<String> = notes.trashed()?.into_iter().map(|n| n.id).collect();
+    assert_eq!(in_trash, vec![merged.id.clone()]);
+
+    // Its undo: back and merged again; taken back twice, nothing more.
+    routines.restore_merged_note(&merged.id, &into.id)?;
+    let back = note(&ann, &merged.id)?;
+    assert!(!back.is_trashed());
+    assert_eq!(back.merged_into.as_deref(), Some(into.id.as_str()));
+    assert_eq!(
+        section_ids(&notes.sections(&into.id)?),
+        vec![merged.id.clone()]
+    );
+    let mark = ann.current_seq()?;
+    routines.restore_merged_note(&merged.id, &into.id)?;
+    assert!(ann.entries_after(mark)?.is_empty());
+
+    // Restored from the trash, it is a Note of its own; so where its
+    // target went to the trash meanwhile.
+    routines.trash_merged_note(&merged.id)?;
+    notes.trash(&into.id)?;
+    routines.restore_merged_note(&merged.id, &into.id)?;
+    let alone = note(&ann, &merged.id)?;
+    assert!(!alone.is_trashed());
+    assert_eq!(alone.merged_into, None);
+    Ok(())
+}
+
+#[test]
+fn a_member_deletes_and_restores_an_amend_of_their_own_only() -> TestResult {
+    let devices = Devices::new();
+    let ann = devices.device(1, "Ann")?;
+    let ben = devices.device(2, "Ben")?;
+    let (area, _) = household(&ann, &ben)?;
+    let note = Notes::new(&ann).capture("Toner", Some(&area), None)?;
+    let amend = Notes::new(&ann).amend(&note.id, "Order more")?;
+    let into = Notes::new(&ann).capture("Paper", Some(&area), None)?;
+    let merged = Notes::new(&ann).capture("A4", Some(&area), None)?;
+    Notes::new(&ann).merge(&merged.id, &into.id)?;
+    exchange(&ben, &ann, None)?;
+    let own = Notes::new(&ben).amend(&note.id, "Ben ordered it")?;
+    assert!(Notes::new(&ben).may_delete_section(&own.id)?);
+    Notes::new(&ben).delete_section(&own.id)?;
+    exchange(&ben, &ann, None)?;
+    for store in [&ann, &ben] {
+        let shown = section_ids(&Notes::new(store).sections(&note.id)?);
+        assert_eq!(shown, vec![amend.id.clone()]);
+    }
+    Notes::new(&ben).restore_section(&own.id)?;
+    exchange(&ben, &ann, None)?;
+    for store in [&ann, &ben] {
+        let shown = section_ids(&Notes::new(store).sections(&note.id)?);
+        assert_eq!(shown, vec![amend.id.clone(), own.id.clone()]);
+    }
+
+    // Another's Amend and merged Note: refused, and written all the
+    // same, ignored everywhere.
+    let mark = ben.current_seq()?;
+    assert!(!Notes::new(&ben).may_delete_section(&amend.id)?);
+    assert!(Notes::new(&ben).delete_section(&amend.id).is_err());
+    assert!(!Notes::new(&ben).may_delete_section(&merged.id)?);
+    assert!(
+        crate::routines::Routines::new(&ben)
+            .trash_merged_note(&merged.id)
+            .is_err()
+    );
+    assert!(ben.entries_after(mark)?.is_empty(), "nothing written");
+    ben.append(
+        &amend.id,
+        keys::TRASHED,
+        Some("2026-03-01T09:00:00.000Z"),
+        None,
+    )?;
+    exchange(&ben, &ann, None)?;
+    for store in [&ann, &ben] {
+        let shown = section_ids(&Notes::new(store).sections(&note.id)?);
+        assert_eq!(shown, vec![amend.id.clone(), own.id.clone()]);
+    }
     Ok(())
 }

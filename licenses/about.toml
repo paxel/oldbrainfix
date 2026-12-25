@@ -527,3 +527,10 @@ license = "MIT OR Apache-2.0"
 path = "LICENSE_MIT"
 license = "MIT"
 checksum = "b87740f87cbb0e8be9c4c21db4a265d5f297cd9ee3ea0ff4cf702de819ef6de7"
+
+[imap-proto.clarify]
+license = "MIT OR Apache-2.0"
+[[imap-proto.clarify.git]]
+path = "LICENSE-MIT"
+license = "MIT"
+checksum = "d8ab53f67f8b31421c425bcebd9f78b689bec5712c83b43fad60a997fd7ac61e"

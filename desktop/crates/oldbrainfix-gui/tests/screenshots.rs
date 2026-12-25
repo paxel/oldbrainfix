@@ -12,9 +12,10 @@
 //! The user guide's desktop frames (#134) come from the same demo store:
 //! each screen in English and German, light and dark, under
 //! `site/assets/frames/desktop/<language>/<theme>/`, a guide box's frame
-//! in the folder of its page as `<page>/<box>.png` (#171). They are committed; a
-//! run compares each frame with the committed one and fails when they
-//! differ, and `UPDATE_FRAMES=1` writes them instead
+//! in the folder of its page as `<page>/<box>.png` (#171), a picture of
+//! the compendium as `compendium/<page>/<name>.png` (obf-1344). They are
+//! committed; a run compares each frame with the committed one and fails
+//! when they differ, and `UPDATE_FRAMES=1` writes them instead
 //! (`tool/guide-frames.sh`):
 //!
 //! ```sh
@@ -41,7 +42,7 @@ use egui::accesskit::Role;
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use oldbrainfix_core::account_categories::{AccountCategories, keys as category_keys};
-use oldbrainfix_core::account_notes::AccountNotes;
+use oldbrainfix_core::account_notes::{AccountNotes, CardDetails};
 use oldbrainfix_core::backup;
 use oldbrainfix_core::logins::Logins;
 use oldbrainfix_core::offers::Transport;
@@ -133,6 +134,10 @@ struct Texts {
     escalate: &'static str,
     bell: &'static str,
     listen: &'static str,
+    /// The Settings' Snooze level Depression with its choices (obf-1339).
+    snooze_depression: &'static str,
+    pause: &'static str,
+    pause_back_on: &'static str,
     /// The Household's lists (#174): a packing Checklist, its first line
     /// its name, a group under one of its Lines; the weekly Shopping
     /// List; a Tally of the pages read in the evenings, with its field
@@ -216,6 +221,9 @@ const EN: Texts = Texts {
     escalate: "Escalate to an urgent alarm with sound",
     bell: "Bell",
     listen: "Listen",
+    snooze_depression: "Depression: 2 h, 4 h, 8 h",
+    pause: "Pause…",
+    pause_back_on: "Come back by itself on a day?",
     packing: "Packing for the weekend at the lake\n✓ Toothbrush\nPhone charger\nHiking gear\n  ✓ Boots\n  Rain jacket",
     groceries: "Weekly shopping\nMilk\nBread\nCoffee\nApples\nWashing-up liquid",
     reading: "Reading before bed",
@@ -294,6 +302,9 @@ const DE: Texts = Texts {
     escalate: "Zum dringenden Alarm mit Ton eskalieren",
     bell: "Glocke",
     listen: "Anhören",
+    snooze_depression: "Depression: 2 Std., 4 Std., 8 Std.",
+    pause: "Pausieren…",
+    pause_back_on: "An einem Tag von selbst wieder anfangen?",
     packing: "Packen fürs Wochenende am See\n✓ Zahnbürste\nLadekabel fürs Handy\nWandersachen\n  ✓ Wanderschuhe\n  Regenjacke",
     groceries: "Wocheneinkauf\nMilch\nBrot\nKaffee\nÄpfel\nSpülmittel",
     reading: "Lesen vor dem Schlafen",
@@ -469,6 +480,9 @@ fn seed_lists(store: &Store, x: &Texts, now: &Clock) -> oldbrainfix_core::Result
     at(24, 11, 5);
     if let Some(list) = shopping.by_note(&groceries.id, &utc)? {
         for line in [&list.lines[1], &list.lines[3]] {
+            // None, so they stay struck as a new Line checked is gone
+            // (obf-1356).
+            shopping.set_reappear(&line.id, oldbrainfix_core::Reappear::Unset)?;
             shopping.check(&line.id, &utc)?;
         }
     }
@@ -707,18 +721,7 @@ fn match_frame<S>(
     harness: &mut Harness<'static, S>,
     path: &str,
 ) -> Result<Option<String>, Box<dyn std::error::Error>> {
-    harness.run_steps(4);
-    let image = harness.render()?;
-    // The window, or the capture popup, without the harness's margin.
-    let (width, height) = image.dimensions();
-    let shot = image::imageops::crop_imm(
-        &image,
-        MARGIN,
-        MARGIN,
-        width - 2 * MARGIN,
-        height - 2 * MARGIN,
-    )
-    .to_image();
+    let shot = window_shot(harness)?;
     let file = repo(path);
     if std::env::var("UPDATE_FRAMES").as_deref() == Ok("1") {
         if let Some(dir) = file.parent() {
@@ -762,6 +765,24 @@ fn match_frame<S>(
     Ok(Some(format!(
         "{path} no longer matches its screen ({problem}); the new frame is build/guide-frames/{path}"
     )))
+}
+
+/// The window as it stands, or the capture popup, without the harness's
+/// margin.
+fn window_shot<S>(
+    harness: &mut Harness<'static, S>,
+) -> Result<image::RgbaImage, Box<dyn std::error::Error>> {
+    harness.run_steps(4);
+    let image = harness.render()?;
+    let (width, height) = image.dimensions();
+    Ok(image::imageops::crop_imm(
+        &image,
+        MARGIN,
+        MARGIN,
+        width - 2 * MARGIN,
+        height - 2 * MARGIN,
+    )
+    .to_image())
 }
 
 /// Compares the Note `note` of `store` in a window of its own (#287), as
@@ -1021,6 +1042,35 @@ fn all_guide_frames() -> TestResult {
             problems.extend(match_frame(
                 &mut harness,
                 &box_frame("getting-started", "import-keep"),
+            )?);
+            // The Mailbox (obf-1323), from the Import page's Mail, filled in.
+            let mut harness = window(texts, language, theme)?;
+            harness.get_by_label(texts.file_menu).click();
+            harness.run();
+            harness.get_by_label(texts.import).click();
+            harness.run();
+            let t = L10n::new(language);
+            harness
+                .get_by_role_and_label(Role::Button, t.import_mail())
+                .click_accesskit();
+            harness.run();
+            for (name, typed) in [
+                (t.mailbox_host(), "imap.example.org"),
+                (t.mailbox_username(), "anna@example.org"),
+            ] {
+                harness.get_by_role_and_label(Role::TextInput, name).click();
+                harness.run();
+                harness.get_by(|n| n.is_focused()).type_text(typed);
+                harness.run();
+            }
+            // Off the field, so no cursor blinks in the frame.
+            harness.get_by_label(t.mailbox_title()).click();
+            harness.run();
+            harness.remove_cursor();
+            harness.run();
+            problems.extend(match_frame(
+                &mut harness,
+                &box_frame("getting-started", "import-mail"),
             )?);
             // A thought typed into the quick note, opened over the Agenda
             // as File ▸ New Note opens it (#146): the Nudge times and Open
@@ -1342,6 +1392,38 @@ fn all_guide_frames() -> TestResult {
                 &mut harness,
                 &box_frame("routines-and-agenda", "ring"),
             )?);
+            // Snooze's longer choices (obf-1339): the Settings' Alarms
+            // at the Snooze choices, Depression picked.
+            let mut harness = window(texts, language, theme)?;
+            harness.state_mut().open_settings(SettingsGroup::Agenda);
+            harness.run();
+            harness
+                .get_by_role_and_label(Role::RadioButton, texts.snooze_depression)
+                .scroll_to_me();
+            harness.run();
+            harness
+                .get_by_role_and_label(Role::RadioButton, texts.snooze_depression)
+                .click();
+            harness.run();
+            problems.extend(match_frame(
+                &mut harness,
+                &box_frame("routines-and-agenda", "snooze-longer"),
+            )?);
+            // The snack's Pause… with the switch on and tomorrow picked
+            // (obf-1378).
+            let mut harness = window(texts, language, theme)?;
+            harness.state_mut().open_routine(&snack);
+            harness.run();
+            harness.get_by_label(texts.pause).scroll_to_me();
+            harness.run();
+            harness.get_by_label(texts.pause).click();
+            harness.run();
+            harness.get_by_label(texts.pause_back_on).click();
+            harness.run();
+            problems.extend(match_frame(
+                &mut harness,
+                &box_frame("routines-and-agenda", "pause"),
+            )?);
             // The Ring with a sound of one's own picked as a file
             // (obf-1258): four seconds of a tone, as the file converts.
             let mut harness = window(texts, language, theme)?;
@@ -1599,6 +1681,65 @@ fn all_guide_frames() -> TestResult {
             harness.state_mut().select(Selection::Finances);
             harness.run();
             problems.extend(match_frame(&mut harness, &box_frame(LISTS, "finances"))?);
+            // A person's bank account (obf-1363): New bank account over
+            // Anna Weber's Person, its holder ready with her name, filled
+            // in as the phone's frame has it.
+            let mut anna = String::new();
+            let mut harness = window_with(texts, language, theme, |store, _| {
+                let household = Places::new(store)
+                    .areas()?
+                    .into_iter()
+                    .find(|a| a.name == texts.household)
+                    .map(|a| a.id);
+                anna = Notes::new(store)
+                    .capture("Anna Weber", household.as_deref(), None)?
+                    .id;
+                PersonNotes::new(store).make(&anna)
+            })?;
+            harness.state_mut().select_note(&anna);
+            harness.run();
+            let t = L10n::new(language);
+            harness
+                .query_all_by_label(t.bank_account_add())
+                .last()
+                .ok_or("Add bank account…")?
+                .click_accesskit();
+            harness.run();
+            for (field, typed) in [
+                (t.bank_account_bank(), "Sparkasse"),
+                (t.bank_account_iban(), "DE89 3704 0044 0532 0130 00"),
+                (t.bank_account_bic(), "COBADEFFXXX"),
+            ] {
+                harness
+                    .query_all_by_role_and_label(Role::TextInput, field)
+                    .last()
+                    .ok_or(field)?
+                    .click();
+                harness.run();
+                harness.get_by(|n| n.is_focused()).type_text(typed);
+                harness.run();
+            }
+            problems.extend(match_frame(
+                &mut harness,
+                &box_frame(LISTS, "bank-accounts"),
+            )?);
+            // A payment card (obf-1379): the Account Visa's page with
+            // its Card section, the number and the code covered, as the
+            // phone's frame has it.
+            let mut visa = String::new();
+            let mut harness = window_with(texts, language, theme, |store, _| {
+                let card = CardDetails {
+                    number: Some("4111 1111 1111 1111".to_string()),
+                    expiry: Some("08/29".to_string()),
+                    name_on_card: Some("ANNA WEBER".to_string()),
+                    code: Some("737".to_string()),
+                };
+                visa = AccountNotes::new(store).add_card("Visa", "EUR", &card)?;
+                Ok(())
+            })?;
+            harness.state_mut().select_note(&visa);
+            harness.run();
+            problems.extend(match_frame(&mut harness, &box_frame(LISTS, "cards"))?);
             // The Finances page's Categories (obf-1246, obf-1283): the
             // starter set with one renamed, some removed and one added,
             // and "Transfer" built in, as the phone's frame has them.
@@ -1692,6 +1833,11 @@ fn all_guide_frames() -> TestResult {
             problems.extend(family_frames(texts, language, theme, |name| {
                 box_frame(FAMILY, name)
             })?);
+            // The compendium's pictures (obf-1344), each in the folder of
+            // its page under `compendium/`.
+            let compendium_frame =
+                |page: &str, name: &str| frame(&format!("compendium/{page}/{name}"));
+            problems.extend(compendium_frames(texts, language, theme, compendium_frame)?);
             // Calendar apps like FamilyWall (#199): the Agenda, which shows
             // no calendar appointments, and All Routines and Reminders with
             // Export.
@@ -3006,9 +3152,9 @@ impl oldbrainfix_core::ask::Transport for FrameProvider {
     }
 }
 
-/// The Ask panel's model box (obf-1249) with its list open: the models
-/// a local Ollama lists, the one asked marked, each with its x, as the
-/// frame `path`.
+/// The Ask panel's model badge (obf-1249, obf-1346) with its list open:
+/// the models a local Ollama lists, the one asked marked, each with its
+/// x, and "Other model…" under them, as the frame `path`.
 fn ask_model_frame(
     texts: &Texts,
     language: &str,
@@ -3025,8 +3171,12 @@ fn ask_model_frame(
         .set_ask_transport(Arc::new(FrameProvider(Mutex::new(Vec::new()))));
     harness.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::J);
     harness.run();
+    let t = L10n::new(language);
     harness
-        .get_by_role_and_label(Role::Button, L10n::new(language).desk_ask_models())
+        .get_by_role_and_label(
+            Role::Button,
+            &t.setting_badge_label(t.ask_model(), FRAME_MODELS[0]),
+        )
         .click();
     harness.run();
     match_frame(&mut harness, path)
@@ -3126,6 +3276,242 @@ fn asked(
     harness.key_press(egui::Key::Enter);
     harness.run();
     Ok(harness)
+}
+
+/// Steps the window until `done` holds, a little real time between the
+/// steps, as a job beside it, an Import, a Backup opened or a file read,
+/// answers from a thread of its own.
+fn step_until(
+    harness: &mut Harness<'static, App>,
+    done: impl Fn(&Harness<'static, App>) -> bool,
+) -> TestResult {
+    for _ in 0..400 {
+        if done(harness) {
+            return Ok(());
+        }
+        harness.step();
+        std::thread::sleep(std::time::Duration::from_millis(10));
+    }
+    Err("the window never got there".into())
+}
+
+/// A Backup written to `path` of an earlier state of the Household, on
+/// a clock of its own and with counted ids: the bins, the snack and the
+/// tap, the bike lock's code in its Trash, and the book title filed
+/// nowhere.
+fn old_backup(x: &Texts, path: &std::path::Path) -> TestResult {
+    let at = parse_time("2026-10-18T19:30:00.000Z")?;
+    let mut old = Store::in_memory(Box::new(move || at), || Ok(SigningKey::from_seed([49; 32])))?;
+    let next = AtomicU64::new(0);
+    old.set_id_maker(Box::new(move || {
+        Ok(format!(
+            "{:032x}",
+            0x3000 + next.fetch_add(1, Ordering::SeqCst)
+        ))
+    }));
+    let household = Places::new(&old).add_area(x.household)?;
+    let notes = Notes::new(&old);
+    for text in [x.bins, x.snack, x.filed[0]] {
+        notes.capture(text, Some(&household.id), None)?;
+    }
+    let lock = notes.capture(x.filed[1], Some(&household.id), None)?;
+    notes.trash(&lock.id)?;
+    notes.capture(x.filed[6], None, None)?;
+    backup::set_up(&old, "correct horse", CHEAP, &mut backup::system_random)?;
+    backup::write_backup(&old, path, &mut backup::system_random)?;
+    Ok(())
+}
+
+/// The compendium's pictures (obf-1344), in `texts`' words, `language`
+/// and `theme`, `frame` naming each by its guide page and its name: Pair
+/// a Device with this computer's code, an Import of a folder finished,
+/// a Backup opened to take Notes back, and an AXT file of the user's own
+/// dropped onto the window.
+fn compendium_frames(
+    texts: &Texts,
+    language: &str,
+    theme: egui::Theme,
+    frame: impl Fn(&str, &str) -> String,
+) -> Result<Vec<String>, Box<dyn std::error::Error>> {
+    let t = L10n::new(language);
+    let mut problems = Vec::new();
+    // Sync ▸ Pair a Device: this computer's code as a QR code and as
+    // text with its PIN, Copy the code, and the field for the code of a
+    // Device that shows its own. It hosts on the loopback with the
+    // certificate of the sync fixtures, a fixed PIN and port, so the
+    // code is the same on every run.
+    let mut harness = Box::new(window(texts, language, theme)?);
+    let fixture: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(repo(
+        "desktop/fixtures/sync/settings.json",
+    ))?)?;
+    for key in [
+        oldbrainfix_core::lan::TLS_CERT_KEY,
+        oldbrainfix_core::lan::TLS_KEY_KEY,
+    ] {
+        let value = fixture["joiner"]
+            .as_array()
+            .and_then(|pairs| pairs.iter().find(|pair| pair[0] == key))
+            .and_then(|pair| pair[1].as_str())
+            .ok_or(key)?;
+        harness.state().store().set_local_setting(key, value)?;
+    }
+    harness.state_mut().set_sync_host(
+        Some(std::net::IpAddr::V4(std::net::Ipv4Addr::LOCALHOST)),
+        "Desk",
+    );
+    harness.state_mut().set_sync_fixed("4821", 47210);
+    harness.state_mut().open(Page::Pair);
+    step_until(&mut harness, |h| h.state().sync_host().hosting())?;
+    // The dialog hosts while it shows and keeps repainting: steps, not a
+    // settled run.
+    harness.run_steps(4);
+    harness
+        .query_all_by_label(t.sync_join_button())
+        .last()
+        .ok_or("Sync with this code")?
+        .scroll_to_me();
+    harness.run_steps(4);
+    problems.extend(match_frame(
+        &mut harness,
+        &frame("getting-started", "pair-device"),
+    )?);
+    drop(harness);
+    // File ▸ Import… ▸ A folder…: three files became Notes in a new
+    // Area, a picture was skipped; the click on "Import finished." at
+    // the top shows what went where, with Open the Area.
+    let root = tempfile::tempdir()?;
+    let folder = root
+        .path()
+        .join(if language == "de" { "Notizen" } else { "Notes" });
+    std::fs::create_dir_all(folder.join("trips"))?;
+    for (name, text) in [
+        ("Dentist.txt", "Tuesday 9:00"),
+        ("Shopping.md", "# Shopping\n\n- milk\n- [ ] eggs"),
+        ("trips/Rome.md", "Pack the map"),
+    ] {
+        std::fs::write(folder.join(name), text)?;
+    }
+    std::fs::write(folder.join("photo.png"), [0x89, b'P', b'N', b'G'])?;
+    let mut harness = Box::new(window(texts, language, theme)?);
+    let picked = folder.clone();
+    harness
+        .state_mut()
+        .set_import_picker(Box::new(move |_| Some(picked.clone())));
+    harness.get_by_label(texts.file_menu).click();
+    harness.run();
+    harness.get_by_label(texts.import).click();
+    harness.run();
+    harness
+        .get_by_label(t.import_folder_open())
+        .click_accesskit();
+    harness.step();
+    step_until(&mut harness, |h| h.state().notice().is_some())?;
+    harness.run_steps(4);
+    // What the Import dialog says in its place once it ended, closed;
+    // the top still says that it did (obf-1061).
+    if let Some(close) = harness.query_all_by_label(t.close()).last() {
+        close.click_accesskit();
+    }
+    harness.run_steps(4);
+    harness
+        .query_all_by_label(t.import_finished())
+        .last()
+        .ok_or("Import finished.")?
+        .click_accesskit();
+    harness.run_steps(4);
+    problems.extend(match_frame(
+        &mut harness,
+        &frame("getting-started", "import-finished"),
+    )?);
+    drop(harness);
+    root.close()?;
+    // Take Notes back's Open a Backup… on the Backups dialog: the Backup
+    // opened with its passphrase, its Notes as a Pack's tree under its
+    // date, the one from its Trash said to be there, two ticked for Add.
+    let dir = tempfile::tempdir()?;
+    let path = dir.path().join("household.obfbackup");
+    old_backup(texts, &path)?;
+    let mut harness = Box::new(window(texts, language, theme)?);
+    let picked = path.clone();
+    harness
+        .state_mut()
+        .set_backup_notes_opener(Box::new(move |_, _| Some(picked.clone())));
+    harness.state_mut().open(Page::Backups);
+    harness.run();
+    click_first(&mut harness, t.backup_open())?;
+    harness
+        .get_by(|n| n.placeholder() == Some(t.backup_passphrase()))
+        .click();
+    harness.run();
+    harness
+        .get_by(|n| n.is_focused())
+        .type_text("correct horse");
+    harness.run();
+    harness
+        .query_all_by_label(t.backup_open_start())
+        .last()
+        .ok_or("Open")?
+        .click_accesskit();
+    harness.run();
+    // The bike lock's code is only in the Backup: the bins on the
+    // Agenda behind are no tick of it.
+    step_until(&mut harness, |h| {
+        h.query_all_by_role_and_label(Role::CheckBox, texts.filed[1])
+            .next()
+            .is_some()
+    })?;
+    harness.run();
+    for note in [texts.bins, texts.filed[1]] {
+        harness
+            .query_all_by_role_and_label(Role::CheckBox, note)
+            .last()
+            .ok_or_else(|| format!("the tick of {note}"))?
+            .click_accesskit();
+        harness.run();
+    }
+    problems.extend(match_frame(&mut harness, &frame(PRIVACY, "open-backup"))?);
+    drop(harness);
+    dir.close()?;
+    // Three Notes of the user's own in an AXT file dropped onto the
+    // window, one of them taken from it before: "From your own Device",
+    // the two not here yet ticked, the third under Not taken, Take them
+    // into and Take it, which only a file of the user's own shows in
+    // place of Accept (obf-1033).
+    let dir = tempfile::tempdir()?;
+    let path = dir.path().join("notes.axt");
+    let mut harness = Box::new(window_with(texts, language, theme, |store, ids| {
+        let bytes = store.axt_write(&ids[2..5])?;
+        std::fs::write(&path, &bytes)
+            .map_err(|e| oldbrainfix_core::Error::Invalid(e.to_string()))?;
+        let file = store
+            .axt_read(&bytes, &utc)?
+            .map_err(|_| oldbrainfix_core::Error::Invalid("not an AXT file".into()))?;
+        // Taken by its record's id, which is not the Note's.
+        let taken: Vec<String> = file
+            .records
+            .last()
+            .map(|r| r.id.clone())
+            .into_iter()
+            .collect();
+        store.axt_take(&file, &taken, None)?;
+        Ok(())
+    })?);
+    harness.input_mut().dropped_files =
+        vec![std::sync::Arc::new(Dropped(path.clone())) as egui::DroppedFileHandle];
+    harness.run();
+    step_until(&mut harness, |h| {
+        h.query_all_by_label(t.axt_take()).next().is_some()
+    })?;
+    // The dialog's list settles in a few more frames than run() waits.
+    harness.run_steps(8);
+    harness
+        .query_all_by_label(t.axt_not_taken_heading())
+        .next()
+        .ok_or("Not taken")?;
+    problems.extend(match_frame(&mut harness, &frame(DESKTOP, "axt-drop"))?);
+    drop(harness);
+    dir.close()?;
+    Ok(problems)
 }
 
 /// A file dropped in by its path, as eframe hands one over (egui 0.37).

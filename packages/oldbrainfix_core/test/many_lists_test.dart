@@ -62,7 +62,10 @@ void main() {
       lists.check(lists.byNote(check)!.lines.first.id);
       final shop = notes.capture('Shop $i\nMilk\nBread', place: kitchen).id;
       shopping.make(shop);
-      shopping.check(shopping.byNote(shop, wall)!.lines.first.id, wall);
+      final milk = shopping.byNote(shop, wall)!.lines.first.id;
+      // A time set, as a new Line is Once (obf-1356): Milk stays struck.
+      shopping.setReappear(milk, Reappear.after(1, ReappearUnit.week));
+      shopping.check(milk, wall);
       final plain = notes.capture('Plain $i').id;
       final amend = notes.amend(plain, 'Amend $i');
       ann.append(

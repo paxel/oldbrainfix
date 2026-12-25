@@ -295,7 +295,7 @@ fn a_photo_of_extreme_proportions_shows_capped_and_decoded_small() -> TestResult
         manager
             .allocated()
             .filter(|(_, meta)| meta.name.starts_with("photo:"))
-            .map(|(_, meta)| meta.size)
+            .map(|(_, meta)| meta.resolution)
             .collect()
     };
     let decoded = textures(&harness);
@@ -620,7 +620,7 @@ fn a_photo_of_extreme_proportions_shows_full_screen_decoded_bounded_once() -> Te
         manager
             .allocated()
             .filter(|(_, meta)| meta.name.starts_with("photo-large:"))
-            .map(|(_, meta)| meta.size)
+            .map(|(_, meta)| meta.resolution)
             .collect()
     };
     let most = harness.ctx.input(|i| i.max_texture_side).min(4096);

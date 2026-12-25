@@ -30,6 +30,15 @@ abstract final class PersonSettingKeys {
   static const simple = 'simple';
   static const advanced = 'advanced';
 
+  /// How dates are written in numbers (obf-1328): a [DateStyle]'s [DateStyle.wire];
+  /// absent, null or any other value reads as [DateStyle.region], null
+  /// having been "As the language" before obf-1377.
+  static const dateStyle = 'dateStyle';
+
+  /// The first day of the week (obf-1376): a [FirstDay]'s [FirstDay.wire];
+  /// absent, null or any other value reads as [FirstDay.region].
+  static const firstDay = 'firstDay';
+
   /// The person's own order of the Areas (#280): a JSON list of Area ids,
   /// first to last. Ids that are no Area here, repeats and anything not a
   /// string are skipped; absent, null or anything not a list reads as no
@@ -51,6 +60,166 @@ abstract final class PersonSettingKeys {
   static String grammar(String scope) => '$grammarPrefix$scope';
 
   static const grammarPrefix = 'grammar@';
+}
+
+/// How the apps write a date in numbers (obf-1328): as the region of the
+/// Device does (obf-1377), or in one of four fixed forms.
+enum DateStyle {
+  /// As the region the Device reports writes it ([dateStyleOfRegion]),
+  /// else as the app's language.
+  region(''),
+
+  /// 15.12.2026
+  dayMonthYear('dmy'),
+
+  /// 15/12/2026 (obf-1377)
+  dayMonthYearSlashed('d/m/y'),
+
+  /// 2026-12-15
+  yearMonthDay('ymd'),
+
+  /// 12/15/2026
+  monthDayYear('mdy');
+
+  const DateStyle(this.wire);
+
+  /// Its value in the log; [region] is written as null.
+  final String wire;
+
+  /// The style [value] names; anything else, null included, reads as
+  /// [region].
+  static DateStyle of(String? value) => DateStyle.values.firstWhere(
+    (style) => style != region && style.wire == value,
+    orElse: () => region,
+  );
+}
+
+/// The day weeks start on (obf-1376): as the region of the Device, or
+/// one the person chose.
+enum FirstDay {
+  /// As the region the Device reports, else as the app's language.
+  region(''),
+
+  monday('monday'),
+  sunday('sunday'),
+  saturday('saturday');
+
+  const FirstDay(this.wire);
+
+  /// Its value in the log; [region] is written as null.
+  final String wire;
+
+  /// The day it names, `DateTime.monday` to `DateTime.sunday`; null for
+  /// [region].
+  int? get weekday => switch (this) {
+    region => null,
+    monday => DateTime.monday,
+    sunday => DateTime.sunday,
+    saturday => DateTime.saturday,
+  };
+
+  /// The day [value] names; anything else, null included, reads as
+  /// [region].
+  static FirstDay of(String? value) => FirstDay.values.firstWhere(
+    (day) => day != region && day.wire == value,
+    orElse: () => region,
+  );
+}
+
+/// The regions whose weeks start on Sunday, as CLDR's week data has them
+/// (obf-1376).
+final _sundayRegions = {
+  ...('AG AS BD BR BS BT BW BZ CA CN CO DM DO ET GT GU HK HN ID IL IN JM '
+          'JP KE KH KR LA MH MM MO MT MX MZ NI NP PA PE PH PK PR PT PY SA SG '
+          'SV TH TT TW UM US VE VI WS YE ZA ZW')
+      .split(' '),
+};
+
+/// The regions whose weeks start on Saturday, as CLDR's week data has
+/// them (obf-1376).
+final _saturdayRegions = {
+  ...'AE AF BH DJ DZ EG IQ IR JO KW LY OM QA SD SY'.split(' '),
+};
+
+/// The day weeks start on in [region], an ISO country code in any case,
+/// `DateTime.monday` to `DateTime.sunday`, as CLDR's week data has it
+/// (obf-1376): Sunday or Saturday where it says so, Monday in every other
+/// region; null when [region] is no two ASCII letters, so the app's
+/// language decides.
+int? firstDayOfRegion(String? region) {
+  if (region == null || !RegExp(r'^[A-Za-z]{2}$').hasMatch(region)) {
+    return null;
+  }
+  final code = region.toUpperCase();
+  if (_sundayRegions.contains(code)) return DateTime.sunday;
+  if (_saturdayRegions.contains(code)) return DateTime.saturday;
+  return DateTime.monday;
+}
+
+/// The regions writing a date month first, 12/15/2026 (obf-1377).
+final _monthFirstRegions = {...'AS GU MH MP PA PH PR UM US VI'.split(' ')};
+
+/// The regions writing a date year first, 2026-12-15 (obf-1377).
+final _yearFirstRegions = {
+  ...'AX BT CA CN GL HU IR JP KP KR LT MN NP SE TW ZA'.split(' '),
+};
+
+/// The regions writing a date day first with dots, 15.12.2026
+/// (obf-1377).
+final _dottedRegions = {
+  ...('AL AM AT AZ BA BG BV BY CH CZ DE DK EE FI FO GE HR IL IS KZ LI LV '
+          'MD ME MK NO PL RO RS RU SI SJ SK TJ TM TR UA XK')
+      .split(' '),
+};
+
+/// The regions writing a date day first with slashes, 15/12/2026
+/// (obf-1377).
+final _slashedRegions = {
+  ...('AD AE AG AI AO AR AU BB BD BE BH BJ BL BM BN BO BR BS BW BZ CC CD '
+          'CG CI CK CM CO CR CU CV CX CY DJ DM DO EC EG EH ES FJ FK FM FR GA '
+          'GB GD GF GG GI GM GN GP GQ GR GS GT GW GY HK HN HT ID IE IM IN IO '
+          'IT JE JM JO KE KH KI KM KN KW KY LA LB LC LR LU LY MC MF MM MO MQ '
+          'MR MS MU MV MW MX MY MZ NC NF NG NI NR NU NZ OM PE PF PG PK PM PN '
+          'PS PT PW PY QA RE SA SB SC SD SG SH SL SM SS ST SV SX SY SZ TC TD '
+          'TF TG TH TK TL TN TO TT TV TZ UG UY UZ VA VC VE VG VN VU WF WS YE '
+          'YT ZM')
+      .split(' '),
+};
+
+/// The fixed order [region], an ISO country code in any case, writes a
+/// date in numbers (obf-1377), as CLDR's short date pattern in the
+/// Gregorian calendar has it for the region's likely language (CLDR's
+/// likely subtags), else, without dates for that language, for its
+/// English or Norwegian, or Haiti's French and Paraguay's Spanish:
+/// [DateStyle.monthDayYear] where that writes the month first with
+/// slashes, [DateStyle.yearMonthDay] where it writes the year first,
+/// [DateStyle.dayMonthYear] where it writes the day first with dots,
+/// [DateStyle.dayMonthYearSlashed] where it writes the day first with
+/// slashes (Britain, France, India; Arabic's marks of direction left
+/// aside). Null where it writes another form (15-12-2026 in the
+/// Netherlands or Chile), where CLDR's locale of another official
+/// language there writes another order (Afghanistan, Algeria, Burkina
+/// Faso, Burundi, the Central African Republic, Eritrea, Ethiopia, Ghana,
+/// Iraq, Lesotho, Madagascar, Mali, Malta, Morocco, Namibia, Niger,
+/// Somalia, Sri Lanka, Zimbabwe; South Africa keeps the year first its
+/// English and Afrikaans write, Singapore the day first of its English,
+/// Malay and Tamil, the Isle of Man that of its English, not Manx's year
+/// first, Hong Kong and Macao that of their Chinese in traditional
+/// characters and their English or Portuguese, not Cantonese's year
+/// first), in the codes ISO 3166 withdrew or only
+/// reserved (`UK`, `ZR`), and when [region] is no two ASCII letters: the
+/// app's language decides there. Never [DateStyle.region]. As the Rust
+/// core's `date_style_of_region`.
+DateStyle? dateStyleOfRegion(String? region) {
+  if (region == null || !RegExp(r'^[A-Za-z]{2}$').hasMatch(region)) {
+    return null;
+  }
+  final code = region.toUpperCase();
+  if (_monthFirstRegions.contains(code)) return DateStyle.monthDayYear;
+  if (_yearFirstRegions.contains(code)) return DateStyle.yearMonthDay;
+  if (_dottedRegions.contains(code)) return DateStyle.dayMonthYear;
+  if (_slashedRegions.contains(code)) return DateStyle.dayMonthYearSlashed;
+  return null;
 }
 
 /// The largest grammar the person may add, in UTF-8 bytes (obf-1037).
@@ -122,6 +291,49 @@ extension PersonSettings on Store {
     }
     append(PersonSettingKeys.entity, PersonSettingKeys.features, value);
   }
+
+  /// How dates are written in numbers on all of the user's own Devices
+  /// (obf-1328); never chosen, "As the language" as before obf-1377, or a
+  /// value no app writes, reads as [DateStyle.region].
+  DateStyle get dateStyle => DateStyle.of(
+    currentByOwn(PersonSettingKeys.entity, PersonSettingKeys.dateStyle),
+  );
+
+  /// Chooses it for all of the user's own Devices; the same again writes
+  /// nothing.
+  set dateStyle(DateStyle style) {
+    if (dateStyle == style) return;
+    append(
+      PersonSettingKeys.entity,
+      PersonSettingKeys.dateStyle,
+      style == DateStyle.region ? null : style.wire,
+    );
+  }
+
+  /// The day weeks start on, on all of the user's own Devices
+  /// (obf-1376); never chosen, or a value no app writes, reads as
+  /// [FirstDay.region].
+  FirstDay get firstDay => FirstDay.of(
+    currentByOwn(PersonSettingKeys.entity, PersonSettingKeys.firstDay),
+  );
+
+  /// Chooses it for all of the user's own Devices; the same again writes
+  /// nothing.
+  set firstDay(FirstDay day) {
+    if (firstDay == day) return;
+    append(
+      PersonSettingKeys.entity,
+      PersonSettingKeys.firstDay,
+      day == FirstDay.region ? null : day.wire,
+    );
+  }
+
+  /// The day weeks start on, `DateTime.monday` to `DateTime.sunday`
+  /// (obf-1376): the one the person chose, else the one of [region], the
+  /// ISO country code the Device reports ([firstDayOfRegion]); null when
+  /// neither says, for the app's language to.
+  int? weekStart(String? region) =>
+      firstDay.weekday ?? firstDayOfRegion(region);
 
   /// The person's quiet days (obf-1044), as the user's own Devices wrote
   /// them, the newest entry of each Day winning. A Day or a value no app

@@ -501,7 +501,7 @@ class _DashboardScreenState extends State<DashboardScreen>
           notes: widget.notes,
           places: widget.places,
           trail: widget.trail,
-          query: KindFilter.typed(kind, context.t.localeName),
+          query: SearchFilters.typed(kind, context.t.localeName),
         ),
       ),
     );
@@ -789,12 +789,17 @@ class _DashboardScreenState extends State<DashboardScreen>
         _starredNotes.isEmpty &&
         _lockedFavourites == 0;
     return [
+      // The place widget's tip (obf-1329) follows the Favourites' on
+      // their heading: the widget opens one place as a star lists it.
       Spotlight(
-        id: 'dashboard-favourites',
-        child: Padding(
-          key: const ValueKey('dashboard-favourites'),
-          padding: const EdgeInsets.fromLTRB(24, 8, 24, 8),
-          child: Text(t.favouritesTitle, style: sectionHeading(context)),
+        id: 'dashboard-place-widget',
+        child: Spotlight(
+          id: 'dashboard-favourites',
+          child: Padding(
+            key: const ValueKey('dashboard-favourites'),
+            padding: const EdgeInsets.fromLTRB(24, 8, 24, 8),
+            child: Text(t.favouritesTitle, style: sectionHeading(context)),
+          ),
         ),
       ),
       if (empty)

@@ -1,7 +1,8 @@
+import 'dates.dart';
+
 import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
-import 'package:intl/intl.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import 'announcements.dart';
@@ -28,8 +29,7 @@ Future<void> shareNoteToApp(
   final announcements = AnnouncementsScope.of(context);
   final navigator = Navigator.of(context, rootNavigator: true);
   final files = BundleScope.of(context);
-  final when = DateFormat.yMd(Localizations.localeOf(context).toString())
-      .add_Hm();
+  final when = numericDate(Localizations.localeOf(context).toString()).add_Hm();
   void notShared(String cause, String fix, String details) =>
       announceFailureWith(
         announcements,

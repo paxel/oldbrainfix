@@ -907,8 +907,14 @@ impl<'a> Sessions<'a> {
     /// before any comes again and a round starts anew once all came
     /// (obf-1219). The one swapped out keeps its place in the rule.
     /// Nothing happens when the pool holds no other, or when the pick has
-    /// an entry.
-    pub fn another(&self, id: &str, occurrence: &Occurrence, note_id: &str) -> Result<()> {
+    /// an entry. Returns the Tally's Note picked instead, `None` when
+    /// nothing happened, so the Agenda can show it at once (obf-1367).
+    pub fn another(
+        &self,
+        id: &str,
+        occurrence: &Occurrence,
+        note_id: &str,
+    ) -> Result<Option<String>> {
         let session = self.require_due(id, occurrence)?;
         self.require_check_off(id)?;
         let marks = SessionMarks::of(self.store, id)?;
@@ -923,7 +929,7 @@ impl<'a> Sessions<'a> {
             .entries_for(self.store, &occurrence.key(), note_id)?
             .is_empty()
         {
-            return Ok(());
+            return Ok(None);
         }
         let none = BTreeMap::new();
         let offers = marks.offers.get(&occurrence.key()).unwrap_or(&none);
@@ -933,7 +939,7 @@ impl<'a> Sessions<'a> {
             .filter(|t| !wanted.contains(t))
             .min_by_key(|t| offers.get(*t).copied().unwrap_or(0));
         let Some(next) = next else {
-            return Ok(());
+            return Ok(None);
         };
         let swapped: Vec<String> = wanted
             .iter()
@@ -951,7 +957,8 @@ impl<'a> Sessions<'a> {
             self.store
                 .append(id, &keys::pick(occurrence), Some(&swapped.join(",")), None)
                 .map(drop)
-        })
+        })?;
+        Ok(Some(next.clone()))
     }
 
     /// Records an entry in the Tally of `note_id` picked for `occurrence`

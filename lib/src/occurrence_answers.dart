@@ -6,21 +6,30 @@ import 'alarm_sync.dart';
 import 'announcements.dart';
 import 'l10n.dart';
 import 'routine_editor_screen.dart';
+import 'snooze_choices.dart';
 
 /// Snooze and Not today wherever the app answers an Occurrence (#269):
 /// the Agenda row's ⋮ and the Note editor's Due line, as the
 /// notification does.
 enum OccurrenceAnswer {
-  snooze10(10),
-  snooze30(30),
-  snooze60(60),
+  // Snooze's first, second and third choice, named as Normal waits;
+  // how long each waits is the Device's SnoozeLevel's (obf-1339).
+  snooze10(0),
+  snooze30(1),
+  snooze60(2),
   skip(null),
   tomorrow(null);
 
-  /// How long a snooze waits; null for Not today's choices.
-  final int? minutes;
+  /// Which of Snooze's three choices it is; null for Not today's.
+  final int? choice;
 
-  const OccurrenceAnswer(this.minutes);
+  const OccurrenceAnswer(this.choice);
+
+  /// How long a snooze waits at [level]; null for Not today's choices.
+  int? minutesAt(SnoozeLevel level) => switch (choice) {
+    final int at => level.minutes[at],
+    null => null,
+  };
 }
 
 /// Hands the app's [AlarmSync] to the pages that answer an Occurrence,
@@ -62,6 +71,7 @@ class AlarmSyncScope extends InheritedWidget {
         wallClock: deviceWallClock,
         allDayFrom: store.allDayFrom,
         quietDays: store.quietDays,
+        pauses: Routines(store).pauses,
       ).any((o) => !o.missed && o.occurrence == occurrence);
   final notToday = open && store.mayCheckOff(routine.id);
   return (
@@ -77,6 +87,7 @@ class AlarmSyncScope extends InheritedWidget {
 List<PopupMenuEntry<T>> occurrenceAnswerItems<T>(
   AppLocalizations t,
   T Function(OccurrenceAnswer answer) value, {
+  SnoozeLevel level = SnoozeLevel.normal,
   required bool snooze,
   required bool notToday,
   required bool tomorrow,
@@ -89,9 +100,12 @@ List<PopupMenuEntry<T>> occurrenceAnswerItems<T>(
   return [
     if (snooze) ...[
       PopupMenuItem(enabled: false, child: Text(t.snooze)),
-      item(OccurrenceAnswer.snooze10, t.snooze10),
-      item(OccurrenceAnswer.snooze30, t.snooze30),
-      item(OccurrenceAnswer.snooze60, t.snooze60),
+      for (final (answer, minutes) in [
+        (OccurrenceAnswer.snooze10, level.minutes[0]),
+        (OccurrenceAnswer.snooze30, level.minutes[1]),
+        (OccurrenceAnswer.snooze60, level.minutes[2]),
+      ])
+        item(answer, snoozeLabel(t, minutes)),
     ],
     if (snooze && notToday) const PopupMenuDivider(),
     if (notToday) ...[
@@ -115,7 +129,7 @@ void answerOccurrence(
   OccurrenceAnswer answer,
 ) {
   final store = routines.store;
-  if (answer.minutes case final minutes?) {
+  if (answer.minutesAt(store.snoozeLevel) case final minutes?) {
     final until = store.clock().add(Duration(minutes: minutes));
     if (alarms != null) {
       alarms.snooze(routineId, occurrence, until);

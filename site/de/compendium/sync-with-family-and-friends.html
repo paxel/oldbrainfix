@@ -1,0 +1,244 @@
+<!-- page: title="Mit Familie und Freunden abgleichen" track="compendium" order=7 summary="Über einen geteilten Ordner abgleichen, ausführlich: Syncthing, Autosync und die Desktop-Apps der Clouds einrichten, einen Bereich mit der Familie in der Ferne teilen, das iPhone, was die Seite Synchronisieren sagt und was der Ordner enthält." -->
+<p class="lede">
+  Diese Seite erklärt ausführlich, wie Old Brain Fix über einen geteilten Ordner abgleicht, wenn
+  deine Geräte oder die Menschen, mit denen du teilst, weit weg sind: wie du Syncthing und Autosync
+  einrichtest, was jede App kann und was nicht, wie das iPhone dazu passt, was die Seite
+  Synchronisieren dir sagt und was der Ordner enthält. Die kurzen Schritte stehen auf der Seite
+  <a href="../guide/sync-with-family-and-friends.html">Mit Familie und Freunden abgleichen</a> der
+  Anleitung.
+</p>
+
+<compendium-section name="syncthing-own">
+<h2>Handy und Computer mit Syncthing abgleichen</h2>
+<p>
+  Ein geteilter Ordner wirkt wie ein Briefkasten zwischen deinen
+  <a href="../reference/glossary.html#device">Geräten</a>. Old Brain Fix schreibt seine Änderungen
+  als Dateien in den Ordner. Eine andere App kopiert den Ordner auf deine anderen Geräte. Old Brain
+  Fix liest dort die neuen Dateien und übernimmt die Änderungen. Old Brain Fix selbst schickt nie
+  etwas über das Internet.
+</p>
+<compendium-frame device="desktop" frame="sync-with-family-and-friends/syncthing-own" alt="Der Abschnitt „Geteilter Ordner“ von Sync am Desktop">Der gewählte Ordner, seine Statuszeile und „Jetzt synchronisieren“, „Ordner wählen“ und „Vergessen“.</compendium-frame>
+<p>
+  Syncthing ist so eine App. Sie ist quelloffen und hat keinen zentralen Server: Sie kopiert den
+  Ordner direkt zwischen deinen Geräten, ohne Cloud-Konto.
+</p>
+<h3>Bevor du anfängst</h3>
+<p>
+  Kopple deine Geräte zuerst einmal vor Ort (siehe
+  <a href="../guide/sharing-and-sync.html#koppeln">Mit einem anderen deiner Geräte abgleichen</a>).
+  Das <a href="../reference/glossary.html#pairing">Koppeln</a> übergibt die Schlüssel, die die
+  Dateien öffnen. Dateien von einem Gerät, das nicht mit diesem gekoppelt ist, werden gezählt und
+  nicht gelesen. Die Seite Synchronisieren sagt dann „1 Datei stammt von einem Gerät, das nicht mit
+  diesem gekoppelt ist. Kopple sie zuerst.“
+</p>
+<h3>Welche Syncthing-App</h3>
+<ul>
+  <li><strong>Android</strong>: Die offizielle Syncthing-App wurde im Dezember 2024 eingestellt. Syncthing-Fork führt sie fort und wird weiter gepflegt; es gibt sie in F-Droid und in Google Play.</li>
+  <li><strong>Computer</strong>: syncthing.net nennt Syncthing für Linux, Windows und macOS. Linux-Distributionen bringen es als Paket mit. Für Windows und macOS nennt die Seite Installationsprogramme wie Syncthing Windows Setup, SyncTrayzor und syncthing-macos.</li>
+  <li><strong>iPhone</strong>: Möbius Sync von Pickup Infinity ist eine Syncthing-App aus dem App Store. Sie ist kostenlos für bis zu 20 MB Dateien insgesamt; ein einmaliger In-App-Kauf hebt die Grenze auf. Ihre Ordner erscheinen in der App Dateien, so kann <strong>Ordner wählen</strong> in Old Brain Fix einen davon wählen.</li>
+</ul>
+<p>
+  iOS lässt Möbius Sync nur abgleichen, solange die App offen ist, kurz danach und wenn iOS sie
+  weckt. Laut ihren FAQ kann es 24 Stunden dauern, bis der Abgleich beginnt; danach läuft er etwa 1
+  bis 2 Stunden am Tag. Öffne Möbius Sync ab und zu, dann kommen Änderungen früher an.
+</p>
+<h3>Wann Old Brain Fix abgleicht</h3>
+<p>
+  Die Desktop-App schaut alle 30 Sekunden in den Ordner, solange sie läuft, auch wenn ihr Fenster in
+  den Infobereich geschlossen ist. <strong>Synchronisieren ▸ Jetzt synchronisieren</strong> öffnet den
+  Dialog Synchronisieren und gleicht sofort über den Ordner ab. Das Handy gleicht ab, wenn die App
+  erscheint, 5 Sekunden nach deiner letzten Änderung und jede Minute, solange die App offen bleibt.
+  Im Hintergrund gleicht es ab, wenn das Handy ihm Zeit gibt.
+</p>
+<h3>Was der Bildschirm sagt</h3>
+<p>
+  Auf dem Handy hat die Seite Synchronisieren einen Abschnitt <strong>Geteilter Ordner</strong> mit
+  <strong>Ordner wählen</strong> und <strong>Vergessen</strong>. Darunter steht zuerst „Noch nicht
+  synchronisiert“, später etwa „Zuletzt synchronisiert …: 3 Änderungen angekommen“, mit Datum und
+  Uhrzeit des letzten Abgleichs an der Stelle der Punkte. Ist der Ordner weg, etwa auf einem
+  abgezogenen USB-Stick, steht dort „Der Ordner war nicht erreichbar (…). Es wird später wieder
+  versucht.“ <strong>Vergessen</strong> beendet den Abgleich über den Ordner; der Ordner und seine
+  Dateien bleiben, wie sie sind.
+</p>
+<p>
+  Jedes Gerät wählt einen geteilten Ordner. Dieser eine Ordner trägt deine eigenen Geräte und jeden
+  <a href="../reference/glossary.html#shared-area">Geteilten Bereich</a>, der über einen Ordner geht.
+</p>
+<h3>Beispiel</h3>
+<p>
+  Auf dem Handy legst du in Syncthing-Fork einen Ordner namens <code>Notizen</code> an und teilst ihn
+  mit deinem Laptop. Auf dem Laptop fragt Syncthing, ob es den Ordner hinzufügen soll; du nimmst ihn
+  an und legst ihn nach <code>~/Notizen</code>. Auf dem Handy tippst du <strong>Profil</strong>, dann
+  <strong>Mit einem anderen Gerät synchronisieren</strong>, dann <strong>Ordner wählen</strong>, und
+  wählst <code>Notizen</code>. Auf dem Laptop klickst du
+  <strong>Synchronisieren ▸ Jetzt synchronisieren</strong>, dann <strong>Ordner wählen</strong>, und
+  wählst <code>~/Notizen</code>.
+</p>
+<p>
+  Old Brain Fix legt auf beiden einen Ordner <code>oldbrainfix-sync</code> in <code>Notizen</code>
+  an. Du erfasst auf dem Handy „Milch kaufen“. Das Handy schreibt es in den Ordner, und Syncthing
+  kopiert die neuen Dateien auf den Laptop. Innerhalb einer halben Minute liest die Desktop-App sie,
+  und „Milch kaufen“ erscheint dort.
+</p>
+<h3>Technische Details</h3>
+<ul>
+  <li>Alles liegt in <code>oldbrainfix-sync/</code> im gewählten Ordner: <code>&lt;device&gt;.manifest</code>, die Segmente <code>&lt;device&gt;.&lt;key id&gt;.&lt;n&gt;.seg</code>, die Schlüsseldateien in <code>keys/</code> und Fotos und Aufnahmen in <code>blobs/</code>.</li>
+  <li>Jeder Bereich hat einen eigenen zufälligen 256-Bit-Schlüssel. Jede Zeile eines Segments ist mit XChaCha20-Poly1305 unter dem Schlüssel ihres Bereichs versiegelt. Eine Schlüssel-ID sind die ersten 16 Hex-Ziffern des SHA-256 des Schlüssels und verrät nichts über den Bereich.</li>
+  <li>Die Manifeste bleiben unverschlüsselt. Der Ordner zeigt, welche Geräte abgleichen und wie viel, aber nichts davon, was geschrieben wurde, in welchem Bereich oder von wem.</li>
+  <li>Unter Android ist der Ordner der Dokumentbaum, den die Ordnerauswahl des Systems freigegeben hat; auf dem Desktop ist er ein gewöhnlicher Ordner auf der Festplatte.</li>
+  <li>Schreibt ein Gerät ein neueres Format, sagt ein älteres „Ein anderes Gerät schreibt ein neueres Format in den geteilten Ordner. Old Brain Fix auf diesem Gerät braucht ein Update, um es zu lesen.“</li>
+</ul>
+</compendium-section>
+
+<compendium-section name="syncthing-family">
+<h2>Einen Bereich über Syncthing mit deiner Familie teilen</h2>
+<p>
+  Du kannst einen <a href="../reference/glossary.html#area">Bereich</a>, etwa Haushalt, mit jemandem
+  in der Ferne teilen. Old Brain Fix bei ihr liest und schreibt diesen Bereich dann über denselben
+  Syncthing-Ordner, den deine eigenen Geräte nutzen. Alles andere von dir bleibt privat.
+</p>
+<compendium-frame device="phone" frame="compendium/sync-with-family-and-friends/share-preview" alt="Die Vorschau eines geteilten Bereichs am Handy der anderen Person">Bevor etwas bleibt, sieht die andere Person, wer was teilt, und kann Codes vergleichen.</compendium-frame>
+<h3>Was du brauchst</h3>
+<ul>
+  <li>Die andere Seite hat Old Brain Fix und Syncthing.</li>
+  <li>Sie steht unter deinen <a href="../reference/glossary.html#people">Menschen</a> (siehe <a href="../guide/sharing-and-sync.html#eine-person-hinzufuegen">Eine Person hinzufügen</a>).</li>
+  <li>In Syncthing fügst du ihr Gerät hinzu und teilst deinen Ordner damit, und sie nimmt ihn auf ihrer Seite an.</li>
+</ul>
+<h3>Wie es geht, Schritt für Schritt</h3>
+<ol>
+  <li>Öffne <strong>Mit Menschen teilen …</strong> des Bereichs. Tippe unter „Jemand, der nicht in der Nähe ist“ auf <strong>Teilen mit…</strong>.</li>
+  <li>Die Liste „Haushalt teilen mit…“ zeigt deine Menschen. „Nicht bestätigt“ unter einem Namen heißt, dass ihr nie vor Ort Codes verglichen habt (siehe <a href="../guide/sharing-and-sync.html#sichergehen-wer-eine-person-ist">Sichergehen, wer eine Person ist</a>).</li>
+  <li>Beim ersten Teilen mit jemandem fragt die App „Wie kommen Änderungen zu Lena?“. Wähle <strong>Ein gemeinsamer Ordner, den ihr beide erreicht</strong>. Die andere Wahl, <strong>Dateien über einen Messenger</strong>, schickt Änderungen stattdessen von Hand als Dateien.</li>
+  <li>Das Angebot geht als Datei über einen beliebigen Messenger. Der Desktop speichert die Datei, wo du sagst, und du schickst sie selbst.</li>
+</ol>
+<p>
+  Auf der anderen Seite öffnet das Angebot eine Vorschau wie „Ann teilt Haushalt mit dir als
+  Mitglied“, mit „Änderungen kommen über einen gemeinsamen Ordner, den ihr beide erreicht.“ und „Vom
+  Bereich wird nichts behalten, bevor du annimmst.“ Sie wählt <strong>Annehmen</strong>,
+  <strong>Codes vergleichen</strong>, <strong>Ablehnen</strong> oder
+  <strong>Ablehnen und blockieren</strong>. Nimmt sie an und hat noch keinen geteilten Ordner, fragt
+  die App „Den gemeinsamen Ordner wählen?“. Sie wählt den Syncthing-Ordner oder tippt
+  <strong>Später</strong> und wählt ihn unter „Synchronisieren“.
+</p>
+<p>
+  Der Rest des Teilens in die Ferne, etwa die Rollen, steht unter
+  <a href="../guide/sharing-and-sync.html#einen-bereich-mit-jemandem-in-der-ferne-teilen">Einen
+  Bereich mit jemandem in der Ferne teilen</a>.
+</p>
+<h3>Was die andere Seite lesen kann</h3>
+<p>
+  Der Ordner hält, was alle deine Geräte schreiben, jeden Bereich mit einem eigenen Schlüssel
+  versiegelt. Die App der anderen Seite bekommt nur den Schlüssel des geteilten Bereichs. Sie liest
+  die Dateien dieses Bereichs; alles andere bleibt versiegelt. Wer den Ordner hat, sieht, welche
+  Geräte abgleichen und wie viel, nicht was geschrieben wurde.
+</p>
+<h3>Beispiel</h3>
+<p>
+  Ann teilt ihren Syncthing-Ordner <code>Notizen</code> mit Lenas Handy, und Lena nimmt ihn an. Ann
+  tippt ⋮ neben Haushalt, dann <strong>Mit Menschen teilen …</strong>, dann
+  <strong>Teilen mit…</strong>, und tippt auf Lena. Sie wählt <strong>Ein gemeinsamer Ordner, den
+  ihr beide erreicht</strong>, tippt <strong>Teilen</strong> und schickt die Datei über ihren
+  Messenger. Lena öffnet die Datei, liest „Ann teilt Haushalt mit dir als Mitglied“ und tippt
+  <strong>Annehmen</strong>. Auf „Den gemeinsamen Ordner wählen?“ wählt sie <code>Notizen</code>.
+  Schreibt Ann „Miete zahlen“ in Haushalt, trägt Syncthing es zu Lena, und ihre App zeigt es in
+  Haushalt.
+</p>
+<h3>Technische Details</h3>
+<ul>
+  <li>Nur der eigene Schlüssel des Bereichs wird weitergegeben, nie der Schlüssel deiner privaten Notizen.</li>
+  <li>Die Profildatei eines Geteilten Bereichs, <code>keys/&lt;device&gt;.&lt;key id&gt;.profiles</code>, trägt die Signaturschlüssel aller darin, so prüft jede App, was die Geräte der anderen schreiben.</li>
+  <li>Die Segmente der Geräte eines blockierten Menschen werden nie geöffnet.</li>
+</ul>
+</compendium-section>
+
+<compendium-section name="autosync">
+<h2>Über eine Cloud abgleichen, die ihr schon nutzt, mit Autosync</h2>
+<p>
+  Teilt deine Familie schon einen Cloud-Ordner, kann Old Brain Fix ihn als geteilten Ordner nutzen.
+  Auf einem Android-Handy hält Autosync von MetaCtrl einen Ordner auf dem Handy und einen Ordner in
+  der Cloud in beiden Richtungen gleich. Neue Dateien in der Cloud kommen herunter, neue Dateien auf
+  dem Handy gehen hinauf, und eine auf einer Seite gelöschte Datei wird auf der anderen gelöscht.
+</p>
+<h3>Welche Autosync-App</h3>
+<ul>
+  <li><strong>Autosync - File Sync &amp; Backup</strong> deckt Google Drive, OneDrive, SharePoint Online, Dropbox, Box, MEGA, Nextcloud, ownCloud, pCloud, Yandex Disk, WebDAV, FTP, SFTP und Netzlaufwerke ab. Die App beginnt als Testversion und verlangt danach einen Kauf.</li>
+  <li><strong>Autosync for Google Drive</strong>, <strong>Dropsync</strong> (Dropbox), <strong>OneSync</strong> (OneDrive), <strong>MegaSync</strong> und <strong>BoxSync</strong> decken je eine Cloud ab. Sie sind kostenlos mit Werbung, für ein Ordnerpaar und Uploads bis 10 MB. Die Premium-Version, ein In-App-Kauf, bringt mehr Paare, größere Dateien und keine Werbung.</li>
+</ul>
+<p>
+  Eine Aufnahme oder ein Foto über 10 MB braucht die Premium-Version einer App für eine Cloud. Für
+  einen Geteilten Bereich gleicht jeder denselben Cloud-Ordner ab, etwa einen, der in der Cloud mit
+  den anderen geteilt ist. Jeder wählt ihn dann in Old Brain Fix, wie unter
+  <a href="sync-with-family-and-friends.html#syncthing-family">Einen Bereich über Syncthing mit
+  deiner Familie teilen</a>.
+</p>
+<h3>Am Computer</h3>
+<p>
+  Die eigenen Desktop-Apps der Clouds gleichen einen echten Ordner ab: die Desktop-App von Nextcloud
+  unter Linux, Windows und macOS, der Dropbox-Ordner im Explorer oder Finder und unter Linux, und
+  Google Drive für den Desktop, das „Meine Ablage“ unter Windows und macOS in einen Ordner spiegelt.
+  Wähle einen Ordner darin.
+</p>
+<h3>Auf dem iPhone</h3>
+<p>
+  iCloud Drive braucht keine weitere App: Tippe <strong>Ordner wählen</strong> und wähle einen Ordner
+  in iCloud Drive. Ein Mac erreicht denselben Ordner im Finder, ein Windows-PC mit iCloud für
+  Windows. Für Android und Linux hat Apple keine iCloud-Drive-App, nur iCloud.com im Webbrowser, und
+  das gleicht keinen Ordner ab. Ist ein Android-Handy oder ein Linux-Computer in der Familie, nimm
+  Syncthing, auf dem iPhone mit Möbius Sync.
+</p>
+<p>
+  Old Brain Fix auf dem iPhone gleicht über den Ordner ab, solange es offen ist. Im Hintergrund
+  gleicht es nur ab, wenn iOS ihm Zeit gibt, und wann das ist, entscheidet iOS.
+</p>
+<h3>Beispiel</h3>
+<p>
+  Deine Familie teilt den Google-Drive-Ordner <code>Familie</code>. Auf deinem Android-Handy
+  installierst du Autosync for Google Drive und verbindest den Handy-Ordner <code>Familie</code> mit
+  dem Drive-Ordner <code>Familie</code>. In Old Brain Fix tippst du <strong>Profil</strong>, dann
+  <strong>Mit einem anderen Gerät synchronisieren</strong>, dann <strong>Ordner wählen</strong>, und
+  wählst den Handy-Ordner <code>Familie</code>. Auf deinem Windows-PC zeigt Google Drive für den
+  Desktop „Meine Ablage“ als Ordner; in Old Brain Fix klickst du
+  <strong>Synchronisieren ▸ Jetzt synchronisieren</strong>, dann <strong>Ordner wählen</strong>, und
+  wählst <code>Familie</code> darin. Eine Notiz, die du auf dem Handy schreibst, geht mit Autosync
+  hinauf, kommt mit Google Drive für den Desktop auf den PC und erscheint in der Desktop-App.
+</p>
+<h3>Technische Details</h3>
+<ul>
+  <li>iCloud für Windows legt iCloud Drive in <code>C:\Users\&lt;Name&gt;\iCloud Drive</code> ab.</li>
+  <li>Old Brain Fix schreibt nur in <code>oldbrainfix-sync/</code> im gewählten Ordner, so kann der Ordner auch andere Dateien der Familie enthalten.</li>
+</ul>
+</compendium-section>
+
+<compendium-section name="cloud-apps">
+<h2>Warum die Google-Drive-App auf dem Handy nicht reicht</h2>
+<p>
+  Der geteilte Ordner funktioniert nur, wenn zwei Dinge von selbst geschehen: Dateien, die die
+  anderen Geräte schreiben, erscheinen darin, und Dateien, die Old Brain Fix schreibt, verlassen ihn.
+  Die Cloud-Apps auf dem Handy tun das nicht:
+</p>
+<ul>
+  <li><strong>Google Drive</strong>: Die Android-App macht einzelne Dateien offline verfügbar. Ihre Hilfe beschreibt keinen Ordner auf dem Handy, der abgeglichen bleibt.</li>
+  <li><strong>Dropbox</strong>: Die Android-App macht einen ganzen Ordner nur in bezahlten Tarifen offline verfügbar. Offline-Dateien werden über mobile Daten standardmäßig nicht aktuell gehalten.</li>
+  <li><strong>Nextcloud</strong>: Laut ihrem Benutzerhandbuch ist der Abgleich in beiden Richtungen im Android-Client noch nicht vollständig umgesetzt.</li>
+</ul>
+<p>
+  Nimm für die Cloud stattdessen Autosync (siehe
+  <a href="sync-with-family-and-friends.html#autosync">Über eine Cloud abgleichen, die ihr schon
+  nutzt, mit Autosync</a>) oder Syncthing-Fork ohne Cloud (siehe
+  <a href="sync-with-family-and-friends.html#syncthing-own">Handy und Computer mit Syncthing
+  abgleichen</a>).
+</p>
+<p>
+  Am Computer ist das anders. Die Desktop-Apps von Nextcloud, Dropbox und Google Drive halten einen
+  echten Ordner abgeglichen, und Old Brain Fix auf dem Desktop kann einen Ordner darin nutzen.
+</p>
+<h3>Beispiel</h3>
+<p>
+  Die Desktop-App von Dropbox auf deinem Laptop gleicht den Ordner <code>~/Dropbox</code> ab. Du legst
+  einen Ordner <code>~/Dropbox/Familie</code> an, klickst
+  <strong>Synchronisieren ▸ Jetzt synchronisieren</strong>, dann <strong>Ordner wählen</strong>, und
+  wählst <code>Familie</code>. Old Brain Fix legt <code>~/Dropbox/Familie/oldbrainfix-sync</code> an,
+  und die Dropbox-App lädt jede Datei hoch, die dort geschrieben wird. Auf dem Android-Handy nimm
+  Dropsync mit demselben Dropbox-Ordner statt der Dropbox-App.
+</p>
+</compendium-section>

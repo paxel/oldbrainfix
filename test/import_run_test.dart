@@ -179,7 +179,7 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    /// A few frames: the line under the bar moves, so nothing settles.
+    /// A few frames: the activity icon turns, so nothing settles.
     Future<void> frames(WidgetTester tester) async {
       await tester.pump();
       await tester.pump(const Duration(seconds: 1));
@@ -210,7 +210,7 @@ void main() {
       expect(find.text('120 of 340 Notes'), findsOneWidget);
 
       // Back on the Dashboard, whose Imports opened it (obf-1314), and on
-      // the Agenda, the app goes on, the line under its bar.
+      // the Agenda, the app goes on, the activity icon on its bar.
       for (var i = 0; i < 2; i++) {
         await tester.binding.handlePopRoute();
         await frames(tester);
@@ -218,16 +218,16 @@ void main() {
       expect(find.byType(DashboardScreen).hitTestable(), findsOneWidget);
       await showAgenda(tester);
       expect(find.byType(AgendaScreen), findsOneWidget);
-      expect(find.byKey(const Key('syncLineMoving')), findsOneWidget);
+      expect(find.byKey(const Key('activityMoving')), findsOneWidget);
       await swipeToAreas(tester);
       await frames(tester);
       expect(find.byType(AreasScreen), findsOneWidget);
-      expect(find.byKey(const Key('syncLineMoving')), findsOneWidget);
+      expect(find.byKey(const Key('activityMoving')), findsOneWidget);
       Notes(store).capture('Meanwhile');
 
       runner.gate.complete();
       await tester.pumpAndSettle();
-      expect(find.byKey(const Key('syncLineMoving')), findsNothing);
+      expect(find.byKey(const Key('activityMoving')), findsNothing);
       expect(announcements.visible, 'Import finished.');
       final area = Places(store)
           .areas()

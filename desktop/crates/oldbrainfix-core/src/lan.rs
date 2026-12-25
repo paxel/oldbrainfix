@@ -820,11 +820,24 @@ impl Host {
     /// Binds and starts serving on `bind`, or on the LAN address (the
     /// loopback without a network), on a free port.
     pub fn start(identity: &Identity, pin: &str, bind: Option<IpAddr>) -> Result<Host> {
+        Host::start_on(identity, pin, bind, 0)
+    }
+
+    /// As [`Host::start`], on `port` while that is free, else on a free
+    /// one; the guide's frame of the pairing page hosts on a fixed port.
+    pub fn start_on(
+        identity: &Identity,
+        pin: &str,
+        bind: Option<IpAddr>,
+        port: u16,
+    ) -> Result<Host> {
         let address = bind
             .or_else(|| lan_address().map(IpAddr::V4))
             .unwrap_or(IpAddr::V4(Ipv4Addr::LOCALHOST));
         let bind_error = |e: std::io::Error| Error::Invalid(format!("bind: {e}"));
-        let listener = TcpListener::bind(SocketAddr::new(address, 0)).map_err(bind_error)?;
+        let listener = TcpListener::bind(SocketAddr::new(address, port))
+            .or_else(|_| TcpListener::bind(SocketAddr::new(address, 0)))
+            .map_err(bind_error)?;
         Host::serve(identity, Some(pin), address, listener)
     }
 

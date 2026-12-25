@@ -4,9 +4,9 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
+import 'activity_icon.dart';
 import 'l10n.dart';
 import 'recording_pause.dart';
-import 'sync_line.dart';
 import 'voice_platform.dart';
 
 /// One voice recording into a Note, for the quick note and the Note
@@ -376,7 +376,7 @@ class _RecordScreenState extends State<_RecordScreen> {
       if (!didPop) unawaited(_stop());
     },
     child: Scaffold(
-      appBar: AppBar(flexibleSpace: const SyncLine()),
+      appBar: AppBar(actions: const [ActivityIcon()]),
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(16),

@@ -1,7 +1,8 @@
+import 'dates.dart';
+
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
-import 'package:intl/intl.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import 'announcements.dart';
@@ -36,13 +37,14 @@ class TrashScreen extends StatefulWidget {
   State<TrashScreen> createState() => _TrashScreenState();
 }
 
-/// One thing in the trash: a Note, a Routine or a Frog, with when it was
-/// deleted.
+/// One thing in the trash: a Note, a Routine, a Frog or an Amend's
+/// Section (obf-1349), with when it was deleted.
 typedef _Trashed = ({
   DateTime at,
   PlacedNote? note,
   Routine? routine,
   Frog? frog,
+  TrashedSection? section,
 });
 
 class _TrashScreenState extends State<TrashScreen>
@@ -130,7 +132,11 @@ class _TrashScreenState extends State<TrashScreen>
     final toEmpty = _toEmpty;
     if (emptying == null || toEmpty == null || !_mayEmpty) return;
     final t = context.t;
-    final (notes, routines) = (toEmpty.notes.length, toEmpty.routines.length);
+    // An Amend's Section counts with the Notes, as part of one (obf-1349).
+    final (notes, routines) = (
+      toEmpty.notes.length + toEmpty.sections.length,
+      toEmpty.routines.length,
+    );
     final sure = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -194,6 +200,7 @@ class _TrashScreenState extends State<TrashScreen>
           note: placed,
           routine: null,
           frog: null,
+          section: null,
         ),
       for (final routine in _routines.trashed())
         if (!(lock?.hidesRoutine(routine) ?? false))
@@ -202,6 +209,7 @@ class _TrashScreenState extends State<TrashScreen>
             note: null,
             routine: routine,
             frog: null,
+            section: null,
           ),
       for (final id in widget.notes.store.entitiesOfType(FrogKeys.typeFrog))
         if (_frogs.byId(id) case final frog? when frog.isTrashed)
@@ -211,7 +219,17 @@ class _TrashScreenState extends State<TrashScreen>
               note: null,
               routine: null,
               frog: frog,
+              section: null,
             ),
+      for (final section in widget.notes.trashedSections())
+        if (!(lock?.hides(section.note) ?? false))
+          (
+            at: section.trashed,
+            note: null,
+            routine: null,
+            frog: null,
+            section: section,
+          ),
     ];
     trashed.sort((a, b) => b.at.compareTo(a.at));
     return trashed;
@@ -235,6 +253,11 @@ class _TrashScreenState extends State<TrashScreen>
 
   void _restoreRoutine(Routine routine) {
     _routines.restore(routine.id);
+    _reload();
+  }
+
+  void _restoreSection(TrashedSection trashed) {
+    widget.notes.restoreSection(trashed.section.id);
     _reload();
   }
 
@@ -298,6 +321,38 @@ class _TrashScreenState extends State<TrashScreen>
     );
   }
 
+  /// An Amend's Section (obf-1349): its text, the Note it comes back to,
+  /// how long it stays and Restore for who may change it.
+  Widget _sectionCard(TrashedSection trashed) {
+    final t = context.t;
+    final theme = Theme.of(context);
+    final section = trashed.section;
+    return Padding(
+      key: ValueKey('trashed-section:${section.id}'),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      child: Embossed(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 16, 4, 8),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                section.visibleText,
+                maxLines: 3,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.bodyLarge,
+              ),
+              const SizedBox(height: 4),
+              Text(t.trashedSectionOf(noteText(t, trashed.note))),
+              if (widget.notes.store.mayChange(section.id))
+                _footer(trashed.purgeAt, () => _restoreSection(trashed)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   /// A Frog: what its Note says, and Restore; it is never purged.
   Widget _frogCard(Frog frog) {
     final t = context.t;
@@ -344,7 +399,7 @@ class _TrashScreenState extends State<TrashScreen>
   @override
   Widget build(BuildContext context) {
     final t = context.t;
-    final when = DateFormat.yMd(Localizations.localeOf(context).toString())
+    final when = numericDate(Localizations.localeOf(context).toString())
         .add_Hm();
     final notes = _notes;
     return selectionBack(
@@ -416,7 +471,9 @@ class _TrashScreenState extends State<TrashScreen>
                     else if (trashed.routine case final routine?)
                       _routineCard(routine)
                     else if (trashed.frog case final frog?)
-                      _frogCard(frog),
+                      _frogCard(frog)
+                    else if (trashed.section case final section?)
+                      _sectionCard(section),
                 ],
         ),
       ),

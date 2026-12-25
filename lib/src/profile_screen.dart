@@ -75,8 +75,8 @@ class PictureWork {
 }
 
 /// The Profile page (ADR 0017): the own Profile's picture, name and
-/// short code, "Send my Profile" and "Show my QR" (#107), then Backups
-/// and recovery, the user's Devices, People
+/// short code, "Send my Profile" and "Exchange in person" (#107,
+/// obf-1331), then Backups and recovery, the user's Devices, People
 /// (#52), and the settings of this Device. Reached through the Profile picture in the
 /// Agenda's top corner, where the settings gear was.
 class ProfileScreen extends StatefulWidget {
@@ -290,12 +290,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           unawaited(sendProfileCard(context, widget.store)),
                     ),
                     ListTile(
-                      key: const ValueKey('showProfileQr'),
+                      key: const ValueKey('exchangeInPerson'),
                       leading: const Icon(Icons.qr_code_2),
-                      title: Text(t.profileCardShowQr),
-                      subtitle: Text(t.profileCardShowQrDetail),
+                      title: Text(t.profileExchangeInPerson),
+                      subtitle: Text(t.profileExchangeInPersonDetail),
                       onTap: () =>
-                          unawaited(showProfileQr(context, widget.store)),
+                          unawaited(showProfileExchange(context, widget.store)),
                     ),
                   ],
                 ),

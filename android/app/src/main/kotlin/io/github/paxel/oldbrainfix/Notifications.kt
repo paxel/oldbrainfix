@@ -38,8 +38,22 @@ object Notifications {
     /** The notification of the full-screen alarm ringing. */
     val RING_ID = "ringing".hashCode()
 
-    /** Minutes of each snooze choice, with the label naming it. */
+    /** Minutes of each of the Nudge's snooze choices, with the label naming it. */
     val snoozes = listOf(10 to "snooze10", 30 to "snooze30", 60 to "snooze60")
+
+    /**
+     * An Occurrence's snooze choices as the app handed them over in
+     * [labels] (obf-1339): the Device's level's minutes, each with the
+     * label naming it; the Nudge's without them.
+     */
+    internal fun occurrenceSnoozes(labels: String?): List<Pair<Int, String>> {
+        val minutes = Scheduler.labelOf(labels, "snoozeMinutes").split(',').mapNotNull { it.trim().toIntOrNull() }
+        if (minutes.size != 3 || minutes.any { it !in KNOWN_SNOOZES }) return snoozes
+        return minutes.mapIndexed { i, m -> m to "snoozeChoice$i" }
+    }
+
+    /** Every choice a level offers (obf-1339). */
+    private val KNOWN_SNOOZES = setOf(10, 30, 60, 120, 180, 240, 480)
 
     /**
      * The notification of a due Occurrence. An [urgent] one escalated but
@@ -138,7 +152,7 @@ object Notifications {
 
     /** The same notification, now offering how long to snooze, quietly. */
     fun showSnoozeChoices(context: Context, alarm: Alarm) {
-        val actions = snoozes.map { (minutes, label) ->
+        val actions = occurrenceSnoozes(Scheduler.labels(context)).map { (minutes, label) ->
             action(context, alarm, AlarmReceiver.ACTION_SNOOZE_FOR, Scheduler.label(context, label), minutes)
         }
         post(context, alarm, Scheduler.label(context, "snoozeQuestion"), actions, alertOnce = true)

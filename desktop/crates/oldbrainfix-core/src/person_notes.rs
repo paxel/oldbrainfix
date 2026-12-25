@@ -288,6 +288,60 @@ impl PersonNote {
     }
 }
 
+/// What of a Person only a Backup's Notes taken back and a Legacy
+/// space's Area taken over bring (obf-1382, obf-1390, ADR 0092), as the
+/// Dart core's `PersonWhole`: whether it is a Person, and its fields as
+/// they lie on its Note, those of a Note that was a Person once and lie
+/// there unseen too. It lies in a Pack read here alone: no Pack's file
+/// writes or reads it, so a Pack handed to others still carries a Person
+/// as a Plain Note of its text, its contact details home.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct PersonWhole {
+    /// Whether the Note is a Person; `false` for one of another kind now
+    /// that was a Person once, whose fields lie on it unseen (obf-1390).
+    pub is_person: bool,
+    /// Its fields that hold a value, by their keys in the order of
+    /// [`keys::ALL`], each as it is stored.
+    pub fields: Vec<(String, String)>,
+}
+
+impl PersonWhole {
+    /// What of a Person the Note `note_id` of `store` holds, a Person
+    /// when `is_person`: its fields as they lie there. `None` for a Note
+    /// that is no Person and holds no field of one.
+    pub fn of(store: &Store, note_id: &str, is_person: bool) -> Result<Option<PersonWhole>> {
+        let held = store.current_fields(note_id)?;
+        let fields: Vec<(String, String)> = keys::ALL
+            .iter()
+            .filter_map(|key| held.get(key).map(|v| (key.to_string(), v.to_string())))
+            .collect();
+        Ok((is_person || !fields.is_empty()).then_some(PersonWhole { is_person, fields }))
+    }
+
+    /// Makes the new Note `note_id` a Person of a new making, where it is
+    /// one, and writes its fields as they were, in the order of
+    /// [`keys::ALL`]; its picture only where the Note holds its photo,
+    /// written before. Not spawned, as a Login a Pack brings: the Note is
+    /// filed already. A Note that is no Person keeps them unseen, to come
+    /// back when it is made one (obf-1390). Its birthday writes no
+    /// Routine, as on a Device that hears of it by sync: its birthday
+    /// Routine comes as the Note's other Routines do, with the mark that
+    /// ties it to the birthday (obf-1390, ADR 0076).
+    pub fn write_to(&self, store: &Store, note_id: &str) -> Result<()> {
+        if self.is_person {
+            let kind = keys::kind_of(&store.new_id()?);
+            store.append(note_id, checklist_keys::KIND, Some(&kind), None)?;
+        }
+        for (key, value) in &self.fields {
+            if key == keys::PHOTO && store.current(note_id, &note_keys::photo(value))?.is_none() {
+                continue;
+            }
+            store.append(note_id, key, Some(value), None)?;
+        }
+        Ok(())
+    }
+}
+
 /// The Person `note_id` of the current `fields`, whose Note holds the
 /// photos `photos`.
 pub fn read(note_id: &str, fields: &Fields, photos: &[String]) -> PersonNote {

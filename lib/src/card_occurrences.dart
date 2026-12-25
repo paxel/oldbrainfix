@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
+import '../l10n/app_localizations.dart';
 import 'agenda_group.dart';
 import 'l10n.dart';
 import 'routine_editor_screen.dart';
@@ -9,11 +10,37 @@ import 'tick_saves.dart';
 
 /// What a Note's card knows of its Occurrences today (#215): [read] gives
 /// them as [Routines.todayByNote] has them for the Note, read when the
-/// card is, never while building; [routines] checks them off.
+/// card is, never while building; [routines] checks them off; [paused]
+/// gives the line of each of its Routines paused now (obf-1378), "Back
+/// on 11 Jan" or "Paused", by the Routine's id.
 typedef NoteOccurrences = ({
   List<AgendaRow> Function() read,
   Routines routines,
+  Map<String, String> Function() paused,
 });
+
+/// The line of each Routine paused now (obf-1378), "Back on 11 Jan" or
+/// "Paused", by the id of the Note it shows under, then by its own id;
+/// read once for all the cards of a list, nothing without a pause.
+Map<String, Map<String, String>> pausedByNote(
+  Routines routines,
+  AppLocalizations t,
+  String locale,
+) {
+  final pauses = routines.pauses;
+  if (pauses.byRoutine.isEmpty) return const {};
+  final now = routines.store.clock();
+  final today = Day.today(now, deviceWallClock);
+  final byNote = <String, Map<String, String>>{};
+  for (final routine in routines.all()) {
+    final pause = pauses.holding(routine, now, deviceWallClock);
+    if (pause == null) continue;
+    final note = routines.note(routine);
+    if (note == null) continue;
+    (byNote[note.id] ??= {})[routine.id] = pauseLine(t, locale, pause, today);
+  }
+  return byNote;
+}
 
 /// The boxes of a Note's card, in either view, for today's Occurrences of
 /// its Routines and Reminders (#215): of each its first one today
@@ -22,7 +49,8 @@ typedef NoteOccurrences = ({
 /// the Agenda row's does and opens nothing: it checks off and unchecks
 /// again, a Session's only shows Done, and one Done from every Line
 /// checked stays checked. Where this Device may not check it off, the box
-/// only shows.
+/// only shows. Under them each of its Routines paused now says so with
+/// its line (obf-1378), as it has no Occurrence to tick.
 class CardOccurrences extends StatefulWidget {
   final String noteId;
   final NoteOccurrences occurrences;
@@ -40,6 +68,9 @@ class CardOccurrences extends StatefulWidget {
 class _CardOccurrencesState extends State<CardOccurrences> with TicksAtOnce {
   List<AgendaRow> _rows = const [];
 
+  /// The line of each of its Routines paused now, by the Routine's id.
+  Map<String, String> _paused = const {};
+
   /// Whether the box of each of [_rows] ticks, read with them.
   List<bool> _ticks = const [];
 
@@ -47,6 +78,7 @@ class _CardOccurrencesState extends State<CardOccurrences> with TicksAtOnce {
   void initState() {
     super.initState();
     _show(widget.occurrences.read());
+    _paused = widget.occurrences.paused();
   }
 
   @override
@@ -54,6 +86,7 @@ class _CardOccurrencesState extends State<CardOccurrences> with TicksAtOnce {
     super.didUpdateWidget(old);
     // A check-off changes the Routine, not the Note, so this reads anew.
     _show(widget.occurrences.read());
+    _paused = widget.occurrences.paused();
   }
 
   /// Whether the boxes of rows read once tick, kept with them: the rows
@@ -107,7 +140,7 @@ class _CardOccurrencesState extends State<CardOccurrences> with TicksAtOnce {
 
   @override
   Widget build(BuildContext context) {
-    if (_rows.isEmpty) return const SizedBox.shrink();
+    if (_rows.isEmpty && _paused.isEmpty) return const SizedBox.shrink();
     final t = context.t;
     final locale = Localizations.localeOf(context).toString();
     final text = Theme.of(context).textTheme.bodyMedium;
@@ -147,6 +180,20 @@ class _CardOccurrencesState extends State<CardOccurrences> with TicksAtOnce {
                   ),
                 ],
               ),
+          // A paused Routine has no Occurrence to tick; its line says why
+          // (obf-1378).
+          for (final MapEntry(key: id, value: line) in _paused.entries)
+            Row(
+              key: ValueKey('card-paused-$id'),
+              children: [
+                const SizedBox(
+                  width: 48,
+                  child: Icon(Icons.pause_circle_outline, size: 20),
+                ),
+                const SizedBox(width: 4),
+                Flexible(child: Text(line, style: text)),
+              ],
+            ),
         ],
       ),
     );

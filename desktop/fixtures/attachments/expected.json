@@ -40,7 +40,6 @@
       "removedRecordings": [],
       "removedTranscripts": [],
       "removedPhotoTexts": [],
-      "wordless": "file",
       "attachments": [
         {
           "hash": "eaab03fbe06d497a2c9c0c5b6a51eca18fca153e674b3a86001f44b72e51527e",
@@ -104,8 +103,7 @@
         "e745bc10bab62e45b77074b22a7d6cc19dcfd44c4fb1fe55c3529ce5227597b1",
         "347e8f631b8f267b90b104971601bf42f43ac0324464e02a8b55fcbd1f1e43c2"
       ],
-      "aloneFile": null,
-      "wordlessName": "Lease.pdf"
+      "aloneFile": null
     },
     {
       "id": "note:00000000000000000000000000000003",
@@ -135,7 +133,6 @@
       "removedRecordings": [],
       "removedTranscripts": [],
       "removedPhotoTexts": [],
-      "wordless": "file",
       "attachments": [
         {
           "hash": "65d1bb01f4bb8f88efaac5ccdd7dc0b8b347b077725d02da19332aff0d01dcc1",
@@ -152,8 +149,7 @@
       "removedAttachmentTexts": [
         "65d1bb01f4bb8f88efaac5ccdd7dc0b8b347b077725d02da19332aff0d01dcc1"
       ],
-      "aloneFile": null,
-      "wordlessName": "Brief.odt"
+      "aloneFile": null
     },
     {
       "id": "note:00000000000000000000000000000004",
@@ -183,7 +179,6 @@
       "removedRecordings": [],
       "removedTranscripts": [],
       "removedPhotoTexts": [],
-      "wordless": "file",
       "attachments": [
         {
           "hash": "a9992dc9369f7d851e444df60a18b825b9445115974d92e8899577bb7c22ee8b",
@@ -200,8 +195,7 @@
       "removedAttachmentTexts": [
         "a9992dc9369f7d851e444df60a18b825b9445115974d92e8899577bb7c22ee8b"
       ],
-      "aloneFile": null,
-      "wordlessName": "Costs.xlsx"
+      "aloneFile": null
     },
     {
       "id": "note:00000000000000000000000000000005",
@@ -231,7 +225,6 @@
       "removedRecordings": [],
       "removedTranscripts": [],
       "removedPhotoTexts": [],
-      "wordless": "file",
       "attachments": [
         {
           "hash": "f5bf2db642f8f7bb0c39837e6fa8f70f7fb55f034e4e9c825847007d13fb35a4",
@@ -246,8 +239,7 @@
       "attachmentTexts": {},
       "removedAttachments": [],
       "removedAttachmentTexts": [],
-      "aloneFile": null,
-      "wordlessName": "boxes.csv"
+      "aloneFile": null
     },
     {
       "id": "note:00000000000000000000000000000006",
@@ -323,7 +315,6 @@
       "removedRecordings": [],
       "removedTranscripts": [],
       "removedPhotoTexts": [],
-      "wordless": "file",
       "attachments": [
         {
           "hash": "cba06b5736faf67e54b07b561eae94395e774c517a7d910a54369e1263ccfbd4",
@@ -338,8 +329,7 @@
       "attachmentTexts": {},
       "removedAttachments": [],
       "removedAttachmentTexts": [],
-      "aloneFile": null,
-      "wordlessName": "old.txt"
+      "aloneFile": null
     }
   ],
   "all": [

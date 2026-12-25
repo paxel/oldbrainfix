@@ -116,6 +116,34 @@ Future<(AskAnswer, _Recording)> _ask(
   return (answer, web);
 }
 
+/// Has Ollama read the system prompt and the tools of a question that
+/// [mayChange] once, untimed, as a Device's first such question does:
+/// Ollama keeps them for the next one (obf-1345). With changes on they
+/// are about 12700 tokens, which a CPU alone reads for minutes.
+Future<void> _warm({required bool mayChange}) async {
+  final request = AskConversation(
+    _provider,
+    const [],
+    'Hi',
+    askNow(DateTime.utc(2026, 3, 2, 9), _utc),
+    mayChange: mayChange,
+  ).request();
+  final body = jsonDecode(request.body) as Map<String, Object?>;
+  body['max_tokens'] = 1;
+  final t0 = DateTime.now();
+  final reply = await const WebTransport().post(
+    ProviderRequest(
+      url: request.url,
+      headers: request.headers,
+      body: jsonEncode(body),
+    ),
+  );
+  print(
+    '--- warmed (mayChange: $mayChange): ${reply.status} in '
+    '${DateTime.now().difference(t0).inSeconds}s',
+  );
+}
+
 List<String> _toolNames(Map<String, Object?> request) => [
   for (final t in (request['tools'] as List?) ?? const [])
     ((t as Map)['function'] as Map)['name'] as String,
@@ -170,6 +198,7 @@ void main() {
     test(
       'drafts a Login, keeps the log, names nothing hidden, then accepts',
       () async {
+        await _warm(mayChange: true);
         final (answer, web) = await _ask(
           store,
           'Make a Login of my Wifi at home Note.',

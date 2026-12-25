@@ -27,7 +27,7 @@ use crate::shopping_lists::ShoppingLists;
 use crate::store::{Fields, Store};
 use crate::text_boxes::{self, ShownBox};
 use crate::text_format::{self, StoredText};
-use crate::transcript_prompts::dart_trim;
+use crate::transcript_prompts::{dart_trim, is_space};
 use crate::{Error, Result};
 
 /// Field keys of a Note.
@@ -160,8 +160,9 @@ impl Importance {
 /// What a Note without words is titled as where only its words fit, as
 /// in a row or an alarm: a photo, a voice recording, or a file, which
 /// goes by its name ([`Note::wordless_name`]); a list without a Name and
-/// any of them by the list it is (#309), and a Login by its kind
-/// (obf-1195).
+/// any of them by the list it is (#309), a Login, a Person, an Account,
+/// a Tally and a Session by its kind (obf-1195, obf-1384, obf-1389), and
+/// a Plain Note that holds nothing as one (obf-1395).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 pub enum Wordless {
     #[default]
@@ -172,6 +173,38 @@ pub enum Wordless {
     ShoppingList,
     Login,
     Person,
+    /// An Account without a name (obf-1384), as its card names it.
+    Account,
+    /// A Tally without words (obf-1389).
+    Tally,
+    /// A Session without words (obf-1389).
+    Session,
+    /// A Plain Note that holds nothing (obf-1395).
+    Plain,
+}
+
+/// Whether a Note of the list kind `kind` is titled by it while it has no
+/// words ([`Note::wordless`]).
+fn titled_by_list(kind: Option<&str>) -> bool {
+    matches!(
+        kind,
+        Some(
+            crate::checklists::keys::CHECKLIST
+                | crate::shopping_lists::keys::SHOPPING
+                | crate::logins::keys::LOGIN
+                | crate::person_notes::keys::PERSON
+                | crate::account_notes::keys::ACCOUNT
+        )
+    )
+}
+
+/// The Notes a Tally merged into them makes Tallies, and the Notes that a
+/// Routine holding the pool of a Session names ([`Notes::kind_holders`],
+/// obf-1389, obf-1395).
+struct KindHolders {
+    merged_tallies: HashSet<String>,
+    /// The Notes a Routine holding a pool names (obf-1395).
+    session_notes: HashSet<String>,
 }
 
 impl Wordless {
@@ -185,6 +218,10 @@ impl Wordless {
             Wordless::ShoppingList => "shoppingList",
             Wordless::Login => "login",
             Wordless::Person => "person",
+            Wordless::Account => "account",
+            Wordless::Tally => "tally",
+            Wordless::Session => "session",
+            Wordless::Plain => "plain",
         }
     }
 }
@@ -390,6 +427,30 @@ pub struct Note {
     /// (obf-1241, ADR 0075), which search reads beside its text. Empty
     /// for any other Note.
     pub person_texts: Vec<String>,
+    /// The IBAN of an Account, compact and in groups of four (obf-1363,
+    /// ADR 0092), and the last four digits of its card's number
+    /// (obf-1379, ADR 0093), which search reads beside its text. Empty
+    /// for any other Note.
+    pub account_texts: Vec<String>,
+    /// Whether it is titled a Tally while it has no words
+    /// ([`Note::wordless`], obf-1389): a field of a Tally lies on it
+    /// ([`crate::tallies::holds_a_field`]), or, for a Note without media
+    /// or a list kind that shows no words, decided exactly for every text
+    /// (obf-1395), on a Note merged into it, as [`NoteKind::of`] reads a
+    /// Tally. Only such a Note is looked up: the set the lookup asks is
+    /// kept until the log changes, but worked out again for each Note
+    /// asked while another thread writes, so a Note with words never asks
+    /// it. For one with words it means nothing.
+    pub wordless_tally: bool,
+    /// Whether it is titled a Session while it has no words
+    /// ([`Note::wordless`], obf-1389): it holds the pool of a Session
+    /// ([`crate::sessions::keys::POOL`]), or, for a Note as
+    /// `wordless_tally` looks up, an older version left its setup on a
+    /// Routine of it, as [`NoteKind::of`] reads a Session: asked only of
+    /// a Note that a Routine holding a pool names, a set kept as
+    /// `wordless_tally`'s (obf-1395). As `wordless_tally`, it means
+    /// nothing for a Note with words.
+    pub wordless_session: bool,
 }
 
 impl Note {
@@ -461,8 +522,17 @@ impl Note {
     /// What the Note is titled as while its text is blank, removed
     /// photos, recordings and files whose texts stay included: a photo
     /// when it has one; else a voice recording when it has one; else a
-    /// file when it has one, by [`Note::wordless_name`]; else a Checklist
-    /// or a Shopping List by the list it is (#309); a photo otherwise.
+    /// file when it has one, by [`Note::wordless_name`]; else a Tally or
+    /// a Session by its kind, as [`NoteKind::of`] orders them
+    /// (obf-1389); else a Checklist or a Shopping List by the list it is
+    /// (#309), a Login, a Person or an Account by its kind (obf-1384); a
+    /// Plain Note otherwise, one that holds nothing (obf-1395). Only
+    /// meaningful while [`Note::shown_name`] is empty, as nothing titles a
+    /// Note with words by it; then it is right for every text, as a legacy
+    /// Session or a Note a Tally was merged into is looked up for every
+    /// text that shows no words: blank, marks alone, an empty code block,
+    /// a link without a label, an Extracted text header with nothing
+    /// under it ([`certainly_shows_words`]).
     pub fn wordless(&self) -> Wordless {
         if !(self.photos.is_empty() && self.removed_photos.is_empty()) {
             Wordless::Photo
@@ -470,13 +540,18 @@ impl Note {
             Wordless::VoiceRecording
         } else if !(self.attachments.is_empty() && self.removed_attachments.is_empty()) {
             Wordless::File
+        } else if self.wordless_tally {
+            Wordless::Tally
+        } else if self.wordless_session {
+            Wordless::Session
         } else {
             match self.list_kind.as_deref() {
                 Some(crate::checklists::keys::CHECKLIST) => Wordless::Checklist,
                 Some(crate::shopping_lists::keys::SHOPPING) => Wordless::ShoppingList,
                 Some(crate::logins::keys::LOGIN) => Wordless::Login,
                 Some(crate::person_notes::keys::PERSON) => Wordless::Person,
-                _ => Wordless::Photo,
+                Some(crate::account_notes::keys::ACCOUNT) => Wordless::Account,
+                _ => Wordless::Plain,
             }
         }
     }
@@ -504,15 +579,7 @@ impl Note {
     /// ([`extracted_text::unheaded`]); empty when it has none, and then it
     /// is titled by [`Note::wordless`]. As the Dart core's `shownName`.
     pub fn shown_name(&self) -> String {
-        let screen = text_format::screen(
-            &self.text_format,
-            extracted_text::unheaded(&self.shown_text()),
-        );
-        if dart_trim(&screen).is_empty() {
-            String::new()
-        } else {
-            screen
-        }
+        name_shown(&self.text_format, &self.shown_text())
     }
 
     /// What a calendar entry of the Note reads, its first line the
@@ -585,6 +652,23 @@ pub struct Section {
     /// of their Devices; `None` while it was never edited (`modified` is
     /// `None`) and for a writer not known.
     pub edited_by: Option<Profile>,
+}
+
+/// An Amend's Section in the trash (obf-1349), as the Dart core's
+/// `TrashedSection`: the `section` as it read, the Note it belongs to and
+/// when it was deleted.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TrashedSection {
+    pub section: Section,
+    pub note: Note,
+    pub trashed: DateTime<Utc>,
+}
+
+impl TrashedSection {
+    /// When it is purged.
+    pub fn purge_at(&self) -> DateTime<Utc> {
+        self.trashed.saturating_add(Notes::trash_keep())
+    }
 }
 
 /// What a text is split from ([`Notes::split_to_own_note`]): the text,
@@ -717,6 +801,70 @@ impl Section {
     pub fn photos_beside(&self) -> Vec<String> {
         crate::markdown::image::beside(&self.text_format, &self.text, &self.photos)
     }
+}
+
+/// The name a Note's `shown_text` in `format` is shown by
+/// ([`Note::shown_name`]); empty when it shows no words.
+fn name_shown(format: &str, shown_text: &str) -> String {
+    let screen = text_format::screen(format, extracted_text::unheaded(shown_text));
+    if dart_trim(&screen).is_empty() {
+        String::new()
+    } else {
+        screen
+    }
+}
+
+/// Whether a Note whose stored text is `text`, with `boxes`, shows words
+/// as its name ([`Note::shown_name`]), decided exactly: none when it is
+/// blank, else by the text alone where that tells
+/// ([`certainly_shows_words`]), else by working the name out (obf-1395).
+fn shows_words(text: &StoredText, boxes: &[ShownBox]) -> bool {
+    if dart_trim(&text.text).is_empty() {
+        return false;
+    }
+    if certainly_shows_words(&text.format, &text.text) {
+        return true;
+    }
+    let shown = shown_text(&text.text, text.editable, boxes);
+    !name_shown(&text.format, &shown).is_empty()
+}
+
+/// The marks without which nothing of a formatted text hides its
+/// letters ([`certainly_shows_words`]).
+const HIDING_MARKS: [&str; 6] = ["](", "]{", "=={", "```", "~~~", "|"];
+
+/// Whether the Note whose stored text is `text` in `format` certainly
+/// shows words as its name ([`Note::shown_name`]), told from the text
+/// alone by looking for a few marks and a letter in it (obf-1395). Never
+/// yes for a text whose name is empty; no for some that show words,
+/// whose name [`Notes`] then works out.
+///
+/// What can hide every word of a text: an Extracted text header
+/// ([`extracted_text::unheaded`], `8<` in its scissors line), in any
+/// format; in a formatted one also a link's or an image's destination
+/// (`](`), the names of a bracketed or a doodle's span (`]{`) and of a
+/// highlight's colour (`=={`), a code fence's info string (three
+/// backticks or tildes), a table's delimiter row, the line marking its
+/// first column and its cells beyond its header's (`|`, which every
+/// delimiter row holds) and a numbered item's number. A text of any other format shows all it holds but a
+/// box's id, whose glyph stays; a formatted one without those marks
+/// shows every letter, and every character beyond ASCII that is no
+/// space Dart's `trim` takes off. As the Dart core's
+/// `certainlyShowsWords`.
+pub(crate) fn certainly_shows_words(format: &str, text: &str) -> bool {
+    if text.contains("8<") {
+        return false;
+    }
+    if format != text_format::MARKDOWN {
+        return !dart_trim(text).is_empty();
+    }
+    if HIDING_MARKS.iter().any(|mark| text.contains(mark)) {
+        return false;
+    }
+    // Beyond ASCII, every character but a space Dart's `trim` takes off
+    // shows.
+    let shows = |c: char| c.is_ascii_alphabetic() || (!c.is_ascii() && !is_space(c));
+    text.chars().any(shows)
 }
 
 /// `text` with each of `boxes` in the glyph of its state and no ids,
@@ -2047,7 +2195,8 @@ impl<'a> Notes<'a> {
     /// Only Notes whose Kinds fit merge ([`Notes::may_merge_into`],
     /// obf-1236); the others are refused with [`Error::Invalid`]. A
     /// Checklist or Shopping List merged into one of its kind gives it
-    /// its Lines, in the same batch.
+    /// its Lines, and a Plain Note merged into one the lines of its text
+    /// (obf-1350), in the same batch.
     pub fn merge(&self, note_id: &str, into_id: &str) -> Result<()> {
         self.require_mergeable(note_id, into_id)?;
         if !self.kinds_merge(note_id, into_id)? {
@@ -2147,7 +2296,16 @@ impl<'a> Notes<'a> {
     /// into the other ([`Notes::may_merge_into`]).
     fn kinds_merge(&self, note_id: &str, into_id: &str) -> Result<bool> {
         let kind = NoteKind::of(self.store, note_id)?;
-        if NoteKind::of(self.store, into_id)? != kind {
+        let into = NoteKind::of(self.store, into_id)?;
+        // A Plain Note into a list gives it its text's lines as new Lines
+        // (obf-1350), made in the list: no Line moves Areas.
+        if kind == NoteKind::Plain && matches!(into, NoteKind::Checklist | NoteKind::ShoppingList) {
+            return Ok(self.store.may_write_in(into_id)?
+                && self.by_id(note_id)?.is_some_and(|n| n.text_editable));
+        }
+        // A Checklist and a Shopping List merge into each other (obf-1351).
+        let list = |k: NoteKind| matches!(k, NoteKind::Checklist | NoteKind::ShoppingList);
+        if into != kind && !(list(kind) && list(into)) {
             return Ok(false);
         }
         match kind {
@@ -2253,7 +2411,9 @@ impl<'a> Notes<'a> {
             Some(into) if crate::checklists::parse_list_kind(kind.as_deref()).is_some() => {
                 crate::checklists::return_merged_lines(self.store, note_id, &into)
             }
-            _ => Ok(()),
+            // A Plain Note merged into a list (obf-1350).
+            Some(into) => crate::checklists::take_back_merged_text(self.store, note_id, &into),
+            None => Ok(()),
         }
     }
 
@@ -2407,6 +2567,139 @@ impl<'a> Notes<'a> {
             .map(drop)
     }
 
+    /// Whether this Device may delete the Section `id` (obf-1349): an
+    /// Amend's Section shown under its Note, or a Note merged into
+    /// another ([`Notes::may_undo_merge`]), that this Device may change
+    /// ([`Store::may_change`]), as for its text.
+    pub fn may_delete_section(&self, id: &str) -> Result<bool> {
+        if id.starts_with("note:") {
+            return self.may_undo_merge(id);
+        }
+        Ok(self.section_by_id(id)?.is_some() && self.store.may_change(id)?)
+    }
+
+    /// Moves the Amend's Section `id` to the trash (obf-1349): it leaves
+    /// its Note and can be restored until [`Notes::trash_keep`] has
+    /// passed. A merged Note's Section goes as the Note it is
+    /// ([`crate::routines::Routines::trash_merged_note`]). Refused unless
+    /// [`Notes::may_delete_section`].
+    pub fn delete_section(&self, id: &str) -> Result<()> {
+        if id.starts_with("note:") || !self.may_delete_section(id)? {
+            return Err(Error::Invalid(format!(
+                "the Section {id} may not be deleted here"
+            )));
+        }
+        let at = dart_iso(self.store.now());
+        self.store
+            .append(id, keys::TRASHED, Some(&at), None)
+            .map(drop)
+    }
+
+    /// Brings the Amend's Section `id` back from the trash, to its place
+    /// in its Note (obf-1349). Refused for one not in the trash or that
+    /// this Device may not change.
+    pub fn restore_section(&self, id: &str) -> Result<()> {
+        let fields = self.store.current_fields(id)?;
+        if fields.get(keys::TYPE) != Some(keys::TYPE_SECTION) || fields.get(keys::TRASHED).is_none()
+        {
+            return Err(Error::Invalid(format!("not a Section in the trash: {id}")));
+        }
+        if !self.store.may_change(id)? {
+            return Err(Error::Invalid(format!(
+                "the Section {id} may not be restored here"
+            )));
+        }
+        self.store.append(id, keys::TRASHED, None, None).map(drop)
+    }
+
+    /// The Amends' Sections in the trash that can still be restored, most
+    /// recently deleted first (obf-1349): those whose Note is there and
+    /// not in the trash itself, with which they would come back.
+    pub fn trashed_sections(&self) -> Result<Vec<TrashedSection>> {
+        let now = self.store.now();
+        let mut found = Vec::new();
+        for id in self.store.entities_of_type(keys::TYPE_SECTION)? {
+            let fields = self.store.current_fields(&id)?;
+            let Some(at) = fields.get(keys::TRASHED).and_then(|at| parse_time(at).ok()) else {
+                continue;
+            };
+            if now >= at.saturating_add(Self::trash_keep()) {
+                continue;
+            }
+            let Some(owner) = fields.get(keys::NOTE) else {
+                continue;
+            };
+            let Some(note) = self.by_id(owner)?.filter(|n| n.trashed.is_none()) else {
+                continue;
+            };
+            // Read as it showed, without its mark of the trash.
+            let shown = Fields::new(
+                fields
+                    .iter()
+                    .filter(|(field, _)| *field != keys::TRASHED)
+                    .map(|(field, value)| (field.to_string(), value.map(str::to_string)))
+                    .collect(),
+            );
+            if let Some(section) = self.section(&id, &note.id, &shown)? {
+                found.push(TrashedSection {
+                    section,
+                    note,
+                    trashed: at,
+                });
+            }
+        }
+        found.sort_by_key(|s| std::cmp::Reverse(s.trashed));
+        Ok(found)
+    }
+
+    /// The Amends' Sections in the trash a purge removes, by id
+    /// (obf-1349), as the Dart core's `purgeableSections`: with `due`,
+    /// those that have been there for [`Notes::trash_keep`] by then;
+    /// without, every one, as "Empty the trash now" removes them. Only
+    /// those in the trash in the log that this Device may change; one
+    /// whose Note is in the trash goes with it, not here.
+    pub fn purgeable_sections(&self, due: Option<DateTime<Utc>>) -> Result<Vec<String>> {
+        let mut ids = Vec::new();
+        for id in self.store.entities_of_type(keys::TYPE_SECTION)? {
+            let Some(at) = self
+                .store
+                .current(&id, keys::TRASHED)?
+                .and_then(|at| parse_time(&at).ok())
+            else {
+                continue;
+            };
+            if due.is_some_and(|due| due < at.saturating_add(Self::trash_keep())) {
+                continue;
+            }
+            // One whose Note is in the trash goes with it, not here.
+            let owner = self.store.current(&id, keys::NOTE)?.unwrap_or_default();
+            if self.by_id(&owner)?.is_some_and(|n| n.trashed.is_some()) {
+                continue;
+            }
+            if self.store.logged(&id, keys::TRASHED)?.is_some() && self.store.may_change(&id)? {
+                ids.push(id);
+            }
+        }
+        Ok(ids)
+    }
+
+    /// The Amends of the Note `note_id` in the trash, by id (obf-1349):
+    /// they go with it when it is purged.
+    pub fn trashed_sections_of(&self, note_id: &str) -> Result<Vec<String>> {
+        let mut ids: Vec<String> = Vec::new();
+        for id in self.store.ever_with(keys::NOTE, note_id)? {
+            let fields = self.store.current_fields(&id)?;
+            if fields.get(keys::TYPE) == Some(keys::TYPE_SECTION)
+                && fields.get(keys::NOTE) == Some(note_id)
+                && fields.get(keys::TRASHED).is_some()
+            {
+                ids.push(id);
+            }
+        }
+        ids.sort();
+        Ok(ids)
+    }
+
     fn require_note(&self, id: &str) -> Result<()> {
         match self.by_id(id)? {
             Some(_) => Ok(()),
@@ -2520,6 +2813,31 @@ impl<'a> Notes<'a> {
             self.as_attached(id, &gone)?
         };
         let boxes = self.boxes(id, &text, fields)?;
+        let removed_photos = removed(keys::PHOTO_PREFIX, &photo_texts);
+        let removed_recordings = removed(keys::AUDIO_PREFIX, &transcripts);
+        let list_kind =
+            crate::checklists::parse_list_kind(fields.get(crate::checklists::keys::KIND))
+                .map(|(list, _)| list.to_string());
+        let own_tally = crate::tallies::holds_a_field(fields);
+        let own_pool = fields.get(crate::sessions::keys::POOL).is_some();
+        // Only a Note that would be titled a Plain Note and shows no
+        // words is looked up further (obf-1389): the sets the lookups ask
+        // are not kept while another thread writes, and then they are
+        // worked out for each Note asked. Whether it shows words is
+        // decided exactly, its name worked out only where its text alone
+        // does not tell (obf-1395).
+        let bare = !own_tally
+            && !own_pool
+            && photos.is_empty()
+            && removed_photos.is_empty()
+            && recordings.is_empty()
+            && removed_recordings.is_empty()
+            && attachments.is_empty()
+            && gone.is_empty()
+            && !titled_by_list(list_kind.as_deref())
+            && !shows_words(&text, &boxes);
+        let tally = own_tally || (bare && self.merged_tally(id)?);
+        let session = own_pool || (bare && !tally && self.left_session(id, fields)?);
         Ok(Some(Note {
             id: id.to_string(),
             text: text.text,
@@ -2541,8 +2859,8 @@ impl<'a> Notes<'a> {
             // The fields come in the order they were first written.
             photos,
             recordings,
-            removed_photos: removed(keys::PHOTO_PREFIX, &photo_texts),
-            removed_recordings: removed(keys::AUDIO_PREFIX, &transcripts),
+            removed_photos,
+            removed_recordings,
             transcripts,
             photo_texts,
             removed_transcripts,
@@ -2552,13 +2870,113 @@ impl<'a> Notes<'a> {
             removed_attachments,
             removed_attachment_texts,
             boxes,
-            list_kind: crate::checklists::parse_list_kind(
-                fields.get(crate::checklists::keys::KIND),
-            )
-            .map(|(list, _)| list.to_string()),
+            list_kind,
             login_texts: login_texts(fields),
             person_texts: crate::person_notes::search_texts_of(fields),
+            account_texts: crate::account_notes::search_texts_of(fields),
+            wordless_tally: tally,
+            wordless_session: session,
         }))
+    }
+
+    /// Whether a Note merged into the Note `id` makes it a Tally, as
+    /// [`crate::Tallies::is_tally`] reads one (obf-1389), without reading
+    /// Tallies, which read Notes.
+    fn merged_tally(&self, id: &str) -> Result<bool> {
+        Ok(self.kind_holders()?.merged_tallies.contains(id))
+    }
+
+    /// Whether an older version left the setup of a Session on a Routine
+    /// of the Note `id`, whose current `fields` hold no pool, as
+    /// [`crate::Sessions::setup_of`] reads one (obf-1389): asked only when
+    /// a Routine holding a pool names it (obf-1395), the only Notes
+    /// [`crate::Sessions::setup_of`] finds such a setup for.
+    fn left_session(&self, id: &str, fields: &Fields) -> Result<bool> {
+        if fields
+            .iter()
+            .any(|(field, _)| field == crate::sessions::keys::POOL)
+        {
+            return Ok(false);
+        }
+        if !self.kind_holders()?.session_notes.contains(id) {
+            return Ok(false);
+        }
+        crate::sessions::Sessions::new(self.store).is_session_note(id)
+    }
+
+    /// The Notes a Tally merged into them makes Tallies, and the Notes
+    /// that a Routine holding the pool of a Session names (obf-1389,
+    /// obf-1395), kept until the log changes; worked out while another
+    /// thread writes, it is not kept, so only a Note that shows no words
+    /// asks it. Only a Note that holds a field of a Tally and was merged,
+    /// and an entity that holds a pool, is read; the others are found by
+    /// their fields' keys alone. As the Dart core's `_kindHolders`.
+    fn kind_holders(&self) -> Result<Arc<KindHolders>> {
+        self.store.worked_out("notes:kind-holders", || {
+            let merged: HashSet<String> = self
+                .store
+                .fields_with_prefix(keys::MERGED)?
+                .into_iter()
+                .filter(|(_, field)| field == keys::MERGED)
+                .map(|(id, _)| id)
+                .collect();
+            let holders: BTreeSet<String> = self
+                .store
+                .fields_with_prefix(crate::tallies::keys::FIELD_PREFIX)?
+                .into_iter()
+                .filter(|(id, _)| merged.contains(id))
+                .map(|(id, _)| id)
+                .collect();
+            let mut merged_tallies = HashSet::new();
+            if !holders.is_empty() {
+                let read = self
+                    .store
+                    .current_fields_of(holders.iter().map(String::as_str))?;
+                for (id, fields) in &read {
+                    if fields.get(keys::TYPE) != Some(keys::TYPE_NOTE)
+                        || fields.get(keys::CAPTURED).is_none()
+                        || !crate::tallies::holds_a_field(fields)
+                    {
+                        continue;
+                    }
+                    if let Some(target) = self.merged_into(id, None)? {
+                        merged_tallies.insert(target);
+                    }
+                }
+            }
+            let pools: BTreeSet<String> = self
+                .store
+                .fields_with_prefix(crate::sessions::keys::POOL)?
+                .into_iter()
+                .filter(|(_, field)| field == crate::sessions::keys::POOL)
+                .map(|(id, _)| id)
+                .collect();
+            // As `Sessions::setup_of` finds a setup left on a Routine: by
+            // the Note a Routine not in the trash that holds a pool names
+            // now.
+            let mut session_notes = HashSet::new();
+            if !pools.is_empty() {
+                use crate::routines::keys as routine_keys;
+                let read = self
+                    .store
+                    .current_fields_of(pools.iter().map(String::as_str))?;
+                for fields in read.values() {
+                    let Some(note) = fields.get(routine_keys::NOTE) else {
+                        continue;
+                    };
+                    if fields.get(routine_keys::TYPE) == Some(routine_keys::TYPE_ROUTINE)
+                        && fields.get(routine_keys::TRASHED).is_none()
+                        && fields.get(crate::sessions::keys::POOL).is_some()
+                    {
+                        session_notes.insert(note.to_string());
+                    }
+                }
+            }
+            Ok(KindHolders {
+                merged_tallies,
+                session_notes,
+            })
+        })
     }
 
     /// The removed files `hashes` of the Note `id` as they were attached:
@@ -3022,6 +3440,10 @@ impl<'a> Notes<'a> {
         pass: Option<&Pass>,
     ) -> Result<Option<Section>> {
         if fields.get(keys::TYPE) != Some(keys::TYPE_SECTION) {
+            return Ok(None);
+        }
+        // One in the trash shows nowhere but there (obf-1349).
+        if fields.get(keys::TRASHED).is_some() {
             return Ok(None);
         }
         let (Some(_), Some(captured)) = (fields.get(keys::NOTE), fields.get(keys::CAPTURED)) else {

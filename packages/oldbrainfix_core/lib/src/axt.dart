@@ -12,7 +12,8 @@
 /// (`axt.rs`); the file's bytes differ, as the library draws its sync
 /// marker and the low bits of each version at random.
 /// Apps nearby exchange the same records over a live connection
-/// (`axt_nearby.dart`).
+/// (`axt_nearby.dart`). A Profile goes as a record of Old Brain Fix's own
+/// type, in a file or between two phones nearby (`axt_profile.dart`).
 library;
 
 import 'dart:async';
@@ -47,6 +48,7 @@ import 'text_format.dart';
 import 'text_tags.dart';
 
 part 'axt_nearby.dart';
+part 'axt_profile.dart';
 
 /// The full names of the AXT types Old Brain Fix writes or maps.
 abstract final class AxtTypes {
@@ -56,6 +58,10 @@ abstract final class AxtTypes {
   static const person = 'axt.example.v1.Person';
   static const pet = 'axt.example.v1.Pet';
   static const measurement = 'axt.example.v1.Measurement';
+
+  /// Old Brain Fix's own type of a Profile card (obf-1332, ADR 0088): a
+  /// record of it is never a Note; its card goes to the card reader.
+  static const profileCard = 'oldbrainfix.v1.ProfileCard';
 
   /// The types a record of becomes a Note of their own kind; a record of
   /// any other type becomes a Plain Note of its fields (ADR 0085).
@@ -396,6 +402,13 @@ class AxtFile {
   /// the library.
   final Uint8List? bytes;
 
+  /// The Profile cards its `ProfileCard` records hold (obf-1332, ADR
+  /// 0088), in the file's order, for [AxtProfileFiles.openProfiles]:
+  /// such a record is in none of [records]. A file holding one always
+  /// [asks] and is taken without the library, so its sender is never
+  /// remembered for it.
+  final List<String> profileCards;
+
   const AxtFile({
     required this.sender,
     required this.shortFingerprint,
@@ -404,6 +417,7 @@ class AxtFile {
     required this.records,
     this.asks = true,
     this.bytes,
+    this.profileCards = const [],
   });
 
   /// The records that become new Notes when taken, in the file's order.
@@ -806,10 +820,25 @@ class AxtFiles {
     final read = <String, AxtRecord>{};
     final subjects = <String, String>{};
     final names = <String, String>{};
+    final cards = <String>[];
+    final cardIds = <String>{};
     var next = 0;
     for (final r in result.records) {
       final changed = _changing.contains(r.result);
       final change = changed && next < changes.length ? changes[next++] : null;
+      // A Profile card is never a Note (obf-1332): its card goes to the
+      // card reader, and every later message of its id is passed over.
+      if (cardIds.contains(r.id)) continue;
+      if (change != null &&
+          change.id == r.id &&
+          change.type == AxtTypes.profileCard) {
+        cardIds.add(r.id);
+        read.remove(r.id);
+        subjects.remove(r.id);
+        names.remove(r.id);
+        if (_profileCardOf(change.value) case final card?) cards.add(card);
+        continue;
+      }
       if (!changed && read.containsKey(r.id)) continue;
       final value = change?.id == r.id ? change?.value : null;
       final type = value == null ? null : change?.type;
@@ -843,8 +872,9 @@ class AxtFiles {
         preview.sender,
         _subjectsLinked(read.values.toList(), subjects, names),
       ),
-      asks: own || await _firstContact(bytes),
+      asks: own || cards.isNotEmpty || await _firstContact(bytes),
       bytes: Uint8List.fromList(bytes),
+      profileCards: cards,
     );
   }
 
@@ -1035,7 +1065,8 @@ class AxtFiles {
   /// hands on as applied, merged or withdrawn are taken, so a record no
   /// later than the one it holds is taken neither. Without [remember],
   /// a file of a sender not remembered is taken as [take] takes it. A
-  /// file of the user's own never goes through the library.
+  /// file of the user's own, and one holding a Profile card
+  /// ([AxtFile.profileCards]), never goes through the library.
   ///
   /// Returns the new Notes' ids, then the ids of the Tally entries
   /// written (obf-1290), one for each record taken. Throws an
@@ -1052,7 +1083,7 @@ class AxtFiles {
   }) async {
     final chosen = ids.toSet();
     final bytes = file.bytes;
-    if (bytes == null || file.fromOwnDevice) {
+    if (bytes == null || file.fromOwnDevice || file.profileCards.isNotEmpty) {
       return take(file, chosen, place: place);
     }
     final state = AxtState.load(store);

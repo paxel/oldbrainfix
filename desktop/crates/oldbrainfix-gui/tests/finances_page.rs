@@ -5,7 +5,8 @@
 //! statement, asking which Account while there are more, open the
 //! Categories and the Payee rules, and make a New Account of a name and
 //! a currency; every Account shows as a compact card with its balance, by
-//! name.
+//! name. Its switch "AI reads the bank details" (obf-1362) is off at
+//! first and switches the person's setting.
 
 // A test may unwrap, expect, panic and index, its helpers too (#229).
 #![allow(
@@ -16,13 +17,15 @@
     clippy::arithmetic_side_effects
 )]
 
+use std::sync::atomic::{AtomicI64, Ordering};
 use std::sync::{Arc, Mutex};
 
 use chrono::{DateTime, Utc};
 use egui::accesskit::Role;
 use egui_kittest::Harness;
-use egui_kittest::kittest::Queryable;
+use egui_kittest::kittest::{NodeT, Queryable};
 use oldbrainfix_core::account_notes::AccountNotes;
+use oldbrainfix_core::account_statements::AccountStatements;
 use oldbrainfix_core::{Day, Notes, OwnProfile, SigningKey, Store, parse_time};
 use oldbrainfix_gui::app::{Page, open_note_groups};
 use oldbrainfix_gui::{App, Selection};
@@ -129,6 +132,7 @@ fn it_lists_every_account_by_name_with_its_balance_and_nothing_else() -> TestRes
         "Categories",
         "Payee rules",
         "New Account",
+        "Add card…",
     ] {
         assert!(shows(&harness, action), "{action}");
     }
@@ -273,5 +277,54 @@ fn new_account_asks_a_name_and_a_currency_and_cancel_makes_nothing() -> TestResu
     assert_eq!(account.currency.as_deref(), Some("EUR"));
     assert_eq!(Notes::new(&store).by_id(&made[0])?.unwrap().text, "Giro");
     assert!(shown(&harness, &store).contains(&"Giro".to_string()));
+    Ok(())
+}
+
+/// Whether the switch "AI reads the bank details" shows ticked.
+fn reads_details(harness: &Harness<'_, App>) -> bool {
+    harness
+        .get_by_role_and_label(Role::CheckBox, "AI reads the bank details")
+        .accesskit_node()
+        .toggled()
+        == Some(egui::accesskit::Toggled::True)
+}
+
+#[test]
+fn the_switch_ai_reads_the_bank_details_is_off_at_first_and_toggles_the_setting() -> TestResult {
+    // A clock that moves, so the switch's newest entry wins.
+    let start = parse_time("2026-12-11T09:00:00.000Z")?;
+    let ticks = Arc::new(AtomicI64::new(0));
+    let clock = Box::new(move || {
+        start + chrono::Duration::microseconds(ticks.fetch_add(1, Ordering::SeqCst))
+    });
+    let store = Store::in_memory(clock, || Ok(SigningKey::from_seed([5; 32])))?;
+    OwnProfile::new(&store).apply_defaults("Ann", None)?;
+    open_note_groups(&store)?;
+    let store = Arc::new(store);
+    let statements = AccountStatements::new(&store);
+    let mut harness = window(store.clone());
+    // Off at first, with its line, also without an Account.
+    assert!(!statements.ai_reads_details()?);
+    assert!(!reads_details(&harness));
+    assert!(shows(
+        &harness,
+        "Ask and the AI see the IBAN, mandate and the other columns of your statements. \
+         Off: only the day, amount, payee, category and text."
+    ));
+    harness
+        .get_by_role_and_label(Role::CheckBox, "AI reads the bank details")
+        .click_accesskit();
+    harness.run();
+    assert!(statements.ai_reads_details()?);
+    assert!(reads_details(&harness));
+    // Shown as stored when the page opens again.
+    let mut harness = window(store.clone());
+    assert!(reads_details(&harness));
+    harness
+        .get_by_role_and_label(Role::CheckBox, "AI reads the bank details")
+        .click_accesskit();
+    harness.run();
+    assert!(!statements.ai_reads_details()?);
+    assert!(!reads_details(&harness));
     Ok(())
 }

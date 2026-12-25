@@ -39,8 +39,10 @@ Future<bool> _open(BuildContext context, Widget screen) async =>
 /// Spent or Received, Spent first; the amount in the Account's currency,
 /// typed without a sign; the payee; the category, typed or picked from
 /// the person's list and "Transfer", filled from the payee's rule while
-/// it is empty (obf-1246, ADR 0079); and one line of text. Save
-/// remembers the category for the payee. One that exists has Delete in the bar, which
+/// it is empty (obf-1246, ADR 0079); and one line of text; under them,
+/// read-only, the bank's details an import kept (obf-1362, ADR 0090),
+/// which a Save keeps as they are. Save remembers the category for the
+/// payee. One that exists has Delete in the bar, which
 /// removes it without asking; the announcement at the top undoes it.
 /// Leaving by Back saves a change as Save does (#275); one that can't be
 /// saved, an amount that is none, asks once whether to discard it. Left
@@ -451,10 +453,50 @@ class _TransactionScreenState extends State<TransactionScreen> {
                   decoration: InputDecoration(labelText: t.accountText),
                 ),
               ),
+              if (transaction != null && transaction.details.isNotEmpty)
+                EditorPanel(
+                  heading: t.transactionDetails,
+                  child: _Details(details: transaction.details),
+                ),
             ],
           ),
         ),
       ),
+    );
+  }
+}
+
+/// The bank's details of a Transaction (obf-1362), read-only: each
+/// column's name beside its value, in their order.
+class _Details extends StatelessWidget {
+  final List<(String, String)> details;
+
+  const _Details({required this.details});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final name = theme.textTheme.bodyMedium?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
+    return Column(
+      key: const ValueKey('transaction-details'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final (i, (key, value)) in details.indexed)
+          Padding(
+            key: ValueKey('transaction-detail-$i'),
+            padding: const EdgeInsets.symmetric(vertical: 2),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(flex: 2, child: Text(key, style: name)),
+                const SizedBox(width: 8),
+                Expanded(flex: 3, child: Text(value)),
+              ],
+            ),
+          ),
+      ],
     );
   }
 }

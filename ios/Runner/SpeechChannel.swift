@@ -52,6 +52,12 @@ enum SpeechChannel {
     case "cancel":
       speech.cancel()
       result(nil)
+    case "pause":
+      speech.pause()
+      result(nil)
+    case "resume":
+      speech.resume()
+      result(nil)
     case "install":
       inBackground(result) { speech.install() }
     case "discard":
@@ -179,6 +185,8 @@ final class Speech {
 
   private let lock = NSLock()
   private var cancelledNow = false
+  /// Whether Pause on the page Running holds the download or copy (obf-1325).
+  private var pausedNow = false
   /// The SHA-256 of the model on the side, until it is kept or dropped.
   private var incomingHashNow: String?
   private var downloading: ModelDownload?
@@ -229,6 +237,14 @@ final class Speech {
     set { locked { cancelledNow = newValue } }
   }
 
+  /// Waits while Pause holds a copy; whether it was cancelled.
+  private func holdWhilePaused() -> Bool {
+    while locked({ pausedNow && !cancelledNow }) {
+      Thread.sleep(forTimeInterval: 0.2)
+    }
+    return cancelled
+  }
+
   private var incomingHash: String? {
     get { locked { incomingHashNow } }
     set { locked { incomingHashNow = newValue } }
@@ -254,7 +270,10 @@ final class Speech {
     _ url: String, progress: @escaping (Int64, Int64) -> Void,
     done: @escaping (String?) -> Void
   ) {
-    cancelled = false
+    locked {
+      cancelledNow = false
+      pausedNow = false
+    }
     let target = incomingFile
     try? FileManager.default.removeItem(at: target)
     guard let remote = URL(string: url), remote.scheme == "https" else {
@@ -279,7 +298,10 @@ final class Speech {
   /// Copies a model the user picked, at [source], to the side; its
   /// SHA-256, or nil.
   func takeIn(_ source: URL) -> String? {
-    cancelled = false
+    locked {
+      cancelledNow = false
+      pausedNow = false
+    }
     let target = incomingFile
     try? FileManager.default.removeItem(at: target)
     let hash: String? = {
@@ -291,7 +313,7 @@ final class Speech {
         try? input.close()
         try? output.close()
       }
-      return SpeechFiles.copyHashing(input, to: output, stop: { self.cancelled })
+      return SpeechFiles.copyHashing(input, to: output, stop: { self.holdWhilePaused() })
     }()
     incomingHash = hash
     if hash == nil { try? FileManager.default.removeItem(at: target) }
@@ -302,9 +324,30 @@ final class Speech {
   func cancel() {
     let download: ModelDownload? = locked {
       cancelledNow = true
+      pausedNow = false
       return downloading
     }
     download?.cancel()
+  }
+
+  /// Holds the download or copy running where it is, until [resume]
+  /// (obf-1325): a download's task is suspended, which also stops its
+  /// timeouts.
+  func pause() {
+    let download: ModelDownload? = locked {
+      pausedNow = true
+      return downloading
+    }
+    download?.suspend()
+  }
+
+  /// Goes on with the download or copy [pause] held.
+  func resume() {
+    let download: ModelDownload? = locked {
+      pausedNow = false
+      return downloading
+    }
+    download?.resume()
   }
 
   /// Keeps the model waiting on the side as the one in use, and records
@@ -438,6 +481,14 @@ private final class ModelDownload: NSObject, URLSessionDownloadDelegate {
 
   func cancel() {
     task?.cancel()
+  }
+
+  func suspend() {
+    task?.suspend()
+  }
+
+  func resume() {
+    task?.resume()
   }
 
   /// Answers once.

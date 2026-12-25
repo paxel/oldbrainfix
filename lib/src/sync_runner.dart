@@ -18,13 +18,15 @@ abstract interface class SyncRunner {
   Future<FolderSyncResult?> folder(Store store, String setting);
 
   /// One sync of [store] with the paired [device] where it answers, as
-  /// [PairedJoin].
+  /// [PairedJoin]; [moving] hears once that entries go one way or the
+  /// other (obf-1368).
   Future<SyncResult> join(
     Store store,
     PairedDevice device, {
     required String host,
     required int port,
     required String name,
+    void Function()? moving,
   });
 
   /// [request], which a paired Device sent this Device's paired host,
@@ -55,7 +57,15 @@ class InlineSyncRunner implements SyncRunner {
     required String host,
     required int port,
     required String name,
-  }) => joining(store, device, host: host, port: port, name: name);
+    void Function()? moving,
+  }) => joining(
+    store,
+    device,
+    host: host,
+    port: port,
+    name: name,
+    moving: moving,
+  );
 
   @override
   Future<(HostResponse, SyncSession?)> host(
@@ -141,7 +151,8 @@ class IsolateSyncRunner implements SyncRunner {
     required String host,
     required int port,
     required String name,
-  }) => _join(store, path, token, joining, device, host, port, name);
+    void Function()? moving,
+  }) => _join(store, path, token, joining, device, host, port, name, moving);
 
   @override
   Future<(HostResponse, SyncSession?)> host(
@@ -167,6 +178,7 @@ Future<FolderSyncResult?> _folder(
   token: token,
 );
 
+/// [moving] hears from inside the isolate through a port of its own.
 Future<SyncResult> _join(
   Store store,
   String path,
@@ -176,12 +188,41 @@ Future<SyncResult> _join(
   String host,
   int port,
   String name,
-) => runIsolated(
-  store,
-  path,
-  (s) => joining(s, device, host: host, port: port, name: name),
-  token: token,
-);
+  void Function()? moving,
+) async {
+  final heard = ReceivePort();
+  heard.listen((_) => moving?.call());
+  final send = heard.sendPort;
+  try {
+    return await runIsolated(
+      store,
+      path,
+      _joinThere(joining, device, host, port, name, send),
+      token: token,
+    );
+  } finally {
+    heard.close();
+  }
+}
+
+/// The join as it crosses into the isolate: holding only what it is
+/// handed here, not the store of the caller.
+FutureOr<SyncResult> Function(Store store) _joinThere(
+  PairedJoin joining,
+  PairedDevice device,
+  String host,
+  int port,
+  String name,
+  SendPort send,
+) =>
+    (s) => joining(
+      s,
+      device,
+      host: host,
+      port: port,
+      name: name,
+      moving: () => send.send(null),
+    );
 
 /// The request crosses as its parts: its answer waits here.
 Future<(HostResponse, SyncSession?)> _host(

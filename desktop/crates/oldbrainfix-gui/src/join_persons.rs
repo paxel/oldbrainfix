@@ -148,7 +148,7 @@ fn picture(ui: &mut Ui, t: &L10n, (cache, store): (&mut PhotoCache, &Store), has
         icons::show(ui, icons::PHOTO, 32.0, weak);
         return;
     };
-    let size = texture.size_vec2();
+    let size = texture.resolution_vec2();
     let width = size.x * PICTURE_HEIGHT / size.y.max(1.0);
     ui.add(
         egui::Image::new(&texture)

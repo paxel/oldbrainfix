@@ -1,0 +1,1028 @@
+<!-- page: title="Sharing and sync" track="compendium" order=6 summary="Sharing and sync in depth: Profile cards and People, Shared Areas and roles, Sent Items, Packs and AXT files, pairing your own Devices, the shared folder and bundles, Conflicts and AI Tasks, each with examples." -->
+<p class="lede">
+  This page explains each part of <a href="../guide/sharing-and-sync.html">Sharing and sync</a> in
+  depth: how you add people and check who they are, how an <a href="../reference/glossary.html#area">Area</a>
+  is shared and a <a href="../reference/glossary.html#note">Note</a> is sent, how your own
+  <a href="../reference/glossary.html#device">Devices</a> stay in sync, and what happens to changes
+  that wait for your decision. Each section has worked examples, and technical details come last.
+</p>
+
+<compendium-section name="send-profile">
+<h2>Let someone add you</h2>
+<p>
+  Your <a href="../reference/glossary.html#profile">Profile</a> is how other people see you in the
+  app: a name and a picture, under an id of your own. It is the same on all of your Devices. Your
+  <a href="../reference/glossary.html#profile-card">Profile card</a> is that Profile, signed by your
+  Device. It adds you to another person's <a href="../reference/glossary.html#people">People</a>,
+  and nothing else: it never shares an Area and gives nobody your Notes.
+</p>
+<p>
+  <strong>Profile</strong>, your picture at the top of the
+  <a href="../reference/glossary.html#dashboard">Dashboard</a>, opens the Profile page. It shows your
+  picture, your name and your code, then <strong>Backups and recovery</strong>, <strong>Your
+  Devices</strong>, <strong>People</strong>, <strong>Settings of this Device</strong> and
+  <strong>About Old Brain Fix</strong>. A tap on the picture changes it: <strong>Choose a
+  picture</strong>, <strong>Take a photo</strong>, or <strong>Show initials instead</strong> while it
+  has a picture.
+</p>
+<p>There are two ways to hand over your card:</p>
+<ul>
+  <li><strong>Send my Profile</strong> sends your card as a file with your picture, such as
+    <code>Ann.axt</code>. On the phone it goes to the app you pick, such as a messenger. On the
+    desktop you choose where to save it, then send it through any messenger or email.</li>
+  <li><strong>Exchange in person</strong> is for someone next to you. Both Devices must be on the
+    same network, such as the same Wi-Fi. The page shows a small QR code. Whoever scans first starts
+    the exchange: both Profiles go both ways at once, pictures included, and the other person's
+    Profile opens on your Device.</li>
+</ul>
+<p>
+  On the phone, <strong>Scan their QR</strong> stands under your code. On the desktop, which has no
+  camera, the page shows the text of your code with <strong>Copy the code</strong>, and under it the
+  field <strong>Their code</strong> for the text under the other person's QR. Paste it there and
+  click <strong>Exchange Profiles</strong>. <strong>Exchange in person</strong> is also in People.
+</p>
+<p>
+  Your QR stays live until you close the page, so a second person can scan it too. When something
+  goes wrong, the page says so in red under the QR, or under <strong>Their code</strong> for a
+  pasted code, and keeps the text: a code of one of your own Devices, a Device out of reach, or a
+  card that adds nobody.
+</p>
+<h3>Example</h3>
+<p>
+  Ann and Ben sit at the same table, both phones on the home Wi-Fi. Ann taps her picture at the top
+  of the Dashboard, then <strong>Exchange in person</strong>. Ben does the same and taps
+  <strong>Scan their QR</strong>, then points his camera at Ann's code. Ann's Profile opens on Ben's
+  phone and Ben's Profile opens on Ann's. Ben scanned, so on his phone Ann counts as verified at once
+  (see <a href="sharing-and-sync.html#verify">Check that a person is who they say</a>).
+</p>
+<h3>Technical details</h3>
+<ul>
+  <li>The card goes out as a record of an AXT file (<code>.axt</code>), an open format for small apps
+    to exchange typed records. Cards from earlier versions (<code>.obfcard</code>) and card links
+    still open.</li>
+  <li>The card carries the Profile and the public key record of the Device that made it, signed by
+    that Device. It carries no Area, no role and no private key.</li>
+  <li>The exchange in person runs over the local network.</li>
+</ul>
+</compendium-section>
+
+<compendium-section name="add-person">
+<h2>Add someone to your People</h2>
+<p>
+  People lists every Profile your Devices know. You add someone by taking in their Profile card.
+  Once they are in your People, you can share an Area with them from afar or send them an encrypted
+  Note.
+</p>
+<p>
+  <strong>Exchange in person</strong> under People opens the same page as on your Profile: your small
+  QR code on top and <strong>Scan their QR</strong> under it. Your two Profiles travel both ways at
+  once over the local network, so there is nothing to send back. The person who scans takes the
+  other as verified. The top of the page says whether your own Profile reached them. When the other
+  phone cannot be reached, put both on the same network and scan again.
+</p>
+<p>For someone far away, there are three ways in:</p>
+<ul>
+  <li>A Profile file tapped in a messenger, the Files app or the downloads opens in Old Brain Fix.
+    On the desktop, drop the file onto the window, pick it under <strong>File ▸ Open ▸ AXT
+    file…</strong>, or open it from the command line. A Profile file adds the person; it never shows
+    the dialog for an AXT file's records.</li>
+  <li><strong>Add a person</strong> on the phone reads a <strong>QR from a picture</strong>, such as a
+    screenshot of someone's code. It also takes a card link from an earlier version: paste it into
+    <strong>Their Profile link</strong> and tap <strong>Add</strong>.</li>
+  <li>On the desktop, <strong>Add a person from a link</strong> in <strong>Sync ▸ People</strong>
+    takes a card link from an earlier version, or the text under another Device's Profile QR. With
+    that text, both Profiles go both ways over the local network, as with <strong>Their
+    code</strong>, and the person is verified at once.</li>
+</ul>
+<p>
+  Their Profile then opens. When the person is new to you and came from a file or a link, the
+  Profile offers <strong>Send yours back</strong>. It sends your own Profile as a file, so they can
+  add you too. On the desktop it saves the file where you choose.
+</p>
+<p>
+  A file that is no Profile card, or that was changed on the way, adds nobody, and the app says so.
+  On the desktop, a text that is no such code, a code of your own Device, or a Device out of reach
+  shows in red under the field, and the text stays.
+</p>
+<h3>Example</h3>
+<p>
+  Lena lives in another town and sends you <code>Lena.axt</code> in a chat. You tap the file. Old
+  Brain Fix opens with Lena's Profile, marked "Not verified: compare codes in person to be sure."
+  You tap <strong>Send yours back</strong> and pick the same chat, so Lena can add you as well.
+</p>
+<h3>Technical details</h3>
+<ul>
+  <li>Profile files are AXT files (<code>.axt</code>). Card files of earlier versions
+    (<code>.obfcard</code>) still add the person; on the desktop also when picked under
+    <strong>Import bundle…</strong>.</li>
+  <li>A card is checked against its signature before anyone is added.</li>
+</ul>
+</compendium-section>
+
+<compendium-section name="verify">
+<h2>Check that a person is who they say</h2>
+<p>
+  Anyone can write any name into a Profile. The code shows whether a Profile is really the person
+  you think. Every Profile has a short code of eight characters, made from its id and its first
+  key. A copied Profile with another key has another code. A person is verified once you have made
+  sure, face to face, that the code is theirs.
+</p>
+<p>A person becomes verified in one of these ways:</p>
+<ul>
+  <li>You scan their QR with the camera. They are verified at once.</li>
+  <li>You tap <strong>Compare codes</strong> on their Profile and have them read out the code on
+    their own Profile page. <strong>Codes match</strong> marks them verified. <strong>Codes
+    differ</strong> warns that this Profile may not be the person it names, and leaves it
+    unverified.</li>
+</ul>
+<p>
+  A card that came as a file, as a link or as a QR in a picture adds the person as "Not verified:
+  compare codes in person to be sure." <a href="../reference/glossary.html#sent-item">Sent Items</a>
+  and Shared Areas from that person always say whether they are verified.
+</p>
+<p>
+  A tap on a person in People, or on their picture wherever it shows, opens their Profile. It shows
+  their picture, name and code and whether they are verified, with <strong>Compare codes</strong>
+  while they are not. <strong>Their Notes</strong> lists every Note they wrote that you can see.
+  Under <strong>Name and picture for me</strong> you give them a name and a picture that only you
+  see, on your own Devices. Their own name and picture stay as they are. <strong>Block</strong> is
+  on the bar (see <a href="../guide/backups-locks-and-privacy.html#block-a-person">Block a person</a>).
+</p>
+<h3>Example</h3>
+<p>
+  Your mother sent you her Profile file, so she is not verified yet. At her next visit
+  you open her Profile and tap <strong>Compare codes</strong>. She opens her own Profile page and
+  reads out <code>4F2K-9QX7</code>. Your screen shows the same code, so you tap <strong>Codes
+  match</strong>. Then, under <strong>Name and picture for me</strong>, you name her "Mum". Only
+  your Devices show that name.
+</p>
+<h3>Technical details</h3>
+<p>
+  The code is the first 40 bits of a SHA-256 hash over the Profile's id and the 32 public bytes of
+  its first key, written in Crockford base32 as two groups of four, such as <code>4F2K-9QX7</code>.
+</p>
+</compendium-section>
+
+<compendium-section name="share-in-person">
+<h2>Share an Area with someone next to you</h2>
+<p>
+  A <a href="../reference/glossary.html#shared-area">Shared Area</a> is an Area that other people
+  sync with. Only that Area goes to them, with its <a href="../reference/glossary.html#topic">Topics</a>,
+  Notes, <a href="../reference/glossary.html#routine">Routines</a>,
+  <a href="../reference/glossary.html#reminder">Reminders</a> and their history. Everything outside
+  it stays private. A phone shares with a phone as well as with a computer.
+</p>
+<compendium-frame device="phone" frame="sharing-and-sync/share-in-person" alt="Sharing an Area in person on the phone">Pick the role, then scan their code, type it and Invite, or show yours.</compendium-frame>
+<p>
+  In the Areas list, ⋮ next to an Area offers <strong>Share with people…</strong> to its owner and
+  its Managers, and <strong>People</strong> once it is shared. A Shared Area shows the names of its
+  people under it. <strong>Share with people…</strong> opens the share page. In Advanced, pick
+  <strong>Member</strong> or <strong>Manager</strong> under "They may" first (see
+  <a href="sharing-and-sync.html#roles">Change what a person may do</a>). In Simple, the person joins
+  as a Member.
+</p>
+<p>Then meet the other person, both Devices on the same Wi-Fi. One of you shows a code, the other takes it:</p>
+<ul>
+  <li>They open Sync on their Device and show its code. You tap <strong>Scan the code</strong>, or
+    type the code into <strong>Pair code</strong> and tap <strong>Invite</strong>.</li>
+  <li>Or you tap <strong>Show this Device's code</strong>, and they scan it in Sync on their Device.</li>
+</ul>
+<p>
+  Nobody types a name. Once the Devices have met, the other person's Profile shows with its code and
+  the words "Compare the code with the one on their Profile page. Only then is anything shared."
+  <strong>Share</strong> gives their Device this Area and nothing else. From then on the Area shows
+  as shared.
+</p>
+<p>
+  On the desktop, <strong>Share with people…</strong> is in the right-click menu of an Area in the
+  left pane and in the ⋮ of its list. In Advanced it asks for the role. <strong>Show the code</strong>
+  opens Pair a Device with this computer's code, which the other person's phone scans in Sync. Their
+  Profile then shows there for you to confirm.
+</p>
+<h3>Example</h3>
+<p>
+  Ann wants Ben to see the Area "Household". On her phone she taps <strong>Areas</strong>, ⋮ next to
+  Household, then <strong>Share with people…</strong>. Ben opens Sync on his phone and taps
+  <strong>Show this Device's code</strong>. Ann taps <strong>Scan the code</strong> and scans it. Ben's
+  Profile appears with his code. Ann asks Ben to read the code from his Profile page, sees that it
+  is the same, and taps <strong>Share</strong>. Household now shows "Ben" under its name, and Ben's
+  phone has the Area with all of its Notes. Ann's other Areas stay on her Devices.
+</p>
+<h3>Technical details</h3>
+<p>
+  The Devices meet over the local network as in <a href="sharing-and-sync.html#pairing">Sync with
+  another Device of yours</a>. The other person's Device is listed among your paired Devices as
+  "Another person's Device" and gets only the Areas shared with them.
+</p>
+</compendium-section>
+
+<compendium-section name="share-afar">
+<h2>Share an Area with someone far away</h2>
+<p>
+  You can share an Area with anyone in your People without meeting them. The Area goes to them as
+  an offer file, and they decide whether to take it.
+</p>
+<p>
+  On the share page, under "Someone not nearby", <strong>Share with…</strong> lists the people the
+  Area can go to. Those not verified are marked "Not verified". Pick one; they get the role chosen
+  above. The first time, the app asks "How do changes travel with {name}?":
+</p>
+<ul>
+  <li><strong>A shared folder you both reach</strong>: a Nextcloud, Syncthing or USB folder. Changes
+    then travel on their own. Without a shared folder yet, you choose one.</li>
+  <li><strong>Files through a messenger</strong>: you send your changes as a file from their Profile
+    page (see <a href="sharing-and-sync.html#send-changes">Send your changes to someone you share
+    with</a>).</li>
+</ul>
+<p>
+  The app asks this only when this Device can use a shared folder. Otherwise changes travel as
+  files. The offer then goes as a file through the app you pick. On the desktop,
+  <strong>Share with…</strong> saves the offer as a file for you to send.
+</p>
+<p>
+  The person who gets the offer opens the file with Old Brain Fix. The offer is one of the
+  <a href="../reference/glossary.html#pending-changes">Pending Changes</a>: their Agenda shows "1
+  shared Area waiting" until they decide, also across a restart. The preview says who shares which
+  Area, in which role, and how changes travel, and adds "Nothing of the Area is kept until you
+  accept." Then:
+</p>
+<ul>
+  <li><strong>Accept</strong> takes the Area in. When changes travel through a shared folder and none
+    is chosen yet, it asks for one.</li>
+  <li><strong>Decline</strong> keeps nothing.</li>
+  <li><strong>Decline and block</strong> keeps nothing and blocks the sharer.</li>
+  <li><strong>Compare codes</strong> marks the sharer verified on Accept.</li>
+</ul>
+<p>
+  Until the person accepts, and also after they decline, they are listed among the Area's people.
+  You remove them as anyone else.
+</p>
+<h3>Example</h3>
+<p>
+  Ann's brother Tom lives abroad and is in her People. Ann opens <strong>Share with people…</strong>
+  for "Parents' house", taps <strong>Share with…</strong> and picks Tom. To "How do changes travel
+  with Tom?" she answers <strong>Files through a messenger</strong>, then picks her chat app. Tom
+  taps the file. The preview says that Ann shares Parents' house and that changes travel as files.
+  Tom taps <strong>Accept</strong>. From now on Ann
+  brings Tom up to date by sending him a file of her changes.
+</p>
+<h3>Technical details</h3>
+<p>
+  The offer is a bundle with the Area's whole history, sealed with the Area's key. The key travels
+  beside it, signed by the sharer's Device and encrypted to the receiver's Device keys, as a Sent
+  Item is. Until Accept, nothing of the Area is stored on the receiver's Devices.
+</p>
+</compendium-section>
+
+<compendium-section name="roles">
+<h2>Change what a person may do</h2>
+<p>Everyone in a Shared Area has one of two roles:</p>
+<ul>
+  <li><a href="../reference/glossary.html#manager">Manager</a>: may do everything in the Area.</li>
+  <li><a href="../reference/glossary.html#member">Member</a>: adds Notes and changes their own, adds
+    to any Note, checks off Occurrences and Frogs, and adds and checks
+    <a href="../reference/glossary.html#line">Lines</a> of any Checklist or Shopping List. A Member
+    does not change Routines, Reminders, Frogs, other people's Notes or the Lines of their
+    Checklists and Shopping Lists.</li>
+</ul>
+<p>
+  The first person to share an Area is its first Manager. <strong>People</strong> in the Area's ⋮
+  lists everyone in it with their role. On the desktop they stand at the top of <strong>Share with
+  people…</strong>, which everyone in the Area can open.
+</p>
+<p>
+  A Manager has <strong>Make Manager</strong> or <strong>Make Member</strong>, and
+  <strong>Remove</strong>, for everyone else. Once a person is removed, nothing more of the Area
+  goes to them. What they already have stays with them.
+</p>
+<p>
+  Roles are chosen and changed in Advanced. In Simple a person joins as a Member, and the roles show
+  without <strong>Make Manager</strong> or <strong>Make Member</strong>.
+</p>
+<p>
+  A Note's History shows who changed what in it, in a Shared Area too (see
+  <a href="../guide/capture-and-sort.html#see-what-changed-in-a-note">See what changed in a Note</a>).
+</p>
+<h3>Example</h3>
+<p>
+  In the Shared Area "Work", Sam is Manager and Lena is Member. Lena can add her own Notes and tick
+  Lines of the team's Checklist, but she cannot change Sam's Reminder for the Monday meeting. Sam
+  opens <strong>People</strong> for Work, taps ⋮ next to Lena and taps <strong>Make Manager</strong>.
+  Lena can now change every Note in Work.
+</p>
+</compendium-section>
+
+<compendium-section name="share-to-app">
+<h2>Pass a Note to another app</h2>
+<p>
+  <a href="../reference/glossary.html#share-to-an-app">Share to an app</a> hands a copy of a Note to
+  another app, such as a messenger or an email. The other side needs no Old Brain Fix, and nothing
+  of it is encrypted.
+</p>
+<p>
+  <strong>Share</strong> sits in a Note's ⋮ on its card and on the Note editor's bar. It holds
+  <strong>Send to a person</strong>, <strong>Share to an app</strong>, <strong>Copy text</strong>,
+  <strong>Export as Pack…</strong>, <strong>Export as AXT file…</strong> and <strong>Send to an app
+  nearby…</strong>.
+</p>
+<ul>
+  <li><strong>Share to an app</strong> hands over the Note's text and its Sections, each under its
+    date, and the photos and recordings this Device holds, as files.</li>
+  <li><strong>Send to a person</strong> is for someone with Old Brain Fix (see
+    <a href="sharing-and-sync.html#send-note">Send a Note to someone who uses Old Brain Fix</a>).</li>
+  <li>On the desktop, <strong>Copy text</strong> puts the text on the clipboard. <strong>Save as
+    Markdown…</strong> writes a Markdown file. Its photos and recordings go into a folder of their
+    own beside it, named after the file, so the files of two Notes never mix.</li>
+</ul>
+<h3>Export as an AXT file</h3>
+<p>
+  <strong>Export as AXT file…</strong> hands Notes to another app as an AXT file, an open format other
+  small apps read. It is under Share on a Note, in the menu of a Topic or an Area and, on the phone,
+  in the bar while you select Notes. On the desktop an Area holds it under <strong>More…</strong>, and
+  on a selected card it writes all selected cards into one file.
+</p>
+<p>
+  On the phone the file goes at once to the app you pick. On the desktop the app first asks where to
+  save it. When <a href="../reference/glossary.html#login">Logins</a> are among the Notes, the app
+  asks once, such as "Include the password and one-time code of 1 Login?". <strong>Include
+  them</strong> sends them along; <strong>No</strong> sends each Login with its name, username and
+  addresses only. The file is named after the Note, Topic or Area, such as "Health.axt". Several selected
+  Notes go under the day's date.
+</p>
+<p>
+  Each Note goes with its text, and with its first Reminder or Routine as a task. Its Sections, the
+  Lines of a list, a Tally's entries, its photos, recordings, files and other Reminders stay behind.
+  Nothing of it is encrypted. Files from the other direction come in as described in
+  <a href="sharing-and-sync.html#axt-accept">Take in records from another app</a>.
+</p>
+<h3>A single photo</h3>
+<p>
+  A tap on a photo, in a card's detailed view or in the Note editor, shows it full screen. Its ⋮
+  holds <strong>Save photo</strong>, <strong>Copy photo</strong> and <strong>Share to an app</strong>.
+  Save photo puts the photo into the phone's Pictures, in the album "Old Brain Fix", and needs
+  Android 10 or later. On the iPhone it goes among the recent photos in Photos, not into an album;
+  iOS asks once whether Old Brain Fix may add photos, and the app never reads them. Copy photo puts
+  the picture on the clipboard. Saving and copying show nothing when they work. When one fails, an
+  announcement at the top says so, and a tap on it tells you why and what to do. A photo whose file
+  is not on this phone yet has no ⋮.
+</p>
+<h3>Example</h3>
+<p>
+  Your Note "Boiler" holds the service company's phone number and a photo of the type plate. You
+  tap ⋮ on its card, then <strong>Share</strong> ▸ <strong>Share to an app</strong>, and pick your
+  mail app. A new email opens with the Note's text in its body and the photo attached. The
+  plumber can read it without Old Brain Fix.
+</p>
+<h3>Technical details</h3>
+<ul>
+  <li>The Markdown file keeps plain text as written, escaped where Markdown would read it
+    otherwise.</li>
+  <li>All your Devices sign their AXT files with one key, the
+    <a href="../reference/glossary.html#axt-key">AXT key</a>. The other app sees you as one sender,
+    whichever Device wrote the file.</li>
+</ul>
+</compendium-section>
+
+<compendium-section name="send-note">
+<h2>Send a Note to someone who uses Old Brain Fix</h2>
+<p>
+  <strong>Send to a person</strong> sends one Note as a Sent Item to another person with Old Brain
+  Fix, outside any Shared Area. Unlike a copy, a Sent Item stays yours: you can send updates later,
+  or cancel it.
+</p>
+<p>
+  It is under Share in a Note's ⋮ and on the Note editor's bar. "Who gets it?" offers each person
+  whose Device keys this Device knows, as "{name}, encrypted", and <strong>Anyone, not
+  encrypted</strong>, which whoever gets the file can read. When people are listed, nobody is
+  picked at first, so <strong>Send</strong> waits until you pick. An update starts with the person
+  you last sent the Note to from this Device.
+</p>
+<p>
+  The screen tells you what goes along: "It carries the text, the Sections and the Routines and
+  Reminders; no photos, recordings or where it was captured." Each Routine and Reminder takes its
+  <a href="../reference/glossary.html#ring">Ring</a> along, and a sound of your own with its file.
+  <strong>Send</strong> hands the file to the app you pick. On the desktop it saves the file where
+  you choose, to send through any messenger or email.
+</p>
+<p>
+  Sending the same Note again sends it as an update. An update keeps a sound,
+  <a href="../reference/glossary.html#re-nag">Re-nag</a> or
+  <a href="../reference/glossary.html#escalation">Escalation</a> the receiver changed.
+  <strong>Send a cancellation instead</strong> lets them move the Note to their trash, with its
+  alarms off.
+</p>
+<h3>Example</h3>
+<p>
+  You write a Note "Take Grandpa to the dentist" with a Reminder on Tuesday at 15:00. You tap ⋮ on
+  its card, <strong>Share</strong> ▸ <strong>Send to a person</strong>, pick "Lena, encrypted" and
+  tap <strong>Send</strong>. You choose your chat app and send the file. Later the dentist moves the
+  appointment to 16:00. You change the Reminder and send the Note to Lena again. Her app shows the
+  file as an update with the new time.
+</p>
+<h3>Technical details</h3>
+<ul>
+  <li>A Sent Item is a file ending in <code>.oldbrain</code>, signed by your Device's key. It carries
+    a stable id, so a later file with the same id counts as an update.</li>
+  <li>It is encrypted to the receiver's Devices when their keys are known here, and only signed
+    otherwise. It carries your signed Profile.</li>
+</ul>
+</compendium-section>
+
+<compendium-section name="receive-note">
+<h2>Take in a Note someone sent you</h2>
+<p>
+  A Sent Item opened with Old Brain Fix shows a preview first. Nothing of it is kept until you
+  decide. The preview shows:
+</p>
+<ul>
+  <li>who sent it, and whether they are verified: "Verified: code compared in person", "Not
+    verified: known here, code not compared yet" or "Not verified: this Profile is new here", each
+    with the code;</li>
+  <li>whether it came encrypted;</li>
+  <li>its text, Sections, Routines and Reminders.</li>
+</ul>
+<p>
+  <strong>Accept</strong> adds the Note to <a href="../reference/glossary.html#unsorted">Unsorted</a>
+  with its alarms on, and the sender to People. <strong>Decline</strong> keeps nothing.
+  <strong>Decline and block</strong> keeps nothing and blocks the sender. On the desktop, a Sent Item
+  dropped onto the window, or picked under <strong>Import bundle…</strong>, opens too.
+</p>
+<h3>Updates and cancellations</h3>
+<p>
+  An update shows "What changes", such as a Routine moved from one time to another, and
+  <strong>Apply update</strong>. Your own Sections, Routines and Reminders, Done marks,
+  <a href="../reference/glossary.html#importance">Importance</a> and where you filed the Note stay as
+  they are. A text you changed yourself is replaced. A cancellation offers <strong>Move to
+  trash</strong>; you can restore the Note from the trash. Only the sender can update or cancel what
+  they sent.
+</p>
+<h3>Lists</h3>
+<p>
+  A Checklist comes with its Lines as the sender sees them. A Shopping List comes with its Lines,
+  each with its reappear time ("Reappear time: 2 weeks", or "Manual"), all open, as you have checked
+  none of them yet. A Line the sender set to Once and checked stays with them. Updates add, rename
+  and remove the sender's Lines. Lines you added, your checks and the reappear times you set stay.
+  A Device with an earlier version, such as 0.3.1, reads a reappear time it does not know, such as
+  3 days, 2 months or Manual, as one week.
+</p>
+<h3>From someone outside your People</h3>
+<p>
+  A Sent Item from someone not among your People is held back. The Agenda shows "1 Sent Item
+  waiting", also across a restart. Its preview says only "An unknown person: not among your
+  People." and hides what they sent until you tap <strong>Show</strong>. <strong>Accept</strong>,
+  <strong>Decline</strong> and <strong>Decline and block</strong> work before Show too. Show is not
+  remembered: the next time the item opens, it is hidden again.
+</p>
+<h3>Example</h3>
+<p>
+  Lena sent you "Water the plants" with a Routine every Saturday at 10:00. You tap the file in the
+  chat. The preview says "Not verified: known here, code not compared yet" and shows the Routine.
+  You tap <strong>Accept</strong>. The Note lands in Unsorted, and on Saturday at 10:00 its alarm
+  rings. Next week Lena moves it to Sunday and sends it again. The preview now shows "What changes"
+  with the Routine moving from Saturday to Sunday, and you tap <strong>Apply update</strong>.
+</p>
+</compendium-section>
+
+<compendium-section name="send-pack">
+<h2>Give someone copies of your Notes</h2>
+<p>
+  A <a href="../reference/glossary.html#pack">Pack</a> is a file of copies for another person with
+  Old Brain Fix. They keep the copies as their own: nothing links them back to yours, and you cannot
+  update or cancel them. To work on Notes together, share an Area instead. To send one Note you may
+  change later, send it to a person.
+</p>
+<compendium-frame device="phone" frame="sharing-and-sync/send-pack" alt="Export as Pack on the phone with its tree">Everything ticked to start with; the size shows at the top.</compendium-frame>
+<compendium-frame device="desktop" frame="sharing-and-sync/send-pack" alt="Export as Pack on the desktop">Routines come along under their Notes, each with its own tick.</compendium-frame>
+<p>
+  <strong>Export as Pack…</strong> is in the ⋮ of an Area or a Topic, and under Share on a Note's
+  card. The page shows a tree of what you started from: a Note, a Topic's Notes, or an Area's Notes
+  and Topics. Notes other people wrote in a Shared Area are offered too. Only the names of the Areas
+  and Topics go along.
+</p>
+<p>
+  Everything starts ticked except Reminders, photos and recordings. Photo Texts and Transcripts go
+  along in the Note's text. Ticking a Session ticks the Tallies it picks from, also those of other
+  Areas, which show under it. A Session whose Tallies are all unticked is unticked too. <strong>Tick
+  all</strong> and <strong>Untick all</strong> are on the bar, on the desktop above the tree. The
+  size above the tree follows your ticks. A locked Area asks to be unlocked first.
+</p>
+<p>
+  Each Note brings what it is: its text, Amends, kind, the Lines of a list unticked, a Tally's
+  fields, a Session's Tallies, its Routines with their Ring, a sound of your own with its file, and
+  an open Frog. It never brings Tally entries, ticks, check-offs, where and when it was captured, or
+  its History.
+</p>
+<p>
+  The Pack is not encrypted: whoever gets the file can read it. <strong>Add my Profile</strong>, off
+  at first, puts your name and picture into it and signs it. The receiver can then tell that it is
+  from you and that nobody changed it. Then tap <strong>Share…</strong> on the phone, or click
+  <strong>Save…</strong> on the desktop.
+</p>
+<h3>Example</h3>
+<p>
+  A friend wants your Area "Fitness" with its training plan. You tap ⋮ next to Fitness, then
+  <strong>Export as Pack…</strong>. The tree lists the Topics "Running" and "Strength" with their
+  Notes. You untick the Note "Knee doctor", which should stay with you, tick <strong>Add my
+  Profile</strong>, tap <strong>Share…</strong> and send the file in your chat.
+</p>
+<h3>Technical details</h3>
+<ul>
+  <li>A Pack is a file ending in <code>.obfpack</code>: one JSON object,
+    <code>{"pack":…,"sig":…,"type":"oldbrainfix-pack"}</code>.</li>
+  <li><code>sig</code> is present only with <strong>Add my Profile</strong>: the signature of the
+    Device that made your Profile card.</li>
+</ul>
+</compendium-section>
+
+<compendium-section name="open-pack">
+<h2>Add copies someone sent you</h2>
+<p>
+  A Pack opened with Old Brain Fix shows the same tree the sender saw, everything ticked. Untick what
+  you don't want, then <strong>Add</strong>.
+</p>
+<p>
+  <strong>Add</strong> puts the copies into new Areas and Topics, never into one you have. Where an
+  Area of that name exists, the new one gets a suffix, such as "Health (Pack)". Routines start on the
+  day you add them, with the Ring they came with. A Routine that repeats on the day it started keeps
+  that day: one every year from 14 February starts on the next 14 February. The same goes for every
+  month on the 3rd and every week on a Tuesday. A Reminder already past is left out. Opening the
+  same Pack twice adds the copies twice.
+</p>
+<p>
+  A Pack with its sender's Profile says who it is from, with <strong>Add Lena to People</strong>
+  while she is not among them. <strong>Claim as mine</strong> is ticked at first and makes the Notes
+  entirely yours. Unticked, each Note shows "From Lena" on its card until you remove the label with
+  ⋮, or with its badge in the Note editor (on the desktop, the Note dialog). On the phone, the
+  announcement at the top, "“From” label removed", brings it back with a tap. On the desktop, use
+  Ctrl+Z or Edit ▸ Undo.
+</p>
+<p>
+  A Pack changed after it was signed does not open, and neither does one from a person you blocked.
+</p>
+<h3>Example</h3>
+<p>
+  Lena sends you her Pack with the Area "Fitness". You already have an Area "Fitness". You tap the
+  file, untick the Topic "Strength", leave <strong>Claim as mine</strong> unticked and tap
+  <strong>Add</strong>. A new Area "Fitness (Pack)" appears with Lena's running Notes, each marked
+  "From Lena". Your own Fitness stays as it was.
+</p>
+</compendium-section>
+
+<compendium-section name="axt-accept">
+<h2>Take in records from another app</h2>
+<p>
+  Other small apps can write their records into an AXT file, an open format for exchanging typed
+  records. Old Brain Fix turns every record into a Note.
+</p>
+<p>
+  The first file of an app shows the app's name, as the file gives it, and the short code of its
+  key to compare with the sender. The records are listed, ticked. <strong>Take them into</strong> is
+  Unsorted at first. Tap it, or on the desktop click a place, to pick an Area or Topic.
+</p>
+<p>What each record becomes:</p>
+<ul>
+  <li>an appointment: a Note with a Reminder at its start;</li>
+  <li>a task: a Note with its Reminder or Routine;</li>
+  <li>a note: a Note;</li>
+  <li>a person: a <a href="../reference/glossary.html#person">Person</a> with names, birthday, phone
+    numbers, email and postal addresses;</li>
+  <li>any other type: a Note in Unsorted that describes it with the icons, names and help text its
+    app gives, such as "🚗 Licence plate: B-AB 123". Search finds it.</li>
+</ul>
+<p>
+  A record linked to another becomes part of that record's Note and reads below it as one document,
+  such as a cat's vet visits below the cat. A measurement whose subject names a pet or person of the
+  file counts as linked to it. A linked measurement with a number becomes an entry of a
+  <a href="../reference/glossary.html#tally">Tally</a> below that Note instead, one Tally per unit,
+  each entry on the day it was measured.
+</p>
+<p>
+  <strong>Always take from this sender</strong> is ticked at first. The app's later files are then
+  taken on opening, into Unsorted, without this page, and the announcement at the top says how many
+  records came in. Unticked, the next file asks again. <strong>Decline</strong> takes nothing. This is
+  remembered on this Device only. A file of your own always asks.
+</p>
+<p>
+  A later file from the same sender changes what you took from it. "Updates “Dentist”" rewrites that
+  Note; "Moves “Dentist” to the trash" moves it to the Trash. Where you changed the Note since, your
+  change stays: the line is greyed and says "Kept your change". A file from anyone else cannot change
+  or delete it. Taking the same file twice changes nothing the second time.
+</p>
+<h3>Example</h3>
+<p>
+  The pet app cat-a-log exports <code>Mimi.axt</code> with the cat Mimi, two vet visits and three
+  weights in grams. You open the file, leave everything ticked and tap <strong>Accept</strong>. A
+  Note "Mimi" appears in Unsorted with the vet visits below it, and a Tally of her weights in g, each
+  entry on its day. A month later cat-a-log sends a new file with a fourth weight. It is taken on
+  opening, and the announcement says how many records came in.
+</p>
+<h3>Technical details</h3>
+<ul>
+  <li>AXT files end in <code>.axt</code>; a renamed one opens too. They are Avro containers, and
+    every file is signed by its sender's key.</li>
+  <li>Only the key that sent a record may update or delete the Note taken from it.</li>
+</ul>
+</compendium-section>
+
+<compendium-section name="app-nearby">
+<h2>Exchange records with an app on the same Wi-Fi</h2>
+<p>
+  Instead of a file, another app can send its records directly while both run on the same network.
+  This is an <a href="../reference/glossary.html#app-nearby">App nearby</a>.
+</p>
+<p>
+  <strong>Take from an app nearby</strong>, under Imports on the phone or <strong>File ▸
+  Import…</strong> on the desktop, shows a QR code while the page is open. On the desktop the code's
+  text shows too. The other app scans it and sends its records straight over your local network,
+  encrypted, without the internet. The first time, the app asks about the other app, with the short
+  code of its key; tap <strong>Accept</strong>. The records come into Unsorted as from an AXT file,
+  and the page counts them. An app you accepted once sends without asking from then on. Closing the
+  page ends the exchange.
+</p>
+<p>
+  The other way, <strong>Send to an app nearby…</strong> stands after Export as AXT file… on a Note,
+  a selection, a Topic and an Area. When Logins are among the Notes, it asks about their passwords as the export does. Then it scans the
+  other app's code with the camera, or from a picture. On the desktop, paste the code's text that
+  the other app shows. The Notes go as in an AXT file, and the announcement says how many were sent.
+</p>
+<p>
+  Both apps must be on the same network, and the other app must speak AXT. A code of one of your own
+  Devices is refused: sync already carries your Notes there.
+</p>
+<h3>Example</h3>
+<p>
+  Another app on your tablet speaks AXT and can send its records to an app nearby. On your phone you
+  tap <strong>Imports</strong>, then <strong>Take from an app nearby</strong>. In the other app you
+  scan the code. Old Brain Fix asks about the app, and you tap <strong>Accept</strong>. The page
+  counts the records as they arrive in Unsorted. You close the page when the count stops.
+</p>
+</compendium-section>
+
+<compendium-section name="pairing">
+<h2>Sync with another Device of yours</h2>
+<p>
+  Pairing introduces two of your own Devices to each other once, by code. From then on both hold the
+  same Notes, Areas and Routines. The settings of this Device stay on it and are never synced. The
+  settings of your person, Simple or Advanced and "Move a Note to the Trash when its one-time
+  Reminder is done", are the same on all of your own Devices and never reach anyone else.
+</p>
+<compendium-frame device="phone" frame="sharing-and-sync/pairing" alt="Sync on the phone, ready to pair">Scan the code, or type the Pair code, or show this Device's code.</compendium-frame>
+<p>
+  On the Profile page, under Your Devices, <strong>Sync with another Device</strong> opens Sync. Both
+  Devices are on the same Wi-Fi. Either one shows its code and the other scans or types it, in both
+  directions, also from phone to phone:
+</p>
+<ul>
+  <li><strong>Show this Device's code</strong> shows a QR code with the code to type under it, for as
+    long as the page is open.</li>
+  <li>On the other Device, tap <strong>Scan the code</strong>, or type the code into <strong>Pair
+    code</strong> and tap <strong>Sync now</strong>.</li>
+</ul>
+<p>
+  The Device showing the code asks "Let {name} join?" and explains: "It gets everything on this
+  Device and syncs with it from then on. Say yes only to a Device of your own." <strong>Let it
+  join</strong> pairs them. Meanwhile the Device that scanned says "Confirm on the other Device…" and
+  waits until the question is answered or the code is closed. When both Devices had a Profile of
+  their own, the app asks "Which one is you?". The one you pick is kept on all of your Devices.
+</p>
+<p>
+  "Paired Devices on the same Wi-Fi sync on their own about once a minute while the app is open, and
+  every quarter of an hour in the background. On mobile data only the shared folder syncs." A Device
+  syncs on its own only once the network has found it; opening the app or making a change does not
+  start a sync, it waits for the next minute. Under Paired Devices, Sync lists each one with whether it is on the
+  network now and when it last synced, with <strong>Sync now</strong> and <strong>Forget</strong>. A
+  Device that can be found on the network also has the switch <strong>Sync automatically</strong>,
+  on by default.
+</p>
+<h3>On the desktop</h3>
+<p>
+  <strong>Sync now</strong> and <strong>Pair a Device</strong> in the Sync menu show this computer's
+  code, as a QR code and as text with its PIN, while their dialog is open. A phone that is not paired
+  yet is asked about first, with <strong>Trust</strong> or <strong>Refuse</strong>, in a dialog over
+  whatever is open. When the app is behind other windows, its taskbar entry flashes, or its Dock icon
+  bounces. In Pair a Device, a phone's code is typed into <strong>Pair code</strong> and joined with
+  <strong>Sync with this code</strong>. "Paired Devices on the same network sync on their own for as
+  long as this app runs, also in the tray." Only on Linux without a tray does closing the window end
+  the app (see <a href="../guide/desktop-app.html#the-tray-and-starting-at-login">The desktop app</a>).
+</p>
+<compendium-frame device="desktop" frame="compendium/getting-started/pair-device" alt="The desktop's page to pair a Device">The desktop shows its own code too; either side may type the other's.</compendium-frame>
+<h3>While a sync runs</h3>
+<p>
+  A small ring turns slowly at the right end of the top bar, on the desktop the menu bar. The app
+  stays usable meanwhile. With "remove animations" on the phone, the ring stands still, and a screen
+  reader says "Syncing…" once each time the app comes into view.
+</p>
+<p>
+  On the phone, a tap on the ring, or <strong>Running</strong> (the clock icon) on the Dashboard,
+  opens the page Running: what runs in the background, since when, and <strong>Abort</strong>. Each
+  sync has a row of its own, named after whom it is with: a paired Device by its name, the shared
+  folder by the Shared Areas whose people sync through it, such as "Family: Anna, Ben". A sync with a
+  Device shows there only while Notes and changes actually go one way or the other, and "Since" is
+  when they began; looking for a Device or finding nothing new shows nothing.
+  <strong>Pause</strong> lets the sync under way finish; after that there is no sync with that Device
+  or folder until <strong>Resume</strong>, <strong>Sync now</strong> or the next start.
+  <strong>Abort</strong> does the same without Resume: the row moves to the stopped ones until Sync
+  now or the next start.
+</p>
+<h3>On the iPhone</h3>
+<p>
+  Other Devices list an iPhone as "Apple iPhone". It shows its code, and other Devices can reach it,
+  only while Old Brain Fix is open on it. In the background it syncs only when iOS gives it time, not
+  every quarter of an hour, and iOS decides when that is.
+</p>
+<h3>Example</h3>
+<p>
+  You have a phone and a laptop. On the laptop you click <strong>Sync ▸ Pair a Device</strong>, and
+  a QR code appears. On the phone you tap your picture, <strong>Sync with another Device</strong>,
+  then <strong>Scan the code</strong>, and point the camera at the screen. The laptop asks about the
+  phone; you click <strong>Trust</strong>. The Notes you wrote on the phone then show on the laptop,
+  and from now on both sync on their own whenever they are on the same Wi-Fi.
+</p>
+<h3>Technical details</h3>
+<ul>
+  <li>Every Device runs a small HTTPS server with a self-signed certificate made once per install.
+    The pair code carries the address, the port, a six-digit PIN and the certificate's
+    fingerprint, in Crockford base32 grouped in fives. The QR holds the whole SHA-256 fingerprint,
+    the typed code its first 8 bytes.</li>
+  <li>Wrong PINs lock out the address that sent them, and after more of them every caller. A code
+    that points outside your home network is refused.</li>
+  <li>Paired Devices find each other by mDNS/DNS-SD. The record carries only a device id, no names.
+    A paired Device checks the pinned certificate and proves itself with a signed challenge; it needs
+    no PIN.</li>
+</ul>
+</compendium-section>
+
+<compendium-section name="paired-now">
+<h2>Sync one of your Devices now</h2>
+<p>
+  Under Paired Devices in Sync, each row says whether that Device is on the network now and when it
+  last synced with this one, such as "Reachable · synced 5 min ago" or "Not found · synced
+  yesterday".
+</p>
+<compendium-frame device="phone" frame="sharing-and-sync/paired-now" alt="Paired Devices on the phone, one reachable and one not">A Device that is not found keeps its Sync now greyed out.</compendium-frame>
+<ul>
+  <li><strong>Reachable</strong>: the local network finds it now, or it synced with this Device in
+    the last two minutes. A Device reached only at an address typed by hand syncs with Sync now, not
+    on its own.</li>
+  <li><strong>Not found</strong>: the app is closed on it, it is out of the Wi-Fi, or it is switched
+    off.</li>
+</ul>
+<p>
+  <strong>Sync now</strong> syncs with that one Device at once, also when its switch <strong>Sync
+  automatically</strong> is off, and says "Syncing…" meanwhile. A sync under way ends first. A
+  sync that went through says "synced just now". On the phone, a Device that a sync could not reach
+  turns Not found until the network finds it again.
+</p>
+<p>
+  Sync now is greyed while the Device is Not found, and on a Device that only ever joined this one
+  and cannot be reached itself. A Pause or an Abort of that Device on the page Running ends with Sync
+  now.
+</p>
+<h3>Example</h3>
+<p>
+  You added a shopping item on the phone and want it on the laptop before you leave. On the phone you
+  open <strong>Sync with another Device</strong>. Under Paired Devices, "Laptop" says "Reachable ·
+  synced 12 min ago". You tap <strong>Sync now</strong> beside it. The row says "Syncing…", then
+  "synced just now".
+</p>
+<h3>Technical details</h3>
+<p>
+  When a Device last synced is kept on this Device only and never synced; each Device keeps its own.
+</p>
+</compendium-section>
+
+<compendium-section name="shared-folder">
+<h2>Sync through a shared folder</h2>
+<p>
+  The local network works only while your Devices are near each other. A shared folder works
+  wherever they are. The screen explains it: "Syncs through a folder that Syncthing, Nextcloud or a
+  USB stick carries between your Devices, wherever they are. Everything in it is encrypted: only
+  Devices paired with this one can read it."
+</p>
+<p>
+  <strong>Choose folder</strong> picks the folder and syncs through it at once. Sync then shows when
+  it last synced and what came in. <strong>Forget</strong> stops using the folder. On the desktop the
+  folder has its own <strong>Sync now</strong>, and <strong>Sync ▸ Sync now</strong> syncs it at once
+  too.
+</p>
+<p>
+  A Device must pair once in person before it can read the folder. Files from a Device this one is
+  not paired with are counted and left unread. A Shared Area uses whatever shared folder both people
+  reach. The other person reads only that Area's files there.
+</p>
+<p>
+  How to set up Syncthing or Autosync for the folder, and why the phone apps of Google Drive, Dropbox
+  and Nextcloud are not enough, is on <a href="../guide/sync-with-family-and-friends.html">Sync with
+  family and friends</a>. On the iPhone, <strong>Choose folder</strong> opens the Files app's picker:
+  pick a folder in iCloud Drive, or one that Möbius Sync keeps.
+</p>
+<h3>Example</h3>
+<p>
+  Your phone and your office computer are paired, and Syncthing keeps the folder
+  <code>Documents/Notes-sync</code> the same on both. On the phone you tap <strong>Choose
+  folder</strong> and pick that folder; on the computer you do the same. At work you change a Note on
+  the computer. Syncthing carries the encrypted change to the phone, and the next sync takes it in.
+</p>
+<h3>Technical details</h3>
+<ul>
+  <li>Everything lives in a folder <code>oldbrainfix-sync</code> inside the one you pick, with
+    <code>keys</code> and <code>blobs</code> inside it.</li>
+  <li>Each Device appends its changes to its own segment files,
+    <code>&lt;device&gt;.&lt;key id&gt;.&lt;n&gt;.seg</code>, one sealed entry per line, beside an
+    unsealed manifest <code>&lt;device&gt;.manifest</code>. A full segment never changes again.</li>
+  <li>A manifest of a newer format is not read; the app says that the Device that wrote it runs a
+    newer version.</li>
+</ul>
+</compendium-section>
+
+<compendium-section name="bundle">
+<h2>Sync by sending a file</h2>
+<p>
+  Without a common network or shared folder, a bundle carries the changes. It "sends what is new as
+  one file through any messenger or mail, and the other Device imports it."
+</p>
+<p>
+  Under Sync bundle, <strong>For</strong> picks a paired Device or <strong>Everything</strong>.
+  <strong>Send bundle</strong> hands the file to the app you pick. <strong>Import bundle</strong>
+  takes one in. A bundle opened with Old Brain Fix from a messenger or a file manager is imported as
+  well. On the desktop, <strong>Save bundle…</strong> and <strong>Import bundle…</strong> in Sync
+  save and open bundles, and a bundle dropped onto the window opens too.
+</p>
+<p>
+  A bundle is encrypted, and only a paired Device can read it. A bundle from a newer version of the
+  app cannot be read until you update.
+</p>
+<h3>Example</h3>
+<p>
+  Your tablet stays at your holiday flat without Wi-Fi. Before you leave home, you open Sync on the
+  phone, pick "Tablet" under <strong>For</strong>, tap <strong>Send bundle</strong> and mail the file
+  to yourself. At the flat you open the mail on the tablet and open the file with Old Brain Fix. The
+  tablet now has what was new on the phone.
+</p>
+<h3>Technical details</h3>
+<ul>
+  <li>A bundle is a zip file ending in <code>.obfsync</code>. Inside it lies the shared folder's
+    layout, sealed the same way: manifests, segments, the keys file and the blobs.</li>
+  <li>Files are stored, not compressed, because sealed bytes do not shrink. All dates in the zip are
+    1980-01-01, so it does not reveal when it was written.</li>
+</ul>
+</compendium-section>
+
+<compendium-section name="send-changes">
+<h2>Send your changes to someone you share with</h2>
+<p>
+  With a person whose changes travel as files, nothing moves until you send it. Their Profile page
+  shows <strong>Send changes to {name}</strong>, "As a file through any messenger". It sends a bundle
+  with what is new in the Areas shared with them, for all of their Devices.
+</p>
+<p>
+  The <a href="../reference/glossary.html#changes-nudge">Changes Nudge</a> reminds you. It is a
+  notification such as "Changes for Bob and Carol", 30 minutes after the first change that no bundle
+  has carried to them yet, one for everyone waiting. It comes again as a
+  <a href="../reference/glossary.html#nudge">Nudge</a> does, at the Nudge's repeat time, and waits
+  during <a href="../reference/glossary.html#quiet-hours">Quiet Hours</a>.
+</p>
+<p>
+  A tap on it offers each person's bundle in turn, one app picker after another. A picker you leave
+  without choosing an app keeps the Changes Nudge for that person. On the desktop, a click on the
+  Changes Nudge opens a save dialog for each person waiting, one after another.
+</p>
+<h3>Example</h3>
+<p>
+  You share "Parents' house" with Tom, and changes travel to him as files. At 18:00 you add a Note
+  about the roof. At 18:30 the notification "Changes for Tom" appears. You tap it and pick your chat
+  app, and the file goes to Tom. Tom opens it, and the roof Note shows in his Parents' house.
+</p>
+<h3>Technical details</h3>
+<p>
+  A bundle for a person carries everything beyond what their Devices said they hold, so a bundle
+  that never arrived loses nothing. This Device keeps, per person and Shared Area, how far its log
+  had come when the last bundle for them went out.
+</p>
+</compendium-section>
+
+<compendium-section name="conflicts">
+<h2>Settle a Conflict</h2>
+<p>
+  A <a href="../reference/glossary.html#conflict">Conflict</a> happens when two Devices changed the
+  same thing before they synced. The newer version shows meanwhile, the same on every Device, and
+  Sync lists the Conflict until you pick the version that stays.
+</p>
+<p>These can conflict:</p>
+<ul>
+  <li>a Note's text, and text added to a Note;</li>
+  <li>a Line of a Checklist or Shopping List;</li>
+  <li>the name of an Area, a Topic or a Named Place, and a Named Place's radius;</li>
+  <li>a Routine's schedule.</li>
+</ul>
+<p>
+  Each version is a row of its own that says on which Device and when it was written. A tap on a row
+  keeps that version. A sync that brought Conflicts says so at the top, and a tap there leads to
+  them. Under Sync, <strong>Conflicts</strong> leads to them too. On the desktop, the announcement has
+  <strong>Review</strong>, and the Conflicts are listed in Sync, each version a button that keeps it.
+</p>
+<h3>Example</h3>
+<p>
+  On the train you change the Note "Boiler" on your phone to "Service on 3 May". At home, before the
+  phone synced, you changed it on the laptop to "Service on 5 May". After the next sync the phone
+  says at the top that something changed on both Devices. You tap it and see two rows, one written on
+  this Device and one on the Laptop, each with its time. You tap the row with 5 May, and that text stays on both.
+</p>
+<h3>Technical details</h3>
+<ul>
+  <li>Every edit carries how far its Device had seen the others. A Conflict is a field whose latest
+    edits did not see each other.</li>
+  <li>A Routine's start, times and rule conflict together as its schedule. Done marks merge. Trash,
+    restore, filing, Importance, colours and icons go by the latest change.</li>
+</ul>
+</compendium-section>
+
+<compendium-section name="ai-task">
+<h2>Let an AI work on your Notes</h2>
+<p>
+  An <a href="../reference/glossary.html#ai-task">AI Task</a> is one job an AI model does on your
+  Notes. Its changes wait as Pending Changes until you review them. Nothing of it is kept until you
+  accept it.
+</p>
+<h3>On the phone</h3>
+<p>
+  Ask does it (see <a href="../guide/desktop-app.html#ask-about-your-notes">Ask about your
+  Notes</a>) while the changes badge above the Ask page's question field shows On. One tap
+  switches it on or off. It is for this phone only, and off at first. Switched off, Ask only reads.
+  With an OpenAI-compatible provider, a line under the badge says that changes need a context of
+  16384 tokens or more: start Ollama with <code>OLLAMA_CONTEXT_LENGTH=16384</code>.
+</p>
+<p>
+  The model may then change Notes and Sections, where Notes are filed, Merges, the trash,
+  Importance, captured details, Areas, Topics, Routines and Reminders, Logins and their values, and
+  Favourites. It sets up no Tally, Session, list or Frog. Its changes wait as one AI Task and show
+  nowhere else on the phone: not in the lists, the alarms or Autofill, nor in what it syncs or sends.
+  <strong>Changes by Ask wait for your review</strong> on the Ask page says so, and
+  <strong>Review</strong> lists them, with a password or a one-time code covered. The notice stays
+  while changes wait, also after you switch the badge off again. <strong>Accept</strong> keeps them;
+  <strong>Reject</strong> drops them.
+</p>
+<h3>On the desktop</h3>
+<p>
+  <strong>AI ▸ AI settings…</strong> has <strong>Open the AI port</strong>. It opens a port that a
+  client reaches only with its token, and shows its address with ways to copy what a client needs:
+  <strong>Copy client config</strong> for MCP clients that connect over HTTP, <strong>Copy the command
+  for Claude Code</strong> and <strong>Copy the config for Claude Desktop</strong>.
+</p>
+<compendium-frame device="desktop" frame="sharing-and-sync/ai-task" alt="Review the AI Task on the desktop">Changes grouped by kind; a changed text shows each line before and after.</compendium-frame>
+<p>
+  While the port is open and until the review, a line at the top says so, with
+  <strong>Review</strong> and the count of changes, or <strong>Close the port</strong> while there is
+  none yet. Sync goes on meanwhile: the AI's changes stay on this computer, sent nowhere, and what
+  comes in by sync is taken in as ever.
+</p>
+<p>
+  The AI reads your Notes with their kind, parts and Boxes, the Areas and Topics, the Routines and
+  Reminders and this Device's settings. It can change the text of Notes and Sections, where Notes are
+  filed, Merges, the trash, Importance, captured details, Areas, Topics, Routines and Reminders. It
+  can also set up Tallies, Sessions, Checklists, Shopping Lists and Frogs, and turn them back into
+  plain Notes. What you recorded it only reads, each with its date: a Tally's entries, the ticks of
+  Lines and Boxes, check-offs, eaten Frogs and a Session's picks. So it can answer how often you ran
+  in October. It never adds an entry, ticks, checks off, picks or eats a Frog, and it never sends,
+  shares or changes a setting.
+</p>
+<p>
+  <strong>Done, review</strong> opens "Review the AI Task", the port still open. It lists every change,
+  grouped by kind, such as Notes filed, Texts changed, Tallies changed, Checklists and Shopping Lists
+  changed, Frogs changed and Sessions changed, each with its before and after. A changed text shows
+  removed lines red with "−" and added lines green with "+", the changed words brighter and unchanged
+  lines folded. "Nothing of this is kept until you accept it." <strong>Accept all</strong> keeps every
+  change. <strong>Reject all</strong> asks once and keeps none.
+</p>
+<p>
+  Where you changed something yourself after the AI did, your edit stays, marked "Your edit stays".
+  Where an edit from another of your Devices came in by sync meanwhile, its newer value stays, marked
+  "Your other Device's newer value stays". Where another person's edit came in, Accept writes the
+  AI's value over it, and the review says so. One AI Task runs at a time. A task waiting for review
+  waits, also across a restart, until you accept or reject it.
+</p>
+<h3>Example</h3>
+<p>
+  On the desktop you click <strong>AI ▸ AI settings…</strong>, <strong>Open the AI port</strong> and
+  <strong>Copy client config</strong>, and paste the config into your AI client. You ask it: "Fix the
+  typos in my Household Notes." The line at the top counts 3 changes. You click <strong>Done,
+  review</strong>. The review shows "Boiler servise" changed to "Boiler service", with the old word
+  red and the new one green. You click <strong>Accept all</strong>, and the fixed Notes sync to your
+  phone.
+</p>
+<h3>Technical details</h3>
+<ul>
+  <li>The port speaks MCP over HTTP. The port itself stays closed at every start.</li>
+  <li><strong>Who may connect</strong>, above the button, sets who reaches the port the next time it
+    opens, kept on this computer. <strong>This computer only</strong>, the default, lets in programs
+    on this computer through 127.0.0.1.</li>
+  <li><strong>Docker containers on this computer</strong> lets in an AI client in a container, which
+    connects as <code>host.docker.internal</code>. The address and everything copied then use
+    <code>http://host.docker.internal:&lt;port&gt;/mcp</code>. Every container on the Docker bridge
+    can reach the port while it is open; only its token keeps them out.</li>
+  <li>On Linux the port then listens on the Docker bridge (<code>docker0</code>) alone, and the
+    container must be started with <code>--add-host=host.docker.internal:host-gateway</code>. Without
+    a Docker bridge the card says so, and the port does not open. With Docker Desktop on macOS and
+    Windows the port stays on 127.0.0.1, where Docker Desktop forwards the name.</li>
+</ul>
+</compendium-section>

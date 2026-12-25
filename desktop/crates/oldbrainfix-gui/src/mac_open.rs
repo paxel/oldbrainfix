@@ -8,6 +8,10 @@
 //! as one a later start hands over ([`crate::instance::file_handed`]).
 //! The bundle offers the app for `.md`, `.markdown` and `.axt` files, as
 //! an Alternate handler, never their default (`packaging/macos/pack.sh`).
+//!
+//! A click on the Dock icon while the window is hidden in the menu bar
+//! sends the reopen event (`kAEReopenApplication`); the same handler
+//! brings the window back for it (obf-1341).
 
 // The handler is an Objective-C object (#229): unsafe code is allowed in
 // this module only, to define it and to send the messages it needs.
@@ -26,11 +30,22 @@ use objc2_foundation::{
 const CORE_EVENT_CLASS: u32 = u32::from_be_bytes(*b"aevt");
 /// `kAEOpenDocuments`.
 const OPEN_DOCUMENTS: u32 = u32::from_be_bytes(*b"odoc");
+/// `kAEReopenApplication`, a click on the Dock icon of the running app.
+const REOPEN: u32 = u32::from_be_bytes(*b"rapp");
 /// `keyDirectObject`, the files of the event.
 const DIRECT_OBJECT: u32 = u32::from_be_bytes(*b"----");
 
 /// Takes each file opened.
 pub type Opened = Box<dyn Fn(PathBuf)>;
+
+/// Brings the window back.
+pub type Reopened = Box<dyn Fn()>;
+
+/// What the handler does for each event.
+struct Handlers {
+    opened: Opened,
+    reopened: Reopened,
+}
 
 define_class!(
     // SAFETY: NSObject has no subclassing requirements, and `Opener`
@@ -38,7 +53,7 @@ define_class!(
     #[unsafe(super(NSObject))]
     #[thread_kind = MainThreadOnly]
     #[name = "OldBrainFixOpener"]
-    #[ivars = Opened]
+    #[ivars = Handlers]
     struct Opener;
 
     impl Opener {
@@ -50,25 +65,30 @@ define_class!(
         #[unsafe(method(openDocuments:withReply:))]
         fn open_documents(&self, event: &NSAppleEventDescriptor, _reply: &NSAppleEventDescriptor) {
             for path in paths(event) {
-                (self.ivars())(path);
+                (self.ivars().opened)(path);
             }
+        }
+
+        #[unsafe(method(reopen:withReply:))]
+        fn reopen(&self, _event: &NSAppleEventDescriptor, _reply: &NSAppleEventDescriptor) {
+            (self.ivars().reopened)();
         }
     }
 );
 
 impl Opener {
-    fn new(main: MainThreadMarker, opened: Opened) -> Retained<Opener> {
-        let this = main.alloc::<Opener>().set_ivars(opened);
+    fn new(main: MainThreadMarker, handlers: Handlers) -> Retained<Opener> {
+        let this = main.alloc::<Opener>().set_ivars(handlers);
         // SAFETY: NSObject's `init`, on an object just allocated.
         unsafe { msg_send![super(this), init] }
     }
 
-    /// Makes this the handler of the open documents event, in place of
-    /// AppKit's.
+    /// Makes this the handler of the open documents and the reopen
+    /// event, in place of AppKit's.
     fn take_open_documents(&self) {
         let manager = NSAppleEventManager::sharedAppleEventManager();
-        // SAFETY: this object answers `openDocuments:withReply:`, which
-        // takes the event and its reply, and is never released
+        // SAFETY: this object answers `openDocuments:withReply:` and
+        // `reopen:withReply:`, which take the event and its reply, and is never released
         // ([`install`]); the class and id are four-character codes.
         unsafe {
             let () = msg_send![
@@ -77,6 +97,13 @@ impl Opener {
                 andSelector: sel!(openDocuments:withReply:),
                 forEventClass: CORE_EVENT_CLASS,
                 andEventID: OPEN_DOCUMENTS
+            ];
+            let () = msg_send![
+                &*manager,
+                setEventHandler: self,
+                andSelector: sel!(reopen:withReply:),
+                forEventClass: CORE_EVENT_CLASS,
+                andEventID: REOPEN
             ];
         }
     }
@@ -108,13 +135,14 @@ fn paths(event: &NSAppleEventDescriptor) -> Vec<PathBuf> {
         .collect()
 }
 
-/// Hands each Markdown file the Finder opens with the app to `opened`.
-/// Call on the main thread, before the window first runs.
-pub fn install(opened: Opened) {
+/// Hands each Markdown file the Finder opens with the app to `opened`,
+/// and calls `reopened` for a click on the Dock icon. Call on the main
+/// thread, before the window first runs.
+pub fn install(opened: Opened, reopened: Reopened) {
     let Some(main) = MainThreadMarker::new() else {
         return;
     };
-    let opener = Opener::new(main, opened);
+    let opener = Opener::new(main, Handlers { opened, reopened });
     let center = NSNotificationCenter::defaultCenter();
     let name = NSString::from_str("NSApplicationWillFinishLaunchingNotification");
     // SAFETY: `opener` answers `willFinishLaunching:`, which takes the

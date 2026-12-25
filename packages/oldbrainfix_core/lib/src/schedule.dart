@@ -616,6 +616,21 @@ class Schedule {
     to: Day(from.year + lookAheadYears, from.month, from.day),
   ).take(n).toList();
 
+  /// The next [n] Occurrences from [from] on that [keep] keeps, within
+  /// [lookAheadYears] and not after [to] when given (obf-1378); none
+  /// when [to] lies before [from].
+  List<Occurrence> nextKept(
+    Day from,
+    int n,
+    bool Function(Occurrence occurrence) keep, {
+    Day? to,
+  }) {
+    final last = Day(from.year + lookAheadYears, from.month, from.day);
+    final end = to != null && to < last ? to : last;
+    if (end < from) return const [];
+    return _occurrences(from: from, to: end).where(keep).take(n).toList();
+  }
+
   /// Whether [occurrence] is one of this Schedule's.
   bool has(Occurrence occurrence) => on(occurrence.day).contains(occurrence);
 

@@ -22,6 +22,14 @@ class AlarmPlanTests: XCTestCase {
       renagMs: renag * minute, end: end, escalate: escalate)
   }
 
+  func testAnOccurrenceSnoozesAsTheLevelHandedOver() {
+    // obf-1339: the level's three choices; Normal's without or with garbage.
+    XCTAssertEqual(AlarmPlan.occurrenceSnoozes(["snoozeMinutes": "120,240,480"]), [120, 240, 480])
+    XCTAssertEqual(AlarmPlan.occurrenceSnoozes([:]), [10, 30, 60])
+    XCTAssertEqual(AlarmPlan.occurrenceSnoozes(["snoozeMinutes": "5,30,60"]), [10, 30, 60])
+    XCTAssertEqual(AlarmPlan.occurrenceSnoozes(["snoozeMinutes": "60,120"]), [10, 30, 60])
+  }
+
   func testWallClockInBerlin() {
     XCTAssertEqual(eight, 1_792_821_600_000)
   }

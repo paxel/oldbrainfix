@@ -1,3 +1,5 @@
+import 'dates.dart';
+
 import 'package:intl/intl.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
@@ -9,7 +11,7 @@ String clockText(String locale, ClockTime time) =>
 
 /// [day] as a short date with its weekday.
 String dayText(String locale, Day day) =>
-    DateFormat.yMEd(locale).format(day.wall);
+    numericDateWithDay(locale).format(day.wall);
 
 /// The short name of [weekday], `DateTime.monday` to `DateTime.sunday`.
 String weekdayText(String locale, int weekday) =>
@@ -72,3 +74,16 @@ String repeatText(AppLocalizations t, String locale, Schedule schedule) {
   }
   return repeat;
 }
+
+/// The line of a paused Routine (obf-1378): "Back on 11 Jan" while
+/// [pause] has a back-on day, else "Paused"; [today] tells whether the
+/// day needs its year.
+String pauseLine(
+  AppLocalizations t,
+  String locale,
+  RoutinePause pause,
+  Day today,
+) => switch (pause.backOn) {
+  final day? => t.routineBackOn(shortDayInWords(locale, day, today)),
+  null => t.routinePaused,
+};

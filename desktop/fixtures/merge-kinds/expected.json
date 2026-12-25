@@ -1,5 +1,5 @@
 {
-  "now": "2026-01-02T10:06:41.000Z",
+  "now": "2026-01-02T10:09:17.000Z",
   "device": "65b60673d6ed884bf01c2c222d82ada0",
   "areas": [
     {
@@ -39,8 +39,7 @@
       "removedPhotos": [],
       "removedRecordings": [],
       "removedTranscripts": [],
-      "removedPhotoTexts": [],
-      "wordless": "photo"
+      "removedPhotoTexts": []
     },
     {
       "id": "note:00000000000000000000000000000003",
@@ -69,8 +68,7 @@
       "removedPhotos": [],
       "removedRecordings": [],
       "removedTranscripts": [],
-      "removedPhotoTexts": [],
-      "wordless": "photo"
+      "removedPhotoTexts": []
     },
     {
       "id": "note:00000000000000000000000000000004",
@@ -99,8 +97,7 @@
       "removedPhotos": [],
       "removedRecordings": [],
       "removedTranscripts": [],
-      "removedPhotoTexts": [],
-      "wordless": "checklist"
+      "removedPhotoTexts": []
     },
     {
       "id": "note:00000000000000000000000000000009",
@@ -129,8 +126,7 @@
       "removedPhotos": [],
       "removedRecordings": [],
       "removedTranscripts": [],
-      "removedPhotoTexts": [],
-      "wordless": "checklist"
+      "removedPhotoTexts": []
     },
     {
       "id": "note:0000000000000000000000000000000e",
@@ -159,8 +155,7 @@
       "removedPhotos": [],
       "removedRecordings": [],
       "removedTranscripts": [],
-      "removedPhotoTexts": [],
-      "wordless": "shoppingList"
+      "removedPhotoTexts": []
     },
     {
       "id": "note:00000000000000000000000000000013",
@@ -189,8 +184,7 @@
       "removedPhotos": [],
       "removedRecordings": [],
       "removedTranscripts": [],
-      "removedPhotoTexts": [],
-      "wordless": "shoppingList"
+      "removedPhotoTexts": []
     },
     {
       "id": "note:00000000000000000000000000000019",
@@ -219,8 +213,7 @@
       "removedPhotos": [],
       "removedRecordings": [],
       "removedTranscripts": [],
-      "removedPhotoTexts": [],
-      "wordless": "login"
+      "removedPhotoTexts": []
     },
     {
       "id": "note:0000000000000000000000000000001b",
@@ -249,8 +242,7 @@
       "removedPhotos": [],
       "removedRecordings": [],
       "removedTranscripts": [],
-      "removedPhotoTexts": [],
-      "wordless": "login"
+      "removedPhotoTexts": []
     },
     {
       "id": "note:0000000000000000000000000000001d",
@@ -279,8 +271,7 @@
       "removedPhotos": [],
       "removedRecordings": [],
       "removedTranscripts": [],
-      "removedPhotoTexts": [],
-      "wordless": "login"
+      "removedPhotoTexts": []
     },
     {
       "id": "note:0000000000000000000000000000001f",
@@ -309,8 +300,7 @@
       "removedPhotos": [],
       "removedRecordings": [],
       "removedTranscripts": [],
-      "removedPhotoTexts": [],
-      "wordless": "photo"
+      "removedPhotoTexts": []
     },
     {
       "id": "note:00000000000000000000000000000021",
@@ -339,8 +329,7 @@
       "removedPhotos": [],
       "removedRecordings": [],
       "removedTranscripts": [],
-      "removedPhotoTexts": [],
-      "wordless": "photo"
+      "removedPhotoTexts": []
     },
     {
       "id": "note:00000000000000000000000000000023",
@@ -348,7 +337,7 @@
       "textFormat": "plain",
       "textVersion": 1,
       "textEditable": true,
-      "captured": "2026-01-01T10:03:48.000Z",
+      "captured": "2026-01-01T10:03:55.000Z",
       "context": {
         "location": null,
         "namedPlace": null,
@@ -369,8 +358,7 @@
       "removedPhotos": [],
       "removedRecordings": [],
       "removedTranscripts": [],
-      "removedPhotoTexts": [],
-      "wordless": "checklist"
+      "removedPhotoTexts": []
     },
     {
       "id": "note:00000000000000000000000000000026",
@@ -378,7 +366,7 @@
       "textFormat": "plain",
       "textVersion": 1,
       "textEditable": true,
-      "captured": "2026-01-01T10:04:03.000Z",
+      "captured": "2026-01-01T10:04:10.000Z",
       "context": {
         "location": null,
         "namedPlace": null,
@@ -399,8 +387,7 @@
       "removedPhotos": [],
       "removedRecordings": [],
       "removedTranscripts": [],
-      "removedPhotoTexts": [],
-      "wordless": "checklist"
+      "removedPhotoTexts": []
     },
     {
       "id": "note:00000000000000000000000000000029",
@@ -408,7 +395,7 @@
       "textFormat": "plain",
       "textVersion": 1,
       "textEditable": true,
-      "captured": "2026-01-01T10:04:18.000Z",
+      "captured": "2026-01-01T10:04:25.000Z",
       "context": {
         "location": null,
         "namedPlace": null,
@@ -429,16 +416,132 @@
       "removedPhotos": [],
       "removedRecordings": [],
       "removedTranscripts": [],
-      "removedPhotoTexts": [],
-      "wordless": "checklist"
+      "removedPhotoTexts": []
     },
     {
       "id": "note:0000000000000000000000000000002c",
+      "text": "Trip\n\n  Torch \nmilk",
+      "textFormat": "plain",
+      "textVersion": 1,
+      "textEditable": true,
+      "captured": "2026-01-01T10:05:28.000Z",
+      "context": {
+        "location": null,
+        "namedPlace": null,
+        "sourceApp": null,
+        "calendarEvents": [],
+        "bluetoothDevices": [],
+        "hasMore": false
+      },
+      "place": null,
+      "importance": "normal",
+      "trashed": null,
+      "mergedInto": null,
+      "spawned": false,
+      "photos": [],
+      "recordings": [],
+      "transcripts": {},
+      "photoTexts": {},
+      "removedPhotos": [],
+      "removedRecordings": [],
+      "removedTranscripts": [],
+      "removedPhotoTexts": []
+    },
+    {
+      "id": "note:00000000000000000000000000000030",
+      "text": "",
+      "textFormat": "plain",
+      "textVersion": 1,
+      "textEditable": true,
+      "captured": "2026-01-01T10:06:00.000Z",
+      "context": {
+        "location": null,
+        "namedPlace": null,
+        "sourceApp": null,
+        "calendarEvents": [],
+        "bluetoothDevices": [],
+        "hasMore": false
+      },
+      "place": null,
+      "importance": "normal",
+      "trashed": null,
+      "mergedInto": "note:0000000000000000000000000000000e",
+      "spawned": false,
+      "photos": [],
+      "recordings": [],
+      "transcripts": {},
+      "photoTexts": {},
+      "removedPhotos": [],
+      "removedRecordings": [],
+      "removedTranscripts": [],
+      "removedPhotoTexts": [],
+      "wordless": "plain"
+    },
+    {
+      "id": "note:00000000000000000000000000000032",
+      "text": "Party",
+      "textFormat": "plain",
+      "textVersion": 1,
+      "textEditable": true,
+      "captured": "2026-01-01T10:06:14.000Z",
+      "context": {
+        "location": null,
+        "namedPlace": null,
+        "sourceApp": null,
+        "calendarEvents": [],
+        "bluetoothDevices": [],
+        "hasMore": false
+      },
+      "place": "area:00000000000000000000000000000001",
+      "importance": "normal",
+      "trashed": null,
+      "mergedInto": null,
+      "spawned": true,
+      "photos": [],
+      "recordings": [],
+      "transcripts": {},
+      "photoTexts": {},
+      "removedPhotos": [],
+      "removedRecordings": [],
+      "removedTranscripts": [],
+      "removedPhotoTexts": []
+    },
+    {
+      "id": "note:00000000000000000000000000000037",
+      "text": "Stall",
+      "textFormat": "plain",
+      "textVersion": 1,
+      "textEditable": true,
+      "captured": "2026-01-01T10:07:08.000Z",
+      "context": {
+        "location": null,
+        "namedPlace": null,
+        "sourceApp": null,
+        "calendarEvents": [],
+        "bluetoothDevices": [],
+        "hasMore": false
+      },
+      "place": "area:00000000000000000000000000000001",
+      "importance": "normal",
+      "trashed": null,
+      "mergedInto": null,
+      "spawned": true,
+      "photos": [],
+      "recordings": [],
+      "transcripts": {},
+      "photoTexts": {},
+      "removedPhotos": [],
+      "removedRecordings": [],
+      "removedTranscripts": [],
+      "removedPhotoTexts": []
+    },
+    {
+      "id": "note:0000000000000000000000000000003b",
       "text": "Notes",
       "textFormat": "plain",
       "textVersion": 1,
       "textEditable": true,
-      "captured": "2026-01-01T10:05:16.000Z",
+      "captured": "2026-01-01T10:07:52.000Z",
       "context": {
         "location": null,
         "namedPlace": null,
@@ -459,16 +562,15 @@
       "removedPhotos": [],
       "removedRecordings": [],
       "removedTranscripts": [],
-      "removedPhotoTexts": [],
-      "wordless": "photo"
+      "removedPhotoTexts": []
     },
     {
-      "id": "note:0000000000000000000000000000002f",
+      "id": "note:0000000000000000000000000000003e",
       "text": "print(1)",
       "textFormat": "code",
       "textVersion": 1,
       "textEditable": true,
-      "captured": "2026-01-01T10:05:30.000Z",
+      "captured": "2026-01-01T10:08:06.000Z",
       "context": {
         "location": null,
         "namedPlace": null,
@@ -480,7 +582,7 @@
       "place": null,
       "importance": "normal",
       "trashed": null,
-      "mergedInto": "note:0000000000000000000000000000002c",
+      "mergedInto": "note:0000000000000000000000000000003b",
       "spawned": false,
       "photos": [],
       "recordings": [],
@@ -489,16 +591,15 @@
       "removedPhotos": [],
       "removedRecordings": [],
       "removedTranscripts": [],
-      "removedPhotoTexts": [],
-      "wordless": "photo"
+      "removedPhotoTexts": []
     },
     {
-      "id": "note:00000000000000000000000000000030",
+      "id": "note:0000000000000000000000000000003f",
       "text": "Shopping\nMilk\nEggs\n\nBread",
       "textFormat": "plain",
       "textVersion": 1,
       "textEditable": true,
-      "captured": "2026-01-01T10:05:40.000Z",
+      "captured": "2026-01-01T10:08:16.000Z",
       "context": {
         "location": null,
         "namedPlace": null,
@@ -519,16 +620,15 @@
       "removedPhotos": [],
       "removedRecordings": [],
       "removedTranscripts": [],
-      "removedPhotoTexts": [],
-      "wordless": "photo"
+      "removedPhotoTexts": []
     },
     {
-      "id": "note:00000000000000000000000000000031",
+      "id": "note:00000000000000000000000000000040",
       "text": "Call Mum",
       "textFormat": "plain",
       "textVersion": 1,
       "textEditable": true,
-      "captured": "2026-01-01T10:05:45.000Z",
+      "captured": "2026-01-01T10:08:21.000Z",
       "context": {
         "location": null,
         "namedPlace": null,
@@ -549,16 +649,15 @@
       "removedPhotos": [],
       "removedRecordings": [],
       "removedTranscripts": [],
-      "removedPhotoTexts": [],
-      "wordless": "photo"
+      "removedPhotoTexts": []
     },
     {
-      "id": "note:00000000000000000000000000000032",
-      "text": "Tâsks 🧠 ☐󠁱󠁰󠀳󠀹󠁿 first\n\nDone",
+      "id": "note:00000000000000000000000000000041",
+      "text": "Tâsks 🧠 ☐󠁺󠀸󠁴󠁧󠁿 first\n\nDone",
       "textFormat": "markdown",
       "textVersion": 1,
       "textEditable": true,
-      "captured": "2026-01-01T10:05:51.000Z",
+      "captured": "2026-01-01T10:08:27.000Z",
       "context": {
         "location": null,
         "namedPlace": null,
@@ -579,16 +678,15 @@
       "removedPhotos": [],
       "removedRecordings": [],
       "removedTranscripts": [],
-      "removedPhotoTexts": [],
-      "wordless": "photo"
+      "removedPhotoTexts": []
     },
     {
-      "id": "note:00000000000000000000000000000036",
-      "text": "- ☐󠀰󠀴󠁩󠀴󠁿 Paint\n- ✅󠁣󠁩󠁲󠁧󠁿 Fix door",
+      "id": "note:00000000000000000000000000000045",
+      "text": "- ☐󠀸󠁶󠁫󠀳󠁿 Paint\n- ✅󠁦󠀷󠁱󠀱󠁿 Fix door",
       "textFormat": "markdown",
       "textVersion": 1,
       "textEditable": true,
-      "captured": "2026-01-01T10:05:56.000Z",
+      "captured": "2026-01-01T10:08:32.000Z",
       "context": {
         "location": null,
         "namedPlace": null,
@@ -609,16 +707,15 @@
       "removedPhotos": [],
       "removedRecordings": [],
       "removedTranscripts": [],
-      "removedPhotoTexts": [],
-      "wordless": "photo"
+      "removedPhotoTexts": []
     },
     {
-      "id": "note:00000000000000000000000000000039",
+      "id": "note:00000000000000000000000000000048",
       "text": "Project",
       "textFormat": "plain",
       "textVersion": 1,
       "textEditable": true,
-      "captured": "2026-01-01T10:06:01.000Z",
+      "captured": "2026-01-01T10:08:37.000Z",
       "context": {
         "location": null,
         "namedPlace": null,
@@ -639,16 +736,15 @@
       "removedPhotos": [],
       "removedRecordings": [],
       "removedTranscripts": [],
-      "removedPhotoTexts": [],
-      "wordless": "photo"
+      "removedPhotoTexts": []
     },
     {
-      "id": "note:0000000000000000000000000000003b",
+      "id": "note:0000000000000000000000000000004a",
       "text": "fn b() {}",
       "textFormat": "code",
       "textVersion": 1,
       "textEditable": true,
-      "captured": "2026-01-01T10:06:13.000Z",
+      "captured": "2026-01-01T10:08:49.000Z",
       "context": {
         "location": null,
         "namedPlace": null,
@@ -669,16 +765,15 @@
       "removedPhotos": [],
       "removedRecordings": [],
       "removedTranscripts": [],
-      "removedPhotoTexts": [],
-      "wordless": "photo"
+      "removedPhotoTexts": []
     },
     {
-      "id": "note:0000000000000000000000000000003c",
+      "id": "note:0000000000000000000000000000004b",
       "text": "Tail",
       "textFormat": "plain",
       "textVersion": 1,
       "textEditable": true,
-      "captured": "2026-01-01T10:06:20.000Z",
+      "captured": "2026-01-01T10:08:56.000Z",
       "context": {
         "location": null,
         "namedPlace": null,
@@ -690,7 +785,7 @@
       "place": null,
       "importance": "normal",
       "trashed": null,
-      "mergedInto": "note:00000000000000000000000000000039",
+      "mergedInto": "note:00000000000000000000000000000048",
       "spawned": false,
       "photos": [],
       "recordings": [],
@@ -699,16 +794,15 @@
       "removedPhotos": [],
       "removedRecordings": [],
       "removedTranscripts": [],
-      "removedPhotoTexts": [],
-      "wordless": "photo"
+      "removedPhotoTexts": []
     },
     {
-      "id": "note:0000000000000000000000000000003d",
+      "id": "note:0000000000000000000000000000004c",
       "text": "Merged in",
       "textFormat": "plain",
       "textVersion": 1,
       "textEditable": true,
-      "captured": "2026-01-01T10:06:25.000Z",
+      "captured": "2026-01-01T10:09:01.000Z",
       "context": {
         "location": null,
         "namedPlace": null,
@@ -729,16 +823,15 @@
       "removedPhotos": [],
       "removedRecordings": [],
       "removedTranscripts": [],
-      "removedPhotoTexts": [],
-      "wordless": "photo"
+      "removedPhotoTexts": []
     },
     {
-      "id": "note:0000000000000000000000000000003e",
+      "id": "note:0000000000000000000000000000004d",
       "text": "Secret",
       "textFormat": "plain",
       "textVersion": 1,
       "textEditable": true,
-      "captured": "2026-01-01T10:06:31.000Z",
+      "captured": "2026-01-01T10:09:07.000Z",
       "context": {
         "location": null,
         "namedPlace": null,
@@ -759,16 +852,15 @@
       "removedPhotos": [],
       "removedRecordings": [],
       "removedTranscripts": [],
-      "removedPhotoTexts": [],
-      "wordless": "photo"
+      "removedPhotoTexts": []
     },
     {
-      "id": "note:0000000000000000000000000000003f",
+      "id": "note:0000000000000000000000000000004e",
       "text": "Pin 1234",
       "textFormat": "plain",
       "textVersion": 1,
       "textEditable": true,
-      "captured": "2026-01-01T10:06:36.000Z",
+      "captured": "2026-01-01T10:09:12.000Z",
       "context": {
         "location": null,
         "namedPlace": null,
@@ -789,20 +881,22 @@
       "removedPhotos": [],
       "removedRecordings": [],
       "removedTranscripts": [],
-      "removedPhotoTexts": [],
-      "wordless": "photo"
+      "removedPhotoTexts": []
     }
   ],
   "all": [
+    "note:0000000000000000000000000000004e",
+    "note:0000000000000000000000000000004d",
+    "note:0000000000000000000000000000004c",
+    "note:0000000000000000000000000000004a",
+    "note:00000000000000000000000000000048",
+    "note:00000000000000000000000000000045",
+    "note:00000000000000000000000000000041",
+    "note:00000000000000000000000000000040",
     "note:0000000000000000000000000000003f",
-    "note:0000000000000000000000000000003e",
-    "note:0000000000000000000000000000003d",
     "note:0000000000000000000000000000003b",
-    "note:00000000000000000000000000000039",
-    "note:00000000000000000000000000000036",
+    "note:00000000000000000000000000000037",
     "note:00000000000000000000000000000032",
-    "note:00000000000000000000000000000031",
-    "note:00000000000000000000000000000030",
     "note:0000000000000000000000000000002c",
     "note:00000000000000000000000000000029",
     "note:00000000000000000000000000000026",
@@ -823,19 +917,22 @@
     "note:00000000000000000000000000000002",
     "note:00000000000000000000000000000003",
     "note:0000000000000000000000000000002c",
-    "note:00000000000000000000000000000032",
-    "note:00000000000000000000000000000036",
-    "note:0000000000000000000000000000003e",
-    "note:0000000000000000000000000000003f"
+    "note:0000000000000000000000000000003b",
+    "note:00000000000000000000000000000041",
+    "note:00000000000000000000000000000045",
+    "note:0000000000000000000000000000004d",
+    "note:0000000000000000000000000000004e"
   ],
   "trashed": [],
   "inside": {
     "area:00000000000000000000000000000001": [
-      "note:0000000000000000000000000000003d",
-      "note:0000000000000000000000000000003b",
-      "note:00000000000000000000000000000039",
-      "note:00000000000000000000000000000031",
-      "note:00000000000000000000000000000030",
+      "note:0000000000000000000000000000004c",
+      "note:0000000000000000000000000000004a",
+      "note:00000000000000000000000000000048",
+      "note:00000000000000000000000000000040",
+      "note:0000000000000000000000000000003f",
+      "note:00000000000000000000000000000037",
+      "note:00000000000000000000000000000032",
       "note:00000000000000000000000000000029",
       "note:00000000000000000000000000000026",
       "note:00000000000000000000000000000023",
@@ -846,19 +943,19 @@
     ]
   },
   "sections": {
-    "note:0000000000000000000000000000003f": [],
-    "note:0000000000000000000000000000003e": [],
-    "note:0000000000000000000000000000003d": [],
-    "note:0000000000000000000000000000003b": [],
-    "note:00000000000000000000000000000039": [
+    "note:0000000000000000000000000000004e": [],
+    "note:0000000000000000000000000000004d": [],
+    "note:0000000000000000000000000000004c": [],
+    "note:0000000000000000000000000000004a": [],
+    "note:00000000000000000000000000000048": [
       {
-        "id": "section:0000000000000000000000000000003a",
-        "noteId": "note:00000000000000000000000000000039",
+        "id": "section:00000000000000000000000000000049",
+        "noteId": "note:00000000000000000000000000000048",
         "text": "fn a() {}",
         "textFormat": "code",
         "textVersion": 1,
         "textEditable": true,
-        "captured": "2026-01-01T10:06:06.000Z",
+        "captured": "2026-01-01T10:08:42.000Z",
         "context": {
           "location": null,
           "namedPlace": null,
@@ -875,17 +972,17 @@
         "removedRecordings": [],
         "removedTranscripts": [],
         "removedPhotoTexts": [],
-        "modified": "2026-01-01T10:06:19.000Z",
+        "modified": "2026-01-01T10:08:55.000Z",
         "editedBy": null
       },
       {
-        "id": "note:0000000000000000000000000000003c",
-        "noteId": "note:00000000000000000000000000000039",
+        "id": "note:0000000000000000000000000000004b",
+        "noteId": "note:00000000000000000000000000000048",
         "text": "Tail",
         "textFormat": "plain",
         "textVersion": 1,
         "textEditable": true,
-        "captured": "2026-01-01T10:06:20.000Z",
+        "captured": "2026-01-01T10:08:56.000Z",
         "context": {
           "location": null,
           "namedPlace": null,
@@ -902,23 +999,23 @@
         "removedRecordings": [],
         "removedTranscripts": [],
         "removedPhotoTexts": [],
-        "modified": "2026-01-01T10:06:30.000Z",
+        "modified": "2026-01-01T10:09:06.000Z",
         "editedBy": null
       }
     ],
-    "note:00000000000000000000000000000036": [],
-    "note:00000000000000000000000000000032": [],
-    "note:00000000000000000000000000000031": [],
-    "note:00000000000000000000000000000030": [],
-    "note:0000000000000000000000000000002c": [
+    "note:00000000000000000000000000000045": [],
+    "note:00000000000000000000000000000041": [],
+    "note:00000000000000000000000000000040": [],
+    "note:0000000000000000000000000000003f": [],
+    "note:0000000000000000000000000000003b": [
       {
-        "id": "section:0000000000000000000000000000002d",
-        "noteId": "note:0000000000000000000000000000002c",
+        "id": "section:0000000000000000000000000000003c",
+        "noteId": "note:0000000000000000000000000000003b",
         "text": "let x = 1;",
         "textFormat": "code",
         "textVersion": 1,
         "textEditable": true,
-        "captured": "2026-01-01T10:05:20.000Z",
+        "captured": "2026-01-01T10:07:56.000Z",
         "context": {
           "location": null,
           "namedPlace": null,
@@ -935,17 +1032,17 @@
         "removedRecordings": [],
         "removedTranscripts": [],
         "removedPhotoTexts": [],
-        "modified": "2026-01-01T10:05:35.000Z",
+        "modified": "2026-01-01T10:08:11.000Z",
         "editedBy": null
       },
       {
-        "id": "section:0000000000000000000000000000002e",
-        "noteId": "note:0000000000000000000000000000002c",
+        "id": "section:0000000000000000000000000000003d",
+        "noteId": "note:0000000000000000000000000000003b",
         "text": "Some **words**",
         "textFormat": "markdown",
         "textVersion": 1,
         "textEditable": true,
-        "captured": "2026-01-01T10:05:25.000Z",
+        "captured": "2026-01-01T10:08:01.000Z",
         "context": {
           "location": null,
           "namedPlace": null,
@@ -962,17 +1059,17 @@
         "removedRecordings": [],
         "removedTranscripts": [],
         "removedPhotoTexts": [],
-        "modified": "2026-01-01T10:05:39.000Z",
+        "modified": "2026-01-01T10:08:15.000Z",
         "editedBy": null
       },
       {
-        "id": "note:0000000000000000000000000000002f",
-        "noteId": "note:0000000000000000000000000000002c",
+        "id": "note:0000000000000000000000000000003e",
+        "noteId": "note:0000000000000000000000000000003b",
         "text": "print(1)",
         "textFormat": "code",
         "textVersion": 1,
         "textEditable": true,
-        "captured": "2026-01-01T10:05:30.000Z",
+        "captured": "2026-01-01T10:08:06.000Z",
         "context": {
           "location": null,
           "namedPlace": null,
@@ -989,10 +1086,13 @@
         "removedRecordings": [],
         "removedTranscripts": [],
         "removedPhotoTexts": [],
-        "modified": "2026-01-01T10:05:37.000Z",
+        "modified": "2026-01-01T10:08:13.000Z",
         "editedBy": null
       }
     ],
+    "note:00000000000000000000000000000037": [],
+    "note:00000000000000000000000000000032": [],
+    "note:0000000000000000000000000000002c": [],
     "note:00000000000000000000000000000029": [],
     "note:00000000000000000000000000000026": [],
     "note:00000000000000000000000000000023": [],
@@ -1002,7 +1102,35 @@
     "note:0000000000000000000000000000001b": [],
     "note:00000000000000000000000000000019": [],
     "note:00000000000000000000000000000013": [],
-    "note:0000000000000000000000000000000e": [],
+    "note:0000000000000000000000000000000e": [
+      {
+        "id": "note:00000000000000000000000000000030",
+        "noteId": "note:0000000000000000000000000000000e",
+        "text": "",
+        "textFormat": "plain",
+        "textVersion": 1,
+        "textEditable": true,
+        "captured": "2026-01-01T10:06:00.000Z",
+        "context": {
+          "location": null,
+          "namedPlace": null,
+          "sourceApp": null,
+          "calendarEvents": [],
+          "bluetoothDevices": [],
+          "hasMore": false
+        },
+        "photos": [],
+        "recordings": [],
+        "transcripts": {},
+        "photoTexts": {},
+        "removedPhotos": [],
+        "removedRecordings": [],
+        "removedTranscripts": [],
+        "removedPhotoTexts": [],
+        "modified": "2026-01-01T10:06:05.000Z",
+        "editedBy": null
+      }
+    ],
     "note:00000000000000000000000000000009": [],
     "note:00000000000000000000000000000004": [],
     "note:00000000000000000000000000000003": [],
@@ -1012,65 +1140,83 @@
   "unreadPhotos": [],
   "removable": {},
   "shares": {
-    "note:0000000000000000000000000000003f": {
+    "note:0000000000000000000000000000004e": {
       "html": null,
       "photos": [],
       "recordings": [],
       "text": "Pin 1234"
     },
-    "note:0000000000000000000000000000003e": {
+    "note:0000000000000000000000000000004d": {
       "html": null,
       "photos": [],
       "recordings": [],
       "text": "Secret"
     },
-    "note:0000000000000000000000000000003d": {
+    "note:0000000000000000000000000000004c": {
       "html": null,
       "photos": [],
       "recordings": [],
       "text": "Merged in"
     },
-    "note:0000000000000000000000000000003b": {
+    "note:0000000000000000000000000000004a": {
       "html": null,
       "photos": [],
       "recordings": [],
       "text": "fn b() {}"
     },
-    "note:00000000000000000000000000000039": {
+    "note:00000000000000000000000000000048": {
       "html": null,
       "photos": [],
       "recordings": [],
-      "text": "Project\n\n2026-01-01T10:06:06.000Z\nfn a() {}\n\n2026-01-01T10:06:20.000Z\nTail"
+      "text": "Project\n\n2026-01-01T10:08:42.000Z\nfn a() {}\n\n2026-01-01T10:08:56.000Z\nTail"
     },
-    "note:00000000000000000000000000000036": {
+    "note:00000000000000000000000000000045": {
       "html": "<ul><li>☐ Paint</li><li>✅ Fix door</li></ul>\n",
       "photos": [],
       "recordings": [],
       "text": "- [ ] Paint\n- [x] Fix door"
     },
-    "note:00000000000000000000000000000032": {
+    "note:00000000000000000000000000000041": {
       "html": "<p>Tâsks 🧠 ☐ first</p>\n<p>Done</p>\n",
       "photos": [],
       "recordings": [],
       "text": "Tâsks 🧠 ☐ first\n\nDone"
     },
-    "note:00000000000000000000000000000031": {
+    "note:00000000000000000000000000000040": {
       "html": null,
       "photos": [],
       "recordings": [],
       "text": "Call Mum"
     },
-    "note:00000000000000000000000000000030": {
+    "note:0000000000000000000000000000003f": {
       "html": null,
       "photos": [],
       "recordings": [],
       "text": "Shopping\nMilk\nEggs\n\nBread"
     },
-    "note:0000000000000000000000000000002c": {
-      "html": "<p>Notes</p>\n<p>2026-01-01T10:05:20.000Z<br>let x = 1;</p>\n<p>2026-01-01T10:05:25.000Z<br>Some <strong>words</strong></p>\n<p>2026-01-01T10:05:30.000Z<br>print(1)</p>\n",
+    "note:0000000000000000000000000000003b": {
+      "html": "<p>Notes</p>\n<p>2026-01-01T10:07:56.000Z<br>let x = 1;</p>\n<p>2026-01-01T10:08:01.000Z<br>Some <strong>words</strong></p>\n<p>2026-01-01T10:08:06.000Z<br>print(1)</p>\n",
       "photos": [],
       "recordings": [],
-      "text": "Notes\n\n2026-01-01T10:05:20.000Z\nlet x = 1;\n\n2026-01-01T10:05:25.000Z\nSome **words**\n\n2026-01-01T10:05:30.000Z\nprint(1)"
+      "text": "Notes\n\n2026-01-01T10:07:56.000Z\nlet x = 1;\n\n2026-01-01T10:08:01.000Z\nSome **words**\n\n2026-01-01T10:08:06.000Z\nprint(1)"
+    },
+    "note:00000000000000000000000000000037": {
+      "html": null,
+      "photos": [],
+      "recordings": [],
+      "text": "Stall"
+    },
+    "note:00000000000000000000000000000032": {
+      "html": null,
+      "photos": [],
+      "recordings": [],
+      "text": "Party"
+    },
+    "note:0000000000000000000000000000002c": {
+      "html": null,
+      "photos": [],
+      "recordings": [],
+      "text": "Trip\n\n  Torch \nmilk"
     },
     "note:00000000000000000000000000000029": {
       "html": null,
@@ -1159,15 +1305,18 @@
   },
   "search": {
     "": [
+      "note:0000000000000000000000000000004e",
+      "note:0000000000000000000000000000004d",
+      "note:0000000000000000000000000000004c",
+      "note:0000000000000000000000000000004a",
+      "note:00000000000000000000000000000048",
+      "note:00000000000000000000000000000045",
+      "note:00000000000000000000000000000041",
+      "note:00000000000000000000000000000040",
       "note:0000000000000000000000000000003f",
-      "note:0000000000000000000000000000003e",
-      "note:0000000000000000000000000000003d",
       "note:0000000000000000000000000000003b",
-      "note:00000000000000000000000000000039",
-      "note:00000000000000000000000000000036",
+      "note:00000000000000000000000000000037",
       "note:00000000000000000000000000000032",
-      "note:00000000000000000000000000000031",
-      "note:00000000000000000000000000000030",
       "note:0000000000000000000000000000002c",
       "note:00000000000000000000000000000029",
       "note:00000000000000000000000000000026",
@@ -1186,7 +1335,8 @@
     ],
     "sauce": [],
     "MILK": [
-      "note:00000000000000000000000000000030",
+      "note:0000000000000000000000000000003f",
+      "note:0000000000000000000000000000002c",
       "note:00000000000000000000000000000013",
       "note:0000000000000000000000000000000e"
     ],
@@ -1198,12 +1348,13 @@
     "called": [],
     "loop": [],
     " e ": [
-      "note:0000000000000000000000000000003e",
-      "note:0000000000000000000000000000003d",
-      "note:00000000000000000000000000000039",
-      "note:00000000000000000000000000000032",
-      "note:00000000000000000000000000000030",
-      "note:0000000000000000000000000000002c",
+      "note:0000000000000000000000000000004d",
+      "note:0000000000000000000000000000004c",
+      "note:00000000000000000000000000000048",
+      "note:00000000000000000000000000000041",
+      "note:0000000000000000000000000000003f",
+      "note:0000000000000000000000000000003b",
+      "note:00000000000000000000000000000037",
       "note:00000000000000000000000000000026",
       "note:00000000000000000000000000000023",
       "note:0000000000000000000000000000001d",
@@ -1222,9 +1373,10 @@
   },
   "searchWithin": {
     "area:00000000000000000000000000000001": [
-      "note:0000000000000000000000000000003d",
-      "note:00000000000000000000000000000039",
-      "note:00000000000000000000000000000030",
+      "note:0000000000000000000000000000004c",
+      "note:00000000000000000000000000000048",
+      "note:0000000000000000000000000000003f",
+      "note:00000000000000000000000000000037",
       "note:00000000000000000000000000000026",
       "note:00000000000000000000000000000023",
       "note:00000000000000000000000000000013",

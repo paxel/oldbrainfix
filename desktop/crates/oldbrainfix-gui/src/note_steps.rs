@@ -189,11 +189,7 @@ fn begins_word(before: &str, after: &str) -> bool {
     if before == after {
         return false;
     }
-    let mut start = before
-        .bytes()
-        .zip(after.bytes())
-        .take_while(|(a, b)| a == b)
-        .count();
+    let mut start = text_boxes::shared_start(before.as_bytes(), after.as_bytes());
     while !before.is_char_boundary(start) || !after.is_char_boundary(start) {
         start = start.saturating_sub(1);
     }
@@ -201,13 +197,7 @@ fn begins_word(before: &str, after: &str) -> bool {
         before.get(start..).unwrap_or_default(),
         after.get(start..).unwrap_or_default(),
     );
-    let mut end = was
-        .bytes()
-        .rev()
-        .zip(is.bytes().rev())
-        .take_while(|(a, b)| a == b)
-        .count()
-        .min(was.len());
+    let mut end = text_boxes::shared_end(was.as_bytes(), is.as_bytes()).min(was.len());
     while !was.is_char_boundary(was.len().saturating_sub(end))
         || !is.is_char_boundary(is.len().saturating_sub(end))
     {
@@ -233,8 +223,36 @@ impl Typed {
 }
 
 /// Whether the texts `a` and `b` read the same, as [`Typed::reads_as`].
+/// Two long texts that differ in lines without a box's id are told apart
+/// by those lines alone, not by reading both whole (obf-1385): a letter
+/// typed into 500,000 characters is looked at in every frame.
 pub fn same_text(a: &str, b: &str) -> bool {
-    a == b || text_boxes::strip(a.trim()) == text_boxes::strip(b.trim())
+    if a == b {
+        return true;
+    }
+    let (a, b) = (a.trim(), b.trim());
+    if a == b {
+        return true;
+    }
+    if differ_without_ids(a, b) {
+        return false;
+    }
+    text_boxes::strip(a) == text_boxes::strip(b)
+}
+
+/// Whether the differing texts `a` and `b` differ in lines that hold no
+/// character of a box's id: then no id taken out makes them read the
+/// same, as what they share before and after those lines reads the same
+/// in both, a box's id and its glyph lying on one line.
+fn differ_without_ids(a: &str, b: &str) -> bool {
+    let Some((from, to_a, to_b)) = text_boxes::changed_lines(a, b) else {
+        return false;
+    };
+    let plain = |text: &str, to: usize| {
+        text.get(from..to)
+            .is_some_and(|lines| !lines.chars().any(text_boxes::in_id))
+    };
+    plain(a, to_a) && plain(b, to_b)
 }
 
 /// The Note as one step holds it.

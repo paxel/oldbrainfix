@@ -153,7 +153,7 @@ Amended by ADR 0038 (#188): the text no longer stays above the list as a block o
 
 Amended by #195 (Q520 (a)): a Line's reappear time is none, Once, or a number from 1 to 99 of days, weeks, months or years. It stays in the field `reappear`, as a code of the number and the unit's letter: `1d`, `20w`, `3m`, `1y`; `once` stays, and none is `none`. The codes `1w` to `4w` of before are spelled as they were, so every Line keeps its time, a Device of this version reads them as weeks, and nothing is rewritten. A code is the number without a leading zero, then `d`, `w`, `m` or `y`, in lower case, nothing around it; anything else, and a Line without the field, still reads as one week, as before (`Reappear.read`, `Reappear::read`).
 
-A new Line gets `none`, a Line made by switching a Checklist too: checked, it is struck through until a time is set, with no day back. Once a time is set, it counts from the check: the Line comes back on the day the time names after the day of its check, which may lie in the past, so it shows open at once. Days and weeks count on; a month or a year on is the same day of the month that many months on, or the month's last day when it is shorter, so a Line checked on 31 January with a month comes back on 28 February, and one checked on 29 February with a year on 28 February (`Reappear.backFrom`, `back_from`). A Sent Item carries the code as it stands; one without a code, which no version sends, gives the receiver's Line a week.
+A Line that has `none` stays struck through once checked until a time is set, with no day back. (A new Line got `none` until obf-1356; see "New Lines Once" below.) Once a time is set, it counts from the check: the Line comes back on the day the time names after the day of its check, which may lie in the past, so it shows open at once. Days and weeks count on; a month or a year on is the same day of the month that many months on, or the month's last day when it is shorter, so a Line checked on 31 January with a month comes back on 28 February, and one checked on 29 February with a year on 28 February (`Reappear.backFrom`, `back_from`). A Sent Item carries the code as it stands; one without a code, which no version sends, gives the receiver's Line a week.
 
 What a Device of an earlier version makes of the new codes: it reads `none`, `1d`, `6w`, `3m` and every other code it does not know as one week, as it reads any value not known there. It shows such a Line as "1 week", brings it back a week after its check and writes nothing over it unless the user picks another time there. Nothing breaks and nothing is lost; the Line only comes back earlier on that Device until it is updated.
 
@@ -207,6 +207,22 @@ Considered Options:
 - The Lines of the same day back by their keys, as they come back among the open ones (rejected: the struck part read in the order of the checks until now, and a Line checked last still goes after those checked with it).
 - The sort in each app's view (rejected: both cores already order the Lines, and the Sent Item, the plain Note's text and Copy take that order).
 - Always the number of days (rejected: "in 365 days" does not read at a glance) or the date beyond a week (rejected: Q731 (a) asked for "in 3 days", and a column of the same kind of words reads quicker).
+
+## New Lines Once (obf-1356)
+
+Amended by obf-1356 (Q6, Q7): a new Line gets `once`, wherever it comes from: added by hand or by its name, the lines of a text, a list made from a Note or from typed text, a Checklist switched to a Shopping List, a voice capture said into a list, and Ask's `add_line`. A Line made checked, one marked "✓ " in the text or a checked Line of the switched Checklist, is thus gone at once, as a checked Line Once is; adding its name brings it back. A Line that holds `none` keeps it, and none stays a choice. No format changed: `once` was always written and read, and a Device of an earlier version reads it as Once too. A Sent Item, a Pack and a vault carry each Line's code as they did; one without a code still reads as a week.
+
+## Manual (obf-1357)
+
+The apps call the reappear time none "Manual" ("Manuell"), in its dialog, on its badge's words and in a Sent Item's preview (Q8 (a)): the Line stays struck until it is unchecked by hand. The stored code stays `none`, and Ask's tools keep `{"kind": "none"}`; nothing was rewritten.
+
+## The reappear time for new Lines (obf-1358)
+
+Amended by obf-1358 (Q9 (a)): a Shopping List holds the reappear time its new Lines get on its Note, under `newReappear`, as a Line's code; absent or null reads as Once, so every list starts as obf-1356 left it, and a code not known here reads as a week, as on a Line (`ShoppingLists.newReappear`, `new_reappear`). Every Line written as new takes it, wherever it comes from (see "New Lines Once"); a Line that is there keeps its own, so changing it writes the Note alone. Lying on the Note, it is set as the Note is changed, by its author or a Manager of its Area (ADR 0013), and synced, sealed and carried with it; a Member's own Lines get it too. The same again writes nothing (`setNewReappear`, `set_new_reappear`). It stays on the Note when the list turns into a plain Note or a Checklist, so a list made again of the same Note starts with it. A Sent Item, a Pack and a vault do not carry it: the receiver's list starts at Once. A Device of an earlier version ignores the field and gives its new Lines what it gives them.
+
+## The reappear time of several Lines (obf-1359)
+
+Amended by obf-1359 (Q10 (b)): the apps set the reappear time of the Lines ticked under "Select Lines" in one batch (`ShoppingLists.setReappearOf`, `set_reappear_of`): each Line that shows and this Device may change gets it, as `setReappear` would write it; one that has it already, one deleted or gone, and one of another person that a Member ticked by a modified app, are left as they are. No format changed: it writes each Line's `reappear` as before.
 
 ## Logins (ADR 0064)
 

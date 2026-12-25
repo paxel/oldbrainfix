@@ -19,7 +19,8 @@ use crate::notes::{Note, Notes, keys as note_keys};
 use crate::routines::{Routine, Routines};
 use crate::schedule::{Day, Occurrence, Schedule, WallClock};
 use crate::sent::keys as sent_keys;
-use crate::shopping_lists::ListOnAgenda;
+use crate::shopping_lists::keys::REAPPEAR;
+use crate::shopping_lists::{ListOnAgenda, Reappear};
 use crate::store::{Fields, Store, utf16_cmp};
 use crate::tallies::Tallies;
 use crate::text_format::{self, StoredText, VERSION};
@@ -396,6 +397,35 @@ pub fn parse_line_in(row: &str, markdown: bool) -> Option<ParsedLine> {
     Some(ParsedLine {
         text: text.to_string(),
         indent,
+        checked,
+    })
+}
+
+/// The Line a pasted line `row` becomes (obf-1369), or `None` for a
+/// blank one, as the Dart core's `parsePastedLine`: [`parse_line_in`] of
+/// a formatted text, then a "•" mark goes, and a task box: "[ ]" open,
+/// "[x]" or "[X]" checked.
+pub fn parse_pasted_line(row: &str) -> Option<ParsedLine> {
+    let line = parse_line_in(row, true)?;
+    let mut text = line.text.as_str();
+    let mut checked = line.checked;
+    if let Some(rest) = text.strip_prefix('•') {
+        text = dart_trim(rest);
+    }
+    for (mark, ticked) in [("[ ]", false), ("[x]", true), ("[X]", true)] {
+        let Some(rest) = text.strip_prefix(mark) else {
+            continue;
+        };
+        let rest = dart_trim(rest);
+        if !rest.is_empty() {
+            text = rest;
+            checked |= ticked;
+        }
+        break;
+    }
+    (!text.is_empty()).then(|| ParsedLine {
+        text: text.to_string(),
+        indent: line.indent,
         checked,
     })
 }
@@ -1840,7 +1870,9 @@ pub(crate) mod tests;
 /// [`crate::ShoppingLists::name_key`] compares, is not moved: an open one
 /// brings the target's back when that is checked, as adding the name
 /// does. Read without a wall clock, a Line is open while it was not
-/// checked last. A source or target that is no list moves nothing.
+/// checked last. A target that is no list moves nothing; a source that
+/// is none, a Plain Note, gives the lines of its text
+/// ([`lines_from_text`], obf-1350).
 pub(crate) fn move_merged_lines(store: &Store, sources: &[String], target: &str) -> Result<()> {
     let kind = store.current(target, keys::KIND)?;
     let Some((list, making)) = parse_list_kind(kind.as_deref()) else {
@@ -1874,13 +1906,30 @@ pub(crate) fn move_merged_lines(store: &Store, sources: &[String], target: &str)
     for source in sources {
         let kind = store.current(source, keys::KIND)?;
         let Some((from, from_making)) = parse_list_kind(kind.as_deref()) else {
+            // A Plain Note (obf-1350): its text's lines become new Lines.
+            last = lines_from_text(store, source, target, making, last, &mut names, shopping)?;
             continue;
         };
-        if from != list {
-            continue;
-        }
+        // A Checklist into a Shopping List or back (obf-1351).
+        let cross = from != list;
+        let reappear = if cross && shopping {
+            Some(crate::shopping_lists::ShoppingLists::new(store).new_reappear(target)?)
+        } else {
+            None
+        };
         for (i, (id, fields)) in lines_of(store, source, from_making)?.iter().enumerate() {
             let open = fields.get(keys::CHECKED).is_none();
+            // A checked Line that would be gone at once, or is gone, stays.
+            if cross && !open {
+                let once = if shopping {
+                    reappear == Some(Reappear::Once)
+                } else {
+                    Reappear::read(fields.get(REAPPEAR)) == Reappear::Once
+                };
+                if once {
+                    continue;
+                }
+            }
             if shopping {
                 let name = name_of(fields);
                 if let Some((known, checked)) = names.get(&name).cloned() {
@@ -1897,11 +1946,137 @@ pub(crate) fn move_merged_lines(store: &Store, sources: &[String], target: &str)
             store.append(id, keys::MADE, Some(making), None)?;
             store.append(id, keys::ORDER, Some(&key), None)?;
             store.append(id, keys::FROM, Some(source), None)?;
-            if i == 0 && fields.get(keys::INDENT) == Some("true") {
+            if cross {
+                // Flat in a Shopping List; its reappear time only there.
+                if fields.get(keys::INDENT) == Some("true") {
+                    store.append(id, keys::INDENT, None, None)?;
+                }
+                if let Some(reappear) = reappear {
+                    store.append(id, REAPPEAR, Some(&reappear.code()), None)?;
+                } else if fields.get(REAPPEAR).is_some() {
+                    store.append(id, REAPPEAR, None, None)?;
+                }
+            } else if i == 0 && fields.get(keys::INDENT) == Some("true") {
                 store.append(id, keys::INDENT, None, None)?;
             }
             last = Some(key);
         }
+    }
+    Ok(())
+}
+
+/// Writes the lines of the text of the Plain Note `source`, just merged
+/// into the list `target`, as new Lines of `target` in its making
+/// `making` (obf-1350), as the Dart core's `_linesFromText`: after the
+/// key `last`, each after the one before, open, with `source` as
+/// [`keys::FROM`]; gives the last key written. A line is the Note's text
+/// as it reads, without its marks, trimmed; an empty one is dropped.
+/// Into a Shopping List (`shopping`) a name in `names` is not added
+/// twice: a struck one comes back, as adding the name does; its new
+/// Lines get the reappear time the list gives new Lines. The Note's text
+/// is written empty, so its Section does not repeat the Lines;
+/// [`take_back_merged_text`] gives it back.
+fn lines_from_text(
+    store: &Store,
+    source: &str,
+    target: &str,
+    making: &str,
+    mut last: Option<String>,
+    names: &mut HashMap<String, (String, bool)>,
+    shopping: bool,
+) -> Result<Option<String>> {
+    let Some(note) = Notes::new(store).by_id(source)? else {
+        return Ok(last);
+    };
+    if !note.text_editable {
+        return Ok(last);
+    }
+    let empty = StoredText::of(&note.text_format, "", VERSION).encode();
+    store.append(source, note_keys::TEXT, Some(&empty), None)?;
+    for row in note.visible_text().split('\n') {
+        let text = dart_trim(&row.replace('\r', "")).to_string();
+        if text.is_empty() {
+            continue;
+        }
+        if shopping {
+            let name = crate::shopping_lists::ShoppingLists::name_key(&text);
+            if let Some((known, checked)) = names.get(&name).cloned() {
+                if checked {
+                    store.append(&known, keys::CHECKED, None, None)?;
+                    names.insert(name, (known, false));
+                }
+                continue;
+            }
+        }
+        let key = order::place(last.as_deref(), None);
+        let now = store.now();
+        let id = write_line(
+            store,
+            target,
+            making,
+            &NewLine {
+                text: &text,
+                order: &key,
+                indent: false,
+                checked: false,
+                received: None,
+                at: Some(now),
+            },
+        )?;
+        store.append(&id, keys::FROM, Some(source), Some(now))?;
+        if shopping {
+            let reappear = crate::shopping_lists::ShoppingLists::new(store).new_reappear(target)?;
+            store.append(
+                &id,
+                crate::shopping_lists::keys::REAPPEAR,
+                Some(&reappear.code()),
+                Some(now),
+            )?;
+            names.insert(
+                crate::shopping_lists::ShoppingLists::name_key(&text),
+                (id, false),
+            );
+        }
+        last = Some(key);
+    }
+    Ok(last)
+}
+
+/// Takes back what [`lines_from_text`] wrote for the Plain Note `source`
+/// merged into the list `target`, whose Merge is undone (obf-1350),
+/// inside a batch, as the Dart core's `takeBackMergedText`: each Line of
+/// `target` made from its text goes, checked or not, and the Note gets
+/// its text back while its text is still the empty one the Merge wrote.
+/// A Line that moved on with `target` into another list stays there.
+pub(crate) fn take_back_merged_text(store: &Store, source: &str, target: &str) -> Result<()> {
+    let ids = store.ever_with(keys::FROM, source)?;
+    let read = store.current_fields_of(ids.iter().map(String::as_str))?;
+    let mut made: Vec<(&String, &Fields)> = read
+        .iter()
+        .filter(|(_, fields)| {
+            fields.get(keys::TYPE) == Some(keys::TYPE_LINE)
+                && fields.get(keys::NOTE) == Some(target)
+                && fields.get(keys::FROM) == Some(source)
+        })
+        .collect();
+    made.sort_by(|a, b| by_place((a.0, a.1), (b.0, b.1)));
+    for (id, _) in made {
+        store.append(id, keys::TYPE, None, None)?;
+    }
+    let mut texts: Vec<Entry> = store
+        .history(source)?
+        .into_iter()
+        .filter(|e| e.field == note_keys::TEXT)
+        .collect();
+    texts.sort_by(Store::latest_wins);
+    let emptied = texts
+        .last()
+        .is_some_and(|e| StoredText::read(e.value.as_deref()).text.is_empty());
+    if texts.len() >= 2 && emptied {
+        let before = texts
+            .get(texts.len().saturating_sub(2))
+            .and_then(|e| e.value.clone());
+        store.append(source, note_keys::TEXT, before.as_deref(), None)?;
     }
     Ok(())
 }
@@ -1911,16 +2086,24 @@ pub(crate) fn move_merged_lines(store: &Store, sources: &[String], target: &str)
 /// batch, as the Dart core's `returnMergedLines`: each Line of `target`
 /// that came from `source` gets `source` as its Note again, its making,
 /// and as [`keys::FROM`] what that held before, so a Line that came into
-/// `source` by an earlier Merge goes on back with that one's Undo. Their
-/// keys stay, and with them their order. Lines added to `source` since
-/// stay where they are.
+/// `source` by an earlier Merge goes on back with that one's Undo. Each
+/// goes back to its place among the Lines that stayed, before the Lines
+/// added to `source` since.
 pub(crate) fn return_merged_lines(store: &Store, source: &str, target: &str) -> Result<()> {
     let ids = store.ever_with(keys::FROM, source)?;
     if ids.is_empty() {
         return Ok(());
     }
     let kind = store.current(source, keys::KIND)?;
-    let making = parse_list_kind(kind.as_deref()).map(|(_, making)| making);
+    let from = parse_list_kind(kind.as_deref());
+    let making = from.map(|(_, making)| making);
+    // Across a Checklist and a Shopping List (obf-1351) the Lines get
+    // back the indent and reappear time they had before.
+    let into = store.current(target, keys::KIND)?;
+    let cross = match (from, parse_list_kind(into.as_deref())) {
+        (Some((a, _)), Some((b, _))) => a != b,
+        _ => false,
+    };
     let read = store.current_fields_of(ids.iter().map(String::as_str))?;
     let mut back: Vec<(&String, &Fields)> = read
         .iter()
@@ -1931,13 +2114,12 @@ pub(crate) fn return_merged_lines(store: &Store, source: &str, target: &str) -> 
         })
         .collect();
     back.sort_by(|a, b| by_place((a.0, a.1), (b.0, b.1)));
-    for (id, _) in back {
-        let mut earlier: Vec<Entry> = store
-            .history(id)?
-            .into_iter()
-            .filter(|e| e.field == keys::FROM)
-            .collect();
-        earlier.sort_by(Store::latest_wins);
+    let mut returned: HashMap<String, Option<String>> = HashMap::new();
+    let mut merged_at: Option<Entry> = None;
+    for (id, fields) in back {
+        let mut history = store.history(id)?;
+        history.sort_by(Store::latest_wins);
+        let earlier: Vec<&Entry> = history.iter().filter(|e| e.field == keys::FROM).collect();
         let before = match earlier.len() {
             n if n >= 2 => earlier
                 .get(n.saturating_sub(2))
@@ -1949,6 +2131,128 @@ pub(crate) fn return_merged_lines(store: &Store, source: &str, target: &str) -> 
             store.append(id, keys::MADE, Some(making), None)?;
         }
         store.append(id, keys::FROM, before.as_deref(), None)?;
+        let Some(merged) = history.iter().rposition(|e| e.field == keys::FROM) else {
+            continue;
+        };
+        merged_at = history.get(merged).cloned();
+        // The key it had before the Merge, which wrote `note`, `made` and
+        // `order` before `from`.
+        let moved = history
+            .get(..merged)
+            .unwrap_or_default()
+            .iter()
+            .rposition(|e| e.field == keys::NOTE)
+            .unwrap_or(merged);
+        let placed = history
+            .get(..moved)
+            .unwrap_or_default()
+            .iter()
+            .rfind(|e| e.field == keys::ORDER)
+            .and_then(|e| e.value.clone());
+        returned.insert(id.clone(), placed);
+        if !cross {
+            continue;
+        }
+        for field in [keys::INDENT, REAPPEAR] {
+            let held = history
+                .get(..merged)
+                .unwrap_or_default()
+                .iter()
+                .rfind(|e| e.field == field)
+                .and_then(|e| e.value.clone());
+            if fields.get(field) != held.as_deref() {
+                store.append(id, field, held.as_deref(), None)?;
+            }
+        }
+    }
+    if let (Some(making), Some(merged_at)) = (making, merged_at) {
+        place_returned(store, source, making, &returned, &merged_at)?;
+    }
+    Ok(())
+}
+
+/// Puts the Lines `returned` to `source` by an Undo of a Merge back in
+/// their places, as the Dart core's `_placeReturned`: among the Lines that
+/// were there before the Merge by the keys they had then (the values of
+/// `returned`), and before the Lines added to `source` after the Merge
+/// (`merged_at`). A Line keeps its old key when it still fits there, else
+/// gets one between its neighbours; the Lines that stayed keep theirs.
+fn place_returned(
+    store: &Store,
+    source: &str,
+    making: &str,
+    returned: &HashMap<String, Option<String>>,
+    merged_at: &Entry,
+) -> Result<()> {
+    let now = lines_of(store, source, making)?;
+    let mut keys: HashMap<String, Option<String>> = now
+        .iter()
+        .map(|(id, fields)| (id.clone(), fields.get(keys::ORDER).map(str::to_owned)))
+        .collect();
+    let mut before: Vec<(String, Option<String>)> = Vec::new();
+    let mut later: Vec<String> = Vec::new();
+    for (id, fields) in &now {
+        if let Some(old) = returned.get(id) {
+            before.push((id.clone(), old.clone()));
+            continue;
+        }
+        let made = store.history(id)?.into_iter().min_by(Store::latest_wins);
+        match made {
+            Some(made) if Store::latest_wins(&made, merged_at) == Ordering::Greater => {
+                later.push(id.clone());
+            }
+            _ => before.push((id.clone(), fields.get(keys::ORDER).map(str::to_owned))),
+        }
+    }
+    before.sort_by(|a, b| {
+        let (ak, bk) = (a.1.as_deref(), b.1.as_deref());
+        order::is_valid(bk)
+            .cmp(&order::is_valid(ak))
+            .then_with(|| utf16_cmp(ak.unwrap_or(""), bk.unwrap_or("")))
+            .then_with(|| utf16_cmp(&a.0, &b.0))
+    });
+    let placed: Vec<String> = before.into_iter().map(|(id, _)| id).chain(later).collect();
+    for (i, id) in placed.iter().enumerate() {
+        let Some(old) = returned.get(id) else {
+            continue;
+        };
+        let prev = i
+            .checked_sub(1)
+            .and_then(|p| placed.get(p))
+            .and_then(|p| keys.get(p).cloned().flatten())
+            .filter(|k| order::is_valid(Some(k)));
+        let mut next = placed
+            .iter()
+            .skip(i.saturating_add(1))
+            .find(|other| !returned.contains_key(*other))
+            .and_then(|other| keys.get(other).cloned().flatten())
+            .filter(|k| order::is_valid(Some(k)));
+        if let (Some(p), Some(n)) = (prev.as_deref(), next.as_deref())
+            && utf16_cmp(n, p) != Ordering::Greater
+        {
+            next = None;
+        }
+        let fits = old.as_deref().filter(|o| {
+            order::is_valid(Some(o))
+                && prev
+                    .as_deref()
+                    .is_none_or(|p| utf16_cmp(o, p) == Ordering::Greater)
+                && next
+                    .as_deref()
+                    .is_none_or(|n| utf16_cmp(o, n) == Ordering::Less)
+        });
+        let key = match fits {
+            Some(o) => o.to_owned(),
+            None => order::place(prev.as_deref(), next.as_deref()),
+        };
+        let current = now
+            .iter()
+            .find(|(line, _)| line == id)
+            .and_then(|(_, fields)| fields.get(keys::ORDER));
+        if current != Some(key.as_str()) {
+            store.append(id, keys::ORDER, Some(&key), None)?;
+        }
+        keys.insert(id.clone(), Some(key));
     }
     Ok(())
 }

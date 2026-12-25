@@ -220,13 +220,15 @@ void main() {
           ?.hasFocus ??
       false;
 
-  testWidgets('opened from its heading, the list starts in a new Line after '
-      'the open ones, keyboard up; left unused, it writes nothing (#276)', (
+  testWidgets('opened from its heading, the list is as it is, without a '
+      'cursor, the keyboard and a new Line; nothing is written (obf-1374)', (
     tester,
   ) async {
     lists.setOnAgenda(groceries, ShoppingOnAgenda.lines);
-    final rice = lineId(groceries, 'Rice');
-    final tea = lineId(groceries, 'Tea');
+    final rows = [
+      for (final line in ['Milk', 'Eggs', 'Tea', 'Rice'])
+        'shopping-field-${lineId(groceries, line)}',
+    ];
     await start(tester);
     final count = store.allEntries().length;
     await tap(
@@ -237,17 +239,18 @@ void main() {
       ),
     );
     expect(find.byType(NoteEditorScreen), findsOneWidget);
-    expect(focused(tester, 'shopping-field-new-1'), isTrue);
-    expect(tester.testTextInput.isVisible, isTrue);
-    double top(String value) => tester.getTopLeft(key(value)).dy;
-    expect(top('shopping-field-$rice'), lessThan(top('shopping-field-new-1')));
-    expect(top('shopping-field-new-1'), lessThan(top('shopping-field-$tea')));
+    expect(key('shopping-field-new-1'), findsNothing);
+    expect(
+      find.descendant(of: key('shopping'), matching: find.byType(TextField)),
+      findsNWidgets(rows.length),
+    );
+    for (final row in rows) {
+      expect(focused(tester, row), isFalse, reason: row);
+    }
+    expect(tester.testTextInput.isVisible, isFalse);
     await tester.pageBack();
     await tester.pumpAndSettle();
     expect(store.allEntries(), hasLength(count));
-    // A Line's words open the list as it is.
-    await tap(tester, key('shopping-line-$rice'));
-    expect(key('shopping-field-new-2'), findsNothing);
   });
 
   testWidgets('a list chosen off stays off the Agenda', (tester) async {

@@ -1,6 +1,6 @@
 {
-  "now": "2026-01-01T10:01:15.000Z",
-  "system": "You answer questions about the user's own Notes in Old Brain Fix, a memory aid, and about the app itself. First decide which of the two the question is about.\nA question about the app itself, such as \"What can you do for me?\" or how something works, is not about the Notes: never call find_notes for it. Call read_guide with {}, then with the page that fits, then with its box that fits. Answer briefly from the guide only, linking the box you used with the address read_guide gives.\nDo these steps for every other question, which is about the Notes:\n1. Call find_notes first, always, before you answer. Give it the main words of the question one by one, such as {\"words\": [\"dentist\", \"appointment\"]}, then search again with synonyms and other spellings in the language of the question. Use list_new for what came in since a time, and list_notes for the titles of the Notes in an Area or Topic, of the Unsorted ones or of all. Use read_tally_entries with the id of a Tally for what it counted.\n2. Call read_note with the id of every Note you want to use. What find_notes and list_new show is not enough; only read_note counts. A Note an earlier answer named counts only once you read it again in this question.\n3. Answer briefly and only from the Notes you read with read_note in this question, never from general knowledge or a guess. The Areas, Topics, titles, tags, Tally entries, Routines and check-offs the other tools list count too.\n4. Link the Note of every statement as a Markdown link: its title as the label, oldbrainfix://note/ and its id as the address. A link to a Note you did not read with read_note is removed.\n5. Only when you searched and found nothing about it, answer only \"That's not in your Notes\", translated into the language of the question.\nExample: the question is \"When is the dentist?\". You call find_notes with words [\"dentist\", \"doctor\"]. It finds the Note note:3f2a titled \"Dentist\". You call read_note with id \"note:3f2a\". It says \"Dentist on Friday at 9:00\". You answer: \"On Friday at 9:00, see [Dentist](oldbrainfix://note/note:3f2a).\"\nAnswer in the language of the question. Change something only when the user asks for it, such as filing what is new into Areas and Topics or adding tags to a text. Every change waits for the user's review in the app, so say what you changed and that it waits for review, linking only the Notes you read. Notes the user hid from the AI do not exist for you.",
+  "now": "2026-01-01T10:04:52.000Z",
+  "system": "You answer questions about the user's own Notes in Old Brain Fix, a memory aid, and about the app itself. First decide which of the two the question is about.\nA question about the app itself, such as \"What can you do for me?\" or how something works, is not about the Notes: never call find_notes for it. Call read_guide with {}, then with the page that fits, then with its box that fits; when that box does not answer in enough detail, call read_compendium with the same page and box. Answer briefly from the guide only, linking the box you used with the address read_guide gives.\nDo these steps for every other question, which is about the Notes:\n1. Call find_notes first, always, before you answer. Give it the main words of the question one by one, such as {\"words\": [\"dentist\", \"appointment\"]}, then search again with synonyms and other spellings in the language of the question. Use list_new for what came in since a time, and list_notes for the titles of the Notes in an Area or Topic, of the Unsorted ones or of all. Use read_tally_entries with the id of a Tally for what it counted.\n2. Call read_note with the id of every Note you want to use. What find_notes and list_new show is not enough; only read_note counts. A Note an earlier answer named counts only once you read it again in this question.\n3. Answer briefly and only from the Notes you read with read_note in this question, never from general knowledge or a guess. The Areas, Topics, titles, tags, Tally entries, Routines and check-offs the other tools list count too.\n4. Link the Note of every statement as a Markdown link: its title as the label, oldbrainfix://note/ and its id as the address. A link to a Note you did not read with read_note is removed.\n5. Only when you searched and found nothing about it, answer only \"That's not in your Notes\", translated into the language of the question.\nExample: the question is \"When is the dentist?\". You call find_notes with words [\"dentist\", \"doctor\"]. It finds the Note note:3f2a titled \"Dentist\". You call read_note with id \"note:3f2a\". It says \"Dentist on Friday at 9:00\". You answer: \"On Friday at 9:00, see [Dentist](oldbrainfix://note/note:3f2a).\"\nAnswer in the language of the question. Change something only when the user asks for it, such as filing what is new into Areas and Topics or adding tags to a text. To change a Note, find it with find_notes and read it with read_note first, then give the change tool the id they showed; never make up an id. Every change waits for the user's review in the app, so say what you changed and that it waits for review, linking only the Notes you read. Notes the user hid from the AI do not exist for you.",
   "tools": [
     {
       "description": "Captures a new Note, filed into an Area or Topic when one is given. Its text is formatted text (textFormat markdown) unless plain is asked for: links, such as [title](oldbrainfix://note/<id>) to another Note, and formatting work only in formatted text, and show as written in a plain one.",
@@ -115,7 +115,7 @@
       "name": "file_note"
     },
     {
-      "description": "Merges one Note into another of its kind: it becomes a Section of the other and leaves every list. A plain Note merges into a plain Note, of any text format; a checklist into a checklist and a shoppingList into a shoppingList, which takes its Lines, a name the shoppingList has already not twice. A tally and a session never merge, nor two Notes of different kinds, and a login never merges here, neither way.",
+      "description": "Merges one Note into another of its kind: it becomes a Section of the other and leaves every list. A plain Note merges into a plain Note, of any text format, and into a checklist or a shoppingList, each line of its text becoming a Line; a checklist or a shoppingList into a checklist or a shoppingList, which takes its Lines, flat in a shoppingList; into a shoppingList a name it has already never twice. A tally and a session never merge, nor other Notes of different kinds, and a login never merges here, neither way.",
       "inputSchema": {
         "properties": {
           "id": {
@@ -184,6 +184,27 @@
         "type": "object"
       },
       "name": "set_text_format"
+    },
+    {
+      "description": "Sets the language a Note's Code text is coloured by (obf-1036), as the text format badge picks it: one of the grammars list_code_languages names, by its scope such as source.rust, or an empty text for none. The text stays as written; only a Note whose text is code takes one.",
+      "inputSchema": {
+        "properties": {
+          "id": {
+            "description": "The id of the Note",
+            "type": "string"
+          },
+          "language": {
+            "description": "The grammar's scope, such as source.rust; empty for none",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "language"
+        ],
+        "type": "object"
+      },
+      "name": "set_code_language"
     },
     {
       "description": "Removes one captured detail from the Capture Context of a Note or Section: where it was captured (place), the calendar events running (event), the Bluetooth devices connected (device) or the app it was shared in from (app). The capture time and the other details stay.",
@@ -622,6 +643,617 @@
       "name": "restore_routine"
     },
     {
+      "description": "Makes a Note a Tally with the fields given, which takes it out of Unsorted, with its bar length and its number of sets when given. A Checklist or Shopping List is never a Tally.",
+      "inputSchema": {
+        "properties": {
+          "bar": {
+            "description": "How long a bar of its charts is; its targets count per bar. A day when never set",
+            "enum": [
+              "day",
+              "week",
+              "month",
+              "year"
+            ],
+            "type": "string"
+          },
+          "sets": {
+            "description": "How many sets an entry starts with, 1 to 99: above 1 an entry holds that many sets, each a row across its number fields, such as 60 kg × 10 three times; 1 for none. 1 when never set",
+            "type": "integer"
+          },
+          "fields": {
+            "description": "At least one field",
+            "items": {
+              "properties": {
+                "check": {
+                  "description": "A Check field: a box per entry, a tick counting as 1, summed; it has no unit and no rule, and stays a Check field. A number field when left out",
+                  "type": "boolean"
+                },
+                "name": {
+                  "description": "The field's name, such as Push-ups",
+                  "type": "string"
+                },
+                "rule": {
+                  "description": "How the sets of an entry and a bar with several entries count: their sum or the largest; by the kind of unit when left out",
+                  "enum": [
+                    "sum",
+                    "max"
+                  ],
+                  "type": "string"
+                },
+                "target": {
+                  "description": "The target per bar of the Tally's charts (a day, week, month or year, as the Tally's bar says), in the field's unit; none when left out",
+                  "type": "number"
+                },
+                "unit": {
+                  "description": "The unit: one the app knows (kg, g, km, m, cm, km/h, °C, °, h, min, s) or any word; none when left out",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "name"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "id": {
+            "description": "The id of the Note",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "fields"
+        ],
+        "type": "object"
+      },
+      "name": "make_tally"
+    },
+    {
+      "description": "Sets a Tally's bar length or its number of sets; what is left out stays.",
+      "inputSchema": {
+        "properties": {
+          "bar": {
+            "description": "How long a bar of its charts is; its targets count per bar. A day when never set",
+            "enum": [
+              "day",
+              "week",
+              "month",
+              "year"
+            ],
+            "type": "string"
+          },
+          "sets": {
+            "description": "How many sets an entry starts with, 1 to 99: above 1 an entry holds that many sets, each a row across its number fields, such as 60 kg × 10 three times; 1 for none. 1 when never set",
+            "type": "integer"
+          },
+          "id": {
+            "description": "The id of the Note",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "name": "set_tally"
+    },
+    {
+      "description": "Adds a field to a Tally, a number or a Check field, or makes a Note a Tally with its first field.",
+      "inputSchema": {
+        "properties": {
+          "check": {
+            "description": "A Check field: a box per entry, a tick counting as 1, summed; it has no unit and no rule, and stays a Check field. A number field when left out",
+            "type": "boolean"
+          },
+          "name": {
+            "description": "The field's name, such as Push-ups",
+            "type": "string"
+          },
+          "rule": {
+            "description": "How the sets of an entry and a bar with several entries count: their sum or the largest; by the kind of unit when left out",
+            "enum": [
+              "sum",
+              "max"
+            ],
+            "type": "string"
+          },
+          "target": {
+            "description": "The target per bar of the Tally's charts (a day, week, month or year, as the Tally's bar says), in the field's unit; none when left out",
+            "type": "number"
+          },
+          "unit": {
+            "description": "The unit: one the app knows (kg, g, km, m, cm, km/h, °C, °, h, min, s) or any word; none when left out",
+            "type": "string"
+          },
+          "id": {
+            "description": "The id of the Note",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "type": "object"
+      },
+      "name": "add_tally_field"
+    },
+    {
+      "description": "Renames a field of a Tally.",
+      "inputSchema": {
+        "properties": {
+          "field": {
+            "description": "The id of the field",
+            "type": "string"
+          },
+          "id": {
+            "description": "The id of the Note",
+            "type": "string"
+          },
+          "name": {
+            "description": "The new name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "field",
+          "name"
+        ],
+        "type": "object"
+      },
+      "name": "rename_tally_field"
+    },
+    {
+      "description": "Sets the unit, the target or the rule of a field of a Tally; what is left out stays. A unit of another kind is refused while entries hold values for the field, and a Check field takes only a target.",
+      "inputSchema": {
+        "properties": {
+          "field": {
+            "description": "The id of the field",
+            "type": "string"
+          },
+          "id": {
+            "description": "The id of the Note",
+            "type": "string"
+          },
+          "rule": {
+            "enum": [
+              "sum",
+              "max"
+            ],
+            "type": "string"
+          },
+          "target": {
+            "description": "The target per bar of the Tally's charts in the field's unit, or null for none",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "unit": {
+            "description": "The new unit",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "field"
+        ],
+        "type": "object"
+      },
+      "name": "set_tally_field"
+    },
+    {
+      "description": "Removes a field from a Tally. The values its entries hold stay, and it can be brought back on the screen.",
+      "inputSchema": {
+        "properties": {
+          "field": {
+            "description": "The id of the field",
+            "type": "string"
+          },
+          "id": {
+            "description": "The id of the Note",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "field"
+        ],
+        "type": "object"
+      },
+      "name": "remove_tally_field"
+    },
+    {
+      "description": "Sets up a Note as a Session, which picks Tallies from its pool for each Occurrence of every Routine and Reminder of the Note: a plain Note by its id, or a new Note with the text given. With a schedule (start and times) it also spawns a Routine that runs it; without one the Session runs on no Agenda until add_routine gives the Note one.",
+      "inputSchema": {
+        "properties": {
+          "rule": {
+            "description": "How it repeats, as an RFC 5545 RRULE such as FREQ=DAILY or FREQ=WEEKLY;BYDAY=MO,TH; left out for a Reminder, which happens once",
+            "type": "string"
+          },
+          "start": {
+            "description": "The first day, YYYY-MM-DD",
+            "type": "string"
+          },
+          "times": {
+            "description": "The times of day, HH:MM in 24 hours; empty for all day",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "count": {
+            "description": "How many Tallies an Occurrence picks, 1 to 99",
+            "type": "integer"
+          },
+          "note": {
+            "description": "The id of the plain Note to set up",
+            "type": "string"
+          },
+          "picking": {
+            "description": "How it picks: random, rolling (through the pool in its order) or least (the fewest entries first); rolling when left out",
+            "enum": [
+              "random",
+              "rolling",
+              "least"
+            ],
+            "type": "string"
+          },
+          "pool": {
+            "description": "The Notes of the Tallies it picks from, in the order Rolling goes through them",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "text": {
+            "description": "The text of a new Note to set up, when no note is given",
+            "type": "string"
+          }
+        },
+        "required": [
+          "pool"
+        ],
+        "type": "object"
+      },
+      "name": "make_session"
+    },
+    {
+      "description": "Changes the setup of a Session's Note, for every Routine that runs it: its pool, count, picking rule or the count of single weekdays; what is left out stays. The schedules are its Routines', changed with reschedule_routine.",
+      "inputSchema": {
+        "properties": {
+          "count": {
+            "description": "How many Tallies an Occurrence picks, 1 to 99",
+            "type": "integer"
+          },
+          "id": {
+            "description": "The id of the Session's Note",
+            "type": "string"
+          },
+          "picking": {
+            "description": "How it picks: random, rolling (through the pool in its order) or least (the fewest entries first); rolling when left out",
+            "enum": [
+              "random",
+              "rolling",
+              "least"
+            ],
+            "type": "string"
+          },
+          "pool": {
+            "description": "The Notes of the Tallies it picks from, in the order Rolling goes through them",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "weekdayCounts": {
+            "additionalProperties": {
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "description": "The count of single weekdays, 1 for Monday to 7 for Sunday, such as {\"6\": 2}; null takes a weekday's own count away",
+            "type": "object"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "name": "set_session"
+    },
+    {
+      "description": "Makes a Note a Checklist or a Shopping List: every line not blank becomes a Line, on a Checklist under the line above when it starts with a space, but a first line that looks like a heading, a Markdown heading (\"# Weekly\", any level) or a line ending in \":\", stays as the list's name, a heading without its \"#\"; without one the list has no name. A text with a line marked \"✓ \" is refused, as that Line would be checked.",
+      "inputSchema": {
+        "properties": {
+          "id": {
+            "description": "The id of the Note",
+            "type": "string"
+          },
+          "list": {
+            "enum": [
+              "checklist",
+              "shoppingList"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "list"
+        ],
+        "type": "object"
+      },
+      "name": "make_list"
+    },
+    {
+      "description": "Turns a Checklist or Shopping List back into a plain Note: every Line becomes a line of its text.",
+      "inputSchema": {
+        "properties": {
+          "id": {
+            "description": "The id of the Note",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "name": "list_to_plain"
+    },
+    {
+      "description": "Makes a Checklist a Shopping List, or a Shopping List a Checklist: its Lines that show carry over in their order, at the top, each with the reappear time of a new Line; the text stays. A list with a checked or struck Line is refused, as that Line would be checked again.",
+      "inputSchema": {
+        "properties": {
+          "id": {
+            "description": "The id of the Note",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "name": "switch_list"
+    },
+    {
+      "description": "Adds a Line to a Checklist, at the end or at a place, or to the end of a Shopping List. On a Shopping List a name it holds already adds nothing; one that is checked is refused, as adding it would bring it back.",
+      "inputSchema": {
+        "properties": {
+          "at": {
+            "description": "Checklist only: its place among the Lines, from 0; at the end when left out",
+            "type": "integer"
+          },
+          "id": {
+            "description": "The id of the Note",
+            "type": "string"
+          },
+          "text": {
+            "description": "The Line's text",
+            "type": "string"
+          },
+          "under": {
+            "description": "Checklist only: in the group of the Line above",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "text"
+        ],
+        "type": "object"
+      },
+      "name": "add_line"
+    },
+    {
+      "description": "Renames a Line of a Checklist or Shopping List.",
+      "inputSchema": {
+        "properties": {
+          "id": {
+            "description": "The id of the Line",
+            "type": "string"
+          },
+          "text": {
+            "description": "The new text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "text"
+        ],
+        "type": "object"
+      },
+      "name": "rename_line"
+    },
+    {
+      "description": "Moves a Line of a Checklist, with its group, to just before another Line, or to the end. A single Line put before a Line of a group joins that group. On a Shopping List an open Line moves to just before another open Line, or after the open ones; a struck Line does not move.",
+      "inputSchema": {
+        "properties": {
+          "before": {
+            "description": "The id of the Line it goes before; the end when left out",
+            "type": "string"
+          },
+          "id": {
+            "description": "The id of the Line",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "name": "move_line"
+    },
+    {
+      "description": "Puts a Line of a Checklist into the group of the Line above it, or back to the top.",
+      "inputSchema": {
+        "properties": {
+          "id": {
+            "description": "The id of the Line",
+            "type": "string"
+          },
+          "under": {
+            "description": "true for the group of the Line above, false for the top",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "under"
+        ],
+        "type": "object"
+      },
+      "name": "group_line"
+    },
+    {
+      "description": "Sets how long a Line of a Shopping List stays struck through once checked: none (it stays struck until a time is set), once (gone once checked; what a new Line has), or after a count of days, weeks, months or years (months and years by the calendar, to the last day of a shorter month).",
+      "inputSchema": {
+        "properties": {
+          "id": {
+            "description": "The id of the Line",
+            "type": "string"
+          },
+          "reappear": {
+            "enum": [
+              "none",
+              "once",
+              "after"
+            ],
+            "type": "string"
+          },
+          "count": {
+            "description": "for after: how many of the unit, 1 to 99",
+            "maximum": 99,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "unit": {
+            "description": "for after",
+            "enum": [
+              "day",
+              "week",
+              "month",
+              "year"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "reappear"
+        ],
+        "type": "object"
+      },
+      "name": "set_reappear"
+    },
+    {
+      "description": "Deletes a Line of a Checklist or Shopping List; on a Checklist its group comes up to the top. It can be restored on the screen.",
+      "inputSchema": {
+        "properties": {
+          "id": {
+            "description": "The id of the Line",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "name": "remove_line"
+    },
+    {
+      "description": "Sets how a Shopping List shows on the user's own Agenda, on their own Devices only: off (never), count (one row with the number of its open Lines) or lines (each open Line on a row of its own, and each Line checked today struck through on its row until the day ends, unless agendaHidesChecked). Otherwise a list with no open Line never shows.",
+      "inputSchema": {
+        "properties": {
+          "agenda": {
+            "enum": [
+              "off",
+              "count",
+              "lines"
+            ],
+            "type": "string"
+          },
+          "id": {
+            "description": "The id of the Note",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "agenda"
+        ],
+        "type": "object"
+      },
+      "name": "set_shopping_agenda"
+    },
+    {
+      "description": "Sets how a Checklist without a Routine shows on the user's own Agenda, on their own Devices only: off (never), count (one row with the number of its open Lines) or lines (its name with each open Line under it, the default, and each Line checked today struck through in its place until the day ends, unless agendaHidesChecked). Otherwise a list with no open Line never shows; a Checklist with a Routine shows as its Occurrence instead.",
+      "inputSchema": {
+        "properties": {
+          "agenda": {
+            "enum": [
+              "off",
+              "count",
+              "lines"
+            ],
+            "type": "string"
+          },
+          "id": {
+            "description": "The id of the Note",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "agenda"
+        ],
+        "type": "object"
+      },
+      "name": "set_checklist_agenda"
+    },
+    {
+      "description": "Makes a Frog of a Note: a job with no time, done once, offered on the Agenda to eat one a day. A Note has one open Frog at a time.",
+      "inputSchema": {
+        "properties": {
+          "id": {
+            "description": "The id of the Note",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "name": "make_frog"
+    },
+    {
+      "description": "Turns a Note's open Frog back into a plain Note: the Frog goes to the trash, the Note stays.",
+      "inputSchema": {
+        "properties": {
+          "id": {
+            "description": "The id of the Note",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "name": "frog_to_plain"
+    },
+    {
       "description": "Makes a Note a Login: its lines with a label (user:, pass:, otp:, url:) or an address fill its values, then the values given replace them.",
       "inputSchema": {
         "properties": {
@@ -735,6 +1367,715 @@
         "type": "object"
       },
       "name": "set_favourite"
+    },
+    {
+      "description": "Gives a Note a Relation to another Note, of a kind and with an optional note about it; both Notes show it, read_note lists it under relations. The Note given it holds it, and the kind reads from it to the other: axt.related (the two are related), oldbrainfix.part_of (it is part of the other), oldbrainfix.about (it is about the other), oldbrainfix.met (it met the other), oldbrainfix.follows (it follows the other) or oldbrainfix.holds (it, a Person, holds the other, an Account of a bank account). Refused for a Note in the trash or merged, for the Note itself and where the Note holds a Relation of that kind to the other already.",
+      "inputSchema": {
+        "properties": {
+          "id": {
+            "description": "The id of the Note that holds the Relation",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "axt.related",
+              "oldbrainfix.part_of",
+              "oldbrainfix.about",
+              "oldbrainfix.met",
+              "oldbrainfix.follows",
+              "oldbrainfix.holds"
+            ],
+            "type": "string"
+          },
+          "note": {
+            "description": "A note about the Relation, empty when left out",
+            "type": "string"
+          },
+          "other": {
+            "description": "The id of the other Note",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "other",
+          "kind"
+        ],
+        "type": "object"
+      },
+      "name": "relate_notes"
+    },
+    {
+      "description": "Removes a Relation from both Notes, by its id and the Note that holds it, as read_note lists them: the Note read when holds is true, else the other Note.",
+      "inputSchema": {
+        "properties": {
+          "id": {
+            "description": "The id of the Note that holds the Relation",
+            "type": "string"
+          },
+          "relation": {
+            "description": "The id of the Relation",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "relation"
+        ],
+        "type": "object"
+      },
+      "name": "remove_relation"
+    },
+    {
+      "description": "Sets the order of a Note's parts, the Notes that are part of it, as it shows them below itself as one document; read_note lists them under parts. Give the ids of its parts in the new order; a part left out keeps its place.",
+      "inputSchema": {
+        "properties": {
+          "id": {
+            "description": "The id of the Note the parts are part of",
+            "type": "string"
+          },
+          "parts": {
+            "description": "The ids of its parts in the new order",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "parts"
+        ],
+        "type": "object"
+      },
+      "name": "order_parts"
+    },
+    {
+      "description": "Makes a Note a Person (a contact): its first line stays the name shown and the rest its notes, then the values given are set.",
+      "inputSchema": {
+        "properties": {
+          "addresses": {
+            "description": "Its postal addresses in their order; null or empty for none",
+            "items": {
+              "properties": {
+                "country": {
+                  "description": "The country, such as DE",
+                  "type": "string"
+                },
+                "label": {
+                  "description": "What it is for, such as home or work; may be empty",
+                  "type": "string"
+                },
+                "locality": {
+                  "description": "The city, town or village",
+                  "type": "string"
+                },
+                "postalCode": {
+                  "description": "The postal code",
+                  "type": "string"
+                },
+                "region": {
+                  "description": "The state, province or county",
+                  "type": "string"
+                },
+                "street": {
+                  "description": "The street and house number, further lines after a line break",
+                  "type": "string"
+                }
+              },
+              "type": "object"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "birthday": {
+            "description": "Its birthday: YYYY-MM-DD, or --MM-DD when the year is not known; null or empty for none",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "company": {
+            "description": "The company the person works for; null or empty for none",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "emails": {
+            "description": "Its email addresses in their order; null or empty for none",
+            "items": {
+              "properties": {
+                "label": {
+                  "description": "What it is for, such as home, work or mobile; may be empty",
+                  "type": "string"
+                },
+                "address": {
+                  "description": "The email address",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "address"
+              ],
+              "type": "object"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "familyName": {
+            "description": "The family name; null or empty for none",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "givenName": {
+            "description": "The given name; null or empty for none",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "description": "The id of the Note",
+            "type": "string"
+          },
+          "middleName": {
+            "description": "Further given names; null or empty for none",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "phones": {
+            "description": "Its phone numbers in their order; null or empty for none",
+            "items": {
+              "properties": {
+                "label": {
+                  "description": "What it is for, such as home, work or mobile; may be empty",
+                  "type": "string"
+                },
+                "number": {
+                  "description": "The phone number as written",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "number"
+              ],
+              "type": "object"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "prefix": {
+            "description": "Titles before the name, such as Dr.; null or empty for none",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "role": {
+            "description": "The person's role or job; null or empty for none",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "suffix": {
+            "description": "Additions after the name, such as Jr.; null or empty for none",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "website": {
+            "description": "The person's web address; null or empty for none",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "name": "make_person"
+    },
+    {
+      "description": "Sets a Person's name parts, birthday, phone numbers, email and postal addresses, company, role or website; what is left out stays, a list given replaces the whole list.",
+      "inputSchema": {
+        "properties": {
+          "addresses": {
+            "description": "Its postal addresses in their order; null or empty for none",
+            "items": {
+              "properties": {
+                "country": {
+                  "description": "The country, such as DE",
+                  "type": "string"
+                },
+                "label": {
+                  "description": "What it is for, such as home or work; may be empty",
+                  "type": "string"
+                },
+                "locality": {
+                  "description": "The city, town or village",
+                  "type": "string"
+                },
+                "postalCode": {
+                  "description": "The postal code",
+                  "type": "string"
+                },
+                "region": {
+                  "description": "The state, province or county",
+                  "type": "string"
+                },
+                "street": {
+                  "description": "The street and house number, further lines after a line break",
+                  "type": "string"
+                }
+              },
+              "type": "object"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "birthday": {
+            "description": "Its birthday: YYYY-MM-DD, or --MM-DD when the year is not known; null or empty for none",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "company": {
+            "description": "The company the person works for; null or empty for none",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "emails": {
+            "description": "Its email addresses in their order; null or empty for none",
+            "items": {
+              "properties": {
+                "label": {
+                  "description": "What it is for, such as home, work or mobile; may be empty",
+                  "type": "string"
+                },
+                "address": {
+                  "description": "The email address",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "address"
+              ],
+              "type": "object"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "familyName": {
+            "description": "The family name; null or empty for none",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "givenName": {
+            "description": "The given name; null or empty for none",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "description": "The id of the Note",
+            "type": "string"
+          },
+          "middleName": {
+            "description": "Further given names; null or empty for none",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "phones": {
+            "description": "Its phone numbers in their order; null or empty for none",
+            "items": {
+              "properties": {
+                "label": {
+                  "description": "What it is for, such as home, work or mobile; may be empty",
+                  "type": "string"
+                },
+                "number": {
+                  "description": "The phone number as written",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "number"
+              ],
+              "type": "object"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "prefix": {
+            "description": "Titles before the name, such as Dr.; null or empty for none",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "role": {
+            "description": "The person's role or job; null or empty for none",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "suffix": {
+            "description": "Additions after the name, such as Jr.; null or empty for none",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "website": {
+            "description": "The person's web address; null or empty for none",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "name": "set_person"
+    },
+    {
+      "description": "Joins two Persons that are one person into one (obf-1281): the Person kept (id) takes the other's values where it has none, and the phone numbers, email and postal addresses of both, each once. Where both hold a field differently, picks says which to take: left, the kept Person's and the default, right, the other's, or both, for name and description only (the other's name becomes the first line of the description; both descriptions are kept). The other Person's Routines and Reminders, its Relations and the app links to it move to the kept Person, and it goes to the trash. Read both with read_note first.",
+      "inputSchema": {
+        "properties": {
+          "id": {
+            "description": "The id of the Person to keep",
+            "type": "string"
+          },
+          "other": {
+            "description": "The id of the Person joined into it, then moved to the trash",
+            "type": "string"
+          },
+          "picks": {
+            "description": "Which value to take of each field both hold differently; one left out takes left",
+            "properties": {
+              "name": {
+                "enum": [
+                  "left",
+                  "right",
+                  "both"
+                ],
+                "type": "string"
+              },
+              "description": {
+                "enum": [
+                  "left",
+                  "right",
+                  "both"
+                ],
+                "type": "string"
+              },
+              "prefix": {
+                "enum": [
+                  "left",
+                  "right"
+                ],
+                "type": "string"
+              },
+              "givenName": {
+                "enum": [
+                  "left",
+                  "right"
+                ],
+                "type": "string"
+              },
+              "middleName": {
+                "enum": [
+                  "left",
+                  "right"
+                ],
+                "type": "string"
+              },
+              "familyName": {
+                "enum": [
+                  "left",
+                  "right"
+                ],
+                "type": "string"
+              },
+              "suffix": {
+                "enum": [
+                  "left",
+                  "right"
+                ],
+                "type": "string"
+              },
+              "birthday": {
+                "enum": [
+                  "left",
+                  "right"
+                ],
+                "type": "string"
+              },
+              "company": {
+                "enum": [
+                  "left",
+                  "right"
+                ],
+                "type": "string"
+              },
+              "role": {
+                "enum": [
+                  "left",
+                  "right"
+                ],
+                "type": "string"
+              },
+              "website": {
+                "enum": [
+                  "left",
+                  "right"
+                ],
+                "type": "string"
+              }
+            },
+            "type": [
+              "object",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "other"
+        ],
+        "type": "object"
+      },
+      "name": "join_persons"
+    },
+    {
+      "description": "Makes a Note an Account (a household book) in a currency: its first line stays its name. The currency is fixed once made. iban, bic and holder set its bank details when given. With person, it is someone else's bank account that Person holds by a Relation oldbrainfix.holds: the currency may be left out, and it stays out of the user's Finances.",
+      "inputSchema": {
+        "properties": {
+          "bic": {
+            "description": "The BIC of its bank",
+            "type": "string"
+          },
+          "currency": {
+            "description": "The currency, an ISO 4217 code such as EUR; left out only with person",
+            "type": "string"
+          },
+          "holder": {
+            "description": "The name of its holder as the bank has it",
+            "type": "string"
+          },
+          "iban": {
+            "description": "The IBAN, with or without spaces; one whose check fails is kept and marked",
+            "type": "string"
+          },
+          "id": {
+            "description": "The id of the Note",
+            "type": "string"
+          },
+          "person": {
+            "description": "The id of the Note of the Person who holds it, for someone else's bank account; left out for the user's own",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "name": "make_account"
+    },
+    {
+      "description": "Sets an Account's bank details: its IBAN, its bank's BIC and its holder; what is left out stays, an empty one removes it. Whether it is the user's own is the user's to set.",
+      "inputSchema": {
+        "properties": {
+          "bic": {
+            "description": "The BIC of its bank",
+            "type": "string"
+          },
+          "holder": {
+            "description": "The name of its holder as the bank has it",
+            "type": "string"
+          },
+          "iban": {
+            "description": "The IBAN, with or without spaces; one whose check fails is kept and marked",
+            "type": "string"
+          },
+          "id": {
+            "description": "The id of the Account's Note",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "name": "set_account"
+    },
+    {
+      "description": "Sets the columns the user's CSV bank statements of an Account are imported by, each by its header name as the bank writes it: the date and the amount needed; the payee of money out and of money in, the status and the reference empty or left out for none; the text a list of columns whose values are joined, empty for none. A row whose status is vorgemerkt or pending is left out; every column not set is kept as the transaction's details. The next CSV import of that Account reads the file by them.",
+      "inputSchema": {
+        "properties": {
+          "amount": {
+            "description": "The header name of the column of the amount, money out negative",
+            "type": "string"
+          },
+          "date": {
+            "description": "The header name of the column of the day it counts for",
+            "type": "string"
+          },
+          "note": {
+            "description": "The id of the Account's Note",
+            "type": "string"
+          },
+          "payeeIn": {
+            "description": "The header name of the column of who paid, for money in; empty for none",
+            "type": "string"
+          },
+          "payeeOut": {
+            "description": "The header name of the column of who was paid, for money out; empty for none",
+            "type": "string"
+          },
+          "reference": {
+            "description": "The header name of the column of the bank's reference of the booking; empty for none",
+            "type": "string"
+          },
+          "status": {
+            "description": "The header name of the column of the status, booked or pending; empty for none",
+            "type": "string"
+          },
+          "text": {
+            "description": "The header names of the columns of the purpose or text, in their order; empty for none",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "note",
+          "date",
+          "amount"
+        ],
+        "type": "object"
+      },
+      "name": "set_import_columns"
+    },
+    {
+      "description": "Adds a category to the end of the user's list, its value the name given. Refused for a name the list or Transfer shows already.",
+      "inputSchema": {
+        "properties": {
+          "name": {
+            "description": "The name, one line",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "type": "object"
+      },
+      "name": "add_category"
+    },
+    {
+      "description": "Gives a category of the user's list a new name; the transactions keep it and show the new name.",
+      "inputSchema": {
+        "properties": {
+          "category": {
+            "description": "The category, by its value or name",
+            "type": "string"
+          },
+          "name": {
+            "description": "The new name, one line",
+            "type": "string"
+          }
+        },
+        "required": [
+          "category",
+          "name"
+        ],
+        "type": "object"
+      },
+      "name": "rename_category"
+    },
+    {
+      "description": "Gives a payee a category: every later transaction of that payee, typed or imported, gets it. An empty category removes the payee's rule.",
+      "inputSchema": {
+        "properties": {
+          "category": {
+            "description": "The category, by its value or name, Transfer included; empty to remove the rule",
+            "type": "string"
+          },
+          "payee": {
+            "description": "The payee, such as REWE; case and spaces around it do not count",
+            "type": "string"
+          }
+        },
+        "required": [
+          "payee",
+          "category"
+        ],
+        "type": "object"
+      },
+      "name": "set_payee_rule"
+    },
+    {
+      "description": "Sets up the mailbox the user forwards Mails to: its IMAP server over TLS (host), port and username. The password is never set here: the user types it in the app. A password kept stays while the server and username stay; with another server or username the user types it again. The Mails go into the Area Mail the mailbox has, made with the first Mail.",
+      "inputSchema": {
+        "properties": {
+          "host": {
+            "description": "The IMAP server, such as imap.example.org",
+            "type": "string"
+          },
+          "port": {
+            "description": "The port of IMAP over TLS, 993 when left out",
+            "type": "integer"
+          },
+          "username": {
+            "description": "The username, often the mail address",
+            "type": "string"
+          }
+        },
+        "required": [
+          "host",
+          "username"
+        ],
+        "type": "object"
+      },
+      "name": "set_up_mailbox"
     }
   ],
   "calls": [
@@ -1047,12 +2388,410 @@
       "isError": false
     },
     {
+      "name": "set_code_language",
+      "args": {
+        "id": "note:00000000000000000000000000000012",
+        "language": "source.rust"
+      },
+      "text": "{\"id\":\"note:00000000000000000000000000000012\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "isError": false
+    },
+    {
+      "name": "make_tally",
+      "args": {
+        "id": "note:0000000000000000000000000000001b",
+        "fields": [
+          {
+            "name": "Push-ups",
+            "target": 20
+          },
+          {
+            "name": "Stretched",
+            "check": true
+          }
+        ],
+        "bar": "week",
+        "sets": 3
+      },
+      "text": "{\"fields\":[\"00000000000000000000000000000a0b\",\"00000000000000000000000000000a0c\"],\"id\":\"note:0000000000000000000000000000001b\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "isError": false
+    },
+    {
+      "name": "add_tally_field",
+      "args": {
+        "id": "note:00000000000000000000000000000016",
+        "name": "Rounds"
+      },
+      "text": "{\"field\":\"00000000000000000000000000000a0d\",\"id\":\"note:00000000000000000000000000000016\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "isError": false
+    },
+    {
+      "name": "rename_tally_field",
+      "args": {
+        "id": "note:00000000000000000000000000000013",
+        "field": "00000000000000000000000000000014",
+        "name": "Squats"
+      },
+      "text": "{\"id\":\"note:00000000000000000000000000000013\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "isError": false
+    },
+    {
+      "name": "set_tally_field",
+      "args": {
+        "id": "note:00000000000000000000000000000013",
+        "field": "00000000000000000000000000000014",
+        "target": 30
+      },
+      "text": "{\"id\":\"note:00000000000000000000000000000013\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "isError": false
+    },
+    {
+      "name": "set_tally",
+      "args": {
+        "id": "note:00000000000000000000000000000013",
+        "sets": 2
+      },
+      "text": "{\"id\":\"note:00000000000000000000000000000013\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "isError": false
+    },
+    {
+      "name": "remove_tally_field",
+      "args": {
+        "id": "note:00000000000000000000000000000013",
+        "field": "00000000000000000000000000000015"
+      },
+      "text": "{\"id\":\"note:00000000000000000000000000000013\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "isError": false
+    },
+    {
+      "name": "make_session",
+      "args": {
+        "text": "Core",
+        "pool": [
+          "note:00000000000000000000000000000016",
+          "note:00000000000000000000000000000013"
+        ],
+        "count": 1,
+        "picking": "least",
+        "start": "2026-01-03",
+        "times": [
+          "07:00"
+        ],
+        "rule": "FREQ=WEEKLY;BYDAY=SA"
+      },
+      "text": "{\"id\":\"note:00000000000000000000000000000a0e\",\"pending\":\"kept once the user accepts the AI Task\",\"routine\":\"routine:00000000000000000000000000000a0f\"}",
+      "isError": false
+    },
+    {
+      "name": "set_session",
+      "args": {
+        "id": "note:0000000000000000000000000000001a",
+        "pool": [
+          "note:00000000000000000000000000000016"
+        ],
+        "count": 2,
+        "weekdayCounts": {
+          "6": 1
+        }
+      },
+      "text": "{\"id\":\"note:0000000000000000000000000000001a\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "isError": false
+    },
+    {
+      "name": "make_list",
+      "args": {
+        "id": "note:00000000000000000000000000000029",
+        "list": "checklist"
+      },
+      "text": "{\"id\":\"note:00000000000000000000000000000029\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "isError": false
+    },
+    {
+      "name": "add_line",
+      "args": {
+        "id": "note:00000000000000000000000000000029",
+        "text": "Charger"
+      },
+      "text": "{\"id\":\"note:00000000000000000000000000000029\",\"line\":\"line:00000000000000000000000000000a13\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "isError": false
+    },
+    {
+      "name": "rename_line",
+      "args": {
+        "id": "line:0000000000000000000000000000001f",
+        "text": "Hand saw"
+      },
+      "text": "{\"id\":\"line:0000000000000000000000000000001f\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "isError": false
+    },
+    {
+      "name": "group_line",
+      "args": {
+        "id": "line:00000000000000000000000000000020",
+        "under": true
+      },
+      "text": "{\"id\":\"line:00000000000000000000000000000020\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "isError": false
+    },
+    {
+      "name": "move_line",
+      "args": {
+        "id": "line:0000000000000000000000000000001e"
+      },
+      "text": "{\"id\":\"line:0000000000000000000000000000001e\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "isError": false
+    },
+    {
+      "name": "remove_line",
+      "args": {
+        "id": "line:00000000000000000000000000000021"
+      },
+      "text": "{\"id\":\"line:00000000000000000000000000000021\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "isError": false
+    },
+    {
+      "name": "set_checklist_agenda",
+      "args": {
+        "id": "note:0000000000000000000000000000001c",
+        "agenda": "count"
+      },
+      "text": "{\"id\":\"note:0000000000000000000000000000001c\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "isError": false
+    },
+    {
+      "name": "switch_list",
+      "args": {
+        "id": "note:00000000000000000000000000000022"
+      },
+      "text": "{\"id\":\"note:00000000000000000000000000000022\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "isError": false
+    },
+    {
+      "name": "list_to_plain",
+      "args": {
+        "id": "note:00000000000000000000000000000025"
+      },
+      "text": "{\"id\":\"note:00000000000000000000000000000025\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "isError": false
+    },
+    {
+      "name": "set_reappear",
+      "args": {
+        "id": "line:0000000000000000000000000000002c",
+        "reappear": "after",
+        "count": 2,
+        "unit": "week"
+      },
+      "text": "{\"id\":\"line:0000000000000000000000000000002c\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "isError": false
+    },
+    {
+      "name": "set_shopping_agenda",
+      "args": {
+        "id": "note:0000000000000000000000000000002a",
+        "agenda": "lines"
+      },
+      "text": "{\"id\":\"note:0000000000000000000000000000002a\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "isError": false
+    },
+    {
+      "name": "make_frog",
+      "args": {
+        "id": "note:0000000000000000000000000000002e"
+      },
+      "text": "{\"frog\":\"frog:00000000000000000000000000000a16\",\"id\":\"note:0000000000000000000000000000002e\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "isError": false
+    },
+    {
+      "name": "frog_to_plain",
+      "args": {
+        "id": "note:0000000000000000000000000000002f"
+      },
+      "text": "{\"id\":\"note:0000000000000000000000000000002f\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "isError": false
+    },
+    {
+      "name": "relate_notes",
+      "args": {
+        "id": "note:00000000000000000000000000000032",
+        "other": "note:00000000000000000000000000000031",
+        "kind": "axt.related",
+        "note": "booked"
+      },
+      "text": "{\"id\":\"note:00000000000000000000000000000032\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "isError": false
+    },
+    {
+      "name": "remove_relation",
+      "args": {
+        "id": "note:00000000000000000000000000000033",
+        "relation": "00000000000000000000000000000037"
+      },
+      "text": "{\"id\":\"note:00000000000000000000000000000033\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "isError": false
+    },
+    {
+      "name": "order_parts",
+      "args": {
+        "id": "note:00000000000000000000000000000031",
+        "parts": [
+          "note:00000000000000000000000000000034",
+          "note:00000000000000000000000000000033"
+        ]
+      },
+      "text": "{\"id\":\"note:00000000000000000000000000000031\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "isError": false
+    },
+    {
+      "name": "make_person",
+      "args": {
+        "id": "note:00000000000000000000000000000038",
+        "givenName": "Ada",
+        "familyName": "Lovelace",
+        "birthday": "--12-10",
+        "phones": [
+          {
+            "label": "mobile",
+            "number": "+44 20 1234"
+          }
+        ]
+      },
+      "text": "{\"id\":\"note:00000000000000000000000000000038\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "isError": false
+    },
+    {
+      "name": "set_person",
+      "args": {
+        "id": "note:00000000000000000000000000000039",
+        "addresses": [
+          {
+            "label": "home",
+            "street": "Main Street 1",
+            "postalCode": "10115",
+            "locality": "Berlin",
+            "country": "DE"
+          }
+        ],
+        "emails": [
+          {
+            "address": "charles@example.org"
+          }
+        ]
+      },
+      "text": "{\"id\":\"note:00000000000000000000000000000039\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "isError": false
+    },
+    {
+      "name": "join_persons",
+      "args": {
+        "id": "note:0000000000000000000000000000003b",
+        "other": "note:0000000000000000000000000000003d",
+        "picks": {
+          "name": "left"
+        }
+      },
+      "text": "{\"id\":\"note:0000000000000000000000000000003b\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "isError": false
+    },
+    {
+      "name": "make_account",
+      "args": {
+        "id": "note:00000000000000000000000000000040",
+        "currency": "eur"
+      },
+      "text": "{\"id\":\"note:00000000000000000000000000000040\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "isError": false
+    },
+    {
+      "name": "make_account",
+      "args": {
+        "id": "note:00000000000000000000000000000043",
+        "person": "note:00000000000000000000000000000039",
+        "iban": "de89 3704 0044 0532 0130 00",
+        "bic": "COBADEFFXXX",
+        "holder": "Charles Babbage"
+      },
+      "text": "{\"id\":\"note:00000000000000000000000000000043\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "isError": false
+    },
+    {
+      "name": "set_account",
+      "args": {
+        "id": "note:00000000000000000000000000000041",
+        "iban": "GB82 WEST 1234 5698 7654 32",
+        "holder": "Ada"
+      },
+      "text": "{\"id\":\"note:00000000000000000000000000000041\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "isError": false
+    },
+    {
+      "name": "set_import_columns",
+      "args": {
+        "note": "note:00000000000000000000000000000041",
+        "date": "Buchungstag",
+        "amount": "Betrag",
+        "payeeOut": "Empfänger",
+        "payeeIn": "Auftraggeber",
+        "text": [
+          "Verwendungszweck",
+          "Buchungstext"
+        ],
+        "status": "Status",
+        "reference": "Kundenreferenz"
+      },
+      "text": "{\"columns\":{\"amount\":\"Betrag\",\"date\":\"Buchungstag\",\"payeeIn\":\"Auftraggeber\",\"payeeOut\":\"Empfänger\",\"reference\":\"Kundenreferenz\",\"status\":\"Status\",\"text\":[\"Verwendungszweck\",\"Buchungstext\"]},\"note\":\"note:00000000000000000000000000000041\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "isError": false
+    },
+    {
+      "name": "add_category",
+      "args": {
+        "name": "Pets"
+      },
+      "text": "{\"category\":\"Pets\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "isError": false
+    },
+    {
+      "name": "add_category",
+      "args": {
+        "name": "Garden"
+      },
+      "text": "{\"category\":\"Garden\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "isError": false
+    },
+    {
+      "name": "rename_category",
+      "args": {
+        "category": "Pets",
+        "name": "Animals"
+      },
+      "text": "{\"category\":\"Pets\",\"name\":\"Animals\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "isError": false
+    },
+    {
+      "name": "set_payee_rule",
+      "args": {
+        "payee": "REWE",
+        "category": "Food"
+      },
+      "text": "{\"category\":\"oldbrainfix.food\",\"payee\":\"rewe\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "isError": false
+    },
+    {
+      "name": "set_up_mailbox",
+      "args": {
+        "host": "imap.example.org",
+        "username": "ada@example.org"
+      },
+      "text": "{\"hasPassword\":false,\"host\":\"imap.example.org\",\"pending\":\"kept once the user accepts the AI Task\",\"port\":993,\"username\":\"ada@example.org\"}",
+      "isError": false
+    },
+    {
       "name": "edit_note",
       "args": {
         "id": "note:00000000000000000000000000000010",
         "text": "Fine"
       },
-      "text": "not a Note: note:00000000000000000000000000000010",
+      "text": "not a Note: note:00000000000000000000000000000010; find_notes finds its id",
       "isError": true
     },
     {
@@ -1134,6 +2873,134 @@
       "isError": true
     },
     {
+      "name": "set_code_language",
+      "args": {
+        "id": "note:00000000000000000000000000000006",
+        "language": "source.rust"
+      },
+      "text": "the text of note:00000000000000000000000000000006 is not code: set_text_format makes it code first",
+      "isError": true
+    },
+    {
+      "name": "make_tally",
+      "args": {
+        "id": "note:00000000000000000000000000000010",
+        "fields": [
+          {
+            "name": "Iron"
+          }
+        ]
+      },
+      "text": "not a Note: note:00000000000000000000000000000010; find_notes finds its id",
+      "isError": true
+    },
+    {
+      "name": "make_session",
+      "args": {
+        "pool": []
+      },
+      "text": "a note or a text is needed",
+      "isError": true
+    },
+    {
+      "name": "set_person",
+      "args": {
+        "id": "note:00000000000000000000000000000006",
+        "givenName": "Milk"
+      },
+      "text": "not a Person: note:00000000000000000000000000000006; make_person makes one",
+      "isError": true
+    },
+    {
+      "name": "join_persons",
+      "args": {
+        "id": "note:0000000000000000000000000000003b",
+        "other": "note:0000000000000000000000000000003b"
+      },
+      "text": "note:0000000000000000000000000000003b may not be joined into note:0000000000000000000000000000003b: two Persons in the lists that may be changed here, in one Area or neither in a Shared Area",
+      "isError": true
+    },
+    {
+      "name": "relate_notes",
+      "args": {
+        "id": "note:00000000000000000000000000000032",
+        "other": "note:00000000000000000000000000000010",
+        "kind": "axt.related"
+      },
+      "text": "may not be related: note:00000000000000000000000000000010",
+      "isError": true
+    },
+    {
+      "name": "set_import_columns",
+      "args": {
+        "note": "note:00000000000000000000000000000006",
+        "date": "Datum",
+        "amount": "Betrag"
+      },
+      "text": "not an Account: note:00000000000000000000000000000006",
+      "isError": true
+    },
+    {
+      "name": "make_account",
+      "args": {
+        "id": "note:0000000000000000000000000000002e"
+      },
+      "text": "currency is missing; an ISO 4217 code such as EUR",
+      "isError": true
+    },
+    {
+      "name": "make_account",
+      "args": {
+        "id": "note:0000000000000000000000000000002e",
+        "person": "note:00000000000000000000000000000006"
+      },
+      "text": "not a Person: note:00000000000000000000000000000006",
+      "isError": true
+    },
+    {
+      "name": "set_account",
+      "args": {
+        "id": "note:00000000000000000000000000000041"
+      },
+      "text": "nothing to set: give iban, bic, holder",
+      "isError": true
+    },
+    {
+      "name": "set_account",
+      "args": {
+        "id": "note:00000000000000000000000000000006",
+        "iban": "DE89"
+      },
+      "text": "not an Account: note:00000000000000000000000000000006; make_account makes one",
+      "isError": true
+    },
+    {
+      "name": "add_category",
+      "args": {
+        "name": "Garden"
+      },
+      "text": "{\"category\":\"Garden\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "isError": false
+    },
+    {
+      "name": "set_reappear",
+      "args": {
+        "id": "line:0000000000000000000000000000001e",
+        "reappear": "once"
+      },
+      "text": "not a Line of a Shopping List: line:0000000000000000000000000000001e",
+      "isError": true
+    },
+    {
+      "name": "set_up_mailbox",
+      "args": {
+        "host": "imap example",
+        "username": "ada"
+      },
+      "text": "a host holds no blanks",
+      "isError": true
+    },
+    {
       "name": "send_note",
       "args": {
         "id": "note:00000000000000000000000000000006"
@@ -1145,516 +3012,1412 @@
   "task": "00000000000000000000000000000a01",
   "changes": [
     {
-      "date": "2026-01-01T10:01:15.000Z",
+      "date": "2026-01-01T10:04:52.000Z",
       "entity": "note:00000000000000000000000000000a02",
       "field": "$type",
-      "made": "2026-01-01T10:01:15.000Z",
-      "mark": 62,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "note"
     },
     {
-      "date": "2026-01-01T10:01:15.000Z",
+      "date": "2026-01-01T10:04:52.000Z",
       "entity": "note:00000000000000000000000000000a02",
       "field": "captured",
-      "made": "2026-01-01T10:01:15.000Z",
-      "mark": 62,
-      "value": "2026-01-01T10:01:15.000Z"
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "2026-01-01T10:04:52.000Z"
     },
     {
-      "date": "2026-01-01T10:01:15.000Z",
+      "date": "2026-01-01T10:04:52.000Z",
       "entity": "note:00000000000000000000000000000a02",
       "field": "text",
-      "made": "2026-01-01T10:01:15.000Z",
-      "mark": 62,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "{\"format\":\"markdown\",\"text\":\"Call the bank\\nabout the card\"}"
     },
     {
-      "date": "2026-01-01T10:01:15.000Z",
+      "date": "2026-01-01T10:04:52.000Z",
       "entity": "note:00000000000000000000000000000a03",
       "field": "$type",
-      "made": "2026-01-01T10:01:15.000Z",
-      "mark": 62,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "note"
     },
     {
-      "date": "2026-01-01T10:01:15.000Z",
+      "date": "2026-01-01T10:04:52.000Z",
       "entity": "note:00000000000000000000000000000a03",
       "field": "captured",
-      "made": "2026-01-01T10:01:15.000Z",
-      "mark": 62,
-      "value": "2026-01-01T10:01:15.000Z"
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "2026-01-01T10:04:52.000Z"
     },
     {
-      "date": "2026-01-01T10:01:15.000Z",
+      "date": "2026-01-01T10:04:52.000Z",
       "entity": "note:00000000000000000000000000000a03",
       "field": "text",
-      "made": "2026-01-01T10:01:15.000Z",
-      "mark": 62,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "{\"format\":\"plain\",\"text\":\"Seeds\"}"
     },
     {
-      "date": "2026-01-01T10:01:15.000Z",
+      "date": "2026-01-01T10:04:52.000Z",
       "entity": "note:00000000000000000000000000000a03",
       "field": "place",
-      "made": "2026-01-01T10:01:15.000Z",
-      "mark": 62,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "topic:00000000000000000000000000000002"
     },
     {
       "date": null,
       "entity": "note:00000000000000000000000000000006",
       "field": "text",
-      "made": "2026-01-01T10:01:15.000Z",
-      "mark": 62,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "{\"format\":\"plain\",\"text\":\"Milk\\nOat milk, two litres\"}"
     },
     {
-      "date": "2026-01-01T10:01:15.000Z",
+      "date": "2026-01-01T10:04:52.000Z",
       "entity": "section:00000000000000000000000000000a04",
       "field": "$type",
-      "made": "2026-01-01T10:01:15.000Z",
-      "mark": 62,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "section"
     },
     {
-      "date": "2026-01-01T10:01:15.000Z",
+      "date": "2026-01-01T10:04:52.000Z",
       "entity": "section:00000000000000000000000000000a04",
       "field": "note",
-      "made": "2026-01-01T10:01:15.000Z",
-      "mark": 62,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "note:00000000000000000000000000000006"
     },
     {
-      "date": "2026-01-01T10:01:15.000Z",
+      "date": "2026-01-01T10:04:52.000Z",
       "entity": "section:00000000000000000000000000000a04",
       "field": "captured",
-      "made": "2026-01-01T10:01:15.000Z",
-      "mark": 62,
-      "value": "2026-01-01T10:01:15.000Z"
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "2026-01-01T10:04:52.000Z"
     },
     {
-      "date": "2026-01-01T10:01:15.000Z",
+      "date": "2026-01-01T10:04:52.000Z",
       "entity": "section:00000000000000000000000000000a04",
       "field": "text",
-      "made": "2026-01-01T10:01:15.000Z",
-      "mark": 62,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "{\"format\":\"plain\",\"text\":\"Or soy\"}"
     },
     {
       "date": null,
       "entity": "section:00000000000000000000000000000008",
       "field": "text",
-      "made": "2026-01-01T10:01:15.000Z",
-      "mark": 62,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "{\"format\":\"plain\",\"text\":\"Friday at 9:00\"}"
     },
     {
       "date": null,
       "entity": "note:00000000000000000000000000000007",
       "field": "place",
-      "made": "2026-01-01T10:01:15.000Z",
-      "mark": 62,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "area:00000000000000000000000000000003"
     },
     {
       "date": null,
       "entity": "note:0000000000000000000000000000000a",
       "field": "merged",
-      "made": "2026-01-01T10:01:15.000Z",
-      "mark": 62,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "note:00000000000000000000000000000009"
     },
     {
       "date": null,
       "entity": "note:00000000000000000000000000000007",
       "field": "importance",
-      "made": "2026-01-01T10:01:15.000Z",
-      "mark": 62,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "important"
     },
     {
       "date": null,
       "entity": "note:00000000000000000000000000000006",
       "field": "text",
-      "made": "2026-01-01T10:01:15.000Z",
-      "mark": 62,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "{\"format\":\"markdown\",\"text\":\"Milk\\nOat milk, two litres\"}"
     },
     {
       "date": null,
       "entity": "note:00000000000000000000000000000007",
       "field": "location",
-      "made": "2026-01-01T10:01:15.000Z",
-      "mark": 62,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": null
     },
     {
       "date": null,
       "entity": "note:0000000000000000000000000000000f",
       "field": "trashed",
-      "made": "2026-01-01T10:01:15.000Z",
-      "mark": 62,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": null
     },
     {
       "date": null,
       "entity": "area:00000000000000000000000000000a05",
       "field": "$type",
-      "made": "2026-01-01T10:01:15.000Z",
-      "mark": 62,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "area"
     },
     {
       "date": null,
       "entity": "area:00000000000000000000000000000a05",
       "field": "name",
-      "made": "2026-01-01T10:01:15.000Z",
-      "mark": 62,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "Car"
     },
     {
       "date": null,
       "entity": "topic:00000000000000000000000000000a06",
       "field": "$type",
-      "made": "2026-01-01T10:01:15.000Z",
-      "mark": 62,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "topic"
     },
     {
       "date": null,
       "entity": "topic:00000000000000000000000000000a06",
       "field": "area",
-      "made": "2026-01-01T10:01:15.000Z",
-      "mark": 62,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "area:00000000000000000000000000000003"
     },
     {
       "date": null,
       "entity": "topic:00000000000000000000000000000a06",
       "field": "name",
-      "made": "2026-01-01T10:01:15.000Z",
-      "mark": 62,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "Teeth"
     },
     {
       "date": null,
       "entity": "topic:00000000000000000000000000000002",
       "field": "name",
-      "made": "2026-01-01T10:01:15.000Z",
-      "mark": 62,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "Backyard"
     },
     {
       "date": null,
       "entity": "area:00000000000000000000000000000003",
       "field": "colour",
-      "made": "2026-01-01T10:01:15.000Z",
-      "mark": 62,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "green"
     },
     {
       "date": null,
       "entity": "area:00000000000000000000000000000003",
       "field": "icon",
-      "made": "2026-01-01T10:01:15.000Z",
-      "mark": 62,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "health"
     },
     {
       "date": null,
       "entity": "topic:00000000000000000000000000000002",
       "field": "icon",
-      "made": "2026-01-01T10:01:15.000Z",
-      "mark": 62,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "garden"
     },
     {
       "date": null,
       "entity": "area:00000000000000000000000000000004",
       "field": "$type",
-      "made": "2026-01-01T10:01:15.000Z",
-      "mark": 62,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": null
     },
     {
       "date": null,
       "entity": "routine:00000000000000000000000000000a07",
       "field": "$type",
-      "made": "2026-01-01T10:01:15.000Z",
-      "mark": 62,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "routine"
     },
     {
       "date": null,
       "entity": "routine:00000000000000000000000000000a07",
       "field": "note",
-      "made": "2026-01-01T10:01:15.000Z",
-      "mark": 62,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "note:00000000000000000000000000000007"
     },
     {
       "date": null,
       "entity": "routine:00000000000000000000000000000a07",
       "field": "start",
-      "made": "2026-01-01T10:01:15.000Z",
-      "mark": 62,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "2026-01-09"
     },
     {
       "date": null,
       "entity": "routine:00000000000000000000000000000a07",
       "field": "times",
-      "made": "2026-01-01T10:01:15.000Z",
-      "mark": 62,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "09:00"
     },
     {
       "date": null,
       "entity": "routine:00000000000000000000000000000a07",
       "field": "rule",
-      "made": "2026-01-01T10:01:15.000Z",
-      "mark": 62,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": null
     },
     {
       "date": null,
       "entity": "note:00000000000000000000000000000007",
       "field": "spawned",
-      "made": "2026-01-01T10:01:15.000Z",
-      "mark": 62,
-      "value": "2026-01-01T10:01:15.000Z"
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "2026-01-01T10:04:52.000Z"
     },
     {
-      "date": "2026-01-01T10:01:15.000Z",
+      "date": "2026-01-01T10:04:52.000Z",
       "entity": "note:00000000000000000000000000000a08",
       "field": "$type",
-      "made": "2026-01-01T10:01:15.000Z",
-      "mark": 62,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "note"
     },
     {
-      "date": "2026-01-01T10:01:15.000Z",
+      "date": "2026-01-01T10:04:52.000Z",
       "entity": "note:00000000000000000000000000000a08",
       "field": "captured",
-      "made": "2026-01-01T10:01:15.000Z",
-      "mark": 62,
-      "value": "2026-01-01T10:01:15.000Z"
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "2026-01-01T10:04:52.000Z"
     },
     {
-      "date": "2026-01-01T10:01:15.000Z",
+      "date": "2026-01-01T10:04:52.000Z",
       "entity": "note:00000000000000000000000000000a08",
       "field": "text",
-      "made": "2026-01-01T10:01:15.000Z",
-      "mark": 62,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "{\"format\":\"plain\",\"text\":\"Water the plants\"}"
     },
     {
       "date": null,
       "entity": "routine:00000000000000000000000000000a09",
       "field": "$type",
-      "made": "2026-01-01T10:01:15.000Z",
-      "mark": 62,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "routine"
     },
     {
       "date": null,
       "entity": "routine:00000000000000000000000000000a09",
       "field": "note",
-      "made": "2026-01-01T10:01:15.000Z",
-      "mark": 62,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "note:00000000000000000000000000000a08"
     },
     {
       "date": null,
       "entity": "routine:00000000000000000000000000000a09",
       "field": "start",
-      "made": "2026-01-01T10:01:15.000Z",
-      "mark": 62,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "2026-01-02"
     },
     {
       "date": null,
       "entity": "routine:00000000000000000000000000000a09",
       "field": "times",
-      "made": "2026-01-01T10:01:15.000Z",
-      "mark": 62,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": ""
     },
     {
       "date": null,
       "entity": "routine:00000000000000000000000000000a09",
       "field": "rule",
-      "made": "2026-01-01T10:01:15.000Z",
-      "mark": 62,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "FREQ=WEEKLY;BYDAY=SA"
     },
     {
       "date": null,
       "entity": "note:00000000000000000000000000000a08",
       "field": "spawned",
-      "made": "2026-01-01T10:01:15.000Z",
-      "mark": 62,
-      "value": "2026-01-01T10:01:15.000Z"
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "2026-01-01T10:04:52.000Z"
     },
     {
       "date": null,
       "entity": "routine:0000000000000000000000000000000c",
       "field": "times",
-      "made": "2026-01-01T10:01:15.000Z",
-      "mark": 62,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "07:30"
     },
     {
       "date": null,
       "entity": "routine:0000000000000000000000000000000c",
       "field": "renag",
-      "made": "2026-01-01T10:01:15.000Z",
-      "mark": 62,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "10"
     },
     {
       "date": null,
       "entity": "routine:0000000000000000000000000000000c",
       "field": "escalation",
-      "made": "2026-01-01T10:01:15.000Z",
-      "mark": 62,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "3"
     },
     {
       "date": null,
       "entity": "routine:0000000000000000000000000000000c",
       "field": "sound",
-      "made": "2026-01-01T10:01:15.000Z",
-      "mark": 62,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "bell"
     },
     {
       "date": null,
       "entity": "headsups:routine:0000000000000000000000000000000c",
       "field": "headsUps",
-      "made": "2026-01-01T10:01:15.000Z",
-      "mark": 62,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "10,60"
     },
     {
       "date": null,
       "entity": "routine:0000000000000000000000000000000d",
       "field": "trashed",
-      "made": "2026-01-01T10:01:15.000Z",
-      "mark": 62,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": null
     },
     {
       "date": null,
       "entity": "note:0000000000000000000000000000000e",
       "field": "kind",
-      "made": "2026-01-01T10:01:15.000Z",
-      "mark": 62,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "login:00000000000000000000000000000a0a"
     },
     {
       "date": null,
       "entity": "note:0000000000000000000000000000000e",
       "field": "text",
-      "made": "2026-01-01T10:01:15.000Z",
-      "mark": 62,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "{\"format\":\"plain\",\"text\":\"Bank\"}"
     },
     {
       "date": null,
       "entity": "note:0000000000000000000000000000000e",
       "field": "spawned",
-      "made": "2026-01-01T10:01:15.000Z",
-      "mark": 62,
-      "value": "2026-01-01T10:01:15.000Z"
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "2026-01-01T10:04:52.000Z"
     },
     {
       "date": null,
       "entity": "note:0000000000000000000000000000000e",
       "field": "login:username",
-      "made": "2026-01-01T10:01:15.000Z",
-      "mark": 62,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "ada"
     },
     {
       "date": null,
       "entity": "note:0000000000000000000000000000000e",
       "field": "login:password",
-      "made": "2026-01-01T10:01:15.000Z",
-      "mark": 62,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "kiwi-42"
     },
     {
       "date": null,
       "entity": "note:0000000000000000000000000000000e",
       "field": "login:addresses",
-      "made": "2026-01-01T10:01:15.000Z",
-      "mark": 62,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "bank.example"
     },
     {
       "date": null,
       "entity": "note:0000000000000000000000000000000e",
       "field": "login:otp",
-      "made": "2026-01-01T10:01:15.000Z",
-      "mark": 62,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "otpauth://totp/Bank?secret=JBSWY3DPEHPK3PXP"
     },
     {
       "date": null,
       "entity": "note:0000000000000000000000000000000e",
       "field": "login:username",
-      "made": "2026-01-01T10:01:15.000Z",
-      "mark": 62,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "ada.l"
     },
     {
       "date": null,
       "entity": "star:area:00000000000000000000000000000003",
       "field": "starred",
-      "made": "2026-01-01T10:01:15.000Z",
-      "mark": 62,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "on"
     },
     {
       "date": null,
       "entity": "star:note:00000000000000000000000000000011",
       "field": "starred",
-      "made": "2026-01-01T10:01:15.000Z",
-      "mark": 62,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": null
     },
     {
       "date": null,
       "entity": "routine:0000000000000000000000000000000c",
       "field": "trashed",
-      "made": "2026-01-01T10:01:15.000Z",
-      "mark": 62,
-      "value": "2026-01-01T10:01:15.000Z"
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "2026-01-01T10:04:52.000Z"
     },
     {
       "date": null,
       "entity": "note:00000000000000000000000000000009",
       "field": "trashed",
-      "made": "2026-01-01T10:01:15.000Z",
-      "mark": 62,
-      "value": "2026-01-01T10:01:15.000Z"
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "2026-01-01T10:04:52.000Z"
     },
     {
       "date": null,
       "entity": "note:00000000000000000000000000000a03",
       "field": "place",
-      "made": "2026-01-01T10:01:15.000Z",
-      "mark": 62,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": "area:00000000000000000000000000000001"
     },
     {
       "date": null,
       "entity": "topic:00000000000000000000000000000002",
       "field": "$type",
-      "made": "2026-01-01T10:01:15.000Z",
-      "mark": 62,
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
       "value": null
+    },
+    {
+      "date": null,
+      "entity": "note:00000000000000000000000000000012",
+      "field": "language",
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "source.rust"
+    },
+    {
+      "date": null,
+      "entity": "note:0000000000000000000000000000001b",
+      "field": "tally:00000000000000000000000000000a0b:name",
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "Push-ups"
+    },
+    {
+      "date": null,
+      "entity": "note:0000000000000000000000000000001b",
+      "field": "tally:00000000000000000000000000000a0b:unit",
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": ""
+    },
+    {
+      "date": null,
+      "entity": "note:0000000000000000000000000000001b",
+      "field": "tally:00000000000000000000000000000a0b:rule",
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "sum"
+    },
+    {
+      "date": null,
+      "entity": "note:0000000000000000000000000000001b",
+      "field": "tally:00000000000000000000000000000a0b:target",
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "20"
+    },
+    {
+      "date": null,
+      "entity": "note:0000000000000000000000000000001b",
+      "field": "spawned",
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "2026-01-01T10:04:52.000Z"
+    },
+    {
+      "date": null,
+      "entity": "note:0000000000000000000000000000001b",
+      "field": "tally:00000000000000000000000000000a0c:name",
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "Stretched"
+    },
+    {
+      "date": null,
+      "entity": "note:0000000000000000000000000000001b",
+      "field": "tally:00000000000000000000000000000a0c:unit",
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": ""
+    },
+    {
+      "date": null,
+      "entity": "note:0000000000000000000000000000001b",
+      "field": "tally:00000000000000000000000000000a0c:rule",
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "sum"
+    },
+    {
+      "date": null,
+      "entity": "note:0000000000000000000000000000001b",
+      "field": "tally:00000000000000000000000000000a0c:kind",
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "check"
+    },
+    {
+      "date": null,
+      "entity": "note:0000000000000000000000000000001b",
+      "field": "tally:bar",
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "week"
+    },
+    {
+      "date": null,
+      "entity": "note:0000000000000000000000000000001b",
+      "field": "tally:setCount",
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "3"
+    },
+    {
+      "date": null,
+      "entity": "note:0000000000000000000000000000001b",
+      "field": "tally:sets",
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "true"
+    },
+    {
+      "date": null,
+      "entity": "note:00000000000000000000000000000016",
+      "field": "tally:00000000000000000000000000000a0d:name",
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "Rounds"
+    },
+    {
+      "date": null,
+      "entity": "note:00000000000000000000000000000016",
+      "field": "tally:00000000000000000000000000000a0d:unit",
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": ""
+    },
+    {
+      "date": null,
+      "entity": "note:00000000000000000000000000000016",
+      "field": "tally:00000000000000000000000000000a0d:rule",
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "sum"
+    },
+    {
+      "date": null,
+      "entity": "note:00000000000000000000000000000013",
+      "field": "tally:00000000000000000000000000000014:name",
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "Squats"
+    },
+    {
+      "date": null,
+      "entity": "note:00000000000000000000000000000013",
+      "field": "tally:00000000000000000000000000000014:target",
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "30"
+    },
+    {
+      "date": null,
+      "entity": "note:00000000000000000000000000000013",
+      "field": "tally:setCount",
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "2"
+    },
+    {
+      "date": null,
+      "entity": "note:00000000000000000000000000000013",
+      "field": "tally:sets",
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "true"
+    },
+    {
+      "date": null,
+      "entity": "note:00000000000000000000000000000013",
+      "field": "tally:00000000000000000000000000000015:hidden",
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "true"
+    },
+    {
+      "date": "2026-01-01T10:04:52.000Z",
+      "entity": "note:00000000000000000000000000000a0e",
+      "field": "$type",
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "note"
+    },
+    {
+      "date": "2026-01-01T10:04:52.000Z",
+      "entity": "note:00000000000000000000000000000a0e",
+      "field": "captured",
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "2026-01-01T10:04:52.000Z"
+    },
+    {
+      "date": "2026-01-01T10:04:52.000Z",
+      "entity": "note:00000000000000000000000000000a0e",
+      "field": "text",
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "{\"format\":\"plain\",\"text\":\"Core\"}"
+    },
+    {
+      "date": null,
+      "entity": "routine:00000000000000000000000000000a0f",
+      "field": "$type",
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "routine"
+    },
+    {
+      "date": null,
+      "entity": "routine:00000000000000000000000000000a0f",
+      "field": "note",
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "note:00000000000000000000000000000a0e"
+    },
+    {
+      "date": null,
+      "entity": "routine:00000000000000000000000000000a0f",
+      "field": "start",
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "2026-01-03"
+    },
+    {
+      "date": null,
+      "entity": "routine:00000000000000000000000000000a0f",
+      "field": "times",
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "07:00"
+    },
+    {
+      "date": null,
+      "entity": "routine:00000000000000000000000000000a0f",
+      "field": "rule",
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "FREQ=WEEKLY;BYDAY=SA"
+    },
+    {
+      "date": null,
+      "entity": "note:00000000000000000000000000000a0e",
+      "field": "spawned",
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "2026-01-01T10:04:52.000Z"
+    },
+    {
+      "date": null,
+      "entity": "note:00000000000000000000000000000a0e",
+      "field": "session:pool",
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "note:00000000000000000000000000000016,note:00000000000000000000000000000013"
+    },
+    {
+      "date": null,
+      "entity": "note:00000000000000000000000000000a0e",
+      "field": "session:count",
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "1"
+    },
+    {
+      "date": null,
+      "entity": "note:00000000000000000000000000000a0e",
+      "field": "session:rule",
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "least"
+    },
+    {
+      "date": null,
+      "entity": "note:0000000000000000000000000000001a",
+      "field": "session:pool",
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "note:00000000000000000000000000000016,note:00000000000000000000000000000018"
+    },
+    {
+      "date": null,
+      "entity": "note:0000000000000000000000000000001a",
+      "field": "session:count",
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "2"
+    },
+    {
+      "date": null,
+      "entity": "note:0000000000000000000000000000001a",
+      "field": "session:count:6",
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "1"
+    },
+    {
+      "date": null,
+      "entity": "note:00000000000000000000000000000029",
+      "field": "kind",
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "checklist:00000000000000000000000000000a10"
+    },
+    {
+      "date": null,
+      "entity": "note:00000000000000000000000000000029",
+      "field": "text",
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "{\"format\":\"plain\",\"text\":\"Packing:\"}"
+    },
+    {
+      "date": null,
+      "entity": "note:00000000000000000000000000000029",
+      "field": "spawned",
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "2026-01-01T10:04:52.000Z"
+    },
+    {
+      "date": "2026-01-01T10:04:52.000Z",
+      "entity": "line:00000000000000000000000000000a11",
+      "field": "$type",
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "line"
+    },
+    {
+      "date": "2026-01-01T10:04:52.000Z",
+      "entity": "line:00000000000000000000000000000a11",
+      "field": "note",
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "note:00000000000000000000000000000029"
+    },
+    {
+      "date": "2026-01-01T10:04:52.000Z",
+      "entity": "line:00000000000000000000000000000a11",
+      "field": "made",
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "00000000000000000000000000000a10"
+    },
+    {
+      "date": "2026-01-01T10:04:52.000Z",
+      "entity": "line:00000000000000000000000000000a11",
+      "field": "text",
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "{\"format\":\"plain\",\"text\":\"Passport\"}"
+    },
+    {
+      "date": "2026-01-01T10:04:52.000Z",
+      "entity": "line:00000000000000000000000000000a11",
+      "field": "order",
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "V"
+    },
+    {
+      "date": "2026-01-01T10:04:52.000Z",
+      "entity": "line:00000000000000000000000000000a12",
+      "field": "$type",
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "line"
+    },
+    {
+      "date": "2026-01-01T10:04:52.000Z",
+      "entity": "line:00000000000000000000000000000a12",
+      "field": "note",
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "note:00000000000000000000000000000029"
+    },
+    {
+      "date": "2026-01-01T10:04:52.000Z",
+      "entity": "line:00000000000000000000000000000a12",
+      "field": "made",
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "00000000000000000000000000000a10"
+    },
+    {
+      "date": "2026-01-01T10:04:52.000Z",
+      "entity": "line:00000000000000000000000000000a12",
+      "field": "text",
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "{\"format\":\"plain\",\"text\":\"Tickets\"}"
+    },
+    {
+      "date": "2026-01-01T10:04:52.000Z",
+      "entity": "line:00000000000000000000000000000a12",
+      "field": "order",
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "W"
+    },
+    {
+      "date": "2026-01-01T10:04:52.000Z",
+      "entity": "line:00000000000000000000000000000a13",
+      "field": "$type",
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "line"
+    },
+    {
+      "date": "2026-01-01T10:04:52.000Z",
+      "entity": "line:00000000000000000000000000000a13",
+      "field": "note",
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "note:00000000000000000000000000000029"
+    },
+    {
+      "date": "2026-01-01T10:04:52.000Z",
+      "entity": "line:00000000000000000000000000000a13",
+      "field": "made",
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "00000000000000000000000000000a10"
+    },
+    {
+      "date": "2026-01-01T10:04:52.000Z",
+      "entity": "line:00000000000000000000000000000a13",
+      "field": "text",
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "{\"format\":\"plain\",\"text\":\"Charger\"}"
+    },
+    {
+      "date": "2026-01-01T10:04:52.000Z",
+      "entity": "line:00000000000000000000000000000a13",
+      "field": "order",
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "X"
+    },
+    {
+      "date": null,
+      "entity": "line:0000000000000000000000000000001f",
+      "field": "text",
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "{\"format\":\"plain\",\"text\":\"Hand saw\"}"
+    },
+    {
+      "date": null,
+      "entity": "line:00000000000000000000000000000020",
+      "field": "indent",
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "true"
+    },
+    {
+      "date": null,
+      "entity": "line:0000000000000000000000000000001e",
+      "field": "order",
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "Z"
+    },
+    {
+      "date": null,
+      "entity": "line:00000000000000000000000000000021",
+      "field": "trashed",
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "2026-01-01T10:04:52.000Z"
+    },
+    {
+      "date": null,
+      "entity": "agenda:note:0000000000000000000000000000001c",
+      "field": "agenda",
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "count"
+    },
+    {
+      "date": null,
+      "entity": "note:00000000000000000000000000000022",
+      "field": "kind",
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "shopping:00000000000000000000000000000a14"
+    },
+    {
+      "date": "2026-01-01T10:04:52.000Z",
+      "entity": "line:00000000000000000000000000000a15",
+      "field": "$type",
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "line"
+    },
+    {
+      "date": "2026-01-01T10:04:52.000Z",
+      "entity": "line:00000000000000000000000000000a15",
+      "field": "note",
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "note:00000000000000000000000000000022"
+    },
+    {
+      "date": "2026-01-01T10:04:52.000Z",
+      "entity": "line:00000000000000000000000000000a15",
+      "field": "made",
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "00000000000000000000000000000a14"
+    },
+    {
+      "date": "2026-01-01T10:04:52.000Z",
+      "entity": "line:00000000000000000000000000000a15",
+      "field": "text",
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "{\"format\":\"plain\",\"text\":\"Post office\"}"
+    },
+    {
+      "date": "2026-01-01T10:04:52.000Z",
+      "entity": "line:00000000000000000000000000000a15",
+      "field": "order",
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "V"
+    },
+    {
+      "date": "2026-01-01T10:04:52.000Z",
+      "entity": "line:00000000000000000000000000000a15",
+      "field": "reappear",
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "once"
+    },
+    {
+      "date": null,
+      "entity": "note:00000000000000000000000000000025",
+      "field": "text",
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "{\"format\":\"plain\",\"text\":\"Old list:\\nA\\nB\"}"
+    },
+    {
+      "date": null,
+      "entity": "note:00000000000000000000000000000025",
+      "field": "kind",
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": null
+    },
+    {
+      "date": null,
+      "entity": "line:0000000000000000000000000000002c",
+      "field": "reappear",
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "2w"
+    },
+    {
+      "date": null,
+      "entity": "agenda:note:0000000000000000000000000000002a",
+      "field": "shopping",
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "lines"
+    },
+    {
+      "date": null,
+      "entity": "frog:00000000000000000000000000000a16",
+      "field": "$type",
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "frog"
+    },
+    {
+      "date": null,
+      "entity": "frog:00000000000000000000000000000a16",
+      "field": "note",
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "note:0000000000000000000000000000002e"
+    },
+    {
+      "date": null,
+      "entity": "note:0000000000000000000000000000002e",
+      "field": "spawned",
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "2026-01-01T10:04:52.000Z"
+    },
+    {
+      "date": null,
+      "entity": "frog:00000000000000000000000000000030",
+      "field": "trashed",
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "2026-01-01T10:04:52.000Z"
+    },
+    {
+      "date": null,
+      "entity": "note:00000000000000000000000000000032",
+      "field": "relation:00000000000000000000000000000a17",
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "{\"kind\":\"axt.related\",\"note\":\"booked\",\"target\":\"note:00000000000000000000000000000031\"}"
+    },
+    {
+      "date": null,
+      "entity": "note:00000000000000000000000000000033",
+      "field": "relation:00000000000000000000000000000037",
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": null
+    },
+    {
+      "date": null,
+      "entity": "note:00000000000000000000000000000031",
+      "field": "parts:order",
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "note:00000000000000000000000000000034,note:00000000000000000000000000000033"
+    },
+    {
+      "date": null,
+      "entity": "note:00000000000000000000000000000038",
+      "field": "kind",
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "person:00000000000000000000000000000a18"
+    },
+    {
+      "date": null,
+      "entity": "note:00000000000000000000000000000038",
+      "field": "spawned",
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "2026-01-01T10:04:52.000Z"
+    },
+    {
+      "date": null,
+      "entity": "note:00000000000000000000000000000038",
+      "field": "person:given_name",
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "Ada"
+    },
+    {
+      "date": null,
+      "entity": "note:00000000000000000000000000000038",
+      "field": "person:family_name",
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "Lovelace"
+    },
+    {
+      "date": null,
+      "entity": "note:00000000000000000000000000000038",
+      "field": "person:birthday",
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "--12-10"
+    },
+    {
+      "date": null,
+      "entity": "routine:00000000000000000000000000000a19",
+      "field": "$type",
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "routine"
+    },
+    {
+      "date": null,
+      "entity": "routine:00000000000000000000000000000a19",
+      "field": "note",
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "note:00000000000000000000000000000038"
+    },
+    {
+      "date": null,
+      "entity": "routine:00000000000000000000000000000a19",
+      "field": "start",
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "2026-12-10"
+    },
+    {
+      "date": null,
+      "entity": "routine:00000000000000000000000000000a19",
+      "field": "times",
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": ""
+    },
+    {
+      "date": null,
+      "entity": "routine:00000000000000000000000000000a19",
+      "field": "rule",
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "FREQ=YEARLY"
+    },
+    {
+      "date": null,
+      "entity": "routine:00000000000000000000000000000a19",
+      "field": "birthday",
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "--12-10"
+    },
+    {
+      "date": null,
+      "entity": "note:00000000000000000000000000000038",
+      "field": "person:phones",
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "[{\"label\":\"mobile\",\"number\":\"+44 20 1234\"}]"
+    },
+    {
+      "date": null,
+      "entity": "note:00000000000000000000000000000039",
+      "field": "person:emails",
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "[{\"address\":\"charles@example.org\",\"label\":\"\"}]"
+    },
+    {
+      "date": null,
+      "entity": "note:00000000000000000000000000000039",
+      "field": "person:addresses",
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "[{\"country\":\"DE\",\"label\":\"home\",\"locality\":\"Berlin\",\"postal_code\":\"10115\",\"region\":\"\",\"street\":\"Main Street 1\"}]"
+    },
+    {
+      "date": null,
+      "entity": "routine:0000000000000000000000000000003f",
+      "field": "note",
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "note:0000000000000000000000000000003b"
+    },
+    {
+      "date": null,
+      "entity": "note:0000000000000000000000000000003d",
+      "field": "trashed",
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "2026-01-01T10:04:52.000Z"
+    },
+    {
+      "date": null,
+      "entity": "note:00000000000000000000000000000040",
+      "field": "kind",
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "account:00000000000000000000000000000a1a"
+    },
+    {
+      "date": null,
+      "entity": "note:00000000000000000000000000000040",
+      "field": "account:currency",
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "EUR"
+    },
+    {
+      "date": null,
+      "entity": "note:00000000000000000000000000000040",
+      "field": "spawned",
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "2026-01-01T10:04:52.000Z"
+    },
+    {
+      "date": null,
+      "entity": "note:00000000000000000000000000000043",
+      "field": "kind",
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "account:00000000000000000000000000000a1b"
+    },
+    {
+      "date": null,
+      "entity": "note:00000000000000000000000000000043",
+      "field": "account:mine",
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "false"
+    },
+    {
+      "date": null,
+      "entity": "note:00000000000000000000000000000043",
+      "field": "spawned",
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "2026-01-01T10:04:52.000Z"
+    },
+    {
+      "date": null,
+      "entity": "note:00000000000000000000000000000043",
+      "field": "account:iban",
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "DE89370400440532013000"
+    },
+    {
+      "date": null,
+      "entity": "note:00000000000000000000000000000043",
+      "field": "account:bic",
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "COBADEFFXXX"
+    },
+    {
+      "date": null,
+      "entity": "note:00000000000000000000000000000043",
+      "field": "account:holder",
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "Charles Babbage"
+    },
+    {
+      "date": null,
+      "entity": "note:00000000000000000000000000000039",
+      "field": "relation:00000000000000000000000000000a1c",
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "{\"kind\":\"oldbrainfix.holds\",\"note\":\"\",\"target\":\"note:00000000000000000000000000000043\"}"
+    },
+    {
+      "date": null,
+      "entity": "note:00000000000000000000000000000041",
+      "field": "account:iban",
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "GB82WEST12345698765432"
+    },
+    {
+      "date": null,
+      "entity": "note:00000000000000000000000000000041",
+      "field": "account:holder",
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "Ada"
+    },
+    {
+      "date": null,
+      "entity": "settings:person",
+      "field": "importColumns@note:00000000000000000000000000000041",
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "{\"amount\":\"Betrag\",\"date\":\"Buchungstag\",\"payeeIn\":\"Auftraggeber\",\"payeeOut\":\"Empfänger\",\"reference\":\"Kundenreferenz\",\"status\":\"Status\",\"text\":[\"Verwendungszweck\",\"Buchungstext\"]}"
+    },
+    {
+      "date": null,
+      "entity": "settings:person",
+      "field": "categories",
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "[{\"value\":\"oldbrainfix.income\"},{\"value\":\"oldbrainfix.rent\"},{\"value\":\"oldbrainfix.food\"},{\"value\":\"oldbrainfix.transport\"},{\"value\":\"oldbrainfix.health\"},{\"value\":\"oldbrainfix.insurance\"},{\"value\":\"oldbrainfix.leisure\"},{\"value\":\"oldbrainfix.shopping\"},{\"value\":\"Pets\"}]"
+    },
+    {
+      "date": null,
+      "entity": "settings:person",
+      "field": "categories",
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "[{\"value\":\"oldbrainfix.income\"},{\"value\":\"oldbrainfix.rent\"},{\"value\":\"oldbrainfix.food\"},{\"value\":\"oldbrainfix.transport\"},{\"value\":\"oldbrainfix.health\"},{\"value\":\"oldbrainfix.insurance\"},{\"value\":\"oldbrainfix.leisure\"},{\"value\":\"oldbrainfix.shopping\"},{\"value\":\"Pets\"},{\"value\":\"Garden\"}]"
+    },
+    {
+      "date": null,
+      "entity": "settings:person",
+      "field": "categories",
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "[{\"value\":\"oldbrainfix.income\"},{\"value\":\"oldbrainfix.rent\"},{\"value\":\"oldbrainfix.food\"},{\"value\":\"oldbrainfix.transport\"},{\"value\":\"oldbrainfix.health\"},{\"value\":\"oldbrainfix.insurance\"},{\"value\":\"oldbrainfix.leisure\"},{\"value\":\"oldbrainfix.shopping\"},{\"name\":\"Animals\",\"value\":\"Pets\"}]"
+    },
+    {
+      "date": null,
+      "entity": "settings:person",
+      "field": "payeeRule@rewe",
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "oldbrainfix.food"
+    },
+    {
+      "date": null,
+      "entity": "settings:person",
+      "field": "mailbox",
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "{\"area\":\"area:00000000000000000000000000000a1d\",\"host\":\"imap.example.org\",\"port\":993,\"username\":\"ada@example.org\"}"
+    },
+    {
+      "date": null,
+      "entity": "settings:person",
+      "field": "categories",
+      "made": "2026-01-01T10:04:52.000Z",
+      "mark": 233,
+      "value": "[{\"value\":\"oldbrainfix.income\"},{\"value\":\"oldbrainfix.rent\"},{\"value\":\"oldbrainfix.food\"},{\"value\":\"oldbrainfix.transport\"},{\"value\":\"oldbrainfix.health\"},{\"value\":\"oldbrainfix.insurance\"},{\"value\":\"oldbrainfix.leisure\"},{\"value\":\"oldbrainfix.shopping\"},{\"value\":\"Pets\"},{\"value\":\"Garden\"}]"
     }
   ]
 }

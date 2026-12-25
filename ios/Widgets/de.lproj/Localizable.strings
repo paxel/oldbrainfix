@@ -14,13 +14,23 @@
 "capture.voice" = "Sprachnotiz";
 "capture.text" = "Textnotiz";
 "capture.photo" = "Fotonotiz";
+"capture.ask" = "Fragen";
 
 /* The short names on a small widget. */
 "capture.voiceShort" = "Sprache";
 "capture.textShort" = "Text";
 "capture.photoShort" = "Foto";
+"capture.askShort" = "Fragen";
 
 /* What the widget's actions are called where iOS names them. */
 "intent.tick" = "Abhaken";
 "intent.nothing" = "Zeigt nur Erledigt";
 "intent.capture" = "Erfassen öffnen";
+
+/* The place widget in the widget gallery and its setting (obf-1329). */
+"place.name" = "Bereich, Thema oder Notiz";
+"place.description" = "Öffnet einen Bereich, ein Thema oder eine Notiz mit einem Tipp.";
+"place.place" = "Ort";
+
+/* On a place widget with no place picked yet. */
+"place.pick" = "Bearbeite das Widget, um einen Ort auszuwählen.";

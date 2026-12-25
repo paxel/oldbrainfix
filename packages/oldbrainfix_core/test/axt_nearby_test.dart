@@ -14,7 +14,14 @@ DateTime _utc(DateTime utc) => utc;
 
 const _wait = Duration(seconds: 30);
 
-/// Old Brain Fix taking on the loopback, accepting or declining each app
+/// This machine's address on its network: a code never names the
+/// loopback, so these tests need a network.
+Future<InternetAddress> _lan() async {
+  final found = await NetworkInterface.list(type: InternetAddressType.IPv4);
+  return found.expand((i) => i.addresses).firstWhere((a) => !a.isLoopback);
+}
+
+/// Old Brain Fix taking on this machine's network address, accepting or declining each app
 /// it does not know, with every event it tells.
 Future<(AxtNearbyTake, List<AxtNearbyEvent>, Future<void>)> _taking(
   Store store, {
@@ -23,7 +30,7 @@ Future<(AxtNearbyTake, List<AxtNearbyEvent>, Future<void>)> _taking(
   final take = await AxtNearbyTake.open(
     store,
     wallClock: _utc,
-    address: InternetAddress.loopbackIPv4,
+    address: await _lan(),
   );
   final events = <AxtNearbyEvent>[];
   final closed = Completer<void>();

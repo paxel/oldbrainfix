@@ -23,6 +23,7 @@ import 'hidden_from_ai_view.dart';
 import 'home_pages.dart';
 import 'l10n.dart';
 import 'look.dart';
+import 'mailbox_screen.dart';
 import 'menu_groups.dart';
 import 'merge_into_screen.dart';
 import 'note_card.dart';
@@ -82,6 +83,10 @@ class _AreasScreenState extends State<AreasScreen>
 
   /// The text [_hits] were searched for; the field's own may be newer.
   String _searched = '';
+
+  /// [_searched] without its filters (obf-1299, obf-1360): what the cards
+  /// mark and the find bar of a Note opened from them finds.
+  String _words = '';
   List<Area> _areas = const [];
 
   /// What this Device may do in each Area, and who shares the shared
@@ -244,9 +249,11 @@ class _AreasScreenState extends State<AreasScreen>
     // Only a search shows Notes on this level; without one, reading
     // every Note for nothing made each change wait on all of them.
     _searched = _query.text;
+    _words = _searchIn(() => context.t, widget.places).words(_searched);
     _hits = _searched.trim().isEmpty
         ? const []
         : _search(
+            () => context.t,
             widget.places,
             _searched,
             lock: LockScope.of(context),
@@ -418,8 +425,8 @@ class _AreasScreenState extends State<AreasScreen>
       widget.notes,
       widget.places,
       note,
-      // The words searched, without a Kind filter (obf-1299).
-      find: (query: KindFilter.parse(_searched).words, at: at),
+      // The words searched, without the filters (obf-1299, obf-1360).
+      find: (query: _words, at: at),
     );
     if (!mounted) return;
     _reload();
@@ -510,8 +517,11 @@ class _AreasScreenState extends State<AreasScreen>
         if (!mounted) return;
       case _AreaAction.hideFromAi:
         hiddenFromAiEntry(widget.places.store, area.id, () {})?.toggle();
-      // Done by the menu itself, without the PIN (obf-1208).
-      case _AreaAction.star || _AreaAction.export:
+      // Done by the menu itself, without the PIN (obf-1208, obf-1323).
+      case _AreaAction.star ||
+          _AreaAction.export ||
+          _AreaAction.mailbox ||
+          _AreaAction.more:
         return;
     }
     _reload();
@@ -638,16 +648,16 @@ class _AreasScreenState extends State<AreasScreen>
 
   /// What may be done to [area] here: everything by its owner or a
   /// Manager; by anyone else exporting it as a Pack (#164) and seeing who
-  /// is in.
+  /// is in. The Area "Mail" offers Mailbox… (obf-1323) after the star;
+  /// past seven entries the last ones go under More… (UI laws).
   Widget _areaMenu(AppLocalizations t, Area area) {
     final access = _access[area.id] ?? AreaAccess.owner;
     final manages = access == AreaAccess.owner || access == AreaAccess.manager;
     final shared = _people.containsKey(area.id);
-    // The button, where Export's second menu opens (obf-1208).
+    // The button, where Export's and More…'s second menus open (obf-1208).
     return Builder(
-      builder: (button) => PopupMenuButton<_AreaAction>(
-        key: ValueKey('area-menu-${area.id}'),
-        onSelected: (action) {
+      builder: (button) {
+        void picked(_AreaAction action) {
           switch (action) {
             // Starred by anyone, a locked Area without its PIN: the star
             // shows nothing of what is in it (obf-1208).
@@ -655,61 +665,111 @@ class _AreasScreenState extends State<AreasScreen>
               starEntry(widget.places.store, area.id, _reload)?.toggle();
             case _AreaAction.export:
               _exportMenu(button, area);
+            // Shows nothing of what is in the Area: no PIN either.
+            case _AreaAction.mailbox:
+              unawaited(openMailbox(context, widget.places.store));
+            // The entries past the first six, read anew.
+            case _AreaAction.more:
+              final rest = _areaMenuItems(
+                t,
+                area,
+                manages,
+                shared,
+              ).skip(menuMost - 1);
+              if (rest.isEmpty) return;
+              unawaited(
+                openMenuGroup(button, [
+                  for (final item in rest)
+                    PopupMenuItem<VoidCallback>(
+                      key: item.key,
+                      value: () => picked(item.value ?? _AreaAction.more),
+                      child: item.child,
+                    ),
+                ]),
+              );
             default:
               unawaited(_act(area, action));
           }
-        },
-        itemBuilder: (_) => [
-          // Read as the menu opens, as each person stars for themselves.
-          if (starEntry(widget.places.store, area.id, () {}) case (
-            :final on,
-            toggle: _,
-          ))
-            PopupMenuItem(
-              key: ValueKey('area-star-${area.id}'),
-              value: _AreaAction.star,
-              child: Text(starLabel(context, on)),
-            ),
-          if (manages) ...[
-            PopupMenuItem(value: _AreaAction.rename, child: Text(t.rename)),
-            PopupMenuItem(value: _AreaAction.look, child: Text(t.areaLook)),
-            PopupMenuItem(value: _AreaAction.share, child: Text(t.shareArea)),
-          ],
-          // Copies of what anyone may read (#164), under one entry so the
-          // menu keeps to seven (obf-1208).
-          PopupMenuItem(
-            key: ValueKey('area-export-${area.id}'),
-            value: _AreaAction.export,
-            child: Row(
-              children: [
-                Expanded(child: Text(t.areaExport)),
-                const SizedBox(width: 12),
-                const Icon(Icons.chevron_right),
-              ],
-            ),
-          ),
-          if (shared)
-            PopupMenuItem(
-              value: _AreaAction.people,
-              child: Text(t.peopleTitle),
-            ),
-          // Read as the menu opens: a sync may have shared it meanwhile.
-          if (hiddenFromAiEntry(widget.places.store, area.id, () {}) case (
-            :final on,
-            toggle: _,
-          ))
-            hiddenFromAiMenuItem(
-              context,
-              key: ValueKey('area-hidden-from-ai-${area.id}'),
-              value: _AreaAction.hideFromAi,
-              on: on,
-            ),
-          if (manages)
-            PopupMenuItem(value: _AreaAction.delete, child: Text(t.delete)),
-        ],
-      ),
+        }
+
+        return PopupMenuButton<_AreaAction>(
+          key: ValueKey('area-menu-${area.id}'),
+          onSelected: picked,
+          itemBuilder: (_) {
+            final items = _areaMenuItems(t, area, manages, shared);
+            if (items.length <= menuMost) return items;
+            return [
+              ...items.take(menuMost - 1),
+              groupMenuItem(
+                key: const ValueKey('menu-more'),
+                value: _AreaAction.more,
+                icon: const Icon(Icons.more_horiz),
+                label: t.menuMore,
+              ),
+            ];
+          },
+        );
+      },
     );
   }
+
+  /// Every entry of [area]'s menu, in their order, read as it opens.
+  List<PopupMenuItem<_AreaAction>> _areaMenuItems(
+    AppLocalizations t,
+    Area area,
+    bool manages,
+    bool shared,
+  ) => [
+    // Read as the menu opens, as each person stars for themselves.
+    if (starEntry(widget.places.store, area.id, () {}) case (
+      :final on,
+      toggle: _,
+    ))
+      PopupMenuItem(
+        key: ValueKey('area-star-${area.id}'),
+        value: _AreaAction.star,
+        child: Text(starLabel(context, on)),
+      ),
+    if (isMailArea(widget.places.store, area.id))
+      PopupMenuItem(
+        key: ValueKey('area-mailbox-${area.id}'),
+        value: _AreaAction.mailbox,
+        child: Text(t.mailboxMenu),
+      ),
+    if (manages) ...[
+      PopupMenuItem(value: _AreaAction.rename, child: Text(t.rename)),
+      PopupMenuItem(value: _AreaAction.look, child: Text(t.areaLook)),
+      PopupMenuItem(value: _AreaAction.share, child: Text(t.shareArea)),
+    ],
+    // Copies of what anyone may read (#164), under one entry so the
+    // menu keeps to seven (obf-1208).
+    PopupMenuItem(
+      key: ValueKey('area-export-${area.id}'),
+      value: _AreaAction.export,
+      child: Row(
+        children: [
+          Expanded(child: Text(t.areaExport)),
+          const SizedBox(width: 12),
+          const Icon(Icons.chevron_right),
+        ],
+      ),
+    ),
+    if (shared)
+      PopupMenuItem(value: _AreaAction.people, child: Text(t.peopleTitle)),
+    // Read as the menu opens: a sync may have shared it meanwhile.
+    if (hiddenFromAiEntry(widget.places.store, area.id, () {}) case (
+      :final on,
+      toggle: _,
+    ))
+      hiddenFromAiMenuItem(
+        context,
+        key: ValueKey('area-hidden-from-ai-${area.id}'),
+        value: _AreaAction.hideFromAi,
+        on: on,
+      ),
+    if (manages)
+      PopupMenuItem(value: _AreaAction.delete, child: Text(t.delete)),
+  ];
 
   /// Export's second menu of [area]'s menu, opened where [anchor] is:
   /// Export as Pack… and Export as AXT file… (obf-1208), and Send to an
@@ -844,6 +904,7 @@ class _AreasScreenState extends State<AreasScreen>
                         onSet: _set,
                         tags: widget.places.store,
                         closedTags: closed,
+                        filters: () => _filterChoices(context, widget.places),
                       ),
                       // The most used tags, while nothing is typed
                       // (obf-1074); a search shows its own chips.
@@ -890,7 +951,7 @@ class _AreasScreenState extends State<AreasScreen>
                               onSwitch: switchView,
                               selected: selecting ? selected : null,
                               onSelect: setSelected,
-                              find: KindFilter.parse(_searched).words,
+                              find: _words,
                               onFind: _openAt,
                             )
                           : rows,
@@ -938,6 +999,7 @@ Widget _lifted(Widget row, int _, Animation<double> lift) => AnimatedBuilder(
 
 enum _AreaAction {
   star,
+  mailbox,
   rename,
   look,
   share,
@@ -948,6 +1010,9 @@ enum _AreaAction {
   people,
   hideFromAi,
   delete,
+
+  /// The entries past seven, in a second menu.
+  more,
 }
 
 enum _TopicAction { star, rename, look, pack, axt, nearby, delete }
@@ -980,6 +1045,10 @@ class _AreaScreenState extends State<AreaScreen>
 
   /// The text [_diary] was searched for; the field's own may be newer.
   String _searched = '';
+
+  /// [_searched] without its filters (obf-1299, obf-1360): what the cards
+  /// mark and the find bar of a Note opened from them finds.
+  String _words = '';
   Area? _area;
   List<Topic> _topics = const [];
   List<PlacedNote> _diary = const [];
@@ -1023,7 +1092,9 @@ class _AreaScreenState extends State<AreaScreen>
         ).toLowerCase().compareTo(topicName(t, b).toLowerCase()),
       );
     _searched = _query.text;
+    _words = _searchIn(() => context.t, widget.places).words(_searched);
     final found = _search(
+      () => context.t,
       widget.places,
       _searched,
       within: widget.areaId,
@@ -1175,8 +1246,8 @@ class _AreaScreenState extends State<AreaScreen>
       widget.notes,
       widget.places,
       note,
-      // The words searched, without a Kind filter (obf-1299).
-      find: (query: KindFilter.parse(_searched).words, at: at),
+      // The words searched, without the filters (obf-1299, obf-1360).
+      find: (query: _words, at: at),
     );
     if (!mounted) return;
     _reload();
@@ -1417,6 +1488,7 @@ class _AreaScreenState extends State<AreaScreen>
                         hint: t.searchAreaHint,
                         onChanged: _typed,
                         onSet: _set,
+                        filters: () => _filterChoices(context, widget.places),
                       ),
                     ),
                     PersonFilterChips(
@@ -1457,7 +1529,7 @@ class _AreaScreenState extends State<AreaScreen>
                           onSwitch: switchView,
                           selected: selecting ? selected : null,
                           onSelect: setSelected,
-                          find: KindFilter.parse(_searched).words,
+                          find: _words,
                           onFind: _openAt,
                         )
                       : _browsing(t, area),
@@ -1510,6 +1582,10 @@ class _TopicScreenState extends State<TopicScreen>
 
   /// The text [_diary] was searched for; the field's own may be newer.
   String _searched = '';
+
+  /// [_searched] without its filters (obf-1299, obf-1360): what the cards
+  /// mark and the find bar of a Note opened from them finds.
+  String _words = '';
   late Topic? _topic;
   late List<PlacedNote> _diary;
   DiaryOrder _order = DiaryOrder.time;
@@ -1535,7 +1611,9 @@ class _TopicScreenState extends State<TopicScreen>
     _topic = widget.places.topicById(widget.topicId);
     _writes = widget.places.store.mayWriteIn(widget.topicId);
     _searched = _query.text;
+    _words = _searchIn(() => context.t, widget.places).words(_searched);
     _diary = _search(
+      () => context.t,
       widget.places,
       _searched,
       within: widget.topicId,
@@ -1635,8 +1713,8 @@ class _TopicScreenState extends State<TopicScreen>
       widget.notes,
       widget.places,
       note,
-      // The words searched, without a Kind filter (obf-1299).
-      find: (query: KindFilter.parse(_searched).words, at: at),
+      // The words searched, without the filters (obf-1299, obf-1360).
+      find: (query: _words, at: at),
     );
     if (!mounted) return;
     _reload();
@@ -1735,6 +1813,7 @@ class _TopicScreenState extends State<TopicScreen>
                         hint: t.searchTopicHint,
                         onChanged: _typed,
                         onSet: _set,
+                        filters: () => _filterChoices(context, widget.places),
                       ),
                     ),
                     PersonFilterChips(
@@ -1775,7 +1854,7 @@ class _TopicScreenState extends State<TopicScreen>
                           onSwitch: switchView,
                           selected: selecting ? selected : null,
                           onSelect: setSelected,
-                          find: KindFilter.parse(_searched).words,
+                          find: _words,
                           onFind: _openAt,
                         )
                       : _diary.isEmpty
@@ -1826,10 +1905,28 @@ class _TopicScreenState extends State<TopicScreen>
   }
 }
 
+/// What the search's filters may be completed with on a page of [places]
+/// in [context] (obf-1361): only what its reader may see, the Areas by
+/// the names shown, those of a closed locked Area left out.
+FilterChoices _filterChoices(BuildContext context, Places places) =>
+    FilterChoices.of(
+      places.store,
+      shown: shownPlaceNames(context.t, places),
+      closed: LockScope.of(context)?.closedAreas ?? const {},
+    );
+
+/// The search of [places] for the app in the strings [t] gives: its
+/// filters know a Starter Set place by the name it shows too (obf-1360).
+/// [t] is asked only for a query that may hold a filter, so a page may
+/// search from its initState with an empty one.
+Search _searchIn(AppLocalizations Function() t, Places places) =>
+    Search(places.store, shownNames: () => shownPlaceNames(t(), places));
+
 /// The Notes matching [query] by the people [people] as a diary in
 /// [order], with where they are filed; those of closed locked Areas stay
 /// out.
 List<PlacedNote> _search(
+  AppLocalizations Function() t,
   Places places,
   String query, {
   String? within,
@@ -1841,7 +1938,7 @@ List<PlacedNote> _search(
   places,
   diary(
     places.store.notesBy(
-      Search(places.store).notes(query, within: within),
+      _searchIn(t, places).notes(query, within: within),
       people,
     ),
     order: order,

@@ -254,6 +254,20 @@ fn merge_intos_notes_scroll_under_its_searchs_line() -> TestResult {
     Ok(())
 }
 
+/// Opens every fold of the dialog open (obf-1371).
+fn unfold_all<S>(harness: &mut Harness<'_, S>, label: &str) {
+    loop {
+        let Some(fold) = harness
+            .query_all_by_role_and_label(Role::Button, label)
+            .next()
+        else {
+            break;
+        };
+        fold.click();
+        harness.run();
+    }
+}
+
 #[test]
 fn add_to_notes_notes_scroll_under_its_searchs_line() -> TestResult {
     let (store, _) = store()?;
@@ -270,6 +284,9 @@ fn add_to_notes_notes_scroll_under_its_searchs_line() -> TestResult {
     harness.run();
     press(&mut harness, "Merge into…")?;
     harness.run_steps(20);
+    // The Sauce's Area folded (obf-1371).
+    unfold_all(&mut harness, "Show its Notes");
+    harness.run_steps(4);
     let t = *harness.state().t();
     on_the_band(&harness, t.search_all_hint(), SAUCE);
     Ok(())

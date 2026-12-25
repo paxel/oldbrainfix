@@ -199,6 +199,7 @@ fn an_updated_device_counts_what_it_had_as_shown_and_keeps_the_new_tips() -> Tes
             "note-show-formatted",
             "note-rich-paste",
             "note-split",
+            "note-section-more",
             "note-relate",
             "note-make-login",
             "note-parts",
@@ -206,17 +207,29 @@ fn an_updated_device_counts_what_it_had_as_shown_and_keeps_the_new_tips() -> Tes
             "note-person",
             "note-person-birthday",
             "note-person-vcards",
+            "note-person-bank-accounts",
             "note-account",
             "note-import-statement"
         ]
     );
     assert_eq!(
         due(&store, spotlight::ROUTINE_EDITOR)?,
-        ["routine-heads-ups", "routine-ring", "routine-own-sound"]
+        [
+            "routine-heads-ups",
+            "routine-ring",
+            "routine-own-sound",
+            "routine-pause"
+        ]
     );
     assert_eq!(
         due(&store, spotlight::SETTINGS)?,
-        ["settings-show-tips", "settings-tips-switch"]
+        [
+            "settings-show-tips",
+            "settings-tips-switch",
+            "settings-date-style",
+            "settings-snooze-level",
+            "settings-first-day"
+        ]
     );
     // Code languages left the Settings for their own page (obf-1285),
     // their tip with them.
@@ -228,7 +241,11 @@ fn an_updated_device_counts_what_it_had_as_shown_and_keeps_the_new_tips() -> Tes
     // left the Settings with them.
     assert_eq!(
         due(&store, spotlight::FINANCES)?,
-        ["finances-actions", "settings-categories"]
+        [
+            "finances-actions",
+            "settings-categories",
+            "finances-add-card"
+        ]
     );
     // obf-1065's ⋮ of an Area or a Topic came after.
     assert_eq!(
@@ -242,10 +259,11 @@ fn an_updated_device_counts_what_it_had_as_shown_and_keeps_the_new_tips() -> Tes
         ["all-routines-export"]
     );
     // 1.1.0's tips of the Ask panel's model box (obf-1249) and New chat
-    // (obf-1232), and 1.2.0's of Review of what Ask changed (obf-1288).
+    // (obf-1232), 1.2.0's of Review of what Ask changed (obf-1288), and
+    // 1.3.0's of the phone's Ask widget (obf-1337).
     assert_eq!(
         due(&store, spotlight::ASK)?,
-        ["ask-model", "ask-new-chat", "ask-review"]
+        ["ask-model", "ask-new-chat", "ask-review", "ask-widget"]
     );
     // 1.1.0's tip of Grooming's empty Areas and Topics (obf-1250), and
     // 1.2.0's of its Persons that are one (obf-1282).
@@ -254,20 +272,27 @@ fn an_updated_device_counts_what_it_had_as_shown_and_keeps_the_new_tips() -> Tes
         ["grooming-empty-places", "grooming-same-person"]
     );
     // 1.1.0's tips of apps nearby and an app's first AXT file (obf-1033).
-    assert_eq!(due(&store, spotlight::IMPORTS)?, ["imports-nearby"]);
+    // 1.3.0's tip of the Mailbox (obf-1323).
+    assert_eq!(
+        due(&store, spotlight::IMPORTS)?,
+        ["imports-nearby", "imports-mail"]
+    );
     assert_eq!(due(&store, spotlight::AXT)?, ["axt-remember"]);
     // 1.2.0's tip of the paired Devices' Sync now (obf-1298).
     assert_eq!(due(&store, spotlight::SYNC)?, ["sync-now"]);
+    // 1.3.0's tip of Pause and Resume on the page Running (obf-1325).
+    assert_eq!(due(&store, spotlight::RUNNING)?, ["running-pause"]);
     // 1.2.0's tips of the Dashboard (obf-1276), its Kind buttons
     // (obf-1299), its Quick section (obf-1277) and its Favourites
-    // (obf-1278).
+    // (obf-1278); 1.3.0's of the phone's place widget (obf-1329).
     assert_eq!(
         due(&store, spotlight::DASHBOARD)?,
         [
             "dashboard-buttons",
             "dashboard-kinds",
             "dashboard-quick",
-            "dashboard-favourites"
+            "dashboard-favourites",
+            "dashboard-place-widget"
         ]
     );
     // Once only.
@@ -505,18 +530,20 @@ impl egui::DroppedFile for Dropped {
     }
 }
 
-/// The Ask panel's tip lights its model box (obf-1249); Anthropic
-/// without a key lists nothing, so nothing goes out.
+/// The Ask panel's tip lights its model badge (obf-1249, obf-1346);
+/// Anthropic without a key lists nothing, so nothing goes out.
 #[test]
-fn the_ask_panels_tip_points_at_its_model_box() -> TestResult {
+fn the_ask_panels_tip_points_at_its_model_badge() -> TestResult {
     let store = store()?;
     store.set_ai_on(true)?;
     let harness = window(&store, Selection::Ask)?;
     assert_eq!(harness.state().spotlight_showing(), Some("ask-model"));
     let model = harness
-        .query_all_by(|n| n.role() == Role::TextInput && n.label().as_deref() == Some("Model"))
+        .query_all_by(|n| {
+            n.role() == Role::Button && n.label().is_some_and(|l| l.starts_with("Model: "))
+        })
         .next()
-        .ok_or("no model box")?
+        .ok_or("no model badge")?
         .rect();
     let lit = harness.state().spotlight_lit().ok_or("nothing lit")?;
     assert!(lit.contains_rect(model), "{lit:?} {model:?}");
@@ -898,7 +925,7 @@ fn the_agendas_tour_waits_for_its_first_read_and_takes_quiet_today_along() -> Te
             },
             app,
         );
-    // Steps only while it reads: the line under the menu bar moves.
+    // Steps only while it reads: the activity icon in the menu bar turns.
     for _ in 0..8 {
         harness.step();
     }

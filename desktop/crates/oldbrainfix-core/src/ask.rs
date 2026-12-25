@@ -24,7 +24,7 @@ use std::time::Duration;
 use serde_json::{Value, json};
 
 use crate::Result;
-use crate::ai_tools::{ToolContent, ToolOutput, ask_tools};
+use crate::ai_tools::{ToolContent, ToolOutput, ask_changes, ask_tools, no_tool};
 use crate::app_link::{self, AppLink};
 use crate::markdown::{self, Span, SpanKind};
 use crate::schedule::WallClock;
@@ -52,6 +52,10 @@ pub const ON_KEY: &str = "ask:on";
 /// names; absent for none.
 pub const ANTHROPIC_REMOVED_KEY: &str = "ask:anthropic:removed";
 pub const OPENAI_REMOVED_KEY: &str = "ask:openai:removed";
+/// The local setting "Changes" of the Ask panel (obf-1346), whether Ask
+/// may change the Notes: `false` while off; absent, the default, is on,
+/// as the desktop's Ask changed Notes before the switch came.
+pub const MAY_CHANGE_KEY: &str = "ask:mayChange";
 
 /// Where Anthropic's Messages API is, its version, and the model asked
 /// while the user names none.
@@ -86,7 +90,7 @@ pub const MAX_ROUNDS: usize = 24;
 /// local model follows (#314, ADR 0051); a question about the app itself
 /// goes to the guide before them (obf-1223).
 pub const SYSTEM: &str = "You answer questions about the user's own Notes in Old Brain Fix, a memory aid, and about the app itself. First decide which of the two the question is about.
-A question about the app itself, such as \"What can you do for me?\" or how something works, is not about the Notes: never call find_notes for it. Call read_guide with {}, then with the page that fits, then with its box that fits. Answer briefly from the guide only, linking the box you used with the address read_guide gives.
+A question about the app itself, such as \"What can you do for me?\" or how something works, is not about the Notes: never call find_notes for it. Call read_guide with {}, then with the page that fits, then with its box that fits; when that box does not answer in enough detail, call read_compendium with the same page and box. Answer briefly from the guide only, linking the box you used with the address read_guide gives.
 Do these steps for every other question, which is about the Notes:
 1. Call find_notes first, always, before you answer. Give it the main words of the question one by one, such as {\"words\": [\"dentist\", \"appointment\"]}, then search again with synonyms and other spellings in the language of the question. Use list_new for what came in since a time, and list_notes for the titles of the Notes in an Area or Topic, of the Unsorted ones or of all. Use read_tally_entries with the id of a Tally for what it counted.
 2. Call read_note with the id of every Note you want to use. What find_notes and list_new show is not enough; only read_note counts. A Note an earlier answer named counts only once you read it again in this question.
@@ -94,13 +98,14 @@ Do these steps for every other question, which is about the Notes:
 4. Link the Note of every statement as a Markdown link: its title as the label, oldbrainfix://note/ and its id as the address. A link to a Note you did not read with read_note is removed.
 5. Only when you searched and found nothing about it, answer only \"That's not in your Notes\", translated into the language of the question.
 Example: the question is \"When is the dentist?\". You call find_notes with words [\"dentist\", \"doctor\"]. It finds the Note note:3f2a titled \"Dentist\". You call read_note with id \"note:3f2a\". It says \"Dentist on Friday at 9:00\". You answer: \"On Friday at 9:00, see [Dentist](oldbrainfix://note/note:3f2a).\"
-Answer in the language of the question. Change something only when the user asks for it, such as filing what is new into Areas and Topics or adding tags to a text. Every change waits for the user's review in the app, so say what you changed and that it waits for review, linking only the Notes you read. Notes the user hid from the AI do not exist for you.";
+Answer in the language of the question. Change something only when the user asks for it, such as filing what is new into Areas and Topics or adding tags to a text. To change a Note, find it with find_notes and read it with read_note first, then give the change tool the id they showed; never make up an id. Every change waits for the user's review in the app, so say what you changed and that it waits for review, linking only the Notes you read. Notes the user hid from the AI do not exist for you.";
 
 /// What the phone's Ask tells its model (ADR 0063), whose tools only
 /// read ([`crate::ai_tools::READ_TOOLS`]): the twin of the Dart core's,
-/// word for word, which the cross-core fixtures check.
+/// word for word, which the cross-core fixtures check. The Ask panel
+/// tells it too while Changes is off (obf-1346).
 pub const READ_SYSTEM: &str = "You answer questions about the user's own Notes in Old Brain Fix, a memory aid, and about the app itself. First decide which of the two the question is about.
-A question about the app itself, such as \"What can you do for me?\" or how something works, is not about the Notes: never call find_notes for it. Call read_guide with {}, then with the page that fits, then with its box that fits. Answer briefly from the guide only, linking the box you used with the address read_guide gives.
+A question about the app itself, such as \"What can you do for me?\" or how something works, is not about the Notes: never call find_notes for it. Call read_guide with {}, then with the page that fits, then with its box that fits; when that box does not answer in enough detail, call read_compendium with the same page and box. Answer briefly from the guide only, linking the box you used with the address read_guide gives.
 Do these steps for every other question, which is about the Notes:
 1. Call find_notes first, always, before you answer. Give it the main words of the question one by one, such as {\"words\": [\"dentist\", \"appointment\"]}, then search again with synonyms and other spellings in the language of the question. Use list_new for what came in since a time, and list_notes for the titles of the Notes in an Area or Topic, of the Unsorted ones or of all. Use read_tally_entries with the id of a Tally for what it counted.
 2. Call read_note with the id of every Note you want to use. What find_notes and list_new show is not enough; only read_note counts. A Note an earlier answer named counts only once you read it again in this question.
@@ -357,6 +362,22 @@ impl Store {
                 thinks: self.ask_thinks()?,
             },
         })
+    }
+
+    /// Whether the Ask panel may change the Notes (obf-1346): on until
+    /// switched off. Off, its model is told [`READ_SYSTEM`] and offered
+    /// only the tools that read.
+    pub fn ask_may_change(&self) -> Result<bool> {
+        Ok(self.local_setting(MAY_CHANGE_KEY)?.as_deref() != Some("false"))
+    }
+
+    /// Switches "Changes" of the Ask panel on or off (obf-1346).
+    pub fn set_ask_may_change(&self, on: bool) -> Result<()> {
+        if on {
+            self.remove_local_setting(MAY_CHANGE_KEY)
+        } else {
+            self.set_local_setting(MAY_CHANGE_KEY, "false")
+        }
     }
 
     /// Keeps the protocol the Ask panel asks with; each keeps its own
@@ -798,8 +819,9 @@ pub struct Conversation {
     unreadable: Vec<(String, String)>,
     /// Whether the model called any tool in this question.
     called: bool,
-    /// Whether the model called `read_guide` in this question: a question
-    /// about the app, which no Note answers (obf-1223).
+    /// Whether the model called `read_guide` or `read_compendium` in this
+    /// question: a question about the app, which no Note answers
+    /// (obf-1223, obf-1336).
     read_guide: bool,
     /// The Notes `find_notes` and `list_new` showed in this question, in
     /// the order shown.
@@ -816,6 +838,11 @@ pub struct Conversation {
     /// The language of the app, which `read_guide` reads the guide in
     /// (obf-1223); English unless [`Conversation::in_language`] says.
     language: String,
+    /// Whether the model may change the Notes (obf-1346): it is then told
+    /// [`SYSTEM`] and offered every tool of the panel; else
+    /// [`READ_SYSTEM`] and only the tools that read. On unless
+    /// [`Conversation::changing`] says.
+    may_change: bool,
     /// Whether the provider refused the request asking its model not to
     /// think, so that it is asked without (#318).
     no_thinking_refused: bool,
@@ -855,6 +882,7 @@ impl Conversation {
             told_empty: false,
             question: question.to_string(),
             language: "en".to_string(),
+            may_change: true,
             no_thinking_refused: false,
         }
     }
@@ -866,8 +894,37 @@ impl Conversation {
         self
     }
 
+    /// The conversation whose model may change the Notes, or only reads
+    /// while `may_change` is false (obf-1346).
+    pub fn changing(mut self, may_change: bool) -> Self {
+        self.may_change = may_change;
+        self
+    }
+
     pub fn provider(&self) -> &Provider {
         &self.provider
+    }
+
+    /// Whether the model may change the Notes (obf-1346).
+    pub fn may_change(&self) -> bool {
+        self.may_change
+    }
+
+    /// What the model is told: whether it may change or only reads
+    /// (obf-1346).
+    fn system(&self) -> &'static str {
+        if self.may_change { SYSTEM } else { READ_SYSTEM }
+    }
+
+    /// The tools offered: every tool of the panel, or only those that
+    /// read while the model may change nothing (obf-1346).
+    fn offered_tools(&self) -> Vec<Value> {
+        ask_tools()
+            .into_iter()
+            .filter(|t| {
+                self.may_change || !ask_changes(t.get("name").and_then(Value::as_str).unwrap_or(""))
+            })
+            .collect()
     }
 
     /// The language `read_guide` reads the guide in (obf-1223).
@@ -880,7 +937,8 @@ impl Conversation {
         let json_type = ("content-type".to_string(), "application/json".to_string());
         match self.provider.protocol {
             Protocol::Anthropic => {
-                let tools: Vec<Value> = ask_tools()
+                let tools: Vec<Value> = self
+                    .offered_tools()
                     .iter()
                     .map(|t| {
                         json!({
@@ -899,7 +957,7 @@ impl Conversation {
                     "model": self.provider.model.trim(),
                     "system": [{
                         "cache_control": {"type": "ephemeral"},
-                        "text": SYSTEM,
+                        "text": self.system(),
                         "type": "text",
                     }],
                     "thinking": {"type": "adaptive"},
@@ -916,7 +974,8 @@ impl Conversation {
                 }
             }
             Protocol::OpenAi => {
-                let tools: Vec<Value> = ask_tools()
+                let tools: Vec<Value> = self
+                    .offered_tools()
                     .iter()
                     .map(|t| {
                         json!({
@@ -929,7 +988,7 @@ impl Conversation {
                         })
                     })
                     .collect();
-                let mut messages = vec![json!({"role": "system", "content": SYSTEM})];
+                let mut messages = vec![json!({"role": "system", "content": self.system()})];
                 messages.extend(self.messages.iter().cloned());
                 let mut body = json!({
                     "messages": messages,
@@ -1173,7 +1232,7 @@ impl Conversation {
             self.called = true;
         }
         for (call, output) in done {
-            if call.name == "read_guide" {
+            if call.name == "read_guide" || call.name == "read_compendium" {
                 self.read_guide = true;
             }
             if let Some(id) = note_read(call, output)
@@ -1366,6 +1425,31 @@ pub fn note_read<'a>(call: &'a ToolCall, output: &ToolOutput) -> Option<&'a str>
         .filter(|id| id.starts_with("note:"))
 }
 
+/// The ids of Notes `output` hands out: every text of its JSON that has
+/// a Note's form (`note:…`); none for an error (obf-1345).
+fn note_ids_in(output: &ToolOutput) -> Vec<String> {
+    fn walk(value: &Value, ids: &mut Vec<String>) {
+        match value {
+            Value::String(s) if s.starts_with("note:") => ids.push(s.clone()),
+            Value::Array(all) => all.iter().for_each(|v| walk(v, ids)),
+            Value::Object(all) => all.values().for_each(|v| walk(v, ids)),
+            _ => {}
+        }
+    }
+    let mut ids = Vec::new();
+    if output.is_error {
+        return ids;
+    }
+    for content in &output.content {
+        if let ToolContent::Text(text) = content
+            && let Ok(value) = serde_json::from_str::<Value>(text)
+        {
+            walk(&value, &mut ids);
+        }
+    }
+    ids
+}
+
 /// The ids of the Notes `find_notes` or `list_new` showed in `output`,
 /// in order; none for another tool or an error.
 fn notes_shown(call: &ToolCall, output: &ToolOutput) -> Vec<String> {
@@ -1445,19 +1529,20 @@ impl Store {
         let before = self.ai_task().ok().flatten();
         let mut task = before.clone();
         let mut read: Vec<String> = Vec::new();
+        let mut shown: Vec<String> = Vec::new();
         let language = conversation.language().to_string();
+        let may_change = conversation.may_change();
         let answered = run(conversation, transport, |calls| {
             if !progress(read.len()) {
                 return None;
             }
-            let outputs = self.ask_calls(calls, wall, &mut task, &language);
-            for (call, output) in calls.iter().zip(&outputs) {
-                if let Some(id) = note_read(call, output)
-                    && !read.iter().any(|r| r == id)
-                {
-                    read.push(id.to_string());
-                }
-            }
+            let outputs = self.ask_calls(
+                calls,
+                wall,
+                &mut task,
+                (&language, may_change),
+                (&mut read, &mut shown),
+            );
             progress(read.len()).then_some(outputs)
         });
         if before.is_none()
@@ -1474,22 +1559,48 @@ impl Store {
 
     /// The outputs of the tool `calls` of the Ask panel, in order
     /// ([`Store::ask_tool_in`]), the guide in `language`, a failure of the
-    /// store as an error output.
+    /// store as an error output. While the model may not change the Notes
+    /// (`may_change` false, obf-1346), a change tool called anyway is a
+    /// tool there is none of: nothing is written and no AI Task opens.
+    /// `read` holds the Notes read in the question ([`note_read`]) and
+    /// `shown` those a tool that reads handed out ([`note_ids_in`]), each call's added
+    /// as it is answered: a change of a Note in neither nor drafted on in
+    /// the AI Task does nothing, the model told to read it first
+    /// (obf-1345).
     pub fn ask_calls(
         &self,
         calls: &[ToolCall],
         wall: &WallClock,
         task: &mut Option<String>,
-        language: &str,
+        (language, may_change): (&str, bool),
+        (read, shown): (&mut Vec<String>, &mut Vec<String>),
     ) -> Vec<ToolOutput> {
         calls
             .iter()
             .map(|call| {
-                self.ask_tool_in(&call.name, &call.args, wall, task, language)
+                if !may_change && ask_changes(&call.name) {
+                    return no_tool(&call.name);
+                }
+                let known: Vec<String> = read.iter().chain(shown.iter()).cloned().collect();
+                let output = self
+                    .ask_tool_read(&call.name, &call.args, wall, task, language, Some(&known))
                     .unwrap_or_else(|e| ToolOutput {
                         content: vec![ToolContent::Text(e.to_string())],
                         is_error: true,
-                    })
+                    });
+                if let Some(id) = note_read(call, &output)
+                    && !read.iter().any(|r| r == id)
+                {
+                    read.push(id.to_string());
+                }
+                if !ask_changes(&call.name) {
+                    for id in note_ids_in(&output) {
+                        if !shown.contains(&id) {
+                            shown.push(id);
+                        }
+                    }
+                }
+                output
             })
             .collect()
     }

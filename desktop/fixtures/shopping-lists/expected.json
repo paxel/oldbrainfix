@@ -1,5 +1,5 @@
 {
-  "now": "2026-02-01T11:40:08.000Z",
+  "now": "2026-02-01T11:40:04.000Z",
   "device": "65b60673d6ed884bf01c2c222d82ada0",
   "areas": [],
   "notes": [
@@ -30,8 +30,7 @@
       "removedPhotos": [],
       "removedRecordings": [],
       "removedTranscripts": [],
-      "removedPhotoTexts": [],
-      "wordless": "shoppingList"
+      "removedPhotoTexts": []
     },
     {
       "id": "note:0000000000000000000000000000000f",
@@ -39,7 +38,7 @@
       "textFormat": "plain",
       "textVersion": 1,
       "textEditable": true,
-      "captured": "2026-01-08T11:33:09.000Z",
+      "captured": "2026-01-08T11:33:07.000Z",
       "context": {
         "location": null,
         "namedPlace": null,
@@ -60,16 +59,15 @@
       "removedPhotos": [],
       "removedRecordings": [],
       "removedTranscripts": [],
-      "removedPhotoTexts": [],
-      "wordless": "shoppingList"
+      "removedPhotoTexts": []
     },
     {
-      "id": "note:00000000000000000000000000000016",
+      "id": "note:00000000000000000000000000000015",
       "text": "Pharmacy",
       "textFormat": "plain",
       "textVersion": 1,
       "textEditable": true,
-      "captured": "2026-01-08T11:33:56.000Z",
+      "captured": "2026-01-08T11:33:49.000Z",
       "context": {
         "location": null,
         "namedPlace": null,
@@ -90,16 +88,15 @@
       "removedPhotos": [],
       "removedRecordings": [],
       "removedTranscripts": [],
-      "removedPhotoTexts": [],
-      "wordless": "shoppingList"
+      "removedPhotoTexts": []
     },
     {
-      "id": "note:00000000000000000000000000000019",
+      "id": "note:00000000000000000000000000000018",
       "text": "Garden",
       "textFormat": "plain",
       "textVersion": 1,
       "textEditable": true,
-      "captured": "2026-01-08T11:34:13.000Z",
+      "captured": "2026-01-08T11:34:06.000Z",
       "context": {
         "location": null,
         "namedPlace": null,
@@ -120,16 +117,15 @@
       "removedPhotos": [],
       "removedRecordings": [],
       "removedTranscripts": [],
-      "removedPhotoTexts": [],
-      "wordless": "shoppingList"
+      "removedPhotoTexts": []
     },
     {
-      "id": "note:0000000000000000000000000000001d",
+      "id": "note:0000000000000000000000000000001c",
       "text": "Candles",
       "textFormat": "plain",
       "textVersion": 1,
       "textEditable": true,
-      "captured": "2026-01-08T11:34:35.000Z",
+      "captured": "2026-01-08T11:34:28.000Z",
       "context": {
         "location": null,
         "namedPlace": null,
@@ -150,16 +146,15 @@
       "removedPhotos": [],
       "removedRecordings": [],
       "removedTranscripts": [],
-      "removedPhotoTexts": [],
-      "wordless": "shoppingList"
+      "removedPhotoTexts": []
     },
     {
-      "id": "note:00000000000000000000000000000020",
+      "id": "note:0000000000000000000000000000001f",
       "text": "Odd kind\nOne",
       "textFormat": "plain",
       "textVersion": 1,
       "textEditable": true,
-      "captured": "2026-01-08T11:34:51.000Z",
+      "captured": "2026-01-08T11:34:44.000Z",
       "context": {
         "location": null,
         "namedPlace": null,
@@ -180,16 +175,15 @@
       "removedPhotos": [],
       "removedRecordings": [],
       "removedTranscripts": [],
-      "removedPhotoTexts": [],
-      "wordless": "photo"
+      "removedPhotoTexts": []
     },
     {
-      "id": "note:00000000000000000000000000000021",
+      "id": "note:00000000000000000000000000000020",
       "text": "Pantry",
       "textFormat": "plain",
       "textVersion": 1,
       "textEditable": true,
-      "captured": "2026-01-31T11:34:56.000Z",
+      "captured": "2026-01-31T11:34:49.000Z",
       "context": {
         "location": null,
         "namedPlace": null,
@@ -210,16 +204,15 @@
       "removedPhotos": [],
       "removedRecordings": [],
       "removedTranscripts": [],
-      "removedPhotoTexts": [],
-      "wordless": "shoppingList"
+      "removedPhotoTexts": []
     },
     {
-      "id": "note:0000000000000000000000000000002a",
+      "id": "note:00000000000000000000000000000029",
       "text": "Unsorted thought",
       "textFormat": "plain",
       "textVersion": 1,
       "textEditable": true,
-      "captured": "2026-01-31T11:36:22.000Z",
+      "captured": "2026-01-31T11:36:19.000Z",
       "context": {
         "location": null,
         "namedPlace": null,
@@ -240,16 +233,15 @@
       "removedPhotos": [],
       "removedRecordings": [],
       "removedTranscripts": [],
-      "removedPhotoTexts": [],
-      "wordless": "photo"
+      "removedPhotoTexts": []
     },
     {
-      "id": "note:0000000000000000000000000000002c",
+      "id": "note:0000000000000000000000000000002b",
       "text": "Errands",
       "textFormat": "plain",
       "textVersion": 1,
       "textEditable": true,
-      "captured": "2026-01-31T11:36:47.000Z",
+      "captured": "2026-01-31T11:36:43.000Z",
       "context": {
         "location": null,
         "namedPlace": null,
@@ -270,16 +262,15 @@
       "removedPhotos": [],
       "removedRecordings": [],
       "removedTranscripts": [],
-      "removedPhotoTexts": [],
-      "wordless": "shoppingList"
+      "removedPhotoTexts": []
     },
     {
-      "id": "note:00000000000000000000000000000034",
+      "id": "note:00000000000000000000000000000033",
       "text": "Market",
       "textFormat": "plain",
       "textVersion": 1,
       "textEditable": true,
-      "captured": "2026-01-31T11:38:00.000Z",
+      "captured": "2026-01-31T11:37:56.000Z",
       "context": {
         "location": null,
         "namedPlace": null,
@@ -300,16 +291,15 @@
       "removedPhotos": [],
       "removedRecordings": [],
       "removedTranscripts": [],
-      "removedPhotoTexts": [],
-      "wordless": "shoppingList"
+      "removedPhotoTexts": []
     },
     {
-      "id": "note:00000000000000000000000000000037",
+      "id": "note:00000000000000000000000000000036",
       "text": "Sugar",
       "textFormat": "plain",
       "textVersion": 1,
       "textEditable": true,
-      "captured": "2026-01-31T11:38:15.000Z",
+      "captured": "2026-01-31T11:38:11.000Z",
       "context": {
         "location": null,
         "namedPlace": null,
@@ -321,7 +311,7 @@
       "place": null,
       "importance": "normal",
       "trashed": null,
-      "mergedInto": "note:00000000000000000000000000000034",
+      "mergedInto": "note:00000000000000000000000000000033",
       "spawned": false,
       "photos": [],
       "recordings": [
@@ -332,16 +322,15 @@
       "removedPhotos": [],
       "removedRecordings": [],
       "removedTranscripts": [],
-      "removedPhotoTexts": [],
-      "wordless": "voiceRecording"
+      "removedPhotoTexts": []
     },
     {
-      "id": "note:00000000000000000000000000000039",
+      "id": "note:00000000000000000000000000000038",
       "text": "-----8<--------\n# Extracted text\nButter, flour und 1,5 Liter Milch.",
       "textFormat": "plain",
       "textVersion": 1,
       "textEditable": true,
-      "captured": "2026-01-31T11:38:31.000Z",
+      "captured": "2026-01-31T11:38:27.000Z",
       "context": {
         "location": null,
         "namedPlace": null,
@@ -353,7 +342,7 @@
       "place": null,
       "importance": "normal",
       "trashed": null,
-      "mergedInto": "note:00000000000000000000000000000034",
+      "mergedInto": "note:00000000000000000000000000000033",
       "spawned": false,
       "photos": [],
       "recordings": [
@@ -366,16 +355,15 @@
       "removedTranscripts": [
         "c35d14c0e618f79d8ae181904e1ef74f6c58242eb1286101213b5ea37b04af7c"
       ],
-      "removedPhotoTexts": [],
-      "wordless": "voiceRecording"
+      "removedPhotoTexts": []
     },
     {
-      "id": "note:0000000000000000000000000000003c",
+      "id": "note:0000000000000000000000000000003b",
       "text": "Honey\n\n-----8<--------\n# Extracted text\nTea and jam",
       "textFormat": "plain",
       "textVersion": 1,
       "textEditable": true,
-      "captured": "2026-01-31T11:38:59.000Z",
+      "captured": "2026-01-31T11:38:55.000Z",
       "context": {
         "location": null,
         "namedPlace": null,
@@ -387,7 +375,7 @@
       "place": null,
       "importance": "normal",
       "trashed": null,
-      "mergedInto": "note:00000000000000000000000000000034",
+      "mergedInto": "note:00000000000000000000000000000033",
       "spawned": false,
       "photos": [],
       "recordings": [
@@ -400,16 +388,15 @@
       "removedTranscripts": [
         "46202a23f8af6d723bfbd8433d16e8026f556bfaf52ba5e40d914518f4cfcdd0"
       ],
-      "removedPhotoTexts": [],
-      "wordless": "voiceRecording"
+      "removedPhotoTexts": []
     },
     {
-      "id": "note:00000000000000000000000000000040",
+      "id": "note:0000000000000000000000000000003f",
       "text": "Rice and oats\n\n-----8<--------\n# Extracted text\nRice and oats",
       "textFormat": "plain",
       "textVersion": 1,
       "textEditable": true,
-      "captured": "2026-01-31T11:39:34.000Z",
+      "captured": "2026-01-31T11:39:30.000Z",
       "context": {
         "location": null,
         "namedPlace": null,
@@ -421,7 +408,7 @@
       "place": null,
       "importance": "normal",
       "trashed": null,
-      "mergedInto": "note:00000000000000000000000000000034",
+      "mergedInto": "note:00000000000000000000000000000033",
       "spawned": false,
       "photos": [],
       "recordings": [
@@ -434,38 +421,37 @@
       "removedTranscripts": [
         "6c34d28c3152469851535d0e084d7518aef7ef8f4a6c5c8a19215c771f4b36f5"
       ],
-      "removedPhotoTexts": [],
-      "wordless": "voiceRecording"
+      "removedPhotoTexts": []
     }
   ],
   "all": [
-    "note:00000000000000000000000000000034",
-    "note:0000000000000000000000000000002c",
-    "note:0000000000000000000000000000002a",
-    "note:00000000000000000000000000000021",
+    "note:00000000000000000000000000000033",
+    "note:0000000000000000000000000000002b",
+    "note:00000000000000000000000000000029",
     "note:00000000000000000000000000000020",
-    "note:0000000000000000000000000000001d",
-    "note:00000000000000000000000000000019",
-    "note:00000000000000000000000000000016",
+    "note:0000000000000000000000000000001f",
+    "note:0000000000000000000000000000001c",
+    "note:00000000000000000000000000000018",
+    "note:00000000000000000000000000000015",
     "note:0000000000000000000000000000000f",
     "note:00000000000000000000000000000001"
   ],
   "unsorted": [
-    "note:00000000000000000000000000000020",
-    "note:0000000000000000000000000000002a"
+    "note:0000000000000000000000000000001f",
+    "note:00000000000000000000000000000029"
   ],
   "trashed": [],
   "inside": {},
   "sections": {
-    "note:00000000000000000000000000000034": [
+    "note:00000000000000000000000000000033": [
       {
-        "id": "note:00000000000000000000000000000037",
-        "noteId": "note:00000000000000000000000000000034",
+        "id": "note:00000000000000000000000000000036",
+        "noteId": "note:00000000000000000000000000000033",
         "text": "Sugar",
         "textFormat": "plain",
         "textVersion": 1,
         "textEditable": true,
-        "captured": "2026-01-31T11:38:15.000Z",
+        "captured": "2026-01-31T11:38:11.000Z",
         "context": {
           "location": null,
           "namedPlace": null,
@@ -488,13 +474,13 @@
         "editedBy": null
       },
       {
-        "id": "note:00000000000000000000000000000039",
-        "noteId": "note:00000000000000000000000000000034",
+        "id": "note:00000000000000000000000000000038",
+        "noteId": "note:00000000000000000000000000000033",
         "text": "-----8<--------\n# Extracted text\nButter, flour und 1,5 Liter Milch.",
         "textFormat": "plain",
         "textVersion": 1,
         "textEditable": true,
-        "captured": "2026-01-31T11:38:31.000Z",
+        "captured": "2026-01-31T11:38:27.000Z",
         "context": {
           "location": null,
           "namedPlace": null,
@@ -515,17 +501,17 @@
           "c35d14c0e618f79d8ae181904e1ef74f6c58242eb1286101213b5ea37b04af7c"
         ],
         "removedPhotoTexts": [],
-        "modified": "2026-01-31T11:38:39.000Z",
+        "modified": "2026-01-31T11:38:35.000Z",
         "editedBy": null
       },
       {
-        "id": "note:0000000000000000000000000000003c",
-        "noteId": "note:00000000000000000000000000000034",
+        "id": "note:0000000000000000000000000000003b",
+        "noteId": "note:00000000000000000000000000000033",
         "text": "Honey\n\n-----8<--------\n# Extracted text\nTea and jam",
         "textFormat": "plain",
         "textVersion": 1,
         "textEditable": true,
-        "captured": "2026-01-31T11:38:59.000Z",
+        "captured": "2026-01-31T11:38:55.000Z",
         "context": {
           "location": null,
           "namedPlace": null,
@@ -546,17 +532,17 @@
           "46202a23f8af6d723bfbd8433d16e8026f556bfaf52ba5e40d914518f4cfcdd0"
         ],
         "removedPhotoTexts": [],
-        "modified": "2026-01-31T11:39:04.000Z",
+        "modified": "2026-01-31T11:39:00.000Z",
         "editedBy": null
       },
       {
-        "id": "note:00000000000000000000000000000040",
-        "noteId": "note:00000000000000000000000000000034",
+        "id": "note:0000000000000000000000000000003f",
+        "noteId": "note:00000000000000000000000000000033",
         "text": "Rice and oats\n\n-----8<--------\n# Extracted text\nRice and oats",
         "textFormat": "plain",
         "textVersion": 1,
         "textEditable": true,
-        "captured": "2026-01-31T11:39:34.000Z",
+        "captured": "2026-01-31T11:39:30.000Z",
         "context": {
           "location": null,
           "namedPlace": null,
@@ -577,43 +563,43 @@
           "6c34d28c3152469851535d0e084d7518aef7ef8f4a6c5c8a19215c771f4b36f5"
         ],
         "removedPhotoTexts": [],
-        "modified": "2026-01-31T11:39:50.000Z",
+        "modified": "2026-01-31T11:39:46.000Z",
         "editedBy": null
       }
     ],
-    "note:0000000000000000000000000000002c": [],
-    "note:0000000000000000000000000000002a": [],
-    "note:00000000000000000000000000000021": [],
+    "note:0000000000000000000000000000002b": [],
+    "note:00000000000000000000000000000029": [],
     "note:00000000000000000000000000000020": [],
-    "note:0000000000000000000000000000001d": [],
-    "note:00000000000000000000000000000019": [],
-    "note:00000000000000000000000000000016": [],
+    "note:0000000000000000000000000000001f": [],
+    "note:0000000000000000000000000000001c": [],
+    "note:00000000000000000000000000000018": [],
+    "note:00000000000000000000000000000015": [],
     "note:0000000000000000000000000000000f": [],
     "note:00000000000000000000000000000001": []
   },
   "untranscribed": [
     {
-      "noteId": "note:00000000000000000000000000000037",
+      "noteId": "note:00000000000000000000000000000036",
       "hash": "a49955dd65e686efb989db9c45ca0a8a7954dbd740a2600de1d81960a679264e"
     }
   ],
   "unreadPhotos": [],
   "removable": {
-    "note:00000000000000000000000000000037": [
+    "note:00000000000000000000000000000036": [
       "audio/a49955dd65e686efb989db9c45ca0a8a7954dbd740a2600de1d81960a679264e"
     ],
-    "note:00000000000000000000000000000039": [
+    "note:00000000000000000000000000000038": [
       "audio/c35d14c0e618f79d8ae181904e1ef74f6c58242eb1286101213b5ea37b04af7c"
     ],
-    "note:0000000000000000000000000000003c": [
+    "note:0000000000000000000000000000003b": [
       "audio/46202a23f8af6d723bfbd8433d16e8026f556bfaf52ba5e40d914518f4cfcdd0"
     ],
-    "note:00000000000000000000000000000040": [
+    "note:0000000000000000000000000000003f": [
       "audio/6c34d28c3152469851535d0e084d7518aef7ef8f4a6c5c8a19215c771f4b36f5"
     ]
   },
   "shares": {
-    "note:00000000000000000000000000000034": {
+    "note:00000000000000000000000000000033": {
       "html": null,
       "photos": [],
       "recordings": [
@@ -622,45 +608,45 @@
         "46202a23f8af6d723bfbd8433d16e8026f556bfaf52ba5e40d914518f4cfcdd0",
         "6c34d28c3152469851535d0e084d7518aef7ef8f4a6c5c8a19215c771f4b36f5"
       ],
-      "text": "Market\n\n2026-01-31T11:38:15.000Z\nSugar\n\n2026-01-31T11:38:31.000Z\n-----8<--------\n# Extracted text\nButter, flour und 1,5 Liter Milch.\n\n2026-01-31T11:38:59.000Z\nHoney\n\n-----8<--------\n# Extracted text\nTea and jam\n\n2026-01-31T11:39:34.000Z\nRice and oats\n\n-----8<--------\n# Extracted text\nRice and oats"
+      "text": "Market\n\n2026-01-31T11:38:11.000Z\nSugar\n\n2026-01-31T11:38:27.000Z\n-----8<--------\n# Extracted text\nButter, flour und 1,5 Liter Milch.\n\n2026-01-31T11:38:55.000Z\nHoney\n\n-----8<--------\n# Extracted text\nTea and jam\n\n2026-01-31T11:39:30.000Z\nRice and oats\n\n-----8<--------\n# Extracted text\nRice and oats"
     },
-    "note:0000000000000000000000000000002c": {
+    "note:0000000000000000000000000000002b": {
       "html": null,
       "photos": [],
       "recordings": [],
       "text": "Errands"
     },
-    "note:0000000000000000000000000000002a": {
+    "note:00000000000000000000000000000029": {
       "html": null,
       "photos": [],
       "recordings": [],
       "text": "Unsorted thought"
     },
-    "note:00000000000000000000000000000021": {
+    "note:00000000000000000000000000000020": {
       "html": null,
       "photos": [],
       "recordings": [],
       "text": "Pantry"
     },
-    "note:00000000000000000000000000000020": {
+    "note:0000000000000000000000000000001f": {
       "html": null,
       "photos": [],
       "recordings": [],
       "text": "Odd kind\nOne"
     },
-    "note:0000000000000000000000000000001d": {
+    "note:0000000000000000000000000000001c": {
       "html": null,
       "photos": [],
       "recordings": [],
       "text": "Candles"
     },
-    "note:00000000000000000000000000000019": {
+    "note:00000000000000000000000000000018": {
       "html": null,
       "photos": [],
       "recordings": [],
       "text": "Garden"
     },
-    "note:00000000000000000000000000000016": {
+    "note:00000000000000000000000000000015": {
       "html": null,
       "photos": [],
       "recordings": [],
@@ -681,20 +667,20 @@
   },
   "search": {
     "": [
-      "note:00000000000000000000000000000034",
-      "note:0000000000000000000000000000002c",
-      "note:0000000000000000000000000000002a",
-      "note:00000000000000000000000000000021",
+      "note:00000000000000000000000000000033",
+      "note:0000000000000000000000000000002b",
+      "note:00000000000000000000000000000029",
       "note:00000000000000000000000000000020",
-      "note:0000000000000000000000000000001d",
-      "note:00000000000000000000000000000019",
-      "note:00000000000000000000000000000016",
+      "note:0000000000000000000000000000001f",
+      "note:0000000000000000000000000000001c",
+      "note:00000000000000000000000000000018",
+      "note:00000000000000000000000000000015",
       "note:0000000000000000000000000000000f",
       "note:00000000000000000000000000000001"
     ],
     "sauce": [],
     "MILK": [
-      "note:0000000000000000000000000000002c",
+      "note:0000000000000000000000000000002b",
       "note:00000000000000000000000000000001"
     ],
     "receipt": [],
@@ -705,14 +691,14 @@
     "called": [],
     "loop": [],
     " e ": [
-      "note:00000000000000000000000000000034",
-      "note:0000000000000000000000000000002c",
-      "note:0000000000000000000000000000002a",
-      "note:00000000000000000000000000000021",
+      "note:00000000000000000000000000000033",
+      "note:0000000000000000000000000000002b",
+      "note:00000000000000000000000000000029",
       "note:00000000000000000000000000000020",
-      "note:0000000000000000000000000000001d",
-      "note:00000000000000000000000000000019",
-      "note:00000000000000000000000000000016",
+      "note:0000000000000000000000000000001f",
+      "note:0000000000000000000000000000001c",
+      "note:00000000000000000000000000000018",
+      "note:00000000000000000000000000000015",
       "note:0000000000000000000000000000000f",
       "note:00000000000000000000000000000001"
     ],

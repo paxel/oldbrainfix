@@ -3,6 +3,15 @@
 # job installs to publish the F-Droid repo; none is built into or shipped with
 # the app, so their licences do not reach it. Their advisories are still
 # checked: only the licence check is waived, until the date below.
+#
+# An advisory is accepted only with why the release job is not exposed and
+# why no update removes it, and a date; when the date passes, the gate fails
+# again: that is the review.
+
+[[IgnoredVulns]]
+id = "GHSA-rr9w-vmjp-9cg9"
+ignoreUntil = 2027-03-14
+reason = "Pillow's ImageMath integer division and modulo of a crafted 32-bit TIFF by -1 raise a hardware exception, which ends the process (CVE-2026-137940). Pillow is part of fdroidserver, which only the release's F-Droid job runs to publish the F-Droid repo; it is not built into or shipped with the app, and a crash there fails that job and nothing else. No release fixes it yet: 13.0.0 is the latest and is named as affected."
 
 [[PackageOverrides]]
 name = "androguard"

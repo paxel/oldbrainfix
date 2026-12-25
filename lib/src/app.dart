@@ -1,3 +1,5 @@
+import 'dates.dart';
+
 import 'dart:async';
 import 'dart:io';
 
@@ -52,6 +54,7 @@ import 'linked_from_reader.dart';
 import 'location.dart';
 import 'lock_platform.dart';
 import 'lock_screen.dart';
+import 'mail_fetch.dart';
 import 'login_view.dart' show offerPasswordsArea;
 import 'look.dart';
 import 'notification_taps.dart';
@@ -231,6 +234,11 @@ class OldBrainFixApp extends StatefulWidget {
   /// given, this Device only joins.
   final StartPairedHost? pairedHost;
 
+  /// Makes the server the Mailbox is fetched from (obf-1323): IMAP over
+  /// TLS unless tests hand in a fake. Nothing connects while no Mailbox
+  /// with a password is set up.
+  final MailServers mailServer;
+
   /// How the first start joins a Device of one's own and hosts for one;
   /// tests hand in fakes.
   final Join join;
@@ -315,6 +323,7 @@ class OldBrainFixApp extends StatefulWidget {
     this.linkedFromReader = const InlineLinkedFromReader(),
     this.jobRunner,
     this.pairedHost,
+    this.mailServer = imapMailServer,
     this.join = lanSync,
     this.hosting = startPairingHost,
     this.folders = const NoFolders(),
@@ -407,6 +416,13 @@ class _OldBrainFixAppState extends State<OldBrainFixApp> {
   late final _deletions = AreaDeletions(store: widget.store, runner: _jobs);
   late final _emptying = TrashEmptying(store: widget.store, runner: _jobs);
 
+  /// The fetches of the Mailbox while the app runs (obf-1323).
+  late final _mail = MailFetcher(
+    store: widget.store,
+    runner: _jobs,
+    server: widget.mailServer,
+  );
+
   /// What the page Running lists (obf-1078), once the readers are made.
   late final _running = Running(
     places: _places,
@@ -418,6 +434,7 @@ class _OldBrainFixAppState extends State<OldBrainFixApp> {
     photos: _photoReader,
     files: _attachmentReader,
     model: _speechModel,
+    mail: _mail,
   );
 
   @override
@@ -505,6 +522,7 @@ class _OldBrainFixAppState extends State<OldBrainFixApp> {
       _imports.dispose,
       _deletions.dispose,
       _emptying.dispose,
+      _mail.dispose,
     ]) {
       try {
         stop();
@@ -635,7 +653,17 @@ class _OldBrainFixAppState extends State<OldBrainFixApp> {
       : child;
 
   @override
-  Widget build(BuildContext context) => MaterialApp(
+  Widget build(BuildContext context) {
+    // The person's date style (obf-1328) and first day of the week
+    // (obf-1376), maybe synced from another of their Devices meanwhile,
+    // and how the phone's region writes dates (obf-1377).
+    shownDateStyle = widget.store.dateStyle;
+    shownRegionDateStyle = phoneRegionDateStyle();
+    shownFirstDay = widget.store.firstDay;
+    return _app(context);
+  }
+
+  Widget _app(BuildContext context) => MaterialApp(
     navigatorKey: widget.navigatorKey,
     onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
     localizationsDelegates: appLocalizationsDelegates,
@@ -740,13 +768,16 @@ class _OldBrainFixAppState extends State<OldBrainFixApp> {
                                                                           child: RunningScope(
                                                                             running:
                                                                                 _running,
-                                                                            child: _spotlit(
-                                                                              _big(
-                                                                                AutofillScope(
-                                                                                  autofill: widget.autofill,
-                                                                                  child: PasskeyScope(
-                                                                                    passkeys: widget.passkeys,
-                                                                                    child: ContactsScope(contacts: widget.contacts, child: child ?? const SizedBox.shrink()),
+                                                                            child: MailFetchScope(
+                                                                              fetcher: _mail,
+                                                                              child: _spotlit(
+                                                                                _big(
+                                                                                  AutofillScope(
+                                                                                    autofill: widget.autofill,
+                                                                                    child: PasskeyScope(
+                                                                                      passkeys: widget.passkeys,
+                                                                                      child: ContactsScope(contacts: widget.contacts, child: child ?? const SizedBox.shrink()),
+                                                                                    ),
                                                                                   ),
                                                                                 ),
                                                                               ),
@@ -805,6 +836,7 @@ class _OldBrainFixAppState extends State<OldBrainFixApp> {
     trail: _trail,
     alarms: _alarms,
     autoSync: _autoSync,
+    mail: _mail,
     mirror: _mirror,
     lock: _lock,
     routes: _routes,
@@ -823,6 +855,9 @@ class _OldBrainFixAppState extends State<OldBrainFixApp> {
   /// Shows the theme this Device chose in Settings at once, its "Fat
   /// fingers" (#224) and its text size (#326, obf-1019).
   void _themeChanged() => setState(() {
+    shownDateStyle = widget.store.dateStyle;
+    shownRegionDateStyle = phoneRegionDateStyle();
+    shownFirstDay = widget.store.firstDay;
     _themeMode = themeModeOf(widget.store.themeChoice);
     _fatFingers = widget.store.fatFingers;
     _textSize = widget.store.textSize;
@@ -897,6 +932,7 @@ class _Home extends StatefulWidget {
   final BrowserTrail trail;
   final AlarmSync alarms;
   final AutoSync autoSync;
+  final MailFetcher mail;
   final CalendarMirror mirror;
   final AppLock lock;
   final RouteStack routes;
@@ -918,6 +954,7 @@ class _Home extends StatefulWidget {
     required this.trail,
     required this.alarms,
     required this.autoSync,
+    required this.mail,
     required this.mirror,
     required this.lock,
     required this.routes,
@@ -988,6 +1025,10 @@ class _HomeState extends State<_Home> {
   var _changesWaiting = false;
   var _unsortedWaiting = false;
   WidgetPick? _pickWaiting;
+
+  /// The Area, Topic or Note whose place widget was tapped while locked
+  /// (obf-1329).
+  AppLink? _placeWaiting;
   ({OpenedOccurrence opened, TapArrival? arrival})? _occurrenceWaiting;
 
   /// The way an Occurrence's notification tap reaches the Agenda
@@ -1031,6 +1072,7 @@ class _HomeState extends State<_Home> {
     widget.alarms.addListener(_catchUpOpened);
     widget.alarms.addListener(_unsortedOpened);
     widget.alarms.addListener(_pickOpened);
+    widget.alarms.addListener(_placeOpened);
     widget.alarms.addListener(_occurrenceOpened);
     widget.alarms.addListener(_ringTapped);
     widget.lock.addListener(_lockChanged);
@@ -1043,6 +1085,9 @@ class _HomeState extends State<_Home> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       widget.autoSync.shown();
+      // The Mails forwarded meanwhile (obf-1323), quietly without a
+      // Mailbox.
+      unawaited(widget.mail.fetch());
       // A bundle, Sent Item or Profile card file that opened the app.
       unawaited(_importOpened());
       // A Tally's shortcut that opened the app (#284).
@@ -1081,8 +1126,16 @@ class _HomeState extends State<_Home> {
 
   /// A sync of this Device started: a screen reader hears so once each
   /// time the app comes into view, not with every sync while it shows;
-  /// the line under the bar shows every one (#225).
+  /// the bar's activity icon shows every one (#225, obf-1326).
   void _syncing() {
+    // A sync may bring the person's date style (obf-1328) and first day
+    // of the week (obf-1376) from another of their Devices: the screens
+    // built from then on show them.
+    if (!widget.autoSync.syncing.value) {
+      shownDateStyle = widget.store.dateStyle;
+      shownRegionDateStyle = phoneRegionDateStyle();
+      shownFirstDay = widget.store.firstDay;
+    }
     if (!mounted || _syncingSaid || !widget.autoSync.syncing.value) return;
     if (!MediaQuery.accessibleNavigationOf(context)) return;
     _syncingSaid = true;
@@ -1106,13 +1159,14 @@ class _HomeState extends State<_Home> {
   }
 
   /// Back from the background: the alarms as above, the calendar mirror
-  /// in step with what other Devices synced meanwhile, and a sync with
-  /// the paired Devices.
+  /// in step with what other Devices synced meanwhile, a sync with the
+  /// paired Devices, and a fetch of the Mailbox (obf-1323).
   void _resumed() {
     _syncingSaid = false;
     unawaited(widget.alarms.refresh());
     unawaited(widget.mirror.sync());
     widget.autoSync.shown();
+    unawaited(widget.mail.fetch());
     unawaited(_offerSavedLogin());
   }
 
@@ -1187,6 +1241,7 @@ class _HomeState extends State<_Home> {
     widget.alarms.removeListener(_catchUpOpened);
     widget.alarms.removeListener(_unsortedOpened);
     widget.alarms.removeListener(_pickOpened);
+    widget.alarms.removeListener(_placeOpened);
     widget.alarms.removeListener(_occurrenceOpened);
     widget.alarms.removeListener(_ringTapped);
     widget.lock.removeListener(_lockChanged);
@@ -1303,6 +1358,10 @@ class _HomeState extends State<_Home> {
     if (_pickWaiting case final pick?) {
       _pickWaiting = null;
       unawaited(_openPick(pick));
+    }
+    if (_placeWaiting case final place?) {
+      _placeWaiting = null;
+      unawaited(followAppLink(context, place));
     }
     if (_occurrenceWaiting case (:final opened, :final arrival)?) {
       _occurrenceWaiting = null;
@@ -1466,6 +1525,21 @@ class _HomeState extends State<_Home> {
       return;
     }
     unawaited(_openPick(pick));
+  }
+
+  /// Opens the Area, Topic or Note whose place widget was tapped
+  /// (obf-1329) as its app link does: one in a closed locked Area after
+  /// the fingerprint or PIN, one gone says "Not available here"; behind
+  /// the App Lock it waits for the unlock.
+  void _placeOpened() {
+    if (!mounted) return;
+    final place = widget.alarms.takePlaceOpened();
+    if (place == null) return;
+    if (widget.lock.locked) {
+      _placeWaiting = place;
+      return;
+    }
+    unawaited(followAppLink(context, place));
   }
 
   /// Opens the entry form of today's [pick], as its box on the Agenda

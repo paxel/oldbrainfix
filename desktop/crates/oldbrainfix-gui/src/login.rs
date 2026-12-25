@@ -122,7 +122,7 @@ fn full_name() -> Option<String> {
     // writes the name there and sets `size` to its length without the
     // closing zero.
     let ok = unsafe { GetUserNameExW(NameDisplay, buffer.as_mut_ptr(), &mut size) };
-    if !ok {
+    if ok == 0 {
         return None;
     }
     buffer.truncate(size as usize);

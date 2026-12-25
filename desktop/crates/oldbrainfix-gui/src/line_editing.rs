@@ -25,6 +25,7 @@ use std::collections::{HashMap, HashSet};
 use egui::text::{CCursor, CCursorRange, LayoutJob, TextFormat};
 use egui::text_edit::TextEditState;
 use egui::{FontId, Id, Key, Modifiers, Stroke, TextEdit, Ui};
+use oldbrainfix_core::checklists::{parse_pasted_line, split_lines};
 use oldbrainfix_core::{
     Checklist, Checklists, Notes, ShoppingList, ShoppingLists, Store, WallClock,
 };
@@ -129,6 +130,9 @@ pub enum Typing {
     Move(u64, bool),
     /// The cursor left it.
     Store(u64),
+    /// Text of several lines was pasted into it (obf-1369): its text now
+    /// holds them, each to become a Line.
+    Paste(u64),
 }
 
 /// The Lines of the Note shown as they are read: a Checklist's or a
@@ -262,11 +266,11 @@ impl TypedLines {
         }
     }
 
-    /// The cursor into a new empty row after the open Lines of `listed`,
-    /// as a list opened from its group on the Agenda starts (#276), or
-    /// into the empty new row there is already, as a new list starts with
-    /// one (#161). Nothing where this Device may not add Lines. Left
-    /// unused, the row goes as the Note is left.
+    /// The cursor into the empty new row there is already, as a list just
+    /// made starts with one (#161), or else into a new empty row after the
+    /// open Lines of `listed`. Nothing where this Device may not add
+    /// Lines. Left unused, the row goes as the Note is left. A list
+    /// opened any other way sets no cursor (obf-1374).
     pub fn start_row(&mut self, listed: Listed) {
         if !self.adds {
             return;
@@ -612,7 +616,88 @@ impl TypedLines {
                 Some(at) => self.store_row(store, wall, at).map(|_| ()),
                 None => Ok(()),
             },
+            Typing::Paste(key) => self.paste(store, wall, key),
         }
+    }
+
+    /// Makes the lines pasted into the row `key` a Line each (obf-1369),
+    /// as the phone's `_split` does: the first stays in the row, the
+    /// others follow under it; blank lines go, list marks go, and a line
+    /// with "[x]" is checked.
+    fn paste(&mut self, store: &Store, wall: &WallClock, key: u64) -> oldbrainfix_core::Result<()> {
+        let (Some(at), Some(note)) = (self.at(key), self.note.clone()) else {
+            return Ok(());
+        };
+        let text = self.row_at(at)?.text.clone();
+        let pasted: Vec<_> = split_lines(&text)
+            .iter()
+            .filter_map(|row| parse_pasted_line(row))
+            .collect();
+        let Some(kind) = open_kind(store, &note)? else {
+            self.row_at_mut(at)?.text = one_line(&text);
+            return Ok(());
+        };
+        let Some((first, rest)) = pasted.split_first() else {
+            self.row_at_mut(at)?.text = String::new();
+            return Ok(());
+        };
+        let row = self.row_at(at)?;
+        let group = kind == FieldOf::Checklist
+            && (row.in_group || has_group(store, &note, row.id.as_deref())?);
+        self.row_at_mut(at)?.text = first.text.clone();
+        let check = |id: &str| match kind {
+            FieldOf::Checklist => Checklists::new(store).check(id),
+            FieldOf::Shopping => ShoppingLists::new(store).check(id, wall),
+        };
+        store.batch(|| {
+            let holder = self.store_row(store, wall, at)?;
+            let Some(held) = self.at(holder) else {
+                return Ok(());
+            };
+            let Some(held_id) = self.row_at(held)?.id.clone() else {
+                return Ok(());
+            };
+            if first.checked {
+                check(&held_id)?;
+            }
+            let mut place = self
+                .stored_before(held)
+                .saturating_add(usize::from(self.places_among(held)));
+            let mut into = if holder == key {
+                held.saturating_add(1)
+            } else {
+                at
+            };
+            let mut last = (holder, self.row_at(held)?.text.len());
+            for line in rest {
+                let id = match kind {
+                    FieldOf::Checklist => {
+                        Checklists::new(store).add(&note, &line.text, Some(place), group)?
+                    }
+                    FieldOf::Shopping => {
+                        ShoppingLists::new(store).add_at(&note, &line.text, wall, Some(place))?
+                    }
+                };
+                place = place.saturating_add(1);
+                if line.checked {
+                    check(&id)?;
+                }
+                // A name a Shopping List has already keeps its row.
+                if self
+                    .rows
+                    .iter()
+                    .any(|r| r.id.as_deref() == Some(id.as_str()))
+                {
+                    continue;
+                }
+                let row = self.row(Some(id), &line.text, group);
+                last = (row.key, line.text.len());
+                self.rows.insert(into.min(self.rows.len()), row);
+                into = into.saturating_add(1);
+            }
+            self.focus = Some(last);
+            Ok(())
+        })
     }
 
     /// Splits the row `key` at the byte `byte` of its text: the text
@@ -915,35 +1000,6 @@ pub enum FieldOf {
     Shopping,
 }
 
-/// "Add a Line" under the Lines of `listed` (obf-1071), as the phone's, a
-/// text button with its plus (obf-1112):
-/// a click puts the cursor into a new empty row at the end, on a
-/// Shopping List before the struck Lines. Nothing where this Device may not add
-/// Lines, nor while an empty new row waits to be typed in. Only on
-/// screen, it is no step of Undo; left unused, the row goes as any
-/// empty one.
-pub fn add_line(ui: &mut Ui, t: &L10n, lines: &mut TypedLines, listed: Listed) {
-    if !lines.adds
-        || lines
-            .rows
-            .iter()
-            .any(|r| r.id.is_none() && r.typed().is_empty())
-    {
-        return;
-    }
-    if !crate::design::text_button(ui, crate::icons::ADD, t.desk_add_line()).clicked() {
-        return;
-    }
-    match listed {
-        Listed::Shopping(_) => lines.start_row(listed),
-        Listed::Checklist(_) => {
-            let row = lines.row(None, "", false);
-            lines.focus = Some((row.key, 0));
-            lines.rows.push(row);
-        }
-    }
-}
-
 /// The id of the field of the row `key`.
 pub fn field_id(key: u64) -> Id {
     Id::unique(("typed line", key))
@@ -1066,6 +1122,29 @@ fn keys(
             .set_char_range(Some(CCursorRange::one(CCursor::new(char_at))));
         state.store(ui.ctx(), id);
     };
+    // Text of several lines pasted: each becomes a Line (obf-1369).
+    let pasted = ui.input_mut(|i| {
+        let found = i
+            .events
+            .iter()
+            .position(|e| matches!(e, egui::Event::Paste(p) if p.contains(['\n', '\r'])))?;
+        match i.events.remove(found) {
+            egui::Event::Paste(p) => Some(p),
+            _ => None,
+        }
+    });
+    if let Some(pasted) = pasted {
+        let joined = format!(
+            "{}{pasted}{}",
+            text.get(..from_byte).unwrap_or_default(),
+            text.get(to_byte..).unwrap_or_default()
+        );
+        if let Some(row) = lines.rows.get_mut(at) {
+            row.text = joined;
+        }
+        asked.push(Typing::Paste(key));
+        return;
+    }
     if ui.input_mut(|i| i.consume_key(Modifiers::NONE, Key::Enter)) {
         // Over a selection, Enter takes its place.
         if let Some(row) = lines.rows.get_mut(at) {

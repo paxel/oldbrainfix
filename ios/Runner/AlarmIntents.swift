@@ -37,8 +37,8 @@ struct DoneOccurrenceIntent: LiveActivityIntent {
 }
 
 /// Snooze on an escalated Occurrence's AlarmKit alarm: it rings again
-/// after `AlarmPlan.alarmSnoozeMinutes`, queued for the app like a
-/// snooze tapped on its notification.
+/// after the level's first choice (`minutes`, obf-1339), queued for the
+/// app like a snooze tapped on its notification.
 struct SnoozeOccurrenceIntent: LiveActivityIntent {
   static let title: LocalizedStringResource = "Snooze"
 
@@ -46,20 +46,23 @@ struct SnoozeOccurrenceIntent: LiveActivityIntent {
   @Parameter(title: "Occurrence") var occurrence: String
   @Parameter(title: "Title") var name: String
   @Parameter(title: "Text") var text: String
+  @Parameter(title: "Minutes") var minutes: Int
 
   init() {}
 
-  init(_ alarm: PlannedAlarm) {
+  init(_ alarm: PlannedAlarm, minutes: Int) {
     routine = alarm.routine
     occurrence = alarm.occurrence
     name = alarm.title
     text = alarm.body
+    self.minutes = minutes
   }
 
   func perform() async throws -> some IntentResult {
+    let wait = AlarmPlan.knownSnoozeMinutes.contains(minutes) ? minutes : AlarmPlan.alarmSnoozeMinutes
     await AlarmScheduler.answer(
       kind: QueuedAction.snooze, routine: routine, occurrence: occurrence, title: name, body: text,
-      snoozeMinutes: AlarmPlan.alarmSnoozeMinutes)
+      snoozeMinutes: wait)
     return .result()
   }
 }

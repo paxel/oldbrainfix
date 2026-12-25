@@ -1,0 +1,80 @@
+{
+  "plain.eml": {
+    "cut": false,
+    "date": "2026-12-15T08:30:00.000Z",
+    "files": [],
+    "format": "plain",
+    "from": "Ben Example <ben@example.org>",
+    "key": "plain-1@example.org",
+    "photos": [],
+    "subject": "Dinner on Friday",
+    "text": "Dinner on Friday\nFrom: Ben Example <ben@example.org>\n\nHello Ann,\n\ndinner at nine? Bring the salad bowl.\n\nBen"
+  },
+  "html-inline-image.eml": {
+    "cut": false,
+    "date": "2026-12-14T18:05:12.000Z",
+    "files": [],
+    "format": "markdown",
+    "from": "Shop <orders@shop.example>",
+    "key": "html-2@shop.example",
+    "photos": [
+      {
+        "sha256": "6b7fa434f92a8b80aab02d9bf1a12e49ffcae424e4013a1c4f68b67e3d2bbcd0",
+        "size": 70
+      }
+    ],
+    "subject": "Your order 1234",
+    "text": "# Your order 1234\nFrom: Shop <orders@shop.example>\n\n# Thank you\n\nYour order **1234** ships *tomorrow*.\n\n- Tea\n- Cups\n\n[Track it](https://shop.example/orders/1234)\n\nLogo"
+  },
+  "alternative.eml": {
+    "cut": false,
+    "date": "2026-12-13T12:00:00.000Z",
+    "files": [],
+    "format": "markdown",
+    "from": "carla@example.net",
+    "key": "alt-3@example.net",
+    "photos": [],
+    "subject": "Re: Plans",
+    "text": "# Re: Plans\nFrom: carla@example.net\n\nFirst line\n\nSecond line with `code`"
+  },
+  "quoted-printable.eml": {
+    "cut": false,
+    "date": "2026-12-12T11:00:00.000Z",
+    "files": [],
+    "format": "plain",
+    "from": "Jürgen Müller <juergen@example.de>",
+    "key": "qp-4@example.de",
+    "photos": [],
+    "subject": "Grüße aus München",
+    "text": "Grüße aus München\nFrom: Jürgen Müller <juergen@example.de>\n\nLiebe Ann,\n\nschöne Grüße aus München. Dieser Satz ist so lang, dass er umbrochen wurde.\n\nJürgen"
+  },
+  "pdf-attachment.eml": {
+    "cut": false,
+    "date": "2026-12-11T08:15:00.000Z",
+    "files": [
+      {
+        "mediaType": "application/pdf",
+        "name": "Invoice 2026-12.pdf",
+        "sha256": "68d3dbe223d4659eb030429ecc280a437eb6e9b042a59797cbbd9e16f56c1d56",
+        "size": 77
+      }
+    ],
+    "format": "plain",
+    "from": "Office <office@example.com>",
+    "key": "pdf-5@example.com",
+    "photos": [],
+    "subject": "Invoice December",
+    "text": "Invoice December\nFrom: Office <office@example.com>\n\nThe invoice is attached."
+  },
+  "no-message-id.eml": {
+    "cut": false,
+    "date": null,
+    "files": [],
+    "format": "plain",
+    "from": "dora@example.org",
+    "key": "280c165a0726c25e3c6801e47ab91eb13a930244660759e21fe0a0ed302df163",
+    "photos": [],
+    "subject": "A note without an id",
+    "text": "A note without an id\nFrom: dora@example.org\n\nSaved with line feeds alone, sent without a date."
+  }
+}

@@ -302,3 +302,32 @@ fn two_paired_desktops_join_each_other_on_their_own_either_way_round() -> TestRe
     );
     Ok(())
 }
+
+#[test]
+fn a_paired_sync_says_when_entries_move_and_not_when_nothing_is_to_exchange() -> TestResult {
+    let a = Store::in_memory(ticking(), || Ok(SigningKey::from_seed([1; 32])))?;
+    let b = Store::in_memory(ticking(), || Ok(SigningKey::from_seed([2; 32])))?;
+    let loopback = IpAddr::V4(Ipv4Addr::LOCALHOST);
+    let host = Host::start(&a.tls_identity()?, "246810", Some(loopback))?;
+    let info = decode_pair_code(&host.pair_code(true)).ok_or("a code")?;
+    while_hosting(&a, host, false, || lan_sync(&b, &info, "Desk B"))?;
+    let device = b.paired_device(&a.device_id()?)?.ok_or("paired")?;
+    let moved = std::cell::Cell::new(0);
+    let join = || -> TestResult {
+        let paired = a.start_paired_host(loopback)?;
+        let at = [("127.0.0.1".to_string(), paired.port())];
+        while_hosting(&a, paired, true, || {
+            sync_found_device(&b, &device, &at, "Desk B", &|| moved.set(moved.get() + 1))
+        })?;
+        Ok(())
+    };
+    Notes::new(&a).capture("Written on A", None, None)?;
+    join()?;
+    assert_eq!(moved.get(), 1, "A had news");
+    join()?;
+    assert_eq!(moved.get(), 1, "nothing to exchange");
+    Notes::new(&b).capture("Written on B", None, None)?;
+    join()?;
+    assert_eq!(moved.get(), 2, "B had news");
+    Ok(())
+}

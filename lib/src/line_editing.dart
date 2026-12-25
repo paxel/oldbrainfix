@@ -6,7 +6,6 @@ import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import 'checklist_view.dart';
 import 'edit_history.dart';
-import 'look.dart';
 import 'two_row_text_field.dart';
 
 /// What the Note editor tells the list in it (#141): [keep] stores what
@@ -180,6 +179,9 @@ mixin TypedRows<T extends StatefulWidget> on State<T> {
   /// group of the Line above with [inGroup]; its id. A Shopping List
   /// gives the id of a Line of that name it has already.
   String addLine(String text, {required int at, required bool inGroup});
+
+  /// Checks the Line [id] a pasted "[x]" line made (obf-1369).
+  void checkPasted(String id);
 
   void renameLine(String id, String text);
 
@@ -540,16 +542,14 @@ mixin TypedRows<T extends StatefulWidget> on State<T> {
   /// after becomes a new Line under it, an empty one at its end; a Line
   /// with a group gets it as the first of its group. At its start, an
   /// empty Line goes in above and the cursor stays. Pasted lines become
-  /// a Line each.
+  /// a Line each, without their list marks (obf-1369).
   void _split(TypedLine row) {
     if (!mounted || !rows.contains(row)) return;
     final parts = row.text.text
         .replaceAll(lineStart, '')
         .split(RegExp('\r\n|\r|\n'));
-    final filled = [
-      for (final part in parts)
-        if (part.trim().isNotEmpty) part.trim(),
-    ];
+    // Blank lines and list marks go; "[x]" checks it (obf-1369).
+    final filled = [for (final part in parts) ?parsePastedLine(part)];
     if (filled.isEmpty) {
       // Return in an empty Line: it is the new one already.
       row.set(
@@ -579,7 +579,7 @@ mixin TypedRows<T extends StatefulWidget> on State<T> {
           final id? => hasGroup(id),
           null => false,
         };
-    final first = filled.first;
+    final first = filled.first.text;
     row.set(
       TextEditingValue(
         text: '$lineStart$first',
@@ -590,10 +590,13 @@ mixin TypedRows<T extends StatefulWidget> on State<T> {
     var holder = row;
     linesLog.batch(() {
       holder = storeRow(row);
-      if (holder.id == null) return;
+      final held = holder.id;
+      if (held == null) return;
+      if (filled.first.checked) checkPasted(held);
       var index = storedBefore(holder) + (placesAmong(holder) ? 1 : 0);
-      for (final text in filled.skip(1)) {
+      for (final (:text, indent: _, :checked) in filled.skip(1)) {
         final id = addLine(text, at: index++, inGroup: group);
+        if (checked) checkPasted(id);
         // A name a Shopping List has already keeps its row.
         if (_rowOf(id) != null || added.any((r) => r.id == id)) continue;
         added.add(newRow(id: id, text: text, inGroup: group));
@@ -697,21 +700,6 @@ mixin TypedRows<T extends StatefulWidget> on State<T> {
     });
   }
 
-  /// Puts the cursor into a new empty row at [at] of [rows], as a list
-  /// opened from its group on the Agenda starts (#276), or into the
-  /// empty new row there is already, as a new list starts with one.
-  /// Nothing where this Device may not add Lines. Left unused, the row
-  /// goes as the editor is left.
-  void startRowAt(int at) {
-    if (!mayAddLine || !linesWritable) return;
-    for (final row in rows) {
-      if (row.id == null && row.typed.isEmpty) return focusOn(row, 0);
-    }
-    final row = newRow();
-    setState(() => rows = [...rows]..insert(at.clamp(0, rows.length), row));
-    focusOn(row, 0);
-  }
-
   /// Puts the cursor into the empty row of a list without Lines, as a
   /// new list starts.
   void focusEmptyRow() {
@@ -720,52 +708,38 @@ mixin TypedRows<T extends StatefulWidget> on State<T> {
     }
   }
 
-  /// "Add a Line" under the Lines (obf-1071), keyed [prefix]-add-line: a
-  /// tap puts the cursor into a new empty row at [at], as Return would,
-  /// or into the empty new row there is already. Nothing where this
-  /// Device may not add Lines.
-  Widget? addLineField({
-    required String prefix,
-    required String hint,
-    required int Function() at,
-  }) {
-    if (!mayAddLine || !linesWritable) return null;
-    final theme = Theme.of(context);
-    void add() => startRowAt(at());
-    // Read as a button: the field takes no focus, so it is none to the
-    // screen reader.
-    return Semantics(
-      key: ValueKey('$prefix-add-line'),
-      container: true,
-      button: true,
-      label: hint,
-      onTap: add,
-      excludeSemantics: true,
-      // At the Device's text size, as the Lines (#326).
-      child: ContentText(
-        child: TextField(
-          // Only a way in: what is typed goes into the new row. It takes no
-          // focus, so the keyboard stays up from a Line to the new one.
-          readOnly: true,
-          canRequestFocus: false,
-          showCursor: false,
-          onTap: add,
-          style: theme.textTheme.bodyLarge,
-          decoration: InputDecoration(
-            filled: false,
-            border: InputBorder.none,
-            isDense: true,
-            contentPadding: const EdgeInsets.symmetric(vertical: 8),
-            // Where a Line's box is, 40 wide.
-            prefixIcon: Icon(
-              Icons.add,
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
-            prefixIconConstraints: const BoxConstraints(minWidth: 40),
-            hintText: hint,
-          ),
-        ),
-      ),
+  /// Puts the cursor at the end of the last Line this Device may change,
+  /// or into the empty new row of a list without one (obf-1374). Nothing
+  /// where the list is not written to.
+  void focusLast() {
+    if (!linesWritable) return;
+    for (final row in rows.reversed) {
+      if (!_typable(row)) continue;
+      focusOn(row, row.text.text.length);
+      // A frame for the focus, should the cursor be at the end already.
+      WidgetsBinding.instance.ensureVisualUpdate();
+      return;
+    }
+  }
+
+  /// The empty space under the Lines, keyed [prefix]-below-lines: a tap
+  /// there puts the cursor at the end of the last Line ([focusLast]),
+  /// keyboard up (obf-1374). It shows nothing and takes no focus. None
+  /// where there is no Line to type in: no new row and none of
+  /// [editable], the Lines this Device may change.
+  Widget? belowLines({required String prefix, required Set<String> editable}) {
+    bool typable(TypedLine row) => switch (row.id) {
+      final id? => editable.contains(id),
+      null => true,
+    };
+    if (!linesWritable || !rows.any(typable)) return null;
+    return GestureDetector(
+      key: ValueKey('$prefix-below-lines'),
+      behavior: HitTestBehavior.opaque,
+      excludeFromSemantics: true,
+      onTap: focusLast,
+      // At least a Line's height, to hit with a finger.
+      child: const SizedBox(height: 48),
     );
   }
 

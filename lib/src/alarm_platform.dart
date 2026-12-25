@@ -5,6 +5,7 @@ import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import 'agenda_widget.dart';
 import 'notification_taps.dart';
+import 'place_widget.dart';
 import 'ring_sounds.dart';
 
 /// The access alarms need (ADR 0004), each granted by the user.
@@ -88,9 +89,15 @@ class AlarmLabels {
   final String done;
   final String snooze;
   final String snoozeQuestion;
+
+  /// The Nudge's three snoozes.
   final String snooze10;
   final String snooze30;
   final String snooze60;
+
+  /// An Occurrence's three Snooze choices, in minutes with how each
+  /// reads, at this Device's level (obf-1339).
+  final List<(int, String)> snoozeChoices;
 
   /// Not today, its question and its choices (#269): Skip, and Tomorrow,
   /// which moves the Occurrence to the day after at the same time.
@@ -133,6 +140,7 @@ class AlarmLabels {
     required this.done,
     required this.snooze,
     required this.snoozeQuestion,
+    this.snoozeChoices = const [(10, '10 min'), (30, '30 min'), (60, '1 h')],
     required this.snooze10,
     required this.snooze30,
     required this.snooze60,
@@ -160,6 +168,9 @@ class AlarmLabels {
     'snooze10': snooze10,
     'snooze30': snooze30,
     'snooze60': snooze60,
+    'snoozeMinutes': [for (final (m, _) in snoozeChoices) m].join(','),
+    for (final (i, (_, label)) in snoozeChoices.indexed)
+      'snoozeChoice$i': label,
     'notToday': notToday,
     'notTodayQuestion': notTodayQuestion,
     'skip': skip,
@@ -274,6 +285,21 @@ class ChecklistTapped extends AlarmAction {
 /// [sessionId], whose entry form opens.
 typedef WidgetPick = ({String sessionId, String occurrenceKey, String noteId});
 
+/// The app link a place widget's tap opens (obf-1329): a Note's for
+/// [kind] "note", an Area's or Topic's for "area"; null for anything
+/// else.
+AppLink? placeLink(Object? kind, Object? id) => switch ((kind, id)) {
+  ('note', final String target) when target.isNotEmpty => AppLink(
+    AppLinkKind.note,
+    target,
+  ),
+  ('area', final String target) when target.isNotEmpty => AppLink(
+    AppLinkKind.place,
+    target,
+  ),
+  _ => null,
+};
+
 /// An Occurrence's notification tapped (#270): the Occurrence
 /// [occurrenceKey] of the Routine [routineId], which the Agenda shows
 /// marked (obf-1039).
@@ -372,6 +398,15 @@ abstract interface class AlarmPlatform {
   /// The Session's pick tapped on the Agenda widget since this was last
   /// asked, or null; asking clears it.
   Future<WidgetPick?> pickOpened();
+
+  /// Hands the home-screen place widgets the Areas, Topics and Notes
+  /// they show and offer from now on (obf-1329).
+  Future<void> showPlaces(PlaceWidgetList places);
+
+  /// The Area, Topic or Note whose place widget was tapped since this
+  /// was last asked, as an app link, or null; asking clears it
+  /// (obf-1329).
+  Future<AppLink?> placeOpened();
 
   /// The Occurrence whose notification was tapped since this was last
   /// asked, or null; asking clears it.
@@ -493,6 +528,12 @@ class NoAlarms implements AlarmPlatform {
 
   @override
   Future<WidgetPick?> pickOpened() async => null;
+
+  @override
+  Future<void> showPlaces(PlaceWidgetList places) async {}
+
+  @override
+  Future<AppLink?> placeOpened() async => null;
 
   @override
   Future<OpenedOccurrence?> occurrenceOpened() async => null;
@@ -757,6 +798,18 @@ class AndroidAlarms implements AlarmPlatform {
         (sessionId: session, occurrenceKey: occurrence, noteId: note),
       _ => null,
     };
+  }
+
+  @override
+  Future<void> showPlaces(PlaceWidgetList places) =>
+      _call(() => _channel.invokeMethod<void>('places', places.toMap()));
+
+  @override
+  Future<AppLink?> placeOpened() async {
+    final raw = await _call(
+      () => _channel.invokeMapMethod<String, Object?>('placeOpened'),
+    );
+    return placeLink(raw?['kind'], raw?['id']);
   }
 
   @override

@@ -341,6 +341,7 @@ fn ctrl_m_files_the_cards_selected() -> TestResult {
     harness.key_press_modifiers(Modifiers::COMMAND, Key::M);
     harness.run_steps(8);
     assert!(harness.query_by_label("File 2 Notes into…").is_some());
+    unfold_all(&mut harness);
     pick_place(&mut harness, "Kitchen")?;
     let kitchen = place(&harness, "Kitchen")?;
     assert_eq!(place_of(&harness, order[0])?, Some(kitchen.clone()));
@@ -429,6 +430,7 @@ fn file_into_offers_new_topic_only_where_this_device_may_set_one_up() -> TestRes
     click(&mut harness, ROSES, Modifiers::NONE);
     harness.key_press_modifiers(Modifiers::COMMAND, Key::M);
     harness.run_steps(8);
+    unfold_all(&mut harness);
     // Under Ben's Garden, not under Ann's Household, where he is a
     // Member (#272).
     let new_topics: Vec<_> = harness
@@ -450,4 +452,18 @@ fn file_into_offers_new_topic_only_where_this_device_may_set_one_up() -> TestRes
         .top();
     assert!(garden < new_topics[0] && new_topics[0] < household);
     Ok(())
+}
+
+/// Unfolds every Area File into… shows folded (obf-1371).
+fn unfold_all<S>(harness: &mut Harness<'_, S>) {
+    loop {
+        let Some(fold) = harness
+            .query_all_by_role_and_label(Role::Button, "Show its Topics")
+            .next()
+        else {
+            break;
+        };
+        fold.click();
+        harness.run();
+    }
 }

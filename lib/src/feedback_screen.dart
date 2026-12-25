@@ -1,9 +1,10 @@
+import 'dates.dart';
+
 import 'dart:async';
 import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
-import 'package:intl/intl.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
@@ -320,7 +321,9 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
         );
     final shared = <SharedFile>[];
     if (_picked case final pack?) {
-      final path = await files.exportPath(packFileName(widget.store.clock()));
+      final path = await files.exportPath(
+        packFileName(pack.picked(_ticks), widget.store.clock().toLocal()),
+      );
       if (path == null) {
         notSent(t.packNotWrittenCause, t.nothingLostFix, 'feedback: no path');
         return;
@@ -435,7 +438,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
             crash == null
                 ? t.feedbackCrashNone
                 : t.feedbackCrashFrom(
-                    DateFormat.yMd(locale).add_Hm().format(crash.at),
+                    numericDate(locale).add_Hm().format(crash.at),
                   ),
             _withCrash,
             crash == null ? null : (on) => setState(() => _withCrash = on),

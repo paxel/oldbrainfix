@@ -7,7 +7,6 @@ import 'file_text.dart';
 import 'password_exports.dart';
 import 'person_notes.dart';
 import 'person_settings.dart';
-import 'profiles.dart';
 import 'schedule.dart';
 import 'store.dart';
 
@@ -19,24 +18,26 @@ abstract final class AccountStatementKeys {
 
   /// The field of the columns of the Account [noteId]: a JSON object
   /// written compactly with its keys in code-unit order, of the strings
-  /// `amount`, `date` and, when given, `payee` and `text`
-  /// ([ImportColumns.encode]).
+  /// `amount`, `date` and, when given, `payeeIn`, `payeeOut`,
+  /// `reference` and `status`, and the list of strings `text`
+  /// ([ImportColumns.encode], obf-1362, ADR 0090).
   static String importColumns(String noteId) => '$importColumnsPrefix$noteId';
+
+  /// "AI reads the bank details" (obf-1362, ADR 0090): a field of
+  /// [PersonSettingKeys.entity], [PersonSettingKeys.on] while it is on;
+  /// absent, null or any other value for off. The AI neither reads nor
+  /// sets it.
+  static const aiReadsDetails = 'aiReadsBankDetails';
 
   /// The most bytes a statement file holds: 10 MiB.
   static const maxBytes = 10 * 1024 * 1024;
 
   /// What a CSV header's names are suggested by, in ASCII lower case, in
-  /// their order (ADR 0080).
+  /// their order (ADR 0080, 0090).
   static const dateWords = ['buchungstag', 'buchungsdatum', 'datum', 'date'];
   static const amountWords = ['betrag', 'amount'];
-  static const payeeWords = [
-    'empf',
-    'zahlungspflichtig',
-    'auftraggeber',
-    'payee',
-    'name',
-  ];
+  static const payeeOutWords = ['empf', 'payee', 'name'];
+  static const payeeInWords = ['zahlungspflichtig', 'auftraggeber', 'name'];
   static const textWords = [
     'verwendungszweck',
     'purpose',
@@ -44,47 +45,78 @@ abstract final class AccountStatementKeys {
     'description',
     'text',
   ];
+  static const statusWords = ['status'];
+  static const referenceWords = ['kundenreferenz', 'end-to-end', 'reference'];
+
+  /// The statuses of a row left out as pending, in ASCII lower case,
+  /// trimmed (obf-1362).
+  static const pendingStatuses = ['vorgemerkt', 'pending'];
+
+  /// What the values of several text columns are joined by.
+  static const textJoin = ' · ';
 }
 
 /// The columns of a CSV statement, each by its header name, trimmed: the
-/// [date] and the [amount] needed, the [payee] and the [text] null for
-/// none.
+/// [date] and the [amount] needed; the payee of money out [payeeOut] and
+/// of money in [payeeIn], the [status] and the [reference] null for none;
+/// the [text] the columns of the text in their order, empty for none
+/// (obf-1362, ADR 0090).
 class ImportColumns {
   final String date;
   final String amount;
-  final String? payee;
-  final String? text;
+  final String? payeeOut;
+  final String? payeeIn;
+  final List<String> text;
+  final String? status;
+  final String? reference;
 
   const ImportColumns({
     required this.date,
     required this.amount,
-    this.payee,
-    this.text,
+    this.payeeOut,
+    this.payeeIn,
+    this.text = const [],
+    this.status,
+    this.reference,
   });
 
-  /// The columns of the names given, each trimmed, an empty payee or text
-  /// none; null when the date or the amount is empty.
+  /// The columns of the names given, each trimmed, an empty one none, a
+  /// text column given twice once; null when the date or the amount is
+  /// empty.
   static ImportColumns? of({
     required String date,
     required String amount,
-    String? payee,
-    String? text,
+    String? payeeOut,
+    String? payeeIn,
+    Iterable<String> text = const [],
+    String? status,
+    String? reference,
   }) {
     final d = PersonNotes.trimmed(date);
     final a = PersonNotes.trimmed(amount);
     if (d.isEmpty || a.isEmpty) return null;
+    final texts = <String>[];
+    for (final name in text) {
+      if (_named(name) case final n? when !texts.contains(n)) texts.add(n);
+    }
     return ImportColumns(
       date: d,
       amount: a,
-      payee: _named(payee),
-      text: _named(text),
+      payeeOut: _named(payeeOut),
+      payeeIn: _named(payeeIn),
+      text: List.unmodifiable(texts),
+      status: _named(status),
+      reference: _named(reference),
     );
   }
 
   /// The columns a stored [value] holds: a JSON object with the strings
-  /// `date` and `amount`, not empty when trimmed, and `payee` and `text`
-  /// each absent, null or a string, empty for none; its other keys
-  /// ignored. Null for anything else.
+  /// `date` and `amount`, not empty when trimmed; `payeeOut`, `payeeIn`,
+  /// `status` and `reference` each absent, null or a string, empty for
+  /// none; `text` absent, null, a string or a list of strings. A value
+  /// written before obf-1362 reads as well: its `payee` as both payees
+  /// when it holds neither, its `text` string as a list of one. Its other
+  /// keys are ignored; null for anything else.
   static ImportColumns? read(String? value) {
     if (value == null) return null;
     final Object? map;
@@ -96,27 +128,66 @@ class ImportColumns {
     if (map is! Map) return null;
     final date = map['date'];
     final amount = map['amount'];
-    final payee = map['payee'];
-    final text = map['text'];
     if (date is! String || amount is! String) return null;
-    if ((payee != null && payee is! String) ||
-        (text != null && text is! String)) {
-      return null;
+    final named = <String, String?>{};
+    for (final key in ['payee', 'payeeOut', 'payeeIn', 'status', 'reference']) {
+      switch (map[key]) {
+        case null:
+          named[key] = null;
+        case final String name:
+          named[key] = name;
+        default:
+          return null;
+      }
     }
+    final List<String> text;
+    switch (map['text']) {
+      case null:
+        text = const [];
+      case final String one:
+        text = [one];
+      case final List<Object?> list:
+        text = [
+          for (final t in list)
+            if (t is String) t,
+        ];
+        if (text.length != list.length) return null;
+      default:
+        return null;
+    }
+    final old = !map.containsKey('payeeOut') && !map.containsKey('payeeIn');
     return of(
       date: date,
       amount: amount,
-      payee: payee as String?,
-      text: text as String?,
+      payeeOut: old ? named['payee'] : named['payeeOut'],
+      payeeIn: old ? named['payee'] : named['payeeIn'],
+      text: text,
+      status: named['status'],
+      reference: named['reference'],
     );
   }
+
+  /// Every name they name, each where it is: the date, the amount, the
+  /// payees, the text columns, the status and the reference.
+  List<String> get names => [
+    date,
+    amount,
+    ?payeeOut,
+    ?payeeIn,
+    ...text,
+    ?status,
+    ?reference,
+  ];
 
   /// As stored: compactly, its keys in code-unit order.
   String encode() => jsonEncode({
     'amount': amount,
     'date': date,
-    'payee': ?payee,
-    'text': ?text,
+    'payeeIn': ?payeeIn,
+    'payeeOut': ?payeeOut,
+    'reference': ?reference,
+    'status': ?status,
+    if (text.isNotEmpty) 'text': text,
   });
 
   static String? _named(String? name) {
@@ -127,36 +198,46 @@ class ImportColumns {
 
   @override
   bool operator ==(Object other) =>
-      other is ImportColumns &&
-      other.date == date &&
-      other.amount == amount &&
-      other.payee == payee &&
-      other.text == text;
+      other is ImportColumns && other.encode() == encode();
 
   @override
-  int get hashCode => Object.hash(date, amount, payee, text);
+  int get hashCode => encode().hashCode;
 
   @override
   String toString() => 'ImportColumns(${encode()})';
 }
 
-/// The columns a CSV header suggests (ADR 0080), each by its name; null
-/// where none is.
+/// The columns a CSV header suggests (ADR 0080, 0090), each by its name;
+/// null, or for the text empty, where none is.
 class SuggestedColumns {
   final String? date;
   final String? amount;
-  final String? payee;
-  final String? text;
+  final String? payeeOut;
+  final String? payeeIn;
+  final List<String> text;
+  final String? status;
+  final String? reference;
 
-  const SuggestedColumns({this.date, this.amount, this.payee, this.text});
+  const SuggestedColumns({
+    this.date,
+    this.amount,
+    this.payeeOut,
+    this.payeeIn,
+    this.text = const [],
+    this.status,
+    this.reference,
+  });
 
   /// The columns to import with, once a date and an amount are there.
   ImportColumns? get columns => switch ((date, amount)) {
     (final d?, final a?) => ImportColumns.of(
       date: d,
       amount: a,
-      payee: payee,
+      payeeOut: payeeOut,
+      payeeIn: payeeIn,
       text: text,
+      status: status,
+      reference: reference,
     ),
     _ => null,
   };
@@ -165,13 +246,15 @@ class SuggestedColumns {
 /// One row of a statement as an import adds it: the day it counts for,
 /// the amount in the Account's minor units, money in positive, and the
 /// payee, text and bank's reference, each of one line, trimmed, null for
-/// none.
+/// none; and its [details], the further columns of the bank, each as its
+/// name and its value, in their order (obf-1362).
 class StatementRow {
   final Day date;
   final int amount;
   final String? payee;
   final String? text;
   final String? reference;
+  final List<(String, String)> details;
 
   const StatementRow({
     required this.date,
@@ -179,6 +262,7 @@ class StatementRow {
     this.payee,
     this.text,
     this.reference,
+    this.details = const [],
   });
 
   @override
@@ -188,14 +272,30 @@ class StatementRow {
       other.amount == amount &&
       other.payee == payee &&
       other.text == text &&
-      other.reference == reference;
+      other.reference == reference &&
+      _sameDetails(other.details, details);
+
+  static bool _sameDetails(List<(String, String)> a, List<(String, String)> b) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
+  }
 
   @override
-  int get hashCode => Object.hash(date, amount, payee, text, reference);
+  int get hashCode => Object.hash(
+    date,
+    amount,
+    payee,
+    text,
+    reference,
+    Object.hashAll(details),
+  );
 
   @override
   String toString() =>
-      'StatementRow($date, $amount, $payee, $text, $reference)';
+      'StatementRow($date, $amount, $payee, $text, $reference, $details)';
 }
 
 /// What a statement is.
@@ -211,6 +311,10 @@ class StatementRows {
   /// another currency.
   final int refused;
 
+  /// The rows of a CSV file left out as pending by their status
+  /// (obf-1362).
+  final int pending;
+
   /// The first other currency an entry was refused for, when the Account
   /// keeps one; null for none.
   final String? otherCurrency;
@@ -223,6 +327,7 @@ class StatementRows {
     required this.kind,
     required this.rows,
     this.refused = 0,
+    this.pending = 0,
     this.otherCurrency,
     this.columns,
   });
@@ -292,6 +397,9 @@ class StatementImport {
   /// The rows that did not read ([StatementRows.refused]).
   final int refused;
 
+  /// The rows left out as pending ([StatementRows.pending]).
+  final int pending;
+
   /// The other currency an entry was refused for; null for none.
   final String? otherCurrency;
 
@@ -299,6 +407,7 @@ class StatementImport {
     required this.added,
     required this.skipped,
     required this.refused,
+    this.pending = 0,
     this.otherCurrency,
   });
 }
@@ -314,13 +423,12 @@ class AccountStatements {
   AccountStatements(this.store);
 
   /// The columns remembered for the Account [noteId] ([ImportColumns.read]),
-  /// by the user's own Devices' entries, the newest winning; null for
+  /// by the user's own Devices' entries, the newest winning, inside
+  /// [AiTask.drafting] with the AI Task's drafts (obf-1355); null for
   /// none.
   ImportColumns? importColumns(String noteId) => ImportColumns.read(
-    store.currentByOwn(
-      PersonSettingKeys.entity,
-      AccountStatementKeys.importColumns(noteId),
-    ),
+    AccountCategories(store)
+        .ownLatest(AccountStatementKeys.importColumns(noteId)),
   );
 
   /// Remembers [columns] for the Account [noteId]; null forgets them. The
@@ -331,6 +439,25 @@ class AccountStatements {
       PersonSettingKeys.entity,
       AccountStatementKeys.importColumns(noteId),
       columns?.encode(),
+    );
+  }
+
+  /// Whether the AI reads the details of the Transactions
+  /// ([AccountStatementKeys.aiReadsDetails], obf-1362, ADR 0090), by the
+  /// user's own Devices' entries, the newest winning. Off until switched
+  /// on; a value no app writes reads as off.
+  bool get aiReadsDetails =>
+      AccountCategories(store).ownLatest(AccountStatementKeys.aiReadsDetails) ==
+      PersonSettingKeys.on;
+
+  /// Switches it on or off for all of the user's own Devices; the same
+  /// again writes nothing.
+  void setAiReadsDetails(bool on) {
+    if (aiReadsDetails == on) return;
+    store.append(
+      PersonSettingKeys.entity,
+      AccountStatementKeys.aiReadsDetails,
+      on ? PersonSettingKeys.on : null,
     );
   }
 
@@ -357,12 +484,7 @@ class AccountStatements {
     final remembered = importColumns(noteId);
     var header = -1;
     if (remembered != null) {
-      final names = [
-        remembered.date,
-        remembered.amount,
-        ?remembered.payee,
-        ?remembered.text,
-      ];
+      final names = remembered.names;
       header = records.indexWhere(
         (r) => names.every((n) => r.any((f) => PersonNotes.trimmed(f) == n)),
       );
@@ -396,10 +518,14 @@ class AccountStatements {
   /// columns of a CSV file remembered when they differ. A row is already
   /// there when the Account holds a Transaction not removed with the same
   /// date, amount, payee and reference, a missing one matching only a
-  /// missing one; each such Transaction skips one row. Throws a
-  /// [StateError] when this Device may not add to it, and an
-  /// [ArgumentError] for a row of more than one line or beyond 10^15,
-  /// writing nothing.
+  /// missing one; or, failing that, one without a reference and without
+  /// details with the same date and amount (obf-1362, ADR 0090). Each
+  /// such Transaction skips one row: first the rows that match it fully,
+  /// in the order of the file, a Transaction with a reference or details
+  /// taken before one with neither, then the rest by date and amount.
+  /// Throws a [StateError] when this Device may not add to it, and an
+  /// [ArgumentError] for a row or a detail of more than one line or
+  /// beyond 10^15, writing nothing.
   StatementImport importRows(String noteId, StatementRows read) {
     final accounts = AccountNotes(store);
     if (!accounts.mayAddTo(noteId)) {
@@ -413,25 +539,53 @@ class AccountStatements {
       for (final value in [row.payee, row.text, row.reference]) {
         PersonNotes.oneLine(value);
       }
+      for (final (name, value) in row.details) {
+        PersonNotes.oneLine(name);
+        PersonNotes.oneLine(value);
+      }
     }
+    // The Transactions there with a reference or details by date,
+    // amount, payee and reference; those with neither, bare, by date and
+    // amount, each with its payee.
     final there = <(Day, int, String?, String?), int>{};
+    final bare = <(Day, int), List<String?>>{};
     for (final t in accounts.transactions(noteId)) {
+      if (t.reference == null && t.details.isEmpty) {
+        (bare[(t.date, t.amount)] ??= []).add(t.payee);
+        continue;
+      }
       final key = (t.date, t.amount, t.payee, t.reference);
       there[key] = (there[key] ?? 0) + 1;
     }
-    final categories = AccountCategories(store);
-    final adding = <(StatementRow, String?)>[];
-    var skipped = 0;
-    for (final row in read.rows) {
+    final skip = List.filled(read.rows.length, false);
+    for (final (i, row) in read.rows.indexed) {
       final payee = PersonNotes.oneLine(row.payee);
       final reference = PersonNotes.oneLine(row.reference);
       final key = (row.date, row.amount, payee, reference);
       final held = there[key] ?? 0;
       if (held > 0) {
         there[key] = held - 1;
+        skip[i] = true;
+      } else if (reference == null &&
+          (bare[(row.date, row.amount)]?.remove(payee) ?? false)) {
+        skip[i] = true;
+      }
+    }
+    for (final (i, row) in read.rows.indexed) {
+      final payees = bare[(row.date, row.amount)];
+      if (skip[i] || payees == null || payees.isEmpty) continue;
+      payees.removeLast();
+      skip[i] = true;
+    }
+    final categories = AccountCategories(store);
+    final adding = <(StatementRow, String?)>[];
+    var skipped = 0;
+    for (final (i, row) in read.rows.indexed) {
+      if (skip[i]) {
         skipped++;
         continue;
       }
+      final payee = PersonNotes.oneLine(row.payee);
       adding.add((
         row,
         payee == null ? null : categories.categoryForPayee(payee),
@@ -457,6 +611,15 @@ class AccountStatements {
           (TransactionKeys.category, PersonNotes.oneLine(category)),
           (TransactionKeys.text, PersonNotes.oneLine(row.text)),
           (TransactionKeys.reference, PersonNotes.oneLine(row.reference)),
+          (
+            TransactionKeys.details,
+            AccountNotes.encodeDetails([
+              for (final (name, value) in row.details)
+                if ((PersonNotes.oneLine(name), PersonNotes.oneLine(value))
+                    case (final n?, final v?))
+                  (n, v),
+            ]),
+          ),
         ]) {
           if (value != null) store.append(id, key, value, date: now);
         }
@@ -470,6 +633,7 @@ class AccountStatements {
       added: added,
       skipped: skipped,
       refused: read.refused,
+      pending: read.pending,
       otherCurrency: read.otherCurrency,
     );
   }
@@ -925,8 +1089,55 @@ class _Entry {
         payee: payee,
         text: text,
         reference: reference,
+        details: _detailsOf(sign),
       ),
     );
+  }
+
+  /// The details of the entry (obf-1362, ADR 0090), named as a DKB CSV
+  /// file names its columns, each when it is there, in this order: the
+  /// value date, the bank's code of the booking, and of its one
+  /// `TxDtls` the other party's IBAN (the creditor's for money out
+  /// [sign] < 0, the debtor's for money in), the creditor's identifier
+  /// and the mandate's reference.
+  List<(String, String)> _detailsOf(int sign) {
+    String? clean(String at) => AccountStatements.clean(_first(at));
+    final valued =
+        clean('ValDt/Dt') ??
+        AccountStatements.clean(
+          String.fromCharCodes(_trimmed('ValDt/DtTm').runes.take(10)),
+        );
+    final domain = [
+      for (final at in const [
+        'BkTxCd/Domn/Cd',
+        'BkTxCd/Domn/Fmly/Cd',
+        'BkTxCd/Domn/Fmly/SubFmlyCd',
+      ])
+        ?clean(at),
+    ];
+    final code =
+        clean('BkTxCd/Prtry/Cd') ?? (domain.isEmpty ? null : domain.join('/'));
+    String? iban;
+    String? creditor;
+    String? mandate;
+    if (_transactions == 1) {
+      final account = sign < 0 ? 'CdtrAcct' : 'DbtrAcct';
+      iban = clean('$_details/RltdPties/$account/Id/IBAN');
+      creditor =
+          clean('$_details/RltdPties/Cdtr/Id/PrvtId/Othr/Id') ??
+          clean('$_details/RltdPties/Cdtr/Pty/Id/PrvtId/Othr/Id');
+      mandate = clean('$_details/Refs/MndtId');
+    }
+    return [
+      for (final (name, value) in [
+        ('Wertstellung', valued),
+        ('Umsatztyp', code),
+        ('IBAN', iban),
+        ('Gläubiger-ID', creditor),
+        ('Mandatsreferenz', mandate),
+      ])
+        if (value != null) (name, value),
+    ];
   }
 }
 
@@ -958,7 +1169,9 @@ class _Csv {
 
   /// What the header suggests: the [remembered] names it holds, then for
   /// each column still open the first name holding one of its words, in
-  /// their order, a name suggested once.
+  /// their order, a name suggested once; but the payee of money in may be
+  /// that of money out, and when only one payee is found the other is
+  /// suggested the same (obf-1362, ADR 0090).
   SuggestedColumns suggest(ImportColumns? remembered) {
     final all = names;
     final taken = <String>{};
@@ -966,12 +1179,20 @@ class _Csv {
         name != null && all.contains(name) && taken.add(name) ? name : null;
     final date = held(remembered?.date);
     final amount = held(remembered?.amount);
-    final payee = held(remembered?.payee);
-    final text = held(remembered?.text);
-    String? byWords(List<String> words) {
+    final payeeOut = held(remembered?.payeeOut);
+    final rememberedIn = remembered?.payeeIn;
+    final payeeIn = rememberedIn != null && rememberedIn == payeeOut
+        ? payeeOut
+        : held(rememberedIn);
+    final text = [
+      for (final name in remembered?.text ?? const <String>[]) ?held(name),
+    ];
+    final status = held(remembered?.status);
+    final reference = held(remembered?.reference);
+    String? byWords(List<String> words, [String? also]) {
       for (final word in words) {
         for (final name in all) {
-          if (taken.contains(name)) continue;
+          if (taken.contains(name) && name != also) continue;
           if (AccountStatements._asciiLower(name).contains(word)) {
             taken.add(name);
             return name;
@@ -981,30 +1202,49 @@ class _Csv {
       return null;
     }
 
+    final suggestedDate = date ?? byWords(AccountStatementKeys.dateWords);
+    final suggestedAmount = amount ?? byWords(AccountStatementKeys.amountWords);
+    var out = payeeOut ?? byWords(AccountStatementKeys.payeeOutWords);
+    var into = payeeIn ?? byWords(AccountStatementKeys.payeeInWords, out);
+    out ??= into;
+    into ??= out;
     return SuggestedColumns(
-      date: date ?? byWords(AccountStatementKeys.dateWords),
-      amount: amount ?? byWords(AccountStatementKeys.amountWords),
-      payee: payee ?? byWords(AccountStatementKeys.payeeWords),
-      text: text ?? byWords(AccountStatementKeys.textWords),
+      date: suggestedDate,
+      amount: suggestedAmount,
+      payeeOut: out,
+      payeeIn: into,
+      text: text.isNotEmpty ? text : [?byWords(AccountStatementKeys.textWords)],
+      status: status ?? byWords(AccountStatementKeys.statusWords),
+      reference: reference ?? byWords(AccountStatementKeys.referenceWords),
     );
   }
 
-  /// The rows [columns] read: a row whose date or amount does not read
-  /// refused, every row when a column is not in the header.
+  /// The rows [columns] read: a row whose status is pending left out and
+  /// counted, one whose date or amount does not read refused, every row
+  /// when a column is not in the header. A row's payee is that of money
+  /// out for an amount below zero or zero, that of money in above; its
+  /// text the values of the text columns joined; its details every other
+  /// column of a name, in their order, each that holds a value
+  /// (obf-1362, ADR 0090).
   StatementRows rowsWith(ImportColumns columns) {
-    int? at(String? name) {
-      if (name == null) return null;
-      final i = _header.indexOf(name);
-      return i < 0 ? -1 : i;
-    }
-
-    final date = at(columns.date);
-    final amount = at(columns.amount);
-    final payee = at(columns.payee);
-    final text = at(columns.text);
-    String field(List<String> row, int? i) =>
-        i == null || i < 0 ? '' : (row.elementAtOrNull(i) ?? '');
-    if ([date, amount, payee, text].contains(-1)) {
+    int? at(String? name) => name == null ? null : _header.indexOf(name);
+    final date = _header.indexOf(columns.date);
+    final amount = _header.indexOf(columns.amount);
+    final payeeOut = at(columns.payeeOut);
+    final payeeIn = at(columns.payeeIn);
+    final text = [for (final name in columns.text) _header.indexOf(name)];
+    final status = at(columns.status);
+    final reference = at(columns.reference);
+    final picked = {
+      date,
+      amount,
+      ?payeeOut,
+      ?payeeIn,
+      ...text,
+      ?status,
+      ?reference,
+    };
+    if (picked.contains(-1)) {
       return StatementRows(
         kind: StatementKind.csv,
         rows: const [],
@@ -1012,12 +1252,25 @@ class _Csv {
         columns: columns,
       );
     }
+    String field(List<String> row, int i) => row.elementAtOrNull(i) ?? '';
+    String? cleaned(List<String> row, int? i) =>
+        i == null ? null : AccountStatements.clean(field(row, i));
+    final booked = [
+      for (final r in _rows)
+        if (status == null ||
+            !AccountStatementKeys.pendingStatuses.contains(
+              AccountStatements._asciiLower(
+                PersonNotes.trimmed(field(r, status)),
+              ),
+            ))
+          r,
+    ];
     final monthFirst = AccountStatements.monthFirst([
-      for (final r in _rows) field(r, date),
+      for (final r in booked) field(r, date),
     ]);
     final rows = <StatementRow>[];
     var refused = 0;
-    for (final r in _rows) {
+    for (final r in booked) {
       final day = AccountStatements.csvDate(
         field(r, date),
         monthFirst: monthFirst,
@@ -1027,14 +1280,25 @@ class _Csv {
         refused++;
         continue;
       }
+      final texts = [for (final i in text) ?cleaned(r, i)];
       rows.add(
         StatementRow(
           date: day,
           amount: minor,
-          payee: payee == null
+          payee: cleaned(r, minor > 0 ? payeeIn : payeeOut),
+          text: texts.isEmpty
               ? null
-              : AccountStatements.clean(field(r, payee)),
-          text: text == null ? null : AccountStatements.clean(field(r, text)),
+              : texts.join(AccountStatementKeys.textJoin),
+          reference: cleaned(r, reference),
+          details: [
+            for (final (i, name) in _header.indexed)
+              if (!picked.contains(i))
+                if ((AccountStatements.clean(name), cleaned(r, i)) case (
+                  final n?,
+                  final v?,
+                ))
+                  (n, v),
+          ],
         ),
       );
     }
@@ -1042,6 +1306,7 @@ class _Csv {
       kind: StatementKind.csv,
       rows: rows,
       refused: refused,
+      pending: _rows.length - booked.length,
       columns: columns,
     );
   }

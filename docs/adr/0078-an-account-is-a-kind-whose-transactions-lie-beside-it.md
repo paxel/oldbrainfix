@@ -47,7 +47,7 @@ The kind badge makes a Plain Note an Account where a Person could be made (`Acco
 - **Search** (ADR 0048) finds an Account by its Name and Description as before; its Transactions' payees and texts are not indexed yet.
 - **Merge** (ADR 0071): an Account never merges. Two books of one name are usually two accounts, and a merge would mix their currencies. `kindMerges` (`kind_merges`) is false and Merge into… is not offered.
 - **Grooming** (ADR 0067) leaves Accounts alone, as it leaves a Tally.
-- **Exports**: a Pack, a Sent Item, Share to an app, the vault and an AXT export carry an Account as a Plain Note of its Name and Description, without its currency and Transactions, as they carried a Person at first (ADR 0075). A Backup holds everything. A Note's History names the kind; it does not list the Transactions.
+- **Exports**: a Pack, a Sent Item, Share to an app, the vault and an AXT export carry an Account as a Plain Note of its Name and Description, without its currency and Transactions, as they carried a Person at first (ADR 0075). A Backup holds everything; an Account taken back from it, or taken over from a Legacy space, comes with its Transactions, the removed ones removed (obf-1383, obf-1391, ADR 0092). A Note's History names the kind; it does not list the Transactions.
 
 ## Ask and the AI port
 
@@ -81,3 +81,11 @@ The kind badge makes a Plain Note an Account where a Person could be made (`Acco
 - ADR 0013: a Transaction is judged like a Tally entry.
 - ADR 0071: an Account never merges.
 - ADR 0063 and 0026: `read_note` hands out an Account's currency and balance, `read_transactions` its Transactions and sums; the AI port makes Accounts with `make_account` only, and Transactions stay read-only for the AI as ADR 0026 keeps a Tally's entries.
+
+## Bank details and Mine (obf-1363)
+
+Amended by obf-1363 (ADR 0092): an Account keeps an IBAN, a BIC and a holder (`account:iban`, `account:bic`, `account:holder`), and whether it is the person's own (`account:mine`, `false` for not Mine, any other value or none Mine). Only Accounts that are Mine are listed and added up on the Finances page and in "All accounts". A Person holds a bank account by the Relation `oldbrainfix.holds`; one made from a Person has no currency and may be given one once later, any while it holds no Transaction, else one of two decimals. Search finds an Account by its IBAN with or without spaces.
+
+## A payment card (obf-1379)
+
+Amended by obf-1379 (ADR 0093): an Account keeps a payment card, its number, expiry, name on the card and security code (`account:card_number`, `account:card_expiry`, `account:card_name`, `account:card_code`), the number and the code secrets as a Login's password is. "Add card…" in Finances makes a new Account of the person's own with only a card. Search and the AI see only the last four digits of the number, never the code.

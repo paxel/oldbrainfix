@@ -13,6 +13,7 @@ use crate::Result;
 use crate::alarms::{Alarms, QuietDays, instant_of, missed_from, start_of};
 use crate::entry::Entry;
 use crate::person_settings::PersonSettings;
+use crate::routine_pauses::RoutinePause;
 use crate::routines::{
     Routine, Routines, first_occurrence_from, keys, moved_occurrences, occurrences_between,
 };
@@ -379,7 +380,8 @@ impl<'a> Answers<'a> {
 /// `all_day_from`, as the alarm plan has it. One that starts on one of
 /// the `quiet_days` and is not Done is never Missed: it counts as skipped
 /// from the midnight after its quiet day, open or coming until then
-/// (obf-1044).
+/// (obf-1044). One that starts in one of the `paused` and is not Done is
+/// left out, neither Missed nor skipped nor open (obf-1378).
 #[expect(
     clippy::too_many_arguments,
     reason = "its inputs are separate values its callers hold; a struct for them would be built only to be taken apart"
@@ -393,6 +395,7 @@ pub fn routine_history(
     week_start: u32,
     all_day_from: ClockTime,
     quiet_days: &QuietDays,
+    paused: &[RoutinePause],
 ) -> RoutineHistory {
     let Answers {
         done,
@@ -458,6 +461,10 @@ pub fn routine_history(
                 continue;
             }
             if !in_span {
+                continue;
+            }
+            // Paused: not asked for, so not counted (obf-1378).
+            if paused.iter().any(|p| p.holds(start, wall)) {
                 continue;
             }
             if skipped.contains_key(&key) {
@@ -540,8 +547,8 @@ pub fn routine_history(
 
 impl Routines<'_> {
     /// The history of `routine` at the store's now, on `wall`, with the
-    /// snoozes this Device knows of, weeks starting on `week_start` (1
-    /// for Monday to 7 for Sunday).
+    /// snoozes this Device knows of and this person's pauses of it, weeks
+    /// starting on `week_start` (1 for Monday to 7 for Sunday).
     pub fn history(
         &self,
         routine: &Routine,
@@ -556,6 +563,7 @@ impl Routines<'_> {
             .filter_map(|(key, until)| Some((key.strip_prefix(&prefix)?.to_string(), until)))
             .collect();
         let spans = schedule_spans(&self.store.history(&routine.id)?);
+        let pauses = self.pauses()?;
         Ok(routine_history(
             &spans,
             Answers::of(routine),
@@ -565,6 +573,7 @@ impl Routines<'_> {
             week_start,
             DeviceSettings::new(self.store).all_day_from()?,
             &PersonSettings::new(self.store).quiet_days()?,
+            pauses.of(routine),
         ))
     }
 }

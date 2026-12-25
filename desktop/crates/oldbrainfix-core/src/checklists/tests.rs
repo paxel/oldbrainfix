@@ -860,6 +860,19 @@ fn lines_of_text_and_line_breaks_read_as_the_dart_core_reads_them() {
         row("## Later", false, false)
     );
     assert_eq!(parse_line_in("-Knife", true), row("-Knife", false, false));
+    // Pasted (obf-1369): list marks go, and "[x]" checks it.
+    assert_eq!(parse_pasted_line("- milk"), row("milk", false, false));
+    assert_eq!(parse_pasted_line("• eggs"), row("eggs", false, false));
+    assert_eq!(parse_pasted_line("1. bread"), row("bread", false, false));
+    assert_eq!(parse_pasted_line("[ ] call"), row("call", false, false));
+    assert_eq!(parse_pasted_line("[x] done"), row("done", false, true));
+    assert_eq!(parse_pasted_line("- [X] Rope"), row("Rope", false, true));
+    assert_eq!(parse_pasted_line("  * [ ] Blue"), row("Blue", true, false));
+    assert_eq!(parse_pasted_line("✓ Pegs"), row("Pegs", false, true));
+    assert_eq!(parse_pasted_line("[x]"), row("[x]", false, false));
+    assert_eq!(parse_pasted_line("Plain"), row("Plain", false, false));
+    assert_eq!(parse_pasted_line("   "), None);
+    assert_eq!(parse_pasted_line("•"), None);
     assert_eq!(line_text("a\r\n\nb").ok().as_deref(), Some("a b"));
 }
 

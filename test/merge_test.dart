@@ -11,6 +11,7 @@ import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 import 'editor_actions.dart';
 import 'reveal.dart';
 import 'open_settings.dart';
+import 'unfold_merge.dart';
 
 void main() {
   late Store store;
@@ -105,7 +106,11 @@ void main() {
     final merged = notes.capture('more sauce');
     await startAtNotes(tester);
     await tap(tester, mergeOn('more sauce', unsorted: true));
-    expect(cards(), ['pasta', 'sauce']);
+    // Household folded, the Note merged sitting in no Area (obf-1371);
+    // its + shows the Areas first, then the Notes in none.
+    expect(cards(), ['pasta']);
+    await unfoldMergeInto(tester);
+    expect(cards(), ['sauce', 'pasta']);
     await tester.enterText(find.byType(TextField), 'sau');
     await tester.pump(BrowserSearchField.pause);
     await tester.pumpAndSettle();
@@ -115,6 +120,33 @@ void main() {
     expect(cards(), ['pasta', 'sauce']);
     expect(notes.byId(merged.id)?.isUnsorted, isFalse);
     expect(notes.sections(notes.all().last.id).single.text, 'more sauce');
+  });
+
+  testWidgets('the picker opens at the Area and Topic of the Note merged, '
+      'each folding with its own + or − (obf-1371)', (tester) async {
+    final home = places.addArea('Household');
+    final kitchen = places.addTopic(home.id, 'Kitchen');
+    notes.capture('sponge', place: kitchen.id);
+    notes.capture('sauce', place: home.id);
+    notes.capture('more sponge', place: kitchen.id);
+    await start(tester);
+    await swipeToAreas(tester);
+    await tap(tester, find.text('Household'));
+    await tap(tester, find.text('Kitchen'));
+    await tap(tester, mergeOn('more sponge'));
+    expect(cards(), ['sponge', 'sauce']);
+    expect(
+      tester
+          .widget<IconButton>(
+            find.byKey(ValueKey('merge-into-fold-${kitchen.id}')),
+          )
+          .tooltip,
+      'Hide its Notes',
+    );
+    await tap(tester, find.byKey(ValueKey('merge-into-fold-${kitchen.id}')));
+    expect(cards(), ['sauce']);
+    await tap(tester, find.byKey(ValueKey('merge-into-fold-${home.id}')));
+    expect(cards(), isEmpty);
   });
 
   testWidgets('the browser\'s cards merge too', (tester) async {

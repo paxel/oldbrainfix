@@ -1970,6 +1970,7 @@ fn hide_range(job: &mut LayoutJob, (start, first, end): (usize, usize, usize), h
             };
             out.push(LayoutSection {
                 leading_space: lead,
+                wrap_indent: 0.0,
                 byte_range: egui::text::ByteIndex(x)..egui::text::ByteIndex(y),
                 format,
             });
