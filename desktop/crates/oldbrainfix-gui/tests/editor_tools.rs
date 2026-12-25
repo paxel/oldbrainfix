@@ -257,14 +257,15 @@ fn the_count_of_a_long_text_follows_each_letter_typed() -> TestResult {
     let note = Notes::new(&store).capture(long.trim_end(), None, None)?.id;
     let mut harness = window(&store, &note);
     assert!(shows(&harness, "30000 words · 120000 characters"));
-    harness.get_by_label("Note text").click();
+    // Focused, not clicked: the middle of so long a field lies off the
+    // screen. A word of its own wherever the cursor stands, at the
+    // text's start or its end.
+    harness.get_by_label("Note text").focus();
     harness.run();
-    harness.key_press(Key::End);
-    harness.run();
-    typed(&mut harness, " now");
+    typed(&mut harness, " now ");
     // The frame the letters arrive in, no rest after it.
     harness.step();
-    assert!(shows(&harness, "30001 words · 120004 characters"));
+    assert!(shows(&harness, "30001 words · 120005 characters"));
     Ok(())
 }
 

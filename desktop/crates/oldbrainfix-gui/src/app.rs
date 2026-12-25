@@ -22631,7 +22631,7 @@ impl App {
         // Counted from the lines that changed since the frame before, not
         // read whole for each letter (obf-1385): the count follows every
         // letter, in a long text too. One text kept per window.
-        let counted = Id::new("note counts").with(ui.ctx().viewport_id());
+        let counted = Id::unique(("note counts", ui.ctx().viewport_id()));
         let (words, characters) = text_tools::counts(ui.ctx(), counted, typed);
         let said = format!(
             "{} · {}",
