@@ -17,7 +17,12 @@ DateTime _utc(DateTime utc) => utc;
 
 const _wait = Duration(seconds: 30);
 
-final _loopback = InternetAddress.loopbackIPv4;
+/// This machine's address on its network: a code never names the
+/// loopback, so these tests need a network.
+Future<InternetAddress> _lan() async {
+  final found = await NetworkInterface.list(type: InternetAddressType.IPv4);
+  return found.expand((i) => i.addresses).firstWhere((a) => !a.isLoopback);
+}
 
 /// `oldbrainfix.v1.ProfileCard` as another app reads it.
 final TypeDescription _profileType = TypeDescription.fromJson(
@@ -193,7 +198,10 @@ void main() {
     test('goes both ways in one connection: the scanner takes the shower '
         'verified, the shower the scanner not verified, pictures '
         'included', () async {
-      final shower = (await ProfileExchange.listen(ann, address: _loopback))!;
+      final shower = (await ProfileExchange.listen(
+        ann,
+        address: await _lan(),
+      ))!;
       final shown = shower.exchanged.first.timeout(_wait);
       final scanned = await ProfileExchange.scan(ben, shower.code);
       final listened = await shown;
@@ -223,7 +231,10 @@ void main() {
 
     test('takes nothing from a key of the user\'s own, and scans no code '
         'of it', () async {
-      final shower = (await ProfileExchange.listen(ann, address: _loopback))!;
+      final shower = (await ProfileExchange.listen(
+        ann,
+        address: await _lan(),
+      ))!;
       expect(
         (await ProfileExchange.scan(ann, shower.code)).end,
         ProfileExchangeEnd.ownDevice,
@@ -255,7 +266,7 @@ void main() {
       final take = await AxtNearbyTake.open(
         ben,
         wallClock: _utc,
-        address: _loopback,
+        address: await _lan(),
       );
       take.events.listen((event) async {
         if (event case AxtNearbyKeyUnknown(:final connection)) {
@@ -288,7 +299,10 @@ void main() {
   test('obf-1330: the code of an exchange does not grow with the '
       'Profile\'s name or its Devices', () async {
     Future<(String, QrPayload)> code() async {
-      final shower = (await ProfileExchange.listen(ann, address: _loopback))!;
+      final shower = (await ProfileExchange.listen(
+        ann,
+        address: await _lan(),
+      ))!;
       final text = shower.code;
       await shower.close();
       final payload = await QrPayload.parse(text);
@@ -321,7 +335,7 @@ void main() {
       expect(p.encryptionKey, isNull);
       expect(p.relay, isNull);
       expect(p.join, isFalse);
-      expect(p.local!.addresses, [_loopback.rawAddress]);
+      expect(p.local!.addresses, [(await _lan()).rawAddress]);
     }
     expect(await length(longPayload), await length(shortPayload));
     expect(long.length, short.length);

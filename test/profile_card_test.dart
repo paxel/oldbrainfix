@@ -61,6 +61,13 @@ class FakeShowing implements ProfileShowing {
   }
 }
 
+/// This machine's address on its network: a code never names the
+/// loopback, so these tests need a network.
+Future<InternetAddress> _lan() async {
+  final found = await NetworkInterface.list(type: InternetAddressType.IPv4);
+  return found.expand((i) => i.addresses).firstWhere((a) => !a.isLoopback);
+}
+
 void main() {
   late Store store;
   late Store ann;
@@ -843,16 +850,13 @@ void main() {
       );
     });
 
-    testWidgets('live on the loopback: a scan takes the shower verified, '
+    testWidgets('live on the network: a scan takes the shower verified, '
         'the shower takes the scanner not verified', (tester) async {
       // The exchange runs outside the widget test's fake time, both ends
-      // on the loopback; the page then shows the shower's outcome as it
+      // on this machine's network address; the page then shows the shower's outcome as it
       // shows its own listening's.
       final (code, scanned, listened) = (await tester.runAsync(() async {
-        final live = (await listenForProfiles(
-          store,
-          address: InternetAddress.loopbackIPv4,
-        ))!;
+        final live = (await listenForProfiles(store, address: await _lan()))!;
         final listened = live.exchanged.first.timeout(
           const Duration(seconds: 30),
         );
@@ -1074,13 +1078,12 @@ void main() {
       expect(showings.single.closed, isFalse);
     });
 
-    testWidgets('live on the loopback: the scanned phone\'s code exchanges '
+    testWidgets('live on the network: the scanned phone\'s code exchanges '
         'both Profiles, pictures included', (tester) async {
       ann.setOwnProfilePicture(squareProfilePicture(halvesPng)!);
       store.setOwnProfilePicture(squareProfilePicture(halvesPng)!);
       final shower = (await tester.runAsync(
-        () =>
-            ProfileExchange.listen(ann, address: InternetAddress.loopbackIPv4),
+        () async => ProfileExchange.listen(ann, address: await _lan()),
       ))!;
       pairing.text = shower.code;
       final shown = <ProfileExchanged>[];
