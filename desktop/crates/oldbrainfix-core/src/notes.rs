@@ -27,7 +27,7 @@ use crate::shopping_lists::ShoppingLists;
 use crate::store::{Fields, Store};
 use crate::text_boxes::{self, ShownBox};
 use crate::text_format::{self, StoredText};
-use crate::transcript_prompts::dart_trim;
+use crate::transcript_prompts::{dart_trim, is_space};
 use crate::{Error, Result};
 
 /// Field keys of a Note.
@@ -435,18 +435,21 @@ pub struct Note {
     /// Whether it is titled a Tally while it has no words
     /// ([`Note::wordless`], obf-1389): a field of a Tally lies on it
     /// ([`crate::tallies::holds_a_field`]), or, for a Note without media
-    /// or a list kind, whatever its text (obf-1395), on a Note merged into
-    /// it, as [`NoteKind::of`] reads a Tally. Only that Note is looked up
-    /// further, in a set kept until the log changes, so it costs no read
-    /// of its own.
+    /// or a list kind that shows no words, decided exactly for every text
+    /// (obf-1395), on a Note merged into it, as [`NoteKind::of`] reads a
+    /// Tally. Only such a Note is looked up: the set the lookup asks is
+    /// kept until the log changes, but worked out again for each Note
+    /// asked while another thread writes, so a Note with words never asks
+    /// it. For one with words it means nothing.
     pub wordless_tally: bool,
     /// Whether it is titled a Session while it has no words
     /// ([`Note::wordless`], obf-1389): it holds the pool of a Session
     /// ([`crate::sessions::keys::POOL`]), or, for a Note as
     /// `wordless_tally` looks up, an older version left its setup on a
     /// Routine of it, as [`NoteKind::of`] reads a Session: asked only of
-    /// a Note that a Routine holding a pool names, a set kept until the
-    /// log changes (obf-1395).
+    /// a Note that a Routine holding a pool names, a set kept as
+    /// `wordless_tally`'s (obf-1395). As `wordless_tally`, it means
+    /// nothing for a Note with words.
     pub wordless_session: bool,
 }
 
@@ -523,12 +526,13 @@ impl Note {
     /// a Session by its kind, as [`NoteKind::of`] orders them
     /// (obf-1389); else a Checklist or a Shopping List by the list it is
     /// (#309), a Login, a Person or an Account by its kind (obf-1384); a
-    /// Plain Note otherwise, one that holds nothing (obf-1395). Only read
-    /// while [`Note::shown_name`] is empty, as nothing titles a Note with
-    /// words by it; then it is right for every text, as a legacy Session
-    /// or a Note a Tally was merged into is looked up whatever its text:
-    /// blank, marks alone, an empty code block, a link without a label or
-    /// an Extracted text header with nothing under it.
+    /// Plain Note otherwise, one that holds nothing (obf-1395). Only
+    /// meaningful while [`Note::shown_name`] is empty, as nothing titles a
+    /// Note with words by it; then it is right for every text, as a legacy
+    /// Session or a Note a Tally was merged into is looked up for every
+    /// text that shows no words: blank, marks alone, an empty code block,
+    /// a link without a label, an Extracted text header with nothing
+    /// under it ([`certainly_shows_words`]).
     pub fn wordless(&self) -> Wordless {
         if !(self.photos.is_empty() && self.removed_photos.is_empty()) {
             Wordless::Photo
@@ -575,15 +579,7 @@ impl Note {
     /// ([`extracted_text::unheaded`]); empty when it has none, and then it
     /// is titled by [`Note::wordless`]. As the Dart core's `shownName`.
     pub fn shown_name(&self) -> String {
-        let screen = text_format::screen(
-            &self.text_format,
-            extracted_text::unheaded(&self.shown_text()),
-        );
-        if dart_trim(&screen).is_empty() {
-            String::new()
-        } else {
-            screen
-        }
+        name_shown(&self.text_format, &self.shown_text())
     }
 
     /// What a calendar entry of the Note reads, its first line the
@@ -805,6 +801,70 @@ impl Section {
     pub fn photos_beside(&self) -> Vec<String> {
         crate::markdown::image::beside(&self.text_format, &self.text, &self.photos)
     }
+}
+
+/// The name a Note's `shown_text` in `format` is shown by
+/// ([`Note::shown_name`]); empty when it shows no words.
+fn name_shown(format: &str, shown_text: &str) -> String {
+    let screen = text_format::screen(format, extracted_text::unheaded(shown_text));
+    if dart_trim(&screen).is_empty() {
+        String::new()
+    } else {
+        screen
+    }
+}
+
+/// Whether a Note whose stored text is `text`, with `boxes`, shows words
+/// as its name ([`Note::shown_name`]), decided exactly: none when it is
+/// blank, else by the text alone where that tells
+/// ([`certainly_shows_words`]), else by working the name out (obf-1395).
+fn shows_words(text: &StoredText, boxes: &[ShownBox]) -> bool {
+    if dart_trim(&text.text).is_empty() {
+        return false;
+    }
+    if certainly_shows_words(&text.format, &text.text) {
+        return true;
+    }
+    let shown = shown_text(&text.text, text.editable, boxes);
+    !name_shown(&text.format, &shown).is_empty()
+}
+
+/// The marks without which nothing of a formatted text hides its
+/// letters ([`certainly_shows_words`]).
+const HIDING_MARKS: [&str; 6] = ["](", "]{", "=={", "```", "~~~", "|"];
+
+/// Whether the Note whose stored text is `text` in `format` certainly
+/// shows words as its name ([`Note::shown_name`]), told from the text
+/// alone by looking for a few marks and a letter in it (obf-1395). Never
+/// yes for a text whose name is empty; no for some that show words,
+/// whose name [`Notes`] then works out.
+///
+/// What can hide every word of a text: an Extracted text header
+/// ([`extracted_text::unheaded`], `8<` in its scissors line), in any
+/// format; in a formatted one also a link's or an image's destination
+/// (`](`), the names of a bracketed or a doodle's span (`]{`) and of a
+/// highlight's colour (`=={`), a code fence's info string (three
+/// backticks or tildes), a table's delimiter row, the line marking its
+/// first column and its cells beyond its header's (`|`, which every
+/// delimiter row holds) and a numbered item's number. A text of any other format shows all it holds but a
+/// box's id, whose glyph stays; a formatted one without those marks
+/// shows every letter, and every character beyond ASCII that is no
+/// space Dart's `trim` takes off. As the Dart core's
+/// `certainlyShowsWords`.
+pub(crate) fn certainly_shows_words(format: &str, text: &str) -> bool {
+    if text.contains("8<") {
+        return false;
+    }
+    if format != text_format::MARKDOWN {
+        return !dart_trim(text).is_empty();
+    }
+    if HIDING_MARKS.iter().any(|mark| text.contains(mark)) {
+        return false;
+    }
+    // Beyond ASCII, every character but a space Dart's `trim` takes off
+    // shows.
+    let shows = |c: char| c.is_ascii_alphabetic() || (!c.is_ascii() && !is_space(c));
+    text.chars().any(shows)
 }
 
 /// `text` with each of `boxes` in the glyph of its state and no ids,
@@ -2760,9 +2820,12 @@ impl<'a> Notes<'a> {
                 .map(|(list, _)| list.to_string());
         let own_tally = crate::tallies::holds_a_field(fields);
         let own_pool = fields.get(crate::sessions::keys::POOL).is_some();
-        // Only a Note that would be titled a Plain Note while it shows no
-        // words is looked up further (obf-1389), whatever its text: both
-        // lookups ask sets kept until the log changes (obf-1395).
+        // Only a Note that would be titled a Plain Note and shows no
+        // words is looked up further (obf-1389): the sets the lookups ask
+        // are not kept while another thread writes, and then they are
+        // worked out for each Note asked. Whether it shows words is
+        // decided exactly, its name worked out only where its text alone
+        // does not tell (obf-1395).
         let bare = !own_tally
             && !own_pool
             && photos.is_empty()
@@ -2771,7 +2834,8 @@ impl<'a> Notes<'a> {
             && removed_recordings.is_empty()
             && attachments.is_empty()
             && gone.is_empty()
-            && !titled_by_list(list_kind.as_deref());
+            && !titled_by_list(list_kind.as_deref())
+            && !shows_words(&text, &boxes);
         let tally = own_tally || (bare && self.merged_tally(id)?);
         let session = own_pool || (bare && !tally && self.left_session(id, fields)?);
         Ok(Some(Note {
@@ -2842,10 +2906,11 @@ impl<'a> Notes<'a> {
 
     /// The Notes a Tally merged into them makes Tallies, and the Notes
     /// that a Routine holding the pool of a Session names (obf-1389,
-    /// obf-1395), kept until the log changes. Only a Note that holds a
-    /// field of a Tally and was merged, and an entity that holds a pool,
-    /// is read; the others are found by their fields' keys alone. As the
-    /// Dart core's `_kindHolders`.
+    /// obf-1395), kept until the log changes; worked out while another
+    /// thread writes, it is not kept, so only a Note that shows no words
+    /// asks it. Only a Note that holds a field of a Tally and was merged,
+    /// and an entity that holds a pool, is read; the others are found by
+    /// their fields' keys alone. As the Dart core's `_kindHolders`.
     fn kind_holders(&self) -> Result<Arc<KindHolders>> {
         self.store.worked_out("notes:kind-holders", || {
             let merged: HashSet<String> = self

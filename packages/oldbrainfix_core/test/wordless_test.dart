@@ -1,3 +1,4 @@
+import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
@@ -10,6 +11,30 @@ import 'remove_media_test.dart' show extracted;
 /// the photo as it is, then [n].
 Uint8List photo(int n) => Uint8List.fromList([0xFF, 0xD8, 0xFF, 0xD9, n]);
 Uint8List voice(int n) => Uint8List.fromList([0x52, 0x49, 0x46, 0x46, n]);
+
+/// A photo's hash, as an image in a formatted text names it.
+final _hash = '0123456789abcdef' * 4;
+
+/// Formatted texts that show no words, one per way a text can hide all
+/// of them (obf-1395): an empty code block, one with a language, a link
+/// without a label, an image without an alt text, a bracketed and a
+/// doodle's span without words, a highlight of its colour around a byte
+/// order mark, a numbered item without words, an empty table marked to
+/// head its first column, a table's cell beyond its header's, an
+/// Extracted text header with nothing under it.
+final _showingNoWords = [
+  '```\n```',
+  '```js\n```',
+  '[](https://example.org)',
+  '![](photo:$_hash)',
+  '[]{.red}',
+  '[]{.ring}',
+  '==\ufeff=={.green}',
+  '1.',
+  '${MarkdownTables.headingColumnLine}\n| |\n|-|',
+  '| |\n|-|\n| | Laps',
+  '${ExtractedText.header}\n',
+];
 
 /// Every day from 25 October 2026 at 10:00, as a Session's Routine runs.
 final _daily = Schedule(
@@ -256,13 +281,7 @@ void main() {
         );
       }
 
-      // Formatted texts that show no words: an empty code block, one
-      // with a language, a link without a label.
-      for (final text in [
-        '```\n```',
-        '```js\n```',
-        '[](https://example.org)',
-      ]) {
+      for (final text in _showingNoWords) {
         final host = capture(text);
         expect(notes.byId(host)?.shownName, '', reason: text);
         mergeTally(host);
@@ -279,6 +298,131 @@ void main() {
       mergeTally(named);
       expect(NoteKinds(store).of(named), NoteKind.tally);
       expect(notes.byId(named)?.shownName, 'Lap log');
+      // So does one whose words its text alone cannot tell (obf-1395).
+      for (final (text, name) in [
+        ('[Lap log](https://example.org)', 'Lap log'),
+        ('```js\n```\nLap log', 'Lap log'),
+        ('| Lap | log |\n|-|-|', 'Lap log'),
+      ]) {
+        final host = capture(text);
+        mergeTally(host);
+        expect(NoteKinds(store).of(host), NoteKind.tally, reason: text);
+        expect(notes.byId(host)?.shownName.trim(), name, reason: text);
+      }
+    });
+
+    test('by its words when its text alone tells it shows some, never '
+        'when it shows none (obf-1395)', () {
+      const h = ExtractedText.header;
+      const line = MarkdownTables.headingColumnLine;
+      // The samples the tests of the formatted text and of the text read
+      // out use, the ways to hide words and mixes of them with words.
+      final samples = [
+        '# Héading\r\n- **milk** 🧠\n\t* x\\y',
+        '# Shop\r\n- **milk**\n\n> `x` [y](z)',
+        '<b>bold</b>',
+        '&amp;',
+        '-x',
+        '1.x',
+        '1234567890. ten digits',
+        '---',
+        '    > four spaces',
+        '[no link] (u)',
+        '[a](u "title")',
+        '[a [b](c)](d)',
+        '**not bold** *nor* ~~this~~ `or` [this](u) ![or](this)',
+        r'C:\path\*x \\ end\',
+        '#tag snake_case my_tag _x_ a~b ~~',
+        '| a | b |\n|---|:-:|\n| c | d |',
+        '- | -\n|-|\nx',
+        '$line\na|b\n-|-',
+        '$line\nx',
+        'a | b\n-|-',
+        '# T\r\n$line\r\n| a | *b* |\r\n|---|---|\r\n|  | c |',
+        'a\nb\n| c | d |\n|---|---|\n# e',
+        '```',
+        '```\n```',
+        '~~~ x\n~~~',
+        '```sh\necho hi\n```',
+        '☐ milk\n✅ eggs',
+        '- ☐ milk',
+        '||secret||',
+        'a ||b|| c',
+        '==x=={.green}',
+        '==x==',
+        '[text]{.red .large}',
+        '[word]{.ring}',
+        '[a]{.from-1} [b]{.to-1}',
+        '#a `#b` [#c](https://x.org/#d) #e\n# Heading #f',
+        '$h\nRECEIPT\nTotal',
+        '\n \n$h\n\n  \nRECEIPT\n\nTotal',
+        ' -----8<-------- \r\n# Extracted text \r\nA',
+        '$h\n$h\nA\n$h\nB',
+        '$h\n \n',
+        h,
+        '-----8<--------\nA',
+        'Shed\n\n$h\nA',
+        '  \nShed',
+        '',
+        ' \n\t',
+        '#',
+        '# ',
+        '> ',
+        '- ',
+        '12. ',
+        '`` ``',
+        '**',
+        '\u00a0',
+        '\ufeff',
+        '\u2003x',
+        '\u200b',
+        '![x](photo:$_hash)',
+        '[](https://example.org) Lap',
+        '[]{.red} x',
+        '1. one',
+        '$h\nLap',
+        '| a |\n|-|\n| | x',
+        ..._showingNoWords,
+      ];
+      for (final format in [TextFormats.markdown, TextFormats.plain]) {
+        for (final text in samples) {
+          final note = notes.capture(text, format: format);
+          if (!certainlyShowsWords(note.textFormat, note.text)) continue;
+          expect(
+            notes.byId(note.id)?.shownName,
+            isNotEmpty,
+            reason: '$format: $text',
+          );
+        }
+      }
+      // And mixes of the marks, as a Note's name would be worked out.
+      const alphabet = [
+        ' ', '\n', '\r\n', '\t', '|', '-', ':', '[', ']', '(', ')', //
+        '{', '}', '.', '=', '==', '1', '1.', 'a', 'é', '`', '```', '~',
+        '~~~', '<!--', line, ExtractedText.scissors, '# Extracted text',
+        '☐', '\u00a0', '!', r'\', '.red', '.ring', '#', '>', '*', '_',
+        '+', '||', 'https://x.org',
+      ];
+      final random = Random(1395);
+      for (var n = 0; n < 5000; n++) {
+        final text = [
+          for (var i = random.nextInt(12); i > 0; i--)
+            alphabet[random.nextInt(alphabet.length)],
+        ].join();
+        for (final format in [TextFormats.markdown, TextFormats.plain]) {
+          if (!certainlyShowsWords(format, text)) continue;
+          final shown = TextFormats.screen(
+            format,
+            ExtractedText.unheaded(TextBoxes.strip(text)),
+          );
+          expect(shown.trim(), isNotEmpty, reason: '$format: $text');
+        }
+      }
+      // A text with words and none of the marks is told by itself.
+      expect(certainlyShowsWords(TextFormats.markdown, '# Lap log'), isTrue);
+      expect(certainlyShowsWords(TextFormats.plain, '[](x)'), isTrue);
+      expect(certainlyShowsWords(TextFormats.markdown, '[](x)'), isFalse);
+      expect(certainlyShowsWords(TextFormats.plain, ' \n'), isFalse);
     });
 
     test('as its kind for every kind of Note, a plain one as a Plain Note '

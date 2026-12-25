@@ -629,18 +629,21 @@ class Note {
 
   /// Whether it is titled a Tally while it has no words ([wordless],
   /// obf-1389): a field of a Tally lies on it ([Tallies.holdsAField]), or,
-  /// for a Note without media or a list kind, whatever its text
-  /// (obf-1395), on a Note merged into it, as [NoteKinds.of] reads a
-  /// Tally. Only that Note is looked up further, in a set kept until the
-  /// log changes, so it costs no read of its own.
+  /// for a Note without media or a list kind that shows no words, decided
+  /// exactly for every text (obf-1395), on a Note merged into it, as
+  /// [NoteKinds.of] reads a Tally. Only such a Note is looked up: the set
+  /// the lookup asks is kept until the log changes, but worked out again
+  /// for each Note asked while another thread writes, so a Note with
+  /// words never asks it. For one with words it means nothing.
   final bool wordlessTally;
 
   /// Whether it is titled a Session while it has no words ([wordless],
   /// obf-1389): it holds the pool of a Session ([SessionKeys.pool]), or,
   /// for a Note as [wordlessTally] looks up, an older version left its
   /// setup on a Routine of it, as [NoteKinds.of] reads a Session: asked
-  /// only of a Note that a Routine holding a pool names, a set kept until
-  /// the log changes (obf-1395).
+  /// only of a Note that a Routine holding a pool names, a set kept as
+  /// [wordlessTally]'s (obf-1395). As [wordlessTally], it means nothing
+  /// for a Note with words.
   final bool wordlessSession;
 
   const Note({
@@ -734,12 +737,12 @@ class Note {
   /// [NoteKinds.of] orders them (obf-1389); else a Checklist or a Shopping
   /// List by the list it is (#309), a Login, a Person or an Account by its
   /// kind, as its card names it (obf-1384); a Plain Note otherwise, one
-  /// that holds nothing (obf-1395). Only read while [shownName] is empty,
-  /// as nothing titles a Note with words by it; then it is right for
-  /// every text, as a legacy Session or a Note a Tally was merged into
-  /// is looked up whatever its text: blank, marks alone, an empty code
-  /// block, a link without a label or an Extracted text header with
-  /// nothing under it.
+  /// that holds nothing (obf-1395). Only meaningful while [shownName] is
+  /// empty, as nothing titles a Note with words by it; then it is right
+  /// for every text, as a legacy Session or a Note a Tally was merged
+  /// into is looked up for every text that shows no words: blank, marks
+  /// alone, an empty code block, a link without a label, an Extracted
+  /// text header with nothing under it ([certainlyShowsWords]).
   Wordless get wordless {
     if (photos.isNotEmpty || removedPhotos.isNotEmpty) return Wordless.photo;
     if (recordings.isNotEmpty || removedRecordings.isNotEmpty) {
@@ -774,13 +777,7 @@ class Note {
   /// included (obf-1234), from the first line with words after the
   /// header of a block it starts with ([ExtractedText.unheaded]); empty
   /// when it has none, and then it is titled by [wordless].
-  String get shownName {
-    final screen = TextFormats.screen(
-      textFormat,
-      ExtractedText.unheaded(shownText),
-    );
-    return screen.trim().isEmpty ? '' : screen;
-  }
+  String get shownName => _nameShown(textFormat, shownText);
 
   /// What a calendar entry of the Note reads, its first line the entry's
   /// title and the whole its description: its text as it reads on the
@@ -901,6 +898,74 @@ class Section {
   List<String> get photosBeside =>
       MarkdownImages.beside(textFormat, text, photos);
 }
+
+/// The name a Note's [shownText] in [format] is shown by
+/// ([Note.shownName]); empty when it shows no words.
+String _nameShown(String format, String shownText) {
+  final screen = TextFormats.screen(format, ExtractedText.unheaded(shownText));
+  return screen.trim().isEmpty ? '' : screen;
+}
+
+/// Whether the Note whose stored text is [text] in [format] certainly
+/// shows words as its name ([Note.shownName]), told from the text alone
+/// by looking for a few marks and a letter in it (obf-1395). Never yes
+/// for a text whose name is empty; no for some that show words, whose
+/// name [Notes] then works out.
+///
+/// What can hide every word of a text: an Extracted text header
+/// ([ExtractedText.unheaded], `8<` in its scissors line), in any format;
+/// in a formatted one also a link's or an image's destination (`](`),
+/// the names of a bracketed or a doodle's span (`]{`) and of a
+/// highlight's colour (`=={`), a code fence's info string (three
+/// backticks or tildes), a table's delimiter row, the line marking its
+/// first column and its cells beyond its header's (`|`, which every
+/// delimiter row holds) and a numbered item's number. A text of any other format shows all it holds but a
+/// box's id, whose glyph stays; a formatted one without those marks
+/// shows every letter, and every character beyond ASCII that is no
+/// space Dart's `trim` takes off. As the desktop core's
+/// `certainly_shows_words`.
+@visibleForTesting
+bool certainlyShowsWords(String format, String text) {
+  if (text.contains('8<')) return false;
+  if (format != TextFormats.markdown) return text.trim().isNotEmpty;
+  for (final mark in _hidingMarks) {
+    if (text.contains(mark)) return false;
+  }
+  for (final c in text.runes) {
+    if ((c >= 0x41 && c <= 0x5A) || (c >= 0x61 && c <= 0x7A)) return true;
+    if (c > 0x7F && !_trimmed(c)) return true;
+  }
+  return false;
+}
+
+/// Whether a Note whose stored text is [text], with [boxes], shows words
+/// as its name ([Note.shownName]), decided exactly: none when it is
+/// blank, else by the text alone where that tells
+/// ([certainlyShowsWords]), else by working the name out (obf-1395).
+bool _showsWords(StoredText text, List<ShownBox> boxes) {
+  if (text.text.trim().isEmpty) return false;
+  if (certainlyShowsWords(text.format, text.text)) return true;
+  final shown = _shownText(text.text, text.editable, boxes);
+  return _nameShown(text.format, shown).isNotEmpty;
+}
+
+/// The marks without which nothing of a formatted text hides its
+/// letters ([certainlyShowsWords]).
+const _hidingMarks = ['](', ']{', '=={', '```', '~~~', '|'];
+
+/// Whether Dart's `trim` takes [c], beyond ASCII, off a text's ends: a
+/// space of Unicode's White_Space or the byte order mark.
+bool _trimmed(int c) =>
+    c == 0x85 ||
+    c == 0xA0 ||
+    c == 0x1680 ||
+    (c >= 0x2000 && c <= 0x200A) ||
+    c == 0x2028 ||
+    c == 0x2029 ||
+    c == 0x202F ||
+    c == 0x205F ||
+    c == 0x3000 ||
+    c == 0xFEFF;
 
 /// [text] with each of [boxes] in the glyph of its state and no ids,
 /// when [editable]; else as it is.
@@ -2661,9 +2726,12 @@ class Notes {
     final listKind = parseListKind(fields[ChecklistKeys.kind])?.list;
     final ownTally = Tallies.holdsAField(fields);
     final ownPool = fields[SessionKeys.pool] != null;
-    // Only a Note that would be titled a Plain Note while it shows no
-    // words is looked up further (obf-1389), whatever its text: both
-    // lookups ask sets kept until the log changes (obf-1395).
+    final boxes = _boxes(id, text, fields);
+    // Only a Note that would be titled a Plain Note and shows no words is
+    // looked up further (obf-1389): the sets the lookups ask are not kept
+    // while another thread writes, and then they are worked out for each
+    // Note asked. Whether it shows words is decided exactly, its name
+    // worked out only where its text alone does not tell (obf-1395).
     final bare =
         !ownTally &&
         !ownPool &&
@@ -2673,7 +2741,8 @@ class Notes {
         removedRecordings.isEmpty &&
         attachments.isEmpty &&
         gone.isEmpty &&
-        !_titledLists.contains(listKind);
+        !_titledLists.contains(listKind) &&
+        !_showsWords(text, boxes);
     final tally = ownTally || (bare && _mergedTally(id));
     final session = ownPool || (bare && !tally && _leftSession(id, fields));
     return Note(
@@ -2719,7 +2788,7 @@ class Notes {
         for (final file in attachments)
           if (_removedText(fields, NoteKeys.fileText(file.hash))) file.hash,
       ],
-      boxes: _boxes(id, text, fields),
+      boxes: boxes,
       listKind: listKind,
       loginTexts:
           parseListKind(fields[ChecklistKeys.kind])?.list == LoginKeys.login
@@ -2753,9 +2822,11 @@ class Notes {
 
   /// The Notes a Tally merged into them makes Tallies, and the Notes that
   /// a Routine holding the pool of a Session names (obf-1389, obf-1395),
-  /// kept until the log changes. Only a Note that holds a field of a Tally
-  /// and was merged, and an entity that holds a pool, is read; the others
-  /// are found by their fields' keys alone.
+  /// kept until the log changes; worked out while another thread writes,
+  /// it is not kept, so only a Note that shows no words asks it. Only a
+  /// Note that holds a field of a Tally and was merged, and an entity
+  /// that holds a pool, is read; the others are found by their fields'
+  /// keys alone.
   ({Set<String> mergedTallies, Set<String> sessionNotes}) _kindHolders() =>
       store.workedOut((Notes, #kindHolders), () {
         final merged = {

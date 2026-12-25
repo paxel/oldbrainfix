@@ -191,6 +191,35 @@ fn a_tally_or_a_session_whose_kind_lies_elsewhere_as_older_versions_wrote_it_is_
     Ok(())
 }
 
+/// A photo's hash, as an image in a formatted text names it.
+fn hash() -> String {
+    "0123456789abcdef".repeat(4)
+}
+
+/// Formatted texts that show no words, one per way a text can hide all
+/// of them (obf-1395): an empty code block, one with a language, a link
+/// without a label, an image without an alt text, a bracketed and a
+/// doodle's span without words, a highlight of its colour around a byte
+/// order mark, a numbered item without words, an empty table marked to
+/// head its first column, a table's cell beyond its header's, an
+/// Extracted text header with nothing under it.
+fn showing_no_words() -> Vec<String> {
+    use crate::markdown::table::HEADING_COLUMN_LINE;
+    vec![
+        "```\n```".to_string(),
+        "```js\n```".to_string(),
+        "[](https://example.org)".to_string(),
+        format!("![](photo:{})", hash()),
+        "[]{.red}".to_string(),
+        "[]{.ring}".to_string(),
+        "==\u{feff}=={.green}".to_string(),
+        "1.".to_string(),
+        format!("{HEADING_COLUMN_LINE}\n| |\n|-|"),
+        "| |\n|-|\n| | Laps".to_string(),
+        format!("{}\n", extracted_text::HEADER),
+    ]
+}
+
 #[test]
 fn a_kind_lying_elsewhere_titles_a_note_whatever_its_text_while_it_shows_no_words() -> Result<()> {
     use crate::note_kinds::NoteKind;
@@ -223,9 +252,7 @@ fn a_kind_lying_elsewhere_titles_a_note_whatever_its_text_while_it_shows_no_word
         })?;
         Ok(())
     };
-    // Formatted texts that show no words (obf-1395): an empty code
-    // block, one with a language, a link without a label.
-    for text in ["```\n```", "```js\n```", "[](https://example.org)"] {
+    for text in &showing_no_words() {
         let host = capture(text)?;
         assert_eq!(shown(&host)?, Some(String::new()), "{text}");
         merge_tally(&host)?;
@@ -242,6 +269,181 @@ fn a_kind_lying_elsewhere_titles_a_note_whatever_its_text_while_it_shows_no_word
     merge_tally(&named)?;
     assert_eq!(NoteKind::of(&store, &named)?, NoteKind::Tally);
     assert_eq!(shown(&named)?, Some("Lap log".to_string()));
+    // So does one whose words its text alone cannot tell (obf-1395).
+    for text in [
+        "[Lap log](https://example.org)",
+        "```js\n```\nLap log",
+        "| Lap | log |\n|-|-|",
+    ] {
+        let host = capture(text)?;
+        merge_tally(&host)?;
+        assert_eq!(NoteKind::of(&store, &host)?, NoteKind::Tally, "{text}");
+        let name = shown(&host)?.unwrap_or_default();
+        assert_eq!(dart_trim(&name), "Lap log", "{text}");
+    }
+    Ok(())
+}
+
+#[test]
+fn a_note_is_told_by_its_text_alone_to_show_words_only_when_it_shows_some() -> Result<()> {
+    use crate::markdown::table::HEADING_COLUMN_LINE as LINE;
+    use crate::text_format::{MARKDOWN, PLAIN};
+    let store = crate::store::tests::store();
+    let notes = Notes::new(&store);
+    let h = extracted_text::HEADER;
+    // The samples the tests of the formatted text and of the text read
+    // out use, the ways to hide words and mixes of them with words.
+    let mut samples: Vec<String> = [
+        "# Héading\r\n- **milk** 🧠\n\t* x\\y",
+        "# Shop\r\n- **milk**\n\n> `x` [y](z)",
+        "<b>bold</b>",
+        "&amp;",
+        "-x",
+        "1.x",
+        "1234567890. ten digits",
+        "---",
+        "    > four spaces",
+        "[no link] (u)",
+        "[a](u \"title\")",
+        "[a [b](c)](d)",
+        "**not bold** *nor* ~~this~~ `or` [this](u) ![or](this)",
+        r"C:\path\*x \\ end\",
+        "#tag snake_case my_tag _x_ a~b ~~",
+        "| a | b |\n|---|:-:|\n| c | d |",
+        "- | -\n|-|\nx",
+        "a | b\n-|-",
+        "a\nb\n| c | d |\n|---|---|\n# e",
+        "```",
+        "```\n```",
+        "~~~ x\n~~~",
+        "```sh\necho hi\n```",
+        "☐ milk\n✅ eggs",
+        "- ☐ milk",
+        "||secret||",
+        "a ||b|| c",
+        "==x=={.green}",
+        "==x==",
+        "[text]{.red .large}",
+        "[word]{.ring}",
+        "[a]{.from-1} [b]{.to-1}",
+        "#a `#b` [#c](https://x.org/#d) #e\n# Heading #f",
+        " -----8<-------- \r\n# Extracted text \r\nA",
+        "-----8<--------\nA",
+        "  \nShed",
+        "",
+        " \n\t",
+        "#",
+        "# ",
+        "> ",
+        "- ",
+        "12. ",
+        "`` ``",
+        "**",
+        "\u{a0}",
+        "\u{feff}",
+        "\u{2003}x",
+        "\u{200b}",
+        "[](https://example.org) Lap",
+        "[]{.red} x",
+        "1. one",
+        "| a |\n|-|\n| | x",
+    ]
+    .into_iter()
+    .map(str::to_string)
+    .collect();
+    samples.extend([
+        format!("{LINE}\na|b\n-|-"),
+        format!("{LINE}\nx"),
+        format!("# T\r\n{LINE}\r\n| a | *b* |\r\n|---|---|\r\n|  | c |"),
+        format!("{h}\nRECEIPT\nTotal"),
+        format!("\n \n{h}\n\n  \nRECEIPT\n\nTotal"),
+        format!("{h}\n{h}\nA\n{h}\nB"),
+        format!("{h}\n \n"),
+        h.to_string(),
+        format!("Shed\n\n{h}\nA"),
+        format!("![x](photo:{})", hash()),
+        format!("{h}\nLap"),
+    ]);
+    samples.extend(showing_no_words());
+    for format in [MARKDOWN, PLAIN] {
+        for text in &samples {
+            let note = notes.capture_as(text, format, None, None)?;
+            if !certainly_shows_words(&note.text_format, &note.text) {
+                continue;
+            }
+            let shown = notes.by_id(&note.id)?.map(|n| n.shown_name());
+            assert!(shown.is_some_and(|s| !s.is_empty()), "{format}: {text:?}");
+        }
+    }
+    // And mixes of the marks, as a Note's name would be worked out.
+    let alphabet = [
+        " ",
+        "\n",
+        "\r\n",
+        "\t",
+        "|",
+        "-",
+        ":",
+        "[",
+        "]",
+        "(",
+        ")",
+        "{",
+        "}",
+        ".",
+        "=",
+        "==",
+        "1",
+        "1.",
+        "a",
+        "é",
+        "`",
+        "```",
+        "~",
+        "~~~",
+        "<!--",
+        LINE,
+        extracted_text::SCISSORS,
+        "# Extracted text",
+        "☐",
+        "\u{a0}",
+        "!",
+        "\\",
+        ".red",
+        ".ring",
+        "#",
+        ">",
+        "*",
+        "_",
+        "+",
+        "||",
+        "https://x.org",
+    ];
+    let mut seed: u64 = 1395;
+    let mut next = |n: usize| {
+        seed = seed
+            .wrapping_mul(6364136223846793005)
+            .wrapping_add(1442695040888963407);
+        (seed >> 33) as usize % n.max(1)
+    };
+    for _ in 0..5000 {
+        let mut text = String::new();
+        for _ in 0..next(12) {
+            text.push_str(alphabet[next(alphabet.len())]);
+        }
+        for format in [MARKDOWN, PLAIN] {
+            if !certainly_shows_words(format, &text) {
+                continue;
+            }
+            let shown = name_shown(format, &shown_text(&text, true, &[]));
+            assert!(!shown.is_empty(), "{format}: {text:?}");
+        }
+    }
+    // A text with words and none of the marks is told by itself.
+    assert!(certainly_shows_words(MARKDOWN, "# Lap log"));
+    assert!(certainly_shows_words(PLAIN, "[](x)"));
+    assert!(!certainly_shows_words(MARKDOWN, "[](x)"));
+    assert!(!certainly_shows_words(PLAIN, " \n"));
     Ok(())
 }
 
