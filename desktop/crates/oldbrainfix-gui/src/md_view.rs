@@ -1113,7 +1113,7 @@ impl Draw<'_> {
     fn picture(&mut self, ui: &mut Ui, picture: &Picture) {
         match self.textures.get(picture) {
             Some(texture) => {
-                let size = texture.size_vec2();
+                let size = texture.resolution_vec2();
                 let width = size.x.min(ui.available_width());
                 let shown = egui::vec2(width, size.y * width / size.x.max(1.0));
                 let image = egui::Image::new((texture.id(), shown)).alt_text(&picture.alt);
@@ -1168,7 +1168,7 @@ impl Draw<'_> {
             format.valign = Align::TOP;
         }
         if style.code {
-            format.background = ui.visuals().code_bg_color;
+            format.background = ui.visuals().code.bg_color;
             format.expand_bg = text_marks_view::CODE_PAD * size;
         } else if style.highlight {
             format.background = highlight_tint(self.dark);
@@ -1232,7 +1232,7 @@ impl Draw<'_> {
         let response = read_text::label(ui, egui::Label::new(galley.clone()));
         let origin = response.rect.min;
         if thick && ui.is_rect_visible(response.rect) {
-            ghost.wrap = galley.job.wrap.clone();
+            ghost.wrap = galley.job.wrap;
             ghost.halign = galley.job.halign;
             let ghost =
                 text_marks_view::spread(ui.fonts_mut(|f| f.layout_job(ghost)), |_, _| extra);

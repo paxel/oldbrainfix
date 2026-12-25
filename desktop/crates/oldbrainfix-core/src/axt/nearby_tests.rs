@@ -1,6 +1,6 @@
 //! Apps nearby (obf-1033, ADR 0085), as the Dart core's
 //! `axt_nearby_test.dart`: two stores in one process, the one listening
-//! on the loopback.
+//! on this machine's network address.
 
 // Tests may compute and slice freely; rust.yml of paxel/gates lints
 // them with these lints allowed (obf-1252).
@@ -20,7 +20,12 @@ use crate::{OwnProfile, SigningKey};
 type TestResult = std::result::Result<(), Box<dyn std::error::Error>>;
 type Made<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 
-const LOOPBACK: Option<IpAddr> = Some(IpAddr::V4(Ipv4Addr::LOCALHOST));
+/// This machine's address on its local network: a code never names the
+/// loopback, so these tests need a network.
+fn lan() -> Made<Option<IpAddr>> {
+    let address = crate::lan::lan_address().ok_or("these tests need a network address")?;
+    Ok(Some(IpAddr::V4(address)))
+}
 
 fn utc(at: DateTime<Utc>) -> chrono::NaiveDateTime {
     at.naive_utc()
@@ -113,7 +118,7 @@ fn notes_sent_to_an_app_nearby_come_in_once_its_key_is_accepted() -> TestResult 
     )?;
     let ids = vec![milk.clone(), bread, dentist];
 
-    let mut take = ben.axt_nearby_take(LOOPBACK)?;
+    let mut take = ben.axt_nearby_take(lan()?)?;
     let mut send = sending(&ann, take.code(), &ids)?;
     let (end, events) = run(&ben, &mut take, &ann, &mut send, true)?;
     assert_eq!(
@@ -142,7 +147,7 @@ fn notes_sent_to_an_app_nearby_come_in_once_its_key_is_accepted() -> TestResult 
     assert_eq!(Routines::new(&ben).of_note(&taken[1].id)?.len(), 1);
 
     // Remembered now: nothing asks, and what did not change comes no more.
-    let mut take = ben.axt_nearby_take(LOOPBACK)?;
+    let mut take = ben.axt_nearby_take(lan()?)?;
     let mut send = sending(&ann, take.code(), &ids)?;
     let (end, events) = run(&ben, &mut take, &ann, &mut send, false)?;
     assert_eq!(
@@ -163,7 +168,7 @@ fn notes_sent_to_an_app_nearby_come_in_once_its_key_is_accepted() -> TestResult 
 
     // A change comes as one, keeping the version the Note was taken with.
     notes.edit(&milk, "Milk and eggs")?;
-    let mut take = ben.axt_nearby_take(LOOPBACK)?;
+    let mut take = ben.axt_nearby_take(lan()?)?;
     let mut send = sending(&ann, take.code(), &ids)?;
     run(&ben, &mut take, &ann, &mut send, false)?;
     assert_eq!(take.taken(), 1);
@@ -180,7 +185,7 @@ fn an_app_declined_brings_nothing_and_is_not_remembered() -> TestResult {
     let ann = device(1, "Ann")?;
     let ben = device(2, "Ben")?;
     let milk = Notes::new(&ann).capture("Milk", None, None)?.id;
-    let mut take = ben.axt_nearby_take(LOOPBACK)?;
+    let mut take = ben.axt_nearby_take(lan()?)?;
     let mut send = sending(&ann, take.code(), &[milk])?;
     let (end, _) = run(&ben, &mut take, &ann, &mut send, false)?;
     assert_eq!(end, NearbySent::Declined);
@@ -197,7 +202,7 @@ fn an_app_declined_brings_nothing_and_is_not_remembered() -> TestResult {
 #[test]
 fn a_key_of_the_users_own_is_neither_sent_to_nor_taken_from() -> TestResult {
     let ben = device(2, "Ben")?;
-    let mut take = ben.axt_nearby_take(LOOPBACK)?;
+    let mut take = ben.axt_nearby_take(lan()?)?;
     assert!(matches!(
         ben.axt_nearby_send(take.code(), &[], false)?,
         Err(NearbyRefused::OwnDevice)
@@ -223,6 +228,7 @@ fn a_key_of_the_users_own_is_neither_sent_to_nor_taken_from() -> TestResult {
             on_record: Box::new(|_, _| Ok(())),
             current_value: Box::new(|_, _, _| Ok(None)),
         },
+        None,
     )?;
     let deadline = Instant::now() + Wait::from_secs(30);
     let mut events = Vec::new();
@@ -302,5 +308,18 @@ fn a_live_change_keeps_the_version_taken_and_another_senders_changes_nothing() -
     assert_eq!(ben.axt_from(taken)?.map(|f| f.version), Some(version));
     let again = ben.axt_read(&bytes, &utc)?.map_err(|_| "no AXT file")?;
     assert_eq!(again.records[0].kind, AxtRecordKind::Stale);
+    Ok(())
+}
+
+// Without a network the take listens on every address, and its code
+// names none: a code never holds the loopback.
+#[test]
+fn a_take_on_no_single_address_shows_a_code_that_names_none() -> TestResult {
+    let ben = device(2, "Ben")?;
+    let take = ben.axt_nearby_take(Some(IpAddr::V4(Ipv4Addr::UNSPECIFIED)))?;
+    let code = QrPayload::parse(take.code())?;
+    assert!(code.local.is_none());
+    assert!(!code.is_same_phone());
+    take.close(&ben, &utc)?;
     Ok(())
 }

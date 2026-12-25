@@ -537,7 +537,7 @@ fn picture(
                     icons::show(ui, icons::PHOTO, 32.0, weak);
                     continue;
                 };
-                let size = texture.size_vec2();
+                let size = texture.resolution_vec2();
                 let width = size.x * PICTURE_HEIGHT / size.y.max(1.0);
                 let sense = match changes {
                     true => egui::Sense::click(),

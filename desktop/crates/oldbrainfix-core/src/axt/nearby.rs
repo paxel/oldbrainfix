@@ -124,20 +124,22 @@ impl Store {
     }
 
     /// Listens for apps nearby on `address`, or on this machine's address
-    /// on its local network (the loopback without a network), on a port of
-    /// the system's choice, and gives what shows its code.
+    /// on its local network, on a port of the system's choice, and gives
+    /// what shows its code. Without a network it listens on every address
+    /// and its code names none, as the Dart core's `AxtNearbyTake.open`.
     pub fn axt_nearby_take(&self, address: Option<IpAddr>) -> Result<NearbyTake> {
         let address = address
             .or_else(|| crate::lan::lan_address().map(IpAddr::V4))
-            .unwrap_or(IpAddr::V4(Ipv4Addr::LOCALHOST));
+            .unwrap_or(IpAddr::V4(Ipv4Addr::UNSPECIFIED));
         let node = self.axt_live_node()?;
         let io = |e: std::io::Error| Error::Invalid(format!("axt: {e}"));
-        let listener = AxtNode::listen(&node, SocketAddr::new(address, 0), false).map_err(io)?;
+        let listener =
+            AxtNode::listen(&node, SocketAddr::new(address, 0), false, None).map_err(io)?;
         let at = listener.local_addr().map_err(io)?;
         let code = QrPayload {
             signing_key: lock(&node).public_key(),
             encryption_key: None,
-            local: Some(QrLocal {
+            local: (!address.is_unspecified()).then(|| QrLocal {
                 addresses: vec![address],
                 port: at.port(),
             }),
@@ -516,7 +518,7 @@ impl Store {
             on_record: Box::new(|_, _| Ok(())),
             current_value: Box::new(|_, _, _| Ok(None)),
         };
-        let Ok(connection) = AxtNode::connect(&node, &code, callbacks) else {
+        let Ok(connection) = AxtNode::connect(&node, &code, callbacks, None) else {
             return Ok(Err(NearbyRefused::NoCode));
         };
         Ok(Ok(NearbySend {

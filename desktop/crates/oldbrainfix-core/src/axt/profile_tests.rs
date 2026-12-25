@@ -1,6 +1,6 @@
 //! A Profile as an AXT record (obf-1332, ADR 0088), as the Dart core's
 //! `axt_profile_test.dart`: the file, and the exchange nearby with both
-//! stores in one process, the one showing its code on the loopback.
+//! stores in one process, the one showing its code on this machine's network address.
 
 // Tests may compute and slice freely; rust.yml of paxel/gates lints
 // them with these lints allowed (obf-1252).
@@ -25,7 +25,12 @@ use crate::{OwnProfile, SigningKey};
 type TestResult = std::result::Result<(), Box<dyn std::error::Error>>;
 type Made<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 
-const LOOPBACK: Option<IpAddr> = Some(IpAddr::V4(Ipv4Addr::LOCALHOST));
+/// This machine's address on its local network: a code never names the
+/// loopback, so these tests need a network.
+fn lan() -> Made<Option<IpAddr>> {
+    let address = crate::lan::lan_address().ok_or("these tests need a network address")?;
+    Ok(Some(IpAddr::V4(address)))
+}
 
 fn utc(at: DateTime<Utc>) -> chrono::NaiveDateTime {
     at.naive_utc()
@@ -115,6 +120,7 @@ fn offer_from(
             on_record: Box::new(|_, _| Ok(())),
             current_value: Box::new(|_, _, _| Ok(None)),
         },
+        None,
     )?;
     let card_type = description()?;
     let deadline = Instant::now() + Wait::from_secs(30);
@@ -274,7 +280,7 @@ fn old_card_files_and_links_are_still_read() -> TestResult {
 fn profiles_go_both_ways_in_one_connection_the_scanner_takes_the_shower_verified() -> TestResult {
     let ann = device(1, "Ann")?;
     let ben = device(2, "Ben")?;
-    let mut shower = ann.profile_exchange(LOOPBACK)?.ok_or("Ann's card")?;
+    let mut shower = ann.profile_exchange(lan()?)?.ok_or("Ann's card")?;
     let mut scan = ben.profile_scan(shower.code(), true)?;
     let deadline = Instant::now() + Wait::from_secs(30);
     let mut shown: Vec<ProfileExchanged> = Vec::new();
@@ -332,7 +338,7 @@ fn profiles_go_both_ways_in_one_connection_the_scanner_takes_the_shower_verified
 fn a_key_of_the_users_own_is_neither_scanned_nor_taken_from() -> TestResult {
     let ann = device(1, "Ann")?;
     let ben = device(2, "Ben")?;
-    let mut shower = ann.profile_exchange(LOOPBACK)?.ok_or("Ann's card")?;
+    let mut shower = ann.profile_exchange(lan()?)?.ok_or("Ann's card")?;
     let mut own = ann.profile_scan(shower.code(), true)?;
     assert_eq!(
         own.poll(&ann)?.map(|e| e.end),
@@ -376,7 +382,7 @@ fn a_key_of_the_users_own_is_neither_scanned_nor_taken_from() -> TestResult {
 fn a_profile_card_offered_to_take_from_an_app_nearby_is_declined() -> TestResult {
     let ann = device(1, "Ann")?;
     let ben = device(2, "Ben")?;
-    let mut take = ben.axt_nearby_take(LOOPBACK)?;
+    let mut take = ben.axt_nearby_take(lan()?)?;
     let code = take.code().to_string();
     let card = ann.profile_card_text()?.ok_or("Ann's card")?;
     let seed = ann
@@ -414,7 +420,7 @@ fn obf_1330_the_code_of_an_exchange_does_not_grow_with_the_profiles_name_or_its_
     let ticks = Arc::new(AtomicI64::new(0));
     let ann = device_on(clock_of(&ticks), 1, "Ann")?;
     let code = |store: &Store| -> Made<(String, QrPayload)> {
-        let shower = store.profile_exchange(LOOPBACK)?.ok_or("a card")?;
+        let shower = store.profile_exchange(lan()?)?.ok_or("a card")?;
         let text = shower.code().to_string();
         shower.close(store)?;
         let payload = QrPayload::parse(&text)?;
@@ -463,11 +469,26 @@ fn obf_1330_the_code_of_an_exchange_does_not_grow_with_the_profiles_name_or_its_
         assert!(!p.join);
         assert_eq!(
             p.local.as_ref().map(|l| l.addresses.clone()),
-            Some(vec![IpAddr::V4(Ipv4Addr::LOCALHOST)])
+            lan()?.map(|address| vec![address])
         );
     }
     assert_eq!(length(&long_payload)?, length(&short_payload)?);
     assert_eq!(long.len(), short.len());
     assert!(long.len() <= 696);
+    Ok(())
+}
+
+// Without a network the exchange listens on every address, and its code
+// names none: a code never holds the loopback.
+#[test]
+fn an_exchange_on_no_single_address_shows_a_code_that_names_none() -> TestResult {
+    let ticks = Arc::new(AtomicI64::new(0));
+    let ann = device_on(clock_of(&ticks), 1, "Ann")?;
+    let every = Some(IpAddr::V4(Ipv4Addr::UNSPECIFIED));
+    let shower = ann.profile_exchange(every)?.ok_or("a card")?;
+    let code = QrPayload::parse(shower.code())?;
+    assert!(code.local.is_none());
+    assert!(!code.is_same_phone());
+    shower.close(&ann)?;
     Ok(())
 }

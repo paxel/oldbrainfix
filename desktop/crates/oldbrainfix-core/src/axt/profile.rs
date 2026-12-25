@@ -211,8 +211,9 @@ impl Store {
     }
 
     /// Listens for a Device that scans [`ProfileExchange::code`] on
-    /// `address`, or on this machine's address on its local network (the
-    /// loopback without a network), on a port of the system's choice, with
+    /// `address`, or on this machine's address on its local network, on a
+    /// port of the system's choice (without a network on every address,
+    /// its code naming none), with
     /// the Profile's AXT key, made here when none counts, as the Dart
     /// core's `ProfileExchange.listen`. `None` when this Device makes no
     /// Profile card.
@@ -222,15 +223,16 @@ impl Store {
         };
         let address = address
             .or_else(|| crate::lan::lan_address().map(IpAddr::V4))
-            .unwrap_or(IpAddr::V4(Ipv4Addr::LOCALHOST));
+            .unwrap_or(IpAddr::V4(Ipv4Addr::UNSPECIFIED));
         let node: Node = Arc::new(Mutex::new(self.axt_profile_node(seed)?));
         let io = |e: std::io::Error| Error::Invalid(format!("axt: {e}"));
-        let listener = AxtNode::listen(&node, SocketAddr::new(address, 0), false).map_err(io)?;
+        let listener =
+            AxtNode::listen(&node, SocketAddr::new(address, 0), false, None).map_err(io)?;
         let at = listener.local_addr().map_err(io)?;
         let code = QrPayload {
             signing_key: lock(&node).public_key(),
             encryption_key: None,
-            local: Some(QrLocal {
+            local: (!address.is_unspecified()).then(|| QrLocal {
                 addresses: vec![address],
                 port: at.port(),
             }),
@@ -321,7 +323,7 @@ impl Store {
             }),
             current_value: Box::new(|_, _, _| Ok(None)),
         };
-        let Ok(connection) = AxtNode::connect(&node, &payload, callbacks) else {
+        let Ok(connection) = AxtNode::connect(&node, &payload, callbacks, None) else {
             return ended(ProfileExchangeEnd::NotConnected);
         };
         Ok(ProfileScan {

@@ -4,7 +4,7 @@
 //! records that come into Unsorted; "Send to an app nearby…" beside every
 //! "Export as AXT file…" takes the other app's code pasted, says over its
 //! dialog why a code is none, and sends the Notes. Both ends run in this
-//! process, the listening one on the loopback.
+//! process, the listening one on this machine's network address.
 
 // A test may unwrap, expect, panic and index, its helpers too (#229).
 #![allow(
@@ -32,7 +32,12 @@ use oldbrainfix_gui::{App, Selection};
 type TestResult = Result<(), Box<dyn std::error::Error>>;
 type Made<T> = Result<T, Box<dyn std::error::Error>>;
 
-const LOOPBACK: IpAddr = IpAddr::V4(Ipv4Addr::LOCALHOST);
+/// This machine's address on its local network: a code never names the
+/// loopback, so these tests need a network. Without one the code names
+/// no address, and nothing connects.
+fn lan() -> IpAddr {
+    oldbrainfix_core::lan::lan_address().map_or(IpAddr::V4(Ipv4Addr::UNSPECIFIED), IpAddr::V4)
+}
 
 fn store(seed: u8, name: &str) -> Made<Store> {
     let store = Store::in_memory(Box::new(Utc::now), move || {
@@ -158,7 +163,7 @@ fn an_app_nearby_is_asked_about_and_accepted_its_records_come_in() -> TestResult
     let ann = store(1, "Ann")?;
     let milk = Notes::new(&ann).capture("Buy milk", None, None)?.id;
     let mut app = App::new(desk.clone(), "en");
-    app.set_nearby_address(LOOPBACK);
+    app.set_nearby_address(lan());
     let mut harness = window(app);
     open_take(&mut harness);
     // The code as a picture and as text to copy, and nothing taken yet.
@@ -201,7 +206,7 @@ fn declined_an_app_nearby_brings_nothing() -> TestResult {
     let ann = store(1, "Ann")?;
     let milk = Notes::new(&ann).capture("Buy milk", None, None)?.id;
     let mut app = App::new(desk.clone(), "en");
-    app.set_nearby_address(LOOPBACK);
+    app.set_nearby_address(lan());
     let mut harness = window(app);
     open_take(&mut harness);
     let code = code(&harness)?;
@@ -330,7 +335,7 @@ fn a_code_that_is_none_is_said_under_the_field_and_kept() -> TestResult {
     assert!(shows(&harness, "Copy the code the other app shows"));
     assert!(shows(&harness, "not a code"));
     // The user's own code is none to send to.
-    let own = desk.axt_nearby_take(Some(LOOPBACK))?;
+    let own = desk.axt_nearby_take(Some(lan()))?;
     let field = harness.get_by_role_and_label(Role::TextInput, "The other app's code");
     field.click();
     harness.run();
@@ -347,7 +352,7 @@ fn a_code_that_is_none_is_said_under_the_field_and_kept() -> TestResult {
 fn notes_sent_to_an_app_nearby_come_in_there() -> TestResult {
     let desk = desk()?;
     let ben = store(5, "Ben")?;
-    let mut take: NearbyTake = ben.axt_nearby_take(Some(LOOPBACK))?;
+    let mut take: NearbyTake = ben.axt_nearby_take(Some(lan()))?;
     let mut app = App::new(desk.clone(), "en");
     app.select(Selection::Unsorted);
     let mut harness = window(app);

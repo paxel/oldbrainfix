@@ -186,6 +186,10 @@ const BUTTON_PADDING: egui::Vec2 = egui::vec2(10.0, 4.0);
 /// 0.37, which made it 20, so every row keeps its room.
 const INTERACT_HEIGHT: f32 = 18.0;
 
+/// The room between two widgets: egui's before 0.38, which made the
+/// room below a row 4, so every list keeps its rows where they were.
+const ITEM_SPACING: egui::Vec2 = egui::vec2(8.0, 3.0);
+
 /// The room left and right of a field's text (obf-1128).
 const FIELD_SIDE: i8 = 8;
 
@@ -494,7 +498,7 @@ pub fn visuals(dark: bool) -> Visuals {
     v.window_fill = t.card;
     v.extreme_bg_color = t.card;
     v.text_edit_bg_color = Some(t.card);
-    v.code_bg_color = code_tint(x.text);
+    v.code.bg_color = code_tint(x.text);
     v.selection.bg_fill = t.accent.gamma_multiply(SELECTION_TINT);
     v.selection.stroke = Stroke::new(1.0, t.accent);
     paint_buttons(&mut v, button_tones(dark, ButtonKind::Secondary));
@@ -513,6 +517,7 @@ pub fn install(ctx: &Context) {
         ctx.style_mut_of(theme, |s| {
             s.spacing.button_padding = BUTTON_PADDING;
             s.spacing.interact_size.y = INTERACT_HEIGHT;
+            s.spacing.item_spacing = ITEM_SPACING;
         });
     }
     text_styles(ctx);

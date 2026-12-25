@@ -248,6 +248,7 @@ pub fn hide_in_job(job: &mut LayoutJob, text: &str, cursor: Option<(usize, usize
                 };
                 out.push(LayoutSection {
                     leading_space: lead,
+                    wrap_indent: 0.0,
                     byte_range: ByteIndex(a)..ByteIndex(b),
                     format,
                 });

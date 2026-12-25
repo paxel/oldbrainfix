@@ -210,7 +210,7 @@ fn paint(ui: &Ui, photos: &mut TextPhotos<'_>, hash: &str, rect: Rect) {
                 .paint_at(ui, rect);
         }
         None => {
-            let fill = ui.visuals().code_bg_color;
+            let fill = ui.visuals().code.bg_color;
             ui.painter().rect_filled(rect, 6.0, fill);
         }
     }
@@ -224,7 +224,7 @@ fn paint_placeholder(ui: &Ui, said: &str, rect: Rect) {
     }
     let weak = ui.visuals().weak_text_color();
     let painter = ui.painter().with_clip_rect(rect.intersect(ui.clip_rect()));
-    painter.rect_filled(rect, 6.0, ui.visuals().code_bg_color);
+    painter.rect_filled(rect, 6.0, ui.visuals().code.bg_color);
     let icon = Rect::from_min_size(
         egui::pos2(rect.left() + 10.0, rect.center().y - 10.0),
         Vec2::splat(20.0),
@@ -483,7 +483,7 @@ pub fn entries(
                 let words = RichText::new(&name).color(text);
                 let entry = match photos.cache.get(ui, photos.store, hash) {
                     Some(texture) => {
-                        let size = texture.size_vec2();
+                        let size = texture.resolution_vec2();
                         let width = size.x * 48.0 / size.y.max(1.0);
                         let thumb = egui::Image::new(&texture)
                             .fit_to_exact_size(Vec2::new(width.min(96.0), 48.0))

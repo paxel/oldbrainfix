@@ -942,7 +942,7 @@ fn the_gaps_go_by_the_kinds_of_two_lines() {
 fn code_lies_on_a_light_tint_of_the_texts_colour_in_light_and_dark() {
     for dark in [false, true] {
         let visuals = theme::visuals(dark);
-        let tint = visuals.code_bg_color;
+        let tint = visuals.code.bg_color;
         assert_eq!(
             tint,
             theme::code_tint(visuals.widgets.noninteractive.fg_stroke.color)

@@ -10,7 +10,7 @@
 //! same way, and one that adds nobody is announced at the top, why behind
 //! the click. A code of another Device's QR typed on that page or pasted
 //! in People, or a Device scanning the own QR, exchanges both Profiles;
-//! the other ends run in this process, on the loopback.
+//! the other ends run in this process, on this machine's network address.
 
 // Tests may compute and slice freely; rust.yml of paxel/gates lints
 // them with these lints allowed (obf-1252).
@@ -40,7 +40,12 @@ use serde_json::json;
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
 
-const LOOPBACK: IpAddr = IpAddr::V4(Ipv4Addr::LOCALHOST);
+/// This machine's address on its local network: a code never names the
+/// loopback, so these tests need a network. Without one the code names
+/// no address, and nothing connects.
+fn lan() -> IpAddr {
+    oldbrainfix_core::lan::lan_address().map_or(IpAddr::V4(Ipv4Addr::UNSPECIFIED), IpAddr::V4)
+}
 
 fn utc(at: DateTime<Utc>) -> NaiveDateTime {
     at.naive_utc()
@@ -191,11 +196,11 @@ fn add_from(harness: &mut Harness<'_, App>, link: &str) {
     harness.run_steps(4);
 }
 
-/// Ann's window on her Profile page, listening on the loopback, with
+/// Ann's window on her Profile page, listening on this machine's network address, with
 /// the page to exchange in person open over it (obf-1331).
 fn exchange_window(ann: Store) -> Harness<'static, App> {
     let mut app = App::new(ann, "en");
-    app.set_nearby_address(LOOPBACK);
+    app.set_nearby_address(lan());
     let mut harness = window_of(app);
     click(&mut harness, "Exchange in person");
     harness
@@ -497,7 +502,7 @@ fn exchange_in_person_shows_my_qr_above_the_field_for_their_code() -> TestResult
 #[test]
 fn exchange_in_person_opens_from_people_too() -> TestResult {
     let mut app = App::new(device(1, "Ann")?, "en");
-    app.set_nearby_address(LOOPBACK);
+    app.set_nearby_address(lan());
     let mut harness = window_of(app);
     harness.state_mut().open(Page::People);
     harness.run();
@@ -574,7 +579,7 @@ fn a_pasted_code_exchanges_both_profiles_not_verified() -> TestResult {
     let ann_id = id_of(&ann)?;
     let ben = device(2, "Ben")?;
     let ben_id = id_of(&ben)?;
-    let mut shower = ben.profile_exchange(Some(LOOPBACK))?.ok_or("Ben's card")?;
+    let mut shower = ben.profile_exchange(Some(lan()))?.ok_or("Ben's card")?;
     let mut harness = window(ann, "en");
     add_from(&mut harness, shower.code());
     let mut shown = Vec::new();
@@ -608,7 +613,7 @@ fn a_code_typed_under_my_qr_exchanges_both_profiles_not_verified() -> TestResult
     let ann_id = id_of(&ann)?;
     let ben = device(2, "Ben")?;
     let ben_id = id_of(&ben)?;
-    let mut shower = ben.profile_exchange(Some(LOOPBACK))?.ok_or("Ben's card")?;
+    let mut shower = ben.profile_exchange(Some(lan()))?.ok_or("Ben's card")?;
     let mut harness = exchange_window(ann);
     exchange_typed(&mut harness, shower.code());
     let mut shown = Vec::new();
@@ -681,7 +686,7 @@ fn a_pasted_code_that_exchanges_nothing_says_why_under_the_field() -> TestResult
 
     // A code of the user's own.
     let ann = device(1, "Ann")?;
-    let own = ann.profile_exchange(Some(LOOPBACK))?.ok_or("Ann's card")?;
+    let own = ann.profile_exchange(Some(lan()))?.ok_or("Ann's card")?;
     let mut harness = window(ann, "en");
     add_from(&mut harness, own.code());
     harness.run();
@@ -691,7 +696,7 @@ fn a_pasted_code_that_exchanges_nothing_says_why_under_the_field() -> TestResult
     // A code nobody listens on any more.
     let ben = device(2, "Ben")?;
     let gone = ben
-        .profile_exchange(Some(LOOPBACK))?
+        .profile_exchange(Some(lan()))?
         .ok_or("Ben's card")?
         .code()
         .to_string();

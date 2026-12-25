@@ -36432,7 +36432,7 @@ fn edited_text(
         // ticks room after each for who ticked it.
         let accent = ui.visuals().hyperlink_color;
         let weak = ui.visuals().weak_text_color();
-        let code = ui.visuals().code_bg_color;
+        let code = ui.visuals().code.bg_color;
         let dark = ui.visuals().dark_mode;
         let small = egui::TextStyle::Small.resolve(ui.style());
         let grammars = text_marks_view::grammars(ui.ctx());
@@ -37298,7 +37298,7 @@ fn name_edit(
     let text = ui.visuals().text_color();
     let weak = ui.visuals().weak_text_color();
     let accent = ui.visuals().hyperlink_color;
-    let code = ui.visuals().code_bg_color;
+    let code = ui.visuals().code.bg_color;
     let mut moved = false;
     if ui.memory(|m| m.has_focus(id)) && theme::on_top(ui) {
         ui.input_mut(|i| {

@@ -1091,7 +1091,7 @@ impl Look {
             colour,
             accent: visuals.hyperlink_color,
             weak: visuals.weak_text_color(),
-            code: visuals.code_bg_color,
+            code: visuals.code.bg_color,
             dark: visuals.dark_mode,
             found: None,
             covers: None,
@@ -1334,6 +1334,7 @@ pub fn paint_code(job: &mut LayoutJob, from: usize, spans: &[CodeSpan], dark: bo
                 };
                 out.push(egui::text::LayoutSection {
                     leading_space: lead,
+                    wrap_indent: 0.0,
                     byte_range: egui::text::ByteIndex(a)..egui::text::ByteIndex(b),
                     format,
                 });
@@ -2100,7 +2101,7 @@ fn block_label(
         reveal_line(ui, (&galley, origin), &line, look.found.as_deref());
         if line.bold && ui.is_rect_visible(response.rect) {
             let mut ghost = std::mem::take(&mut line.ghost);
-            ghost.wrap = galley.job.wrap.clone();
+            ghost.wrap = galley.job.wrap;
             ghost.halign = galley.job.halign;
             let ghost = spread(ui.fonts_mut(|f| f.layout_job(ghost)), |_, _| extra);
             ui.painter()
@@ -3678,6 +3679,7 @@ pub fn field_job(mut job: LayoutJob, look: &BoxLook, gap: &dyn Fn(&str) -> f32) 
             if a < b {
                 out.push(egui::text::LayoutSection {
                     leading_space: lead,
+                    wrap_indent: 0.0,
                     byte_range: egui::text::ByteIndex(a)..egui::text::ByteIndex(b),
                     format,
                 });
