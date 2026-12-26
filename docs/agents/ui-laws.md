@@ -2674,7 +2674,10 @@ There are three kinds, and an action takes the first that fits.
   changed, Move to another Note… and Make a Note of it end the menu (obf-1404): the first opens
   the Note picker with every Note that takes the file, a whole card picking, and says "Moved to
   “…”" with Open; the second makes a Note in the same Area holding the file and says so with
-  Open. The file's text is read again in its new Note; what the old Note's text holds stays. A file held in
+  Open. The file's text is read again in its new Note; what the old Note's text holds stays. A
+  contact file whose bytes are here has Import… before those two (obf-1405), not in a Legacy
+  space: it names how many contacts the file holds and asks once, then runs the People import
+  with its own announcements; a file without a contact is announced; the Attachment stays. A file held in
   Capture for a Note not saved yet has no menu, and on a Note of one file alone the long-press
   stays the card's, which opens the editor. While a computer is
   to read it (a PDF of more than ten pages or not counted, a larger
@@ -4463,7 +4466,10 @@ There are three kinds, and an action takes the first that fits.
   and a Note of files alone can be saved. Where the Note may be changed, the row's menu ends
   with Move to another Note…, which opens the Note picker with every Note that takes the file,
   and Make a Note of it, a new Note in the same Area holding the file (obf-1404); the file's
-  text is read again in its new Note, what the old Note's text holds stays. The computer
+  text is read again in its new Note, what the old Note's text holds stays. A contact file whose
+  bytes are here has Import… after Save as… (obf-1405), not in a Legacy space: a dialog names how
+  many contacts the file holds, Cancel and Import; then the People import runs and announces as
+  from the People page; a file without a contact is announced; the Attachment stays. The computer
   reads the text of every file waiting, those left to it by a phone
   too, on a thread of its own, a PDF page by page with its scanned pages
   read as photos are; a file that does not read as its kind gets an

@@ -257,17 +257,47 @@ pub enum FileAct {
     Open,
     /// "Save as…": a copy of it where the user says.
     SaveAs,
+    /// "Import…": what [`imports_as`] says it holds (obf-1405).
+    Import,
     /// "Move to another Note…": to the Note picked (obf-1404).
     MoveTo,
     /// "Make a Note of it": into a new Note of its own (obf-1404).
     MakeNote,
 }
 
+/// What an attached file can be imported as.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ImportAs {
+    /// A vCard file: each of its cards a Person (obf-1405).
+    People,
+}
+
+/// What `file` can be imported as, by its type or its name's ending, as
+/// the phone tells a vCard shared to it; `None` for any other file.
+pub fn imports_as(file: &Attachment) -> Option<ImportAs> {
+    let media_type = file.media_type.to_lowercase();
+    let name = file.name.to_lowercase();
+    let vcard = matches!(
+        media_type.as_str(),
+        "text/vcard" | "text/x-vcard" | "text/directory"
+    ) || name.ends_with(".vcf")
+        || name.ends_with(".vcard");
+    vcard.then_some(ImportAs::People)
+}
+
+/// Which entries a row's menu has beside Open and Save as….
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct RowMay {
+    /// Import… (obf-1405).
+    pub import: bool,
+    /// Those that take the file off its Note (obf-1404).
+    pub leave: bool,
+}
+
 /// The clicks on the row of `file` lying at `at`, as `id`: a click on its
 /// words opens it, which a screen reader hears as "Open …"; its ⋮ and a
-/// right-click offer every [`FileAct`] (obf-1401), those that take it off
-/// its Note only where `leaves` says it may leave (obf-1404), asked while
-/// a menu is open. What was asked; a menu closes on its pick, also one
+/// right-click offer every [`FileAct`] (obf-1401) that `may` allows, asked
+/// while a menu is open. What was asked; a menu closes on its pick, also one
 /// made with the keyboard.
 pub fn row_clicks(
     ui: &mut Ui,
@@ -275,7 +305,7 @@ pub fn row_clicks(
     file: &Attachment,
     at: RowAt,
     id: Id,
-    leaves: &dyn Fn() -> bool,
+    may: &dyn Fn() -> RowMay,
 ) -> Option<FileAct> {
     let said = t.open_file(title(t, file));
     let resp = ui.interact(at.words, id, Sense::click());
@@ -291,7 +321,11 @@ pub fn row_clicks(
             (FileAct::Open, icons::OPEN_IN_NEW, t.attachment_open()),
             (FileAct::SaveAs, icons::SAVE_FILE, t.attachment_save_as()),
         ];
-        if leaves() {
+        let may = may();
+        if may.import {
+            acts.push((FileAct::Import, icons::CONTACT_PAGE, t.attachment_import()));
+        }
+        if may.leave {
             acts.extend([
                 (FileAct::MoveTo, icons::MOVE_FILE, t.attachment_move_to()),
                 (FileAct::MakeNote, icons::NOTE_ADD, t.attachment_make_note()),
@@ -353,22 +387,22 @@ pub enum Asked {
 /// The files of a Note or Section in the Note dialog: each file's row,
 /// which opens it, with its ⋮, and under it what `offers` gives for it by hash,
 /// "Read the text again" and "Remove Attachment". What was read out of
-/// them is in the text (obf-1234). `leaves` says by hash whether a file
-/// may leave its Note (obf-1404). What was asked comes back.
+/// them is in the text (obf-1234). `may` says of each file what
+/// its menu may offer (obf-1404, obf-1405). What was asked comes back.
 pub fn editor_files(
     ui: &mut Ui,
     t: &L10n,
     files: &[Attachment],
     of: &str,
     offers: &dyn Fn(&str) -> Offers,
-    leaves: &dyn Fn(&str) -> bool,
+    may: &dyn Fn(&Attachment) -> RowMay,
 ) -> Option<Asked> {
     let mut asked = None;
     for file in files {
         let offered = offers(&file.hash);
         let at = row(ui, t, file, false);
         let id = Id::unique(("file", of, &file.hash));
-        if let Some(act) = row_clicks(ui, t, file, at, id, &|| leaves(&file.hash)) {
+        if let Some(act) = row_clicks(ui, t, file, at, id, &|| may(file)) {
             asked = Some(Asked::Act(file.hash.clone(), act));
         }
         if media_view::again_button(ui, t, offered, true) {

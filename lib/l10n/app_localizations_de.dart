@@ -10851,4 +10851,45 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get attachmentNotMovedCause =>
       'Der Anhang oder eine der Notizen wurde inzwischen geändert.';
+
+  @override
+  String get attachmentImportPeopleTitle => 'Diese Kontakte importieren?';
+
+  @override
+  String attachmentImportPeople(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Die Datei enthält $count Kontakte. Jeder wird zu einer Person.',
+      one: 'Die Datei enthält 1 Kontakt. Er wird zu einer Person.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get attachmentImportNoPeople => 'Die Datei enthält keinen Kontakt.';
+
+  @override
+  String get attachmentImportEventsTitle => 'Diese Termine importieren?';
+
+  @override
+  String get attachmentImportEventsBecome => 'Jeder wird zu einer Erinnerung.';
+
+  @override
+  String get attachmentImportEventsSkipped => 'Nicht importiert';
+
+  @override
+  String get attachmentImportNoEvents =>
+      'Die Datei enthält keinen Termin, der sich importieren lässt.';
+
+  @override
+  String attachmentImportedEvents(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Erinnerungen angelegt.',
+      one: '1 Erinnerung angelegt.',
+    );
+    return '$_temp0';
+  }
 }

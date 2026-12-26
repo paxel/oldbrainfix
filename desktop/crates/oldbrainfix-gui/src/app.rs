@@ -112,7 +112,7 @@ use oldbrainfix_core::sent::{
 use oldbrainfix_core::settings::RECORDING_PAUSE_CHOICES;
 use oldbrainfix_core::share::{self, NoteShare};
 use oldbrainfix_core::sync::SETTINGS_SOURCE;
-use oldbrainfix_core::vcards::{self, PersonCards};
+use oldbrainfix_core::vcards::{self, PersonCards, VCardsRead};
 use oldbrainfix_core::{
     AREA_ICON_GROUPS, AgendaRow, Alarms, Area, AreaAccess, AreaRole, Attachment, Blob, BoxState,
     Boxes, CaptureContext, CapturedDetail, CardTaken, Checklist, ChecklistAgendaRow, Checklists,
@@ -135,7 +135,7 @@ use crate::all_routines_view::{self, AllRoutinesAction};
 use crate::app_links;
 use crate::area_deletion::AreaDeletions;
 use crate::ask_view::{self, AskAsked, AskFields, AskPanel, AskSetting};
-use crate::attachment_view::{self, FileAct, HeldFile};
+use crate::attachment_view::{self, FileAct, HeldFile, ImportAs, RowMay};
 use crate::auto_sync::Syncing;
 use crate::autostart::Autostart;
 use crate::axt_nearby::{self, SendAsk, SendShown, TakeAsk, TakeShown};
@@ -276,6 +276,10 @@ struct Left {
 /// How long "Made, hidden by the filter" stays at the top left alone
 /// (obf-1070), as the phone's offers do.
 const MADE_HIDDEN_LASTS: f64 = 10.0;
+
+/// Why a vCard file past [`vcards::MAX_BYTES`] is not read, for the
+/// details of its announcement.
+const VCARDS_TOO_LARGE: &str = "larger than the largest read";
 
 /// A Note made in a list whose person filter hides it (obf-1070): the
 /// list it was made in, and since when the top says so, once it does.
@@ -1572,6 +1576,12 @@ enum Dialog {
         name: String,
         by: String,
     },
+    /// "Import these contacts?" (obf-1405): those `read` out of the
+    /// attached vCard file `name`.
+    ImportPeople {
+        name: String,
+        read: VCardsRead,
+    },
     /// A custom Heads-up for the Routine editor (obf-1087): the number
     /// typed and its unit, days and weeks only on an all-day schedule.
     CustomHeadsUp {
@@ -2339,6 +2349,15 @@ enum Action {
     /// Saves a copy of the Attachment with this hash of the Note with
     /// this id where the user says (obf-1401).
     SaveAttachment(String, String),
+    /// Asks before what the Attachment with this hash of the Note or
+    /// Section with this id holds is imported (obf-1405).
+    AskImportAttachment(String, String),
+    /// Makes a Person of each card `read` out of the vCard file `name`,
+    /// once that was answered Import.
+    ImportPeople {
+        name: String,
+        read: VCardsRead,
+    },
     /// Asks for the Note the Attachment with this hash of the Note or
     /// Section with this id moves to (obf-1404).
     AskMoveAttachment(String, String),
@@ -6712,17 +6731,13 @@ impl App {
     }
 
     /// Makes a Person of each card of the vCard file at `path` (obf-1242),
-    /// filed into the Area for people, made as "People" when there is
-    /// none, beside the window as the other Imports run
-    /// ([`FolderImport::start_people`]); its end says how many went
-    /// where ([`App::announce_people_imported`]). A file of no card
-    /// naming anybody, too large or not to be read is announced as failed
-    /// at once.
+    /// as [`App::start_people`] does. A file of no card naming anybody,
+    /// too large or not to be read is announced as failed at once.
     fn import_vcards(&mut self, path: &std::path::Path) {
         let t = self.t;
         let bytes = std::fs::metadata(path).and_then(|m| {
             if m.len() > vcards::MAX_BYTES as u64 {
-                Err(std::io::Error::other("larger than the largest read"))
+                Err(std::io::Error::other(VCARDS_TOO_LARGE))
             } else {
                 std::fs::read(path)
             }
@@ -6730,12 +6745,7 @@ impl App {
         let bytes = match bytes {
             Ok(bytes) => bytes,
             Err(e) => {
-                self.announce_failure(
-                    t.vcards_failed(),
-                    t.import_failed_title(),
-                    (t.vcards_failed_cause(), t.vcards_failed_fix()),
-                    format!("vcard: {e}"),
-                );
+                self.vcards_not_read(&e.to_string());
                 return;
             }
         };
@@ -6749,11 +6759,81 @@ impl App {
             );
             return;
         }
-        let area = t.desk_people_area_name().to_string();
+        self.start_people(folder_name(path), read);
+    }
+
+    /// Announces that a vCard file was not read, as `why` says.
+    fn vcards_not_read(&mut self, why: &str) {
+        let t = self.t;
+        self.announce_failure(
+            t.vcards_failed(),
+            t.import_failed_title(),
+            (t.vcards_failed_cause(), t.vcards_failed_fix()),
+            format!("vcard: {why}"),
+        );
+    }
+
+    /// Makes a Person of each card `read` out of the vCard file `name`,
+    /// filed into the Area for people, made as "People" when there is
+    /// none, beside the window as the other Imports run
+    /// ([`FolderImport::start_people`]); its end says how many went where
+    /// ([`App::announce_people_imported`]). From a Note window the main
+    /// window does it. One Import at a time: while one runs, only that is
+    /// said.
+    fn start_people(&mut self, name: String, read: VCardsRead) {
+        if self.alone.is_some() {
+            self.for_main.push(Action::ImportPeople { name, read });
+            return;
+        }
+        if self.import.running() {
+            self.notice = Some(self.t.import_running().to_string());
+            return;
+        }
+        let area = self.t.desk_people_area_name().to_string();
         let open = self.import_store();
         self.import
-            .start_people(open, read.cards, (folder_name(path), read.skipped), area);
+            .start_people(open, read.cards, (name, read.skipped), area);
         self.slow_started(Slow::Import);
+    }
+
+    /// Import… of the Attachment `hash` of the Note or Section `note`
+    /// (obf-1405): asks once before it makes a Person of each contact it
+    /// holds; the file stays where it is. One without a contact, too large
+    /// or whose bytes are not here is announced.
+    fn ask_import_attachment(&mut self, note: &str, hash: &str) {
+        let t = self.t;
+        let Some(file) = self.attachment(note, hash) else {
+            return;
+        };
+        let Some(kind) = attachment_view::imports_as(&file) else {
+            return;
+        };
+        let Some(bytes) = Notes::new(&self.store).file_bytes(hash) else {
+            self.announce_failure(
+                t.vcards_failed(),
+                t.import_failed_title(),
+                (t.file_not_here_cause(), t.file_not_here_fix()),
+                format!("file {hash}: its bytes are not on this computer yet"),
+            );
+            return;
+        };
+        match kind {
+            ImportAs::People => {
+                if bytes.len() > vcards::MAX_BYTES {
+                    self.vcards_not_read(VCARDS_TOO_LARGE);
+                    return;
+                }
+                let read = vcards::read(&vcards::decode(&bytes));
+                if read.cards.is_empty() {
+                    self.notice = Some(t.attachment_import_no_people().to_string());
+                    return;
+                }
+                self.dialog = Some(Dialog::ImportPeople {
+                    name: attachment_view::save_name(&t, &file),
+                    read,
+                });
+            }
+        }
     }
 
     /// Announces how an Import of People ended (obf-1242): "Import
@@ -12422,6 +12502,15 @@ impl App {
             Action::ClosePhoto => self.viewer = None,
             Action::PhotoOut(hash, out) => self.photo_out(&hash, out),
             Action::SaveAttachment(note, hash) => self.save_attachment(&note, &hash),
+            Action::AskImportAttachment(note, hash) => self.ask_import_attachment(&note, &hash),
+            Action::ImportPeople { name, read } => {
+                // Its question; one another window asks for leaves this
+                // window's dialog.
+                if matches!(self.dialog, Some(Dialog::ImportPeople { .. })) {
+                    self.dialog = None;
+                }
+                self.start_people(name, read);
+            }
             Action::AskMoveAttachment(note, hash) => {
                 self.save_text()?;
                 let file = Adding::File {
@@ -26231,6 +26320,23 @@ impl App {
                         }
                     });
                 }
+                // An attached vCard file's contacts (obf-1405): Cancel, Esc
+                // and a click beside it make nothing.
+                Dialog::ImportPeople { name, read } => {
+                    title(ui, t.attachment_import_people_title());
+                    let text = ui.visuals().text_color();
+                    let body = t.attachment_import_people(read.cards.len() as i64);
+                    ui.label(RichText::new(body).color(text));
+                    dialog_box::buttons(ui, |ui| {
+                        cancel(ui, &t, actions);
+                        if theme::main_action(ui, true, t.statement_import()) {
+                            actions.push(Action::ImportPeople {
+                                name: name.clone(),
+                                read: read.clone(),
+                            });
+                        }
+                    });
+                }
                 Dialog::CustomHeadsUp {
                     count,
                     unit,
@@ -35092,8 +35198,8 @@ fn editor_media(
     }
     // Its files after them (#267).
     let file_offers = |hash: &str| offering.offers(id, hash, Made::File);
-    let leaves = |hash: &str| may_leave(store, id, hash);
-    match attachment_view::editor_files(ui, t, media.files, id, &file_offers, &leaves) {
+    let may = |file: &Attachment| row_may(store, id, file);
+    match attachment_view::editor_files(ui, t, media.files, id, &file_offers, &may) {
         Some(attachment_view::Asked::Act(hash, act)) => {
             actions.push(file_action(act, id.to_string(), hash));
         }
@@ -35109,8 +35215,21 @@ fn file_action(act: FileAct, of: String, hash: String) -> Action {
     match act {
         FileAct::Open => Action::OpenAttachment(of, hash),
         FileAct::SaveAs => Action::SaveAttachment(of, hash),
+        FileAct::Import => Action::AskImportAttachment(of, hash),
         FileAct::MoveTo => Action::AskMoveAttachment(of, hash),
         FileAct::MakeNote => Action::NoteOfAttachment(of, hash),
+    }
+}
+
+/// What the menu of the Attachment `file` of the Note or Section `of` may
+/// offer here: Import… for a file that can be imported, its bytes on this
+/// computer, in no Legacy space (obf-1405); and [`may_leave`].
+fn row_may(store: &Store, of: &str, file: &Attachment) -> RowMay {
+    RowMay {
+        import: attachment_view::imports_as(file).is_some()
+            && Notes::new(store).has_file(&file.hash)
+            && store.is_legacy_space().is_ok_and(|legacy| !legacy),
+        leave: may_leave(store, of, &file.hash),
     }
 }
 
@@ -39271,8 +39390,8 @@ fn note_card(
             file_more = Some(at.more);
         }
         let id = Id::unique(("card file", &of, &file.hash));
-        let leaves = || may_leave(store, &of, &file.hash);
-        if let Some(act) = attachment_view::row_clicks(ui, t, &file, at, id, &leaves) {
+        let may = || row_may(store, &of, &file);
+        if let Some(act) = attachment_view::row_clicks(ui, t, &file, at, id, &may) {
             attachment = Some(file_action(act, of, file.hash));
         }
     }

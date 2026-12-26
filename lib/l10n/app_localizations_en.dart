@@ -10738,4 +10738,45 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get attachmentNotMovedCause =>
       'The Attachment or one of the Notes was changed meanwhile.';
+
+  @override
+  String get attachmentImportPeopleTitle => 'Import these contacts?';
+
+  @override
+  String attachmentImportPeople(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'The file holds $count contacts. Each becomes a Person.',
+      one: 'The file holds 1 contact. It becomes a Person.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get attachmentImportNoPeople => 'The file holds no contact.';
+
+  @override
+  String get attachmentImportEventsTitle => 'Import these events?';
+
+  @override
+  String get attachmentImportEventsBecome => 'Each becomes a Reminder.';
+
+  @override
+  String get attachmentImportEventsSkipped => 'Not imported';
+
+  @override
+  String get attachmentImportNoEvents =>
+      'The file holds no event that can be imported.';
+
+  @override
+  String attachmentImportedEvents(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Reminders made.',
+      one: '1 Reminder made.',
+    );
+    return '$_temp0';
+  }
 }

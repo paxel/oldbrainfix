@@ -2806,5 +2806,13 @@
   "attachmentReadingNow": "Der Text wird gelesen …",
   "attachmentNotMoved": "Ein Anhang wurde nicht verschoben.",
   "attachmentNotMovedTitle": "Anhang nicht verschoben",
-  "attachmentNotMovedCause": "Der Anhang oder eine der Notizen wurde inzwischen geändert."
+  "attachmentNotMovedCause": "Der Anhang oder eine der Notizen wurde inzwischen geändert.",
+  "attachmentImportPeopleTitle": "Diese Kontakte importieren?",
+  "attachmentImportPeople": "{count, plural, =1{Die Datei enthält 1 Kontakt. Er wird zu einer Person.} other{Die Datei enthält {count} Kontakte. Jeder wird zu einer Person.}}",
+  "attachmentImportNoPeople": "Die Datei enthält keinen Kontakt.",
+  "attachmentImportEventsTitle": "Diese Termine importieren?",
+  "attachmentImportEventsBecome": "Jeder wird zu einer Erinnerung.",
+  "attachmentImportEventsSkipped": "Nicht importiert",
+  "attachmentImportNoEvents": "Die Datei enthält keinen Termin, der sich importieren lässt.",
+  "attachmentImportedEvents": "{count, plural, =1{1 Erinnerung angelegt.} other{{count} Erinnerungen angelegt.}}"
 }

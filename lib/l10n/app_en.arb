@@ -5721,5 +5721,21 @@
   "attachmentNotMovedTitle": "Attachment not moved",
   "@attachmentNotMovedTitle": {"description": "Title of the details of that announcement."},
   "attachmentNotMovedCause": "The Attachment or one of the Notes was changed meanwhile.",
-  "@attachmentNotMovedCause": {"description": "Cause in those details: a Note went to the trash, or the file is no longer there, since the menu opened."}
+  "@attachmentNotMovedCause": {"description": "Cause in those details: a Note went to the trash, or the file is no longer there, since the menu opened."},
+  "attachmentImportPeopleTitle": "Import these contacts?",
+  "@attachmentImportPeopleTitle": {"description": "Title of the question asked before a contact file attached to a Note is imported (obf-1405)."},
+  "attachmentImportPeople": "{count, plural, =1{The file holds 1 contact. It becomes a Person.} other{The file holds {count} contacts. Each becomes a Person.}}",
+  "@attachmentImportPeople": {"description": "Body of the question asked before a contact file attached to a Note is imported (obf-1405). {count} is the number of contacts the file holds.", "placeholders": {"count": {"type": "int"}}},
+  "attachmentImportNoPeople": "The file holds no contact.",
+  "@attachmentImportNoPeople": {"description": "Announcement when a contact file attached to a Note holds nothing to import (obf-1405)."},
+  "attachmentImportEventsTitle": "Import these events?",
+  "@attachmentImportEventsTitle": {"description": "Title of the preview shown before a calendar file attached to a Note is imported (obf-1407)."},
+  "attachmentImportEventsBecome": "Each becomes a Reminder.",
+  "@attachmentImportEventsBecome": {"description": "Line of the calendar file import's preview over the events that will be imported (obf-1407)."},
+  "attachmentImportEventsSkipped": "Not imported",
+  "@attachmentImportEventsSkipped": {"description": "Heading of the calendar file import's preview over the events that are skipped, each with its reason (obf-1407)."},
+  "attachmentImportNoEvents": "The file holds no event that can be imported.",
+  "@attachmentImportNoEvents": {"description": "Announcement or line when a calendar file attached to a Note holds nothing to import (obf-1407)."},
+  "attachmentImportedEvents": "{count, plural, =1{1 Reminder made.} other{{count} Reminders made.}}",
+  "@attachmentImportedEvents": {"description": "Announcement after a calendar file attached to a Note was imported (obf-1407). {count} is the number of Reminders made.", "placeholders": {"count": {"type": "int"}}}
 }

@@ -16891,6 +16891,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The Attachment or one of the Notes was changed meanwhile.'**
   String get attachmentNotMovedCause;
+
+  /// Title of the question asked before a contact file attached to a Note is imported (obf-1405).
+  ///
+  /// In en, this message translates to:
+  /// **'Import these contacts?'**
+  String get attachmentImportPeopleTitle;
+
+  /// Body of the question asked before a contact file attached to a Note is imported (obf-1405). {count} is the number of contacts the file holds.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{The file holds 1 contact. It becomes a Person.} other{The file holds {count} contacts. Each becomes a Person.}}'**
+  String attachmentImportPeople(int count);
+
+  /// Announcement when a contact file attached to a Note holds nothing to import (obf-1405).
+  ///
+  /// In en, this message translates to:
+  /// **'The file holds no contact.'**
+  String get attachmentImportNoPeople;
+
+  /// Title of the preview shown before a calendar file attached to a Note is imported (obf-1407).
+  ///
+  /// In en, this message translates to:
+  /// **'Import these events?'**
+  String get attachmentImportEventsTitle;
+
+  /// Line of the calendar file import's preview over the events that will be imported (obf-1407).
+  ///
+  /// In en, this message translates to:
+  /// **'Each becomes a Reminder.'**
+  String get attachmentImportEventsBecome;
+
+  /// Heading of the calendar file import's preview over the events that are skipped, each with its reason (obf-1407).
+  ///
+  /// In en, this message translates to:
+  /// **'Not imported'**
+  String get attachmentImportEventsSkipped;
+
+  /// Announcement or line when a calendar file attached to a Note holds nothing to import (obf-1407).
+  ///
+  /// In en, this message translates to:
+  /// **'The file holds no event that can be imported.'**
+  String get attachmentImportNoEvents;
+
+  /// Announcement after a calendar file attached to a Note was imported (obf-1407). {count} is the number of Reminders made.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 Reminder made.} other{{count} Reminders made.}}'**
+  String attachmentImportedEvents(int count);
 }
 
 class _AppLocalizationsDelegate

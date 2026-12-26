@@ -10,6 +10,7 @@ import '../l10n/app_localizations.dart';
 import 'announcements.dart';
 import 'attachment_reader.dart';
 import 'bundle_platform.dart';
+import 'contacts_platform.dart' show isVcardFile;
 import 'failure_dialog.dart';
 import 'file_platform.dart';
 import 'found_marks.dart';
@@ -19,6 +20,7 @@ import 'merge_into_screen.dart';
 import 'note_editor_screen.dart' show openNote;
 import 'pack_screen.dart' show packSizeText;
 import 'pdf_viewer.dart';
+import 'people_cards.dart' show importVcardBytes;
 import 'spotlight.dart';
 import 'tap_mark.dart';
 
@@ -223,8 +225,9 @@ class AttachmentRow extends StatelessWidget {
 /// What can be done with [file] of the Note [noteId] (obf-1401), each
 /// entry doing what it says when picked: Open, as a tap on its row does,
 /// Share to an app, Read text now for a file left to a computer that this
-/// phone may read ([AttachmentReader.mayReadNow], obf-1403), and, where
-/// the file may leave its Note, Move to another Note… and Make a Note of
+/// phone may read ([AttachmentReader.mayReadNow], obf-1403), Import… for
+/// one an importer takes ([attachmentImportOf], obf-1405), and, where the
+/// file may leave its Note, Move to another Note… and Make a Note of
 /// it (obf-1404), [onLeft] running once it did. Only the first two in a
 /// Legacy space, whose store is not the reader's. [context] is where the
 /// menu opens from.
@@ -274,6 +277,15 @@ List<PopupMenuEntry<VoidCallback>> attachmentMenu(
         t.attachmentReadNow,
         () => unawaited(readAttachmentNow(context, noteId, file.hash)),
       ),
+    if (own &&
+        attachmentImportOf(file) != null &&
+        notes.store.hasFile(file.hash))
+      item(
+        'file-import',
+        Icons.file_download_outlined,
+        t.attachmentImport,
+        () => unawaited(importAttachment(context, notes, file)),
+      ),
     if (own && _mayLeave(notes, noteId, file.hash)) ...[
       item(
         'file-move',
@@ -292,6 +304,38 @@ List<PopupMenuEntry<VoidCallback>> attachmentMenu(
       ),
     ],
   ]);
+}
+
+/// What an attached file can be imported as.
+enum AttachmentImport {
+  /// Persons, of a contact file (obf-1405).
+  people,
+}
+
+/// What [file] can be imported as, by its name and type, or null: a
+/// contact file by the test the vCard Import has ([isVcardFile]).
+AttachmentImport? attachmentImportOf(Attachment file) {
+  final asPicked = DeviceFile(path: '', name: file.name, type: file.mediaType);
+  if (isVcardFile(asPicked)) return AttachmentImport.people;
+  return null;
+}
+
+/// Import… (obf-1405): runs the Import that takes [file] of [notes] on
+/// its bytes, after it asked; the Attachment stays on its Note.
+Future<void> importAttachment(
+  BuildContext context,
+  Notes notes,
+  Attachment file,
+) async {
+  final bytes = notes.fileBytes(file.hash);
+  // The menu offers it only while the bytes are here.
+  if (bytes == null) return;
+  switch (attachmentImportOf(file)) {
+    case AttachmentImport.people:
+      await importVcardBytes(context, notes.store, bytes, file.name);
+    case null:
+      return;
+  }
 }
 
 /// Whether the file [hash] may leave the Note [noteId] here: it may be

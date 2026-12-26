@@ -6,7 +6,8 @@
 //! PDF page by page with its scans through the OCR, into the Note's text
 //! (obf-1234), read again into one more block, and the file removed on
 //! its own, asked once; its row's menu moves it to another Note or makes
-//! a Note of it (obf-1404). Driven headless by egui_kittest with a fake OCR
+//! a Note of it (obf-1404), and imports the contacts of a vCard file
+//! (obf-1405). Driven headless by egui_kittest with a fake OCR
 //! and a fake opener.
 
 // A test may unwrap, expect, panic and index, its helpers too (#229).
@@ -34,6 +35,7 @@ use egui::{Key, Modifiers};
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
 use oldbrainfix_core::extracted_text::HEADER;
+use oldbrainfix_core::vcards::PersonCards;
 use oldbrainfix_core::{NewFile, Note, Notes, Places, Routines, SigningKey, Store, parse_time};
 use oldbrainfix_gui::enrich::{Engine, Enricher, Kind};
 use oldbrainfix_gui::{App, Page, Selection};
@@ -716,11 +718,17 @@ fn save_to(harness: &mut Harness<'_, App>, to: Option<PathBuf>) -> Proposed {
 /// Opens the menu of the last row of "milk.txt" drawn, the Note
 /// dialog's while it is open: by its ⋮, or by a right-click on the row.
 fn open_file_menu(harness: &mut Harness<'_, App>, by_more: bool) -> TestResult {
+    open_menu_of(harness, "milk.txt", by_more)
+}
+
+/// [`open_file_menu`] of the last row of the file `name`.
+fn open_menu_of(harness: &mut Harness<'_, App>, name: &str, by_more: bool) -> TestResult {
     let label = if by_more {
-        "More for milk.txt"
+        format!("More for {name}")
     } else {
-        "Open milk.txt"
+        format!("Open {name}")
     };
+    let label = label.as_str();
     harness
         .query_all_by_role_and_label(Role::Button, label)
         .last()
@@ -1067,6 +1075,7 @@ fn make_a_note_of_it_files_a_new_note_with_the_file_beside_its_note() -> TestRes
 fn a_file_in_a_legacy_space_only_opens_and_saves() -> TestResult {
     let store = store()?;
     let note = with_milk(&store, "Shopping")?;
+    with_contacts(&store, CARDS)?;
     store.set_local_setting(oldbrainfix_core::store::LEGACY_SPACE_KEY, "yes")?;
     let mut app = App::for_legacy_space(store, "en", "Ann");
     let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("opened");
@@ -1082,6 +1091,11 @@ fn a_file_in_a_legacy_space_only_opens_and_saves() -> TestResult {
             app,
         );
     harness.run();
+    open_menu_of(&mut harness, "people.vcf", true)?;
+    assert!(!shows(&harness, "Import…"));
+    harness.key_press(egui::Key::Escape);
+    harness.run();
+    assert!(!shows(&harness, "Save as…"), "menu still open");
     // On the card, and in the Note dialog.
     for in_dialog in [false, true] {
         if in_dialog {
@@ -1094,5 +1108,94 @@ fn a_file_in_a_legacy_space_only_opens_and_saves() -> TestResult {
         }
         pick(&mut harness, "Open");
     }
+    Ok(())
+}
+
+/// Two contacts, and a card naming nobody.
+const CARDS: &[u8] = b"BEGIN:VCARD\r\nVERSION:3.0\r\nFN:Anna Schmidt\r\nEND:VCARD\r\n\
+BEGIN:VCARD\r\nVERSION:3.0\r\nFN:Ben Weber\r\nEND:VCARD\r\n\
+BEGIN:VCARD\r\nVERSION:3.0\r\nNOTE:nobody\r\nEND:VCARD\r\n";
+
+/// The Note "Contacts" with the vCard file "people.vcf" holding `bytes`.
+fn with_contacts(store: &Store, bytes: &[u8]) -> Result<Note, Box<dyn std::error::Error>> {
+    let file = NewFile {
+        name: "people.vcf",
+        media_type: "text/vcard",
+        bytes,
+        pages: None,
+    };
+    Ok(Notes::new(store).capture_with_files("Contacts", None, None, &[], &[], &[file])?)
+}
+
+/// Clicks the button `label` of the question asked.
+fn answer(harness: &mut Harness<'_, App>, label: &str) -> TestResult {
+    harness
+        .query_all_by_role_and_label(Role::Button, label)
+        .last()
+        .ok_or_else(|| format!("no {label:?}"))?
+        .click();
+    // An Import repaints while it runs.
+    harness.run_steps(4);
+    Ok(())
+}
+
+#[test]
+fn only_a_contact_files_menu_offers_import() -> TestResult {
+    let store = store()?;
+    with_milk(&store, "Shopping")?;
+    with_contacts(&store, CARDS)?;
+    let opened = Opened::default();
+    let mut harness = window(store.clone(), Vec::new(), &opened);
+    open_file_menu(&mut harness, true)?;
+    assert!(!shows(&harness, "Import…"));
+    pick(&mut harness, "Open");
+    open_menu_of(&mut harness, "people.vcf", true)?;
+    assert!(shows(&harness, "Import…"));
+    Ok(())
+}
+
+#[test]
+fn a_contact_file_is_imported_once_confirmed_and_stays_on_its_note() -> TestResult {
+    const BODY: &str = "The file holds 2 contacts. Each becomes a Person.";
+    let store = store()?;
+    let note = with_contacts(&store, CARDS)?;
+    let opened = Opened::default();
+    let mut harness = window(store.clone(), Vec::new(), &opened);
+    // Cancel makes nothing.
+    open_menu_of(&mut harness, "people.vcf", true)?;
+    pick(&mut harness, "Import…");
+    harness.run_steps(8);
+    assert!(shows(&harness, BODY));
+    answer(&mut harness, "Cancel")?;
+    assert!(!shows(&harness, BODY));
+    assert!(!harness.state().importing());
+    assert!(PersonCards::new(&store).persons()?.is_empty());
+
+    open_menu_of(&mut harness, "people.vcf", true)?;
+    pick(&mut harness, "Import…");
+    harness.run_steps(8);
+    answer(&mut harness, "Import")?;
+    let until = Instant::now() + Duration::from_secs(10);
+    while harness.state().notice() != Some("Import finished.") && Instant::now() < until {
+        std::thread::sleep(Duration::from_millis(5));
+        harness.step();
+    }
+    assert_eq!(harness.state().notice(), Some("Import finished."));
+    assert!(!shows(&harness, BODY));
+    assert_eq!(PersonCards::new(&store).persons()?.len(), 2);
+    assert_eq!(files_of(&store, &note.id)?, ["people.vcf"]);
+    Ok(())
+}
+
+#[test]
+fn a_contact_file_without_a_contact_is_announced() -> TestResult {
+    let store = store()?;
+    with_contacts(&store, b"no card")?;
+    let opened = Opened::default();
+    let mut harness = window(store.clone(), Vec::new(), &opened);
+    open_menu_of(&mut harness, "people.vcf", true)?;
+    pick(&mut harness, "Import…");
+    assert_eq!(harness.state().notice(), Some("The file holds no contact."));
+    assert!(PersonCards::new(&store).persons()?.is_empty());
     Ok(())
 }

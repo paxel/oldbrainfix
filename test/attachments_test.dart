@@ -17,6 +17,7 @@ import 'package:oldbrainfix/src/l10n.dart';
 import 'package:oldbrainfix/src/merge_into_screen.dart';
 import 'package:oldbrainfix/src/note_card.dart';
 import 'package:oldbrainfix/src/note_editor_screen.dart';
+import 'package:oldbrainfix/src/people_cards.dart';
 import 'package:oldbrainfix/src/photo_platform.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
@@ -48,6 +49,7 @@ void main() {
   setUp(() {
     // The reading runs in place, where the test's clock reaches it.
     fileTextWork = <R>(work) async => work();
+    cardsWork = <R>(work) async => work();
     keepDeviceFile = (files, path) async => files.putFrom(path);
     writeOpenedFile = (path, bytes) async => File(path).writeAsBytesSync(bytes);
     store = Store.inMemory(clock: () => DateTime.utc(2026, 11, 12, 9))
@@ -65,6 +67,7 @@ void main() {
   });
   tearDown(() {
     fileTextWork = Isolate.run;
+    cardsWork = Isolate.run;
     keepDeviceFile = keepAside;
     store.close();
     announcements.dispose();
@@ -112,6 +115,9 @@ void main() {
     await swipeToAreas(tester);
     await tap(tester, find.byTooltip('All Notes'));
   }
+
+  const anna = 'BEGIN:VCARD\r\nVERSION:3.0\r\nFN:Anna Schmidt\r\nEND:VCARD\r\n';
+  const ben = 'BEGIN:VCARD\r\nVERSION:3.0\r\nFN:Ben\r\nEND:VCARD\r\n';
 
   Uint8List bytesOf(String text) => Uint8List.fromList(utf8.encode(text));
 
@@ -606,6 +612,10 @@ void main() {
   testWidgets('Read text now is offered only where the reader reads the '
       'store shown, never in a Legacy space (obf-1403)', (tester) async {
     final (:id, :hash) = longPdf('Mine', says: 'Mine');
+    final card = notes.capture(
+      'Card',
+      files: [NewFile(name: 'Anna.vcf', bytes: bytesOf(anna))],
+    );
     final space = Store.inMemory();
     addTearDown(space.close);
     final reader = AttachmentReader(
@@ -617,6 +627,7 @@ void main() {
     addTearDown(reader.dispose);
     for (final (shown, offered) in [(notes, true), (Notes(space), false)]) {
       late List<PopupMenuEntry<VoidCallback>> menu;
+      late List<PopupMenuEntry<VoidCallback>> cardMenu;
       await tester.pumpWidget(
         MaterialApp(
           localizationsDelegates: appLocalizationsDelegates,
@@ -630,6 +641,12 @@ void main() {
                   shown,
                   notes.byId(id)!.attachments.single,
                   id,
+                );
+                cardMenu = attachmentMenu(
+                  context,
+                  shown,
+                  card.attachments.single,
+                  card.id,
                 );
                 return const SizedBox.shrink();
               },
@@ -651,6 +668,16 @@ void main() {
         const ValueKey('file-share'),
         if (offered) ...[
           const ValueKey('file-read-now'),
+          const ValueKey('file-move'),
+          const ValueKey('file-make-note'),
+        ],
+      ]);
+      // Nor is one imported from there (obf-1405).
+      expect(cardMenu.map((entry) => entry.key), [
+        const ValueKey('file-open'),
+        const ValueKey('file-share'),
+        if (offered) ...[
+          const ValueKey('file-import'),
           const ValueKey('file-move'),
           const ValueKey('file-make-note'),
         ],
@@ -776,6 +803,109 @@ void main() {
           .noteId,
       made.id,
     );
+  });
+
+  testWidgets(
+    'in the picker of Move to another Note… a tap on a card that holds '
+    'a file picks its Note and opens nothing (obf-1404)',
+    (tester) async {
+      final (:id, :hash) = withPlan('Trip');
+      final flat = notes.capture(
+        'Flat',
+        files: [NewFile(name: 'Lease.zip', bytes: bytesOf('lease'))],
+      );
+      await allNotes(tester);
+      await tap(tester, key('file-menu:$hash'));
+      await tap(tester, key('file-move'));
+      // Wherever its card is tapped, its file's place included.
+      final row = inPicker(find.byType(NoteCard));
+      await tester.ensureVisible(row);
+      await tester.pumpAndSettle();
+      await tester.tapAt(tester.getCenter(row));
+      await tester.pumpAndSettle();
+      expect(find.byType(MergeIntoScreen), findsNothing);
+      expect(files.opened, isEmpty);
+      expect(notes.byId(id)!.attachments, isEmpty);
+      expect(
+        notes.byId(flat.id)!.attachments.map((file) => file.name),
+        unorderedEquals(['Lease.zip', 'Plan.zip']),
+      );
+    },
+  );
+
+  /// A Note 'Party' holding [name] with [text]; the file's hash.
+  ({String id, String hash}) withContacts(
+    String text, {
+    String name = 'people.vcf',
+    String type = '',
+  }) {
+    final note = notes.capture(
+      'Party',
+      files: [NewFile(name: name, bytes: bytesOf(text), mediaType: type)],
+    );
+    return (id: note.id, hash: note.attachments.single.hash);
+  }
+
+  testWidgets('Import… is offered for a contact file only, by its ending or '
+      'its type (obf-1405)', (tester) async {
+    final ending = withContacts(anna).hash;
+    final typed = withContacts(ben, name: 'contact', type: 'text/vcard').hash;
+    final other = withPlan('Trip').hash;
+    await allNotes(tester);
+    for (final (hash, offered) in [
+      (ending, true),
+      (typed, true),
+      (other, false),
+    ]) {
+      await tap(tester, key('file-menu:$hash'));
+      expect(key('file-open'), findsOneWidget);
+      expect(key('file-import'), offered ? findsOneWidget : findsNothing);
+      await tester.tapAt(const Offset(2, 2));
+      await tester.pumpAndSettle();
+    }
+  });
+
+  testWidgets('Import… on a contact file asks once with how many it holds; '
+      'Cancel makes nothing, Import makes the Persons, and the Attachment '
+      'stays (obf-1405)', (tester) async {
+    final (:id, :hash) = withContacts('$anna$ben');
+    await allNotes(tester);
+    await tap(tester, key('file-menu:$hash'));
+    await tap(tester, find.text('Import…'));
+    expect(find.text('Import these contacts?'), findsOneWidget);
+    expect(
+      find.text('The file holds 2 contacts. Each becomes a Person.'),
+      findsOneWidget,
+    );
+    await tap(tester, find.text('Cancel'));
+    await settle(tester);
+    expect(PersonCards(store).persons(), isEmpty);
+    expect(announcements.visible, isNull);
+
+    await tap(tester, key('file-menu:$hash'));
+    await tap(tester, key('file-import'));
+    await tap(tester, key('file-import-yes'));
+    await settle(tester);
+    expect([
+      for (final person in PersonCards(store).persons())
+        notes.byId(person)?.text,
+    ], unorderedEquals([contains('Anna Schmidt'), contains('Ben')]));
+    expect(announcements.visible, 'Import finished.');
+    expect(notes.byId(id)!.attachments.single.hash, hash);
+    expect(notes.fileBytes(hash), bytesOf('$anna$ben'));
+  });
+
+  testWidgets('a contact file without a contact is said at the top and asks '
+      'nothing (obf-1405)', (tester) async {
+    final (:id, :hash) = withContacts('nothing in here');
+    await allNotes(tester);
+    await tap(tester, key('file-menu:$hash'));
+    await tap(tester, key('file-import'));
+    await settle(tester);
+    expect(find.text('Import these contacts?'), findsNothing);
+    expect(announcements.visible, 'The file holds no contact.');
+    expect(PersonCards(store).persons(), isEmpty);
+    expect(notes.byId(id)!.attachments.single.hash, hash);
   });
 
   testWidgets('an app (.apk) asks before it opens, once, and Cancel '

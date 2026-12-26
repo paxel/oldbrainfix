@@ -8,6 +8,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 ### Added
 - An attached file has a menu of its own: Share to an app on the phone, Save as… on the desktop. ([obf-1401](https://github.com/paxel/oldbrainfix/issues/743))
 - An attached file can move to another Note or become a Note of its own, from the file's menu. ([obf-1404](https://github.com/paxel/oldbrainfix/issues/746))
+- A contact file attached to a Note can be imported as Persons from the file's menu, after one question. ([obf-1405](https://github.com/paxel/oldbrainfix/issues/747))
 
 ### Changed
 - The Mailbox page shows the mail server's own answer when it refuses the login or a command, such as a missing app password. ([obf-1399](https://github.com/paxel/oldbrainfix/issues/740))

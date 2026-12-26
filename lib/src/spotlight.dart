@@ -112,7 +112,7 @@ final Map<String, List<SpotlightItem>> spotlightManifest = {
     SpotlightItem('area-compact', (t) => t.spotCardsView),
     // tip for obf-1240: a long Note's text reads in pages on its card.
     SpotlightItem('area-pages', (t) => t.spotReadPages),
-    // tip for obf-1401, obf-1404: the ⋮ of an attached file shares that file to an app.
+    // tip for obf-1401, obf-1404, obf-1405: the ⋮ of an attached file shares that file to an app.
     SpotlightItem('attachment-menu', (t) => t.spotAttachmentMenu),
   ],
   'unsorted': [
