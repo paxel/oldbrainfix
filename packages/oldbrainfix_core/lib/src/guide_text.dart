@@ -208,7 +208,7 @@ const guideJson = r'''
       "Most mail apps cannot share an email with another app. So Old Brain Fix fetches the emails from a Mailbox of yours, the way a mail program does. That can be a mailbox you forward to, or a second address of your provider. The app calls each email it fetches a Mail.",
       "The Mailbox page first asks how the Mailbox is reached: IMAP or POP3, the two ways mail programs fetch mail. Then it asks for Server, Port, Username and Password. Your provider names the server. The port is 993 for IMAP and 995 for POP3 unless your provider says otherwise. Where your provider offers an app password, use one; the page says so too. Save keeps the setup, and the page says \"Saved.\" Once a password is kept, the field stays empty: \"A password is kept. Leave this empty to keep it.\"",
       "The setup goes to all your own Devices, the password with it, and to nobody else. The AI never sees the password. Each Device fetches for itself.",
-      "Each Mail becomes a Note in the Area \"Mail\", made with the first one. The Note's first line is the subject, then a line \"From:\" with the sender, then the text of the Mail. Its pictures become the Note's photos, and its other files become attachments. Over IMAP the Mail then moves into the folder \"Old Brain Fix\" of the Mailbox, made with the first fetch, so nothing is deleted. Set After fetching to Delete and each Mail is deleted from the Mailbox instead, once its Note is kept. POP3 has no folders: over POP3 each Mail is always deleted once its Note is kept. A Mail is taken once: a Note you throw away does not come back.",
+      "Each Mail becomes a Note in the Area \"Mail\", made with the first one. The Note's first line is the subject, then a line \"From:\" with the sender, then the text of the Mail. Its pictures become the Note's photos, and its other files become attachments, whose text is read as for a file you attach yourself: the phone reads a PDF of up to ten pages, your computer a longer one. Over IMAP the Mail then moves into the folder \"Old Brain Fix\" of the Mailbox, made with the first fetch, so nothing is deleted. Set After fetching to Delete and each Mail is deleted from the Mailbox instead, once its Note is kept. POP3 has no folders: over POP3 each Mail is always deleted once its Note is kept. A Mail is taken once: a Note you throw away does not come back.",
       "On the phone the app fetches when it opens and when you come back to it, and now and then in the background. The desktop app fetches every 15 minutes while it is open. Fetch now fetches at once, and first saves what you typed. While a fetch runs, the page Running shows it, with Abort. One fetch takes at most 50 Mails; the others wait for the next. A Mail larger than 25 MiB, or one that cannot be read, stays in the Mailbox.",
       "The Mailbox page says how the last fetch went, such as \"Last fetch at 14:32\" and \"3 Mails became Notes.\", or \"No new Mails.\" When a fetch cannot run, it says why: the server cannot be reached, its certificate is not trusted, or it refused the login or a command.",
       "Mailbox… in the ⋮ of the Area \"Mail\" opens the same page. There Remove the Mailbox… takes the setup off all your Devices and forgets the password. The Area \"Mail\", its Notes and the Mails in the Mailbox stay. Reading, answering and sending email stay with your mail app.",
@@ -2579,6 +2579,71 @@ const guideJson = r'''
      "name": "attachment"
     },
     {
+     "box": "get-an-attached-file-out-of-its-note",
+     "deep": [
+      "Every attached file has a menu of its own. On the phone, tap ⋮ at the end of the file's row, or press and hold the row. On the desktop, click ⋮ beside the file's name, or right-click the row. A file you are still adding in Capture has no menu until its Note is saved.",
+      "Open does what a tap or a click on the row does. On the phone, Share to an app hands this one file to the app you pick, under its own name. On the desktop, Save as… writes a copy where you choose. The file stays in its Note either way.",
+      "The phone leaves a PDF of more than ten pages, and any other file of more than 10 MB, to a computer. Without a computer its text is never read. For such a file the phone's menu has Read text now: the phone reads the text itself, which can take a while, and puts it into the Note's text. The phone never starts this on its own.",
+      "A file that has not synced to this Device yet cannot be shared or saved. The app says so at the top, and the file comes with the next sync.",
+      "### Example",
+      "A Note holds Lease 2026.pdf. On the phone you tap ⋮ on its row, then Share to an app, then your mail app. The mail app opens a new message with Lease 2026.pdf attached."
+     ],
+     "lines": [
+      "## Get an attached file out of its Note (oldbrainfix://guide/formatted-text-transcripts-photo-texts#get-an-attached-file-out-of-its-note)",
+      "Hand an attached file to another app, or save a copy of it.",
+      "Phone:",
+      "1. Tap ⋮ at the end of the file's row.",
+      "2. Tap Share to an app.",
+      "3. Pick the app.",
+      "Desktop:",
+      "1. Click ⋮ beside the file.",
+      "2. Click Save as….",
+      "3. Pick a folder and save."
+     ],
+     "name": "attachment-menu"
+    },
+    {
+     "box": "move-an-attached-file-to-another-note",
+     "deep": [
+      "Move to another Note… lets you pick a Note; the file leaves this Note and lands in the one you picked. Make a Note of it makes a new Note in the same Area that holds the file. In both cases the file's text is read again in its new Note and put into that Note's text. Text already read into the old Note stays there, since you may have changed it."
+     ],
+     "lines": [
+      "## Move an attached file to another Note (oldbrainfix://guide/formatted-text-transcripts-photo-texts#move-an-attached-file-to-another-note)",
+      "Put a file where it belongs, for example an invoice that arrived in a mail.",
+      "Phone:",
+      "1. Tap ⋮ at the end of the file's row.",
+      "2. Tap Move to another Note….",
+      "3. Tap the Note the file should go to.",
+      "Desktop:",
+      "1. Click ⋮ beside the file.",
+      "2. Click Move to another Note….",
+      "3. Click the Note the file should go to."
+     ],
+     "name": "attachment-move"
+    },
+    {
+     "box": "import-an-attached-contact-file-or-calendar-file",
+     "deep": [
+      "A contact file (a vCard, usually ending in .vcf) has Import…. The app tells you how many contacts the file holds and asks once; then each becomes a Person, as with a contact file imported on the People page. The file stays in its Note.",
+      "A calendar file (ending in .ics, as an invitation in a mail often is) has Import… too. A preview lists the events that will be imported and those that will not, each with the reason. When you confirm, each event becomes a Note of its own with a Reminder, beside the Note that holds the file and related to it. The preview leaves out an event that is cancelled or already over, one that has no date or no title, one that is already here, and one that repeats in a way Old Brain Fix cannot repeat, for example a weekly series with single dates left out. A time given for a named time zone is taken as written and not converted; the preview says so. An event's end, its alarms and its guests are not kept."
+     ],
+     "lines": [
+      "## Import an attached contact file or calendar file (oldbrainfix://guide/formatted-text-transcripts-photo-texts#import-an-attached-contact-file-or-calendar-file)",
+      "Turn a business card into a Person, or an invitation into a Reminder.",
+      "Phone:",
+      "1. Tap ⋮ at the end of the file's row.",
+      "2. Tap Import….",
+      "3. Check what will be imported.",
+      "4. Tap Import.",
+      "Desktop:",
+      "1. Click ⋮ beside the file.",
+      "2. Click Import….",
+      "3. Check what will be imported.",
+      "4. Click Import."
+     ],
+     "name": "attachment-import"
+    },
+    {
      "box": "print-a-page-into-a-note",
      "deep": [
       "Some apps, such as banking apps, document viewers and company tools, block sharing and copying. Nearly every app can print, though. On Android, Old Brain Fix is a printer: when you print to it, Capture opens with the printed pages attached as a PDF. The PDF is named after the document, the same as when you share a PDF to the app.",
@@ -2911,9 +2976,9 @@ const guideJson = r'''
      "deep": [
       "Share to an app hands a copy of a Note to another app, such as a messenger or an email. The other side needs no Old Brain Fix, and nothing of it is encrypted.",
       "Share sits in a Note's ⋮ on its card and on the Note editor's bar. It holds Send to a person, Share to an app, Copy text, Export as Pack…, Export as AXT file… and Send to an app nearby….",
-      "- Share to an app hands over the Note's text and its Sections, each under its date, and the photos and recordings this Device holds, as files.",
+      "- Share to an app hands over the Note's text and its Sections, each under its date, and the photos, recordings and attachments this Device holds, as files.",
       "- Send to a person is for someone with Old Brain Fix (see Send a Note to someone who uses Old Brain Fix).",
-      "- On the desktop, Copy text puts the text on the clipboard. Save as Markdown… writes a Markdown file. Its photos and recordings go into a folder of their own beside it, named after the file, so the files of two Notes never mix.",
+      "- On the desktop, Copy text puts the text on the clipboard. Save as Markdown… writes a Markdown file. Its photos, recordings and attachments go into a folder of their own beside it, named after the file, so the files of two Notes never mix.",
       "### Export as an AXT file",
       "Export as AXT file… hands Notes to another app as an AXT file, an open format other small apps read. It is under Share on a Note, in the menu of a Topic or an Area and, on the phone, in the bar while you select Notes. On the desktop an Area holds it under More…, and on a selected card it writes all selected cards into one file.",
       "On the phone the file goes at once to the app you pick. On the desktop the app first asks where to save it. When Logins are among the Notes, the app asks once, such as \"Include the password and one-time code of 1 Login?\". Include them sends them along; No sends each Login with its name, username and addresses only. The file is named after the Note, Topic or Area, such as \"Health.axt\". Several selected Notes go under the day's date.",
@@ -2928,7 +2993,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Pass a Note to another app (oldbrainfix://guide/sharing-and-sync#hand-a-note-to-another-app)",
-      "Hand a Note's text, photos and recordings to a messenger, an email or another program.",
+      "Hand a Note's text, photos, recordings and attached files to a messenger, an email or another program.",
       "Phone:",
       "1. Tap ⋮ on the Note's card.",
       "2. Tap Share ▸ Share to an app.",
@@ -5167,7 +5232,7 @@ const guideJson = r'''
       "Die meisten Mail-Apps können eine E-Mail nicht mit einer anderen App teilen. Darum holt Old Brain Fix die E-Mails wie ein Mailprogramm aus einem Postfach von dir ab. Das kann ein Postfach sein, an das du weiterleitest, oder eine zweite Adresse deines Anbieters. Jede E-Mail, die die App abholt, nennt sie eine Mail.",
       "Die Seite Postfach fragt zuerst, wie das Postfach erreicht wird: IMAP oder POP3, die beiden Wege, auf denen Mailprogramme Mails abholen. Dann fragt sie nach Server, Port, Benutzername und Passwort. Dein Anbieter nennt den Server. Der Port ist 993 für IMAP und 995 für POP3, außer dein Anbieter sagt etwas anderes. Wo dein Anbieter App-Passwörter anbietet, nimm eines; das sagt auch die Seite. Speichern behält die Einrichtung, und die Seite sagt „Gespeichert.“ Ist ein Passwort gespeichert, bleibt das Feld leer: „Ein Passwort ist gespeichert. Lass das Feld leer, um es zu behalten.“",
       "Die Einrichtung geht an alle deine eigenen Geräte, das Passwort mit ihr, und an niemanden sonst. Die KI sieht das Passwort nie. Jedes Gerät holt selbst ab.",
-      "Jede Mail wird eine Notiz im Bereich „Mail“, der mit der ersten angelegt wird. Die erste Zeile der Notiz ist der Betreff, dann kommt eine Zeile „From:“ mit dem Absender, dann der Text der Mail. Ihre Bilder werden die Fotos der Notiz, ihre anderen Dateien Anhänge. Über IMAP wandert die Mail danach in den Ordner „Old Brain Fix“ des Postfachs, der beim ersten Abholen angelegt wird; gelöscht wird nichts. Steht Nach dem Abholen auf Löschen, wird jede Mail stattdessen aus dem Postfach gelöscht, sobald ihre Notiz gespeichert ist. POP3 kennt keine Ordner: Über POP3 wird jede Mail immer gelöscht, sobald ihre Notiz gespeichert ist. Jede Mail wird einmal genommen: Eine Notiz, die du wegwirfst, kommt nicht wieder.",
+      "Jede Mail wird eine Notiz im Bereich „Mail“, der mit der ersten angelegt wird. Die erste Zeile der Notiz ist der Betreff, dann kommt eine Zeile „From:“ mit dem Absender, dann der Text der Mail. Ihre Bilder werden die Fotos der Notiz, ihre anderen Dateien Anhänge, deren Text gelesen wird wie bei einer Datei, die du selbst anhängst: ein PDF mit bis zu zehn Seiten am Handy, ein längeres am Computer. Über IMAP wandert die Mail danach in den Ordner „Old Brain Fix“ des Postfachs, der beim ersten Abholen angelegt wird; gelöscht wird nichts. Steht Nach dem Abholen auf Löschen, wird jede Mail stattdessen aus dem Postfach gelöscht, sobald ihre Notiz gespeichert ist. POP3 kennt keine Ordner: Über POP3 wird jede Mail immer gelöscht, sobald ihre Notiz gespeichert ist. Jede Mail wird einmal genommen: Eine Notiz, die du wegwirfst, kommt nicht wieder.",
       "Auf dem Handy holt die App ab, wenn sie öffnet und wenn du zu ihr zurückkommst, und ab und zu im Hintergrund. Die Desktop-App holt alle 15 Minuten ab, solange sie offen ist. Jetzt abholen holt sofort ab und speichert vorher, was du getippt hast. Solange das Abholen läuft, zeigt es die Seite Im Hintergrund, mit Abbrechen. Einmal Abholen nimmt höchstens 50 Mails; die anderen warten auf das nächste Mal. Eine Mail über 25 MiB oder eine, die sich nicht lesen lässt, bleibt im Postfach.",
       "Die Seite Postfach sagt, wie das letzte Abholen lief, etwa „Zuletzt abgeholt um 14:32“ und „3 Mails wurden Notizen.“, oder „Keine neuen Mails.“ Kann das Abholen nicht laufen, sagt sie warum: Der Server ist nicht erreichbar, seinem Zertifikat wird nicht vertraut, oder er hat die Anmeldung oder einen Befehl abgelehnt.",
       "Postfach… im ⋮ des Bereichs „Mail“ öffnet dieselbe Seite. Dort nimmt Postfach entfernen… die Einrichtung von allen deinen Geräten und vergisst das Passwort. Der Bereich „Mail“, seine Notizen und die Mails im Postfach bleiben. E-Mails lesen, beantworten und senden bleibt bei deiner Mail-App.",
@@ -7538,6 +7603,71 @@ const guideJson = r'''
      "name": "attachment"
     },
     {
+     "box": "einen-anhang-aus-seiner-notiz-holen",
+     "deep": [
+      "Jeder Anhang hat ein eigenes Menü. Am Handy tippst du ⋮ rechts neben ihm oder hältst den Anhang gedrückt. Am Desktop klickst du ⋮ neben dem Namen der Datei oder klickst den Anhang mit der rechten Maustaste. Eine Datei, die du gerade erst beim Erfassen anhängst, hat noch kein Menü, bis ihre Notiz gespeichert ist.",
+      "Öffnen tut, was ein Tippen oder ein Klick auf den Anhang tut. Am Handy gibt Mit einer App teilen diese eine Datei unter ihrem eigenen Namen an die App, die du wählst. Am Desktop schreibt Speichern unter… eine Kopie dorthin, wo du willst. Der Anhang bleibt in beiden Fällen in seiner Notiz.",
+      "Das Handy überlässt ein PDF mit mehr als zehn Seiten und jede andere Datei mit mehr als 10 MB einem Computer. Ohne Computer wird ihr Text nie gelesen. Für so eine Datei hat das Menü am Handy Text jetzt lesen: Das Handy liest den Text selbst, was eine Weile dauern kann, und setzt ihn in den Text der Notiz. Von sich aus beginnt das Handy damit nie.",
+      "Ein Anhang, der noch nicht auf dieses Gerät synchronisiert ist, lässt sich weder teilen noch speichern. Die App sagt das oben, und die Datei kommt mit dem nächsten Synchronisieren.",
+      "### Beispiel",
+      "Eine Notiz enthält Mietvertrag 2026.pdf. Am Handy tippst du ⋮ neben ihm, dann Mit einer App teilen, dann deine Mail-App. Die Mail-App öffnet eine neue Nachricht mit Mietvertrag 2026.pdf im Anhang."
+     ],
+     "lines": [
+      "## Einen Anhang aus seiner Notiz holen (oldbrainfix://guide/formatted-text-transcripts-photo-texts#einen-anhang-aus-seiner-notiz-holen)",
+      "Gib einen Anhang an eine andere App weiter oder speichere eine Kopie davon.",
+      "Handy:",
+      "1. Tippe ⋮ rechts neben dem Anhang.",
+      "2. Tippe Mit einer App teilen.",
+      "3. Wähle die App.",
+      "Desktop:",
+      "1. Klicke ⋮ rechts neben der Datei.",
+      "2. Klicke Speichern unter….",
+      "3. Wähle einen Ordner und speichere."
+     ],
+     "name": "attachment-menu"
+    },
+    {
+     "box": "einen-anhang-in-eine-andere-notiz-verschieben",
+     "deep": [
+      "Mit In andere Notiz verschieben … wählst du eine Notiz; die Datei verlässt diese Notiz und landet in der gewählten. Eigene Notiz daraus machen legt im selben Bereich eine neue Notiz mit der Datei an. In beiden Fällen wird der Text der Datei in ihrer neuen Notiz noch einmal gelesen und in deren Text gesetzt. Der Text, der schon in der alten Notiz steht, bleibt dort, denn du könntest ihn geändert haben."
+     ],
+     "lines": [
+      "## Einen Anhang in eine andere Notiz verschieben (oldbrainfix://guide/formatted-text-transcripts-photo-texts#einen-anhang-in-eine-andere-notiz-verschieben)",
+      "Bring eine Datei dorthin, wo sie hingehört, etwa eine Rechnung, die mit einer Mail kam.",
+      "Handy:",
+      "1. Tippe ⋮ rechts neben dem Anhang.",
+      "2. Tippe In andere Notiz verschieben ….",
+      "3. Tippe die Notiz, in die die Datei soll.",
+      "Desktop:",
+      "1. Klicke ⋮ rechts neben der Datei.",
+      "2. Klicke In andere Notiz verschieben ….",
+      "3. Klicke die Notiz, in die die Datei soll."
+     ],
+     "name": "attachment-move"
+    },
+    {
+     "box": "eine-angehaengte-kontakt-oder-kalenderdatei-importieren",
+     "deep": [
+      "Eine Kontaktdatei (eine vCard, meist mit der Endung .vcf) hat Importieren …. Die App sagt dir, wie viele Kontakte die Datei enthält, und fragt einmal; dann wird jeder zu einer Person, wie bei einer Kontaktdatei, die du auf der Seite Personen importierst. Die Datei bleibt in ihrer Notiz.",
+      "Auch eine Kalenderdatei (mit der Endung .ics, wie oft eine Einladung in einer Mail) hat Importieren …. Eine Vorschau listet die Termine, die importiert werden, und die, die es nicht werden, jeweils mit dem Grund. Wenn du bestätigst, wird jeder Termin zu einer eigenen Notiz mit einer Erinnerung, neben der Notiz mit der Datei und mit ihr verknüpft. Die Vorschau lässt einen Termin aus, der abgesagt oder schon vorbei ist, der kein Datum oder keinen Titel hat, der schon da ist oder der sich auf eine Art wiederholt, die Old Brain Fix nicht wiederholen kann, etwa eine wöchentliche Serie mit ausgelassenen Einzelterminen. Eine Uhrzeit, die für eine benannte Zeitzone angegeben ist, wird wie angegeben übernommen und nicht umgerechnet; die Vorschau sagt das. Ende, Alarme und Gäste eines Termins werden nicht übernommen."
+     ],
+     "lines": [
+      "## Eine angehängte Kontakt- oder Kalenderdatei importieren (oldbrainfix://guide/formatted-text-transcripts-photo-texts#eine-angehaengte-kontakt-oder-kalenderdatei-importieren)",
+      "Mach aus einer Visitenkarte eine Person oder aus einer Einladung eine Erinnerung.",
+      "Handy:",
+      "1. Tippe ⋮ rechts neben dem Anhang.",
+      "2. Tippe Importieren ….",
+      "3. Prüfe, was importiert wird.",
+      "4. Tippe Importieren.",
+      "Desktop:",
+      "1. Klicke ⋮ rechts neben der Datei.",
+      "2. Klicke Importieren ….",
+      "3. Prüfe, was importiert wird.",
+      "4. Klicke Importieren."
+     ],
+     "name": "attachment-import"
+    },
+    {
      "box": "eine-seite-in-eine-notiz-drucken",
      "deep": [
       "Manche Apps, etwa Banking-Apps, Dokumentbetrachter und Firmenprogramme, sperren Teilen und Kopieren. Fast jede App kann aber drucken. Auf Android ist Old Brain Fix ein Drucker: Wenn du dorthin druckst, öffnet sich das Erfassen mit den gedruckten Seiten als PDF-Anhang. Das PDF ist nach dem Dokument benannt, genauso wie wenn du ein PDF mit der App teilst.",
@@ -7870,9 +8000,9 @@ const guideJson = r'''
      "deep": [
       "Mit einer App teilen gibt eine Kopie einer Notiz an eine andere App, etwa einen Messenger oder eine E-Mail. Die andere Seite braucht kein Old Brain Fix, und nichts davon ist verschlüsselt.",
       "Teilen sitzt im ⋮ auf der Karte einer Notiz und in der Leiste des Notiz-Editors. Es bietet An eine Person senden, Mit einer App teilen, Text kopieren, Als Paket exportieren…, Als AXT-Datei exportieren… und An eine App in der Nähe senden….",
-      "- Mit einer App teilen gibt den Text der Notiz und ihre Abschnitte weiter, jeden unter seinem Datum, und die Fotos und Aufnahmen, die dieses Gerät hat, als Dateien.",
+      "- Mit einer App teilen gibt den Text der Notiz und ihre Abschnitte weiter, jeden unter seinem Datum, und die Fotos, Aufnahmen und Anhänge, die dieses Gerät hat, als Dateien.",
       "- An eine Person senden ist für jemanden mit Old Brain Fix (siehe Eine Notiz an jemanden mit Old Brain Fix senden).",
-      "- Auf dem Desktop legt Text kopieren den Text in die Zwischenablage. Als Markdown speichern … schreibt eine Markdown-Datei. Ihre Fotos und Aufnahmen kommen in einen eigenen Ordner daneben, der wie die Datei heißt, sodass sich die Dateien zweier Notizen nie mischen.",
+      "- Auf dem Desktop legt Text kopieren den Text in die Zwischenablage. Als Markdown speichern … schreibt eine Markdown-Datei. Ihre Fotos, Aufnahmen und Anhänge kommen in einen eigenen Ordner daneben, der wie die Datei heißt, sodass sich die Dateien zweier Notizen nie mischen.",
       "### Als AXT-Datei exportieren",
       "Als AXT-Datei exportieren… gibt Notizen als AXT-Datei an eine andere App, ein offenes Format, das andere kleine Apps lesen. Es steht unter Teilen an einer Notiz, im Menü eines Themas oder Bereichs und auf dem Handy in der Leiste, während du Notizen auswählst. Auf dem Desktop hat ein Bereich es unter Mehr …, und auf einer ausgewählten Karte schreibt es alle ausgewählten Karten in eine Datei.",
       "Auf dem Handy geht die Datei sofort an die App, die du wählst. Auf dem Desktop fragt die App zuerst, wo sie gespeichert wird. Sind Zugänge unter den Notizen, fragt die App einmal, etwa „Passwort und Einmalcode von 1 Zugang mitgeben?“. Mitgeben schickt sie mit; Nein schickt jeden Zugang nur mit Name, Benutzername und Adressen. Die Datei heißt nach der Notiz, dem Thema oder dem Bereich, etwa „Gesundheit.axt“. Mehrere ausgewählte Notizen gehen unter dem Datum des Tages.",
@@ -7887,7 +8017,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Eine Notiz an eine andere App geben (oldbrainfix://guide/sharing-and-sync#eine-notiz-an-eine-andere-app-geben)",
-      "Gib Text, Fotos und Aufnahmen einer Notiz an einen Messenger, eine E-Mail oder ein anderes Programm.",
+      "Gib Text, Fotos, Aufnahmen und Anhänge einer Notiz an einen Messenger, eine E-Mail oder ein anderes Programm.",
       "Handy:",
       "1. Tippe ⋮ auf der Karte der Notiz.",
       "2. Tippe Teilen ▸ Mit einer App teilen.",

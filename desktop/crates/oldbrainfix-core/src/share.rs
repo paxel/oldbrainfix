@@ -13,19 +13,21 @@
 //! and the dates escaped so they read as written (the desktop's "Save as
 //! Markdown…"). `photos` and
 //! `recordings` are the hashes of the Note's and then its Sections'
-//! photos and recordings, each once, for the app to hand along as files.
+//! photos and recordings, each once, for the app to hand along as files;
+//! `attachments` are their attached files (obf-1402) in the same order,
+//! each hash once, named as where it comes first.
 //!
 //! Copying a Checklist or Shopping List ([`list_share`], #323) puts its
 //! Lines as a task list of GFM between its text and its Sections.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashSet};
 
 use chrono::{DateTime, Utc};
 
 use crate::Result;
 use crate::checklists::{Checklists, keys as checklist_keys};
 use crate::markdown;
-use crate::notes::{Note, Section};
+use crate::notes::{Attachment, Note, Section};
 use crate::schedule::WallClock;
 use crate::shopping_lists::ShoppingLists;
 use crate::store::Store;
@@ -39,6 +41,7 @@ pub struct NoteShare {
     pub markdown: String,
     pub photos: Vec<String>,
     pub recordings: Vec<String>,
+    pub attachments: Vec<Attachment>,
 }
 
 /// One Line of a Checklist or Shopping List as it is copied (#323).
@@ -244,6 +247,7 @@ fn share_of(
         }
         out
     };
+    let mut files = HashSet::new();
     let source = source.join("\n\n");
     NoteShare {
         text: written.join("\n\n"),
@@ -259,6 +263,13 @@ fn share_of(
                 .chain(sections.iter().map(|s| &s.recordings))
                 .collect(),
         ),
+        attachments: note
+            .attachments
+            .iter()
+            .chain(sections.iter().flat_map(|s| &s.attachments))
+            .filter(|file| files.insert(file.hash.as_str()))
+            .cloned()
+            .collect(),
     }
 }
 

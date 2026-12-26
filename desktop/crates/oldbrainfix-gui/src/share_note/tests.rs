@@ -35,3 +35,30 @@ fn the_markdown_links_its_files_by_name() {
     assert_eq!(short("0123456789abcdef"), "0123456789ab");
     assert_eq!(short("abc"), "abc");
 }
+
+#[test]
+fn an_attachment_is_linked_by_its_name_read_as_written() {
+    let files = [Beside {
+        name: "Lease (2) *new*.pdf".into(),
+        photo: false,
+    }];
+    assert_eq!(
+        markdown("", "Flat", &files),
+        "[Lease (2) \\*new\\*.pdf](Flat/Lease%20%282%29%20%2Anew%2A.pdf)\n"
+    );
+}
+
+#[test]
+fn an_attachments_own_name_is_one_every_file_system_takes() {
+    let named = |name: &str, media_type: &str| {
+        let value = serde_json::json!({ "name": name, "type": media_type }).to_string();
+        own_name(&Attachment::read("0123456789abcdef", &value))
+    };
+    assert_eq!(named("Lease 2026.PDF", ""), "Lease 2026.PDF");
+    assert_eq!(named("a: b?.txt", ""), "a b.txt");
+    assert_eq!(named("con.txt", ""), "con_.txt");
+    // A long one is cut before its ending.
+    assert!(named(&format!("{}.pdf", "x".repeat(90)), "").ends_with("x.pdf"));
+    assert_eq!(named("", "application/pdf"), "0123456789ab.pdf");
+    assert_eq!(named("", "application/x-unknown"), "0123456789ab");
+}

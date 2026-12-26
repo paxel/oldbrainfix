@@ -215,7 +215,7 @@
   "@saveAsMarkdown": {"description": "In a card's menu and the editor: saves the Note as a Markdown file with its photos and recordings beside it (#129)."},
   "saveMarkdownTitle": "Save the Note as Markdown",
   "copyNothingCause": "The Note has no text, Photo Text or Transcript to copy.",
-  "copyNothingFix": "Save it as Markdown to take its photos and recordings along.",
+  "copyNothingFix": "Save it as Markdown to take its photos, recordings and Attachments along.",
   "backupSheetSave": "Save the Recovery Sheet…",
   "@backupSheetSave": {"description": "Saves the Recovery Sheet PDF from the desktop's Backups settings with the system's dialog."},
   "backupSheetSaveTitle": "Save the Recovery Sheet",

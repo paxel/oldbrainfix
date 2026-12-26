@@ -58,8 +58,12 @@ class ImapMailServer implements MailServer {
     );
     try {
       await client.login(setup.username, password);
-    } on ImapException {
-      throw const MailServerError(MailProblem.login, 'login refused');
+    } on ImapException catch (e) {
+      throw MailServerError(
+        MailProblem.login,
+        'login refused',
+        said: e.message,
+      );
     } on Object catch (e) {
       throw _error(e);
     }
@@ -185,6 +189,7 @@ class ImapMailServer implements MailServer {
     ImapException(:final message) => MailServerError(
       MailProblem.server,
       message ?? 'refused',
+      said: message,
     ),
     _ => const MailServerError(MailProblem.unreachable, 'the connection broke'),
   };

@@ -2938,6 +2938,311 @@ fn a_file_goes_only_to_the_people_of_its_area() -> TestResult {
     Ok(())
 }
 
+/// A Note captured with `files` in `place`.
+fn with_files(notes: &Notes, text: &str, place: Option<&str>, files: &[NewFile]) -> Result<Note> {
+    notes.capture_with_files(text, place, None, &[], &[], files)
+}
+
+/// Every entry after `mark`: its entity, field and value.
+fn entries_written(store: &Store, mark: i64) -> Result<Vec<(String, String, Option<String>)>> {
+    Ok(store
+        .entries_after(mark)?
+        .into_iter()
+        .map(|e| (e.entity, e.field, e.value))
+        .collect())
+}
+
+/// The files waiting to be read by a computer: Note and hash, sorted.
+fn waiting(notes: &Notes) -> Result<Vec<(String, String)>> {
+    let mut out: Vec<(String, String)> = notes
+        .unread_attachments(true)?
+        .into_iter()
+        .map(|b| (b.note_id, b.hash))
+        .collect();
+    out.sort();
+    Ok(out)
+}
+
+#[test]
+fn a_moved_file_is_held_before_it_is_let_go_as_written_down_and_is_read_again() -> TestResult {
+    let store = crate::store::tests::store();
+    let notes = Notes::new(&store);
+    let mail = with_files(
+        &notes,
+        "Your invoice",
+        None,
+        &[
+            new_file("Scan.pdf", b"%PDF-1.4 scan", Some(40)),
+            new_file("Bill.txt", b"bill", None),
+        ],
+    )?;
+    let [scan, bill] = [0, 1].map(|i| mail.attachments[i].clone());
+    notes.set_attachment_text(&mail.id, &bill.hash, "Power bill")?;
+    let into = notes.capture("Tax", None, None)?;
+    assert!(notes.may_move_attachment(&mail.id, &scan.hash, &into.id)?);
+    let mark = store.current_seq()?;
+    notes.move_attachment(&mail.id, &scan.hash, &into.id)?;
+    assert_eq!(
+        entries_written(&store, mark)?,
+        [
+            (
+                into.id.clone(),
+                keys::file(&scan.hash),
+                Some(
+                    r#"{"computer":true,"name":"Scan.pdf","pages":40,"size":13,"type":"application/pdf"}"#
+                        .to_string()
+                )
+            ),
+            (mail.id.clone(), keys::file(&scan.hash), None),
+        ]
+    );
+    notes.move_attachment(&mail.id, &bill.hash, &into.id)?;
+    let left = note(&store, &mail.id)?;
+    assert!(left.attachments.is_empty());
+    assert!(left.removed_attachments.is_empty());
+    assert_eq!(
+        left.text,
+        format!("Your invoice\n\n{}", extracted("Power bill"))
+    );
+    let got = note(&store, &into.id)?;
+    assert_eq!(got.attachments, [scan.clone(), bill.clone()]);
+    assert_eq!(got.text, "Tax");
+    let mut both = vec![
+        (into.id.clone(), scan.hash.clone()),
+        (into.id.clone(), bill.hash.clone()),
+    ];
+    both.sort();
+    assert_eq!(waiting(&notes)?, both);
+    assert!(store.drop_removed_blobs()?.is_empty());
+    assert_eq!(
+        notes.file_bytes(&scan.hash).as_deref(),
+        Some(&b"%PDF-1.4 scan"[..])
+    );
+    assert_eq!(notes.file_bytes(&bill.hash).as_deref(), Some(&b"bill"[..]));
+
+    // Back where its text still stands, it is not read a second time.
+    notes.move_attachment(&into.id, &bill.hash, &mail.id)?;
+    assert_eq!(note(&store, &mail.id)?.attachments, [bill]);
+    assert_eq!(waiting(&notes)?, [(into.id, scan.hash)]);
+    Ok(())
+}
+
+#[test]
+fn a_note_that_holds_the_file_already_keeps_its_own_and_the_other_only_lets_it_go() -> TestResult {
+    let store = crate::store::tests::store();
+    let notes = Notes::new(&store);
+    let from = with_files(&notes, "Mail", None, &[new_file("a.txt", b"same", None)])?;
+    let into = with_files(&notes, "Tax", None, &[new_file("b.txt", b"same", None)])?;
+    let hash = from.attachments[0].hash.clone();
+    let mark = store.current_seq()?;
+    notes.move_attachment(&from.id, &hash, &into.id)?;
+    assert_eq!(
+        entries_written(&store, mark)?,
+        [(from.id, keys::file(&hash), None)]
+    );
+    assert_eq!(note(&store, &into.id)?.attachments[0].name, "b.txt");
+    assert_eq!(notes.file_bytes(&hash).as_deref(), Some(&b"same"[..]));
+    Ok(())
+}
+
+#[test]
+fn a_note_of_a_file_lies_where_its_note_lies_and_the_text_read_out_becomes_its_own() -> TestResult {
+    let store = crate::store::tests::store();
+    let notes = Notes::new(&store);
+    let places = Places::new(&store);
+    let area = places.add_area("Papers")?.id;
+    let topic = places.add_topic(&area, "Tax")?.id;
+    let mail = with_files(
+        &notes,
+        "Your invoice",
+        Some(&topic),
+        &[new_file("Bill.txt", b"bill", None)],
+    )?;
+    let bill = mail.attachments[0].clone();
+    notes.set_attachment_text(&mail.id, &bill.hash, "Power bill")?;
+    let id = notes.note_of_attachment(&mail.id, &bill.hash)?;
+    let made = note(&store, &id)?;
+    assert_eq!(
+        (made.text.as_str(), made.place.as_deref()),
+        ("", Some(topic.as_str()))
+    );
+    assert_eq!(made.alone_file(), Some(&bill));
+    assert!(NoteKind::of(&store, &id)? == NoteKind::Plain);
+    assert!(!store.is_hidden_from_ai(&id)?);
+    let left = note(&store, &mail.id)?;
+    assert!(left.attachments.is_empty());
+    assert_eq!(
+        left.text,
+        format!("Your invoice\n\n{}", extracted("Power bill"))
+    );
+    assert_eq!(waiting(&notes)?, [(id.clone(), bill.hash.clone())]);
+    assert!(store.drop_removed_blobs()?.is_empty());
+    assert!(notes.set_attachment_text(&id, &bill.hash, "Power bill")?);
+    assert_eq!(note(&store, &id)?.text, extracted("Power bill"));
+    Ok(())
+}
+
+#[test]
+fn a_sections_file_goes_to_its_note_to_another_and_to_one_of_its_own() -> TestResult {
+    let store = crate::store::tests::store();
+    let notes = Notes::new(&store);
+    let area = Places::new(&store).add_area("Papers")?.id;
+    let lease = notes.capture("Lease", Some(&area), None)?;
+    let merged = with_files(
+        &notes,
+        "Mail",
+        None,
+        &[
+            new_file("a.txt", b"a", None),
+            new_file("b.txt", b"b", None),
+            new_file("c.txt", b"c", None),
+        ],
+    )?;
+    let other = notes.capture("Other", None, None)?;
+    notes.merge(&merged.id, &lease.id)?;
+    let [a, b, c] = [0, 1, 2].map(|i| merged.attachments[i].hash.clone());
+    notes.move_attachment(&merged.id, &a, &lease.id)?;
+    notes.move_attachment(&merged.id, &b, &other.id)?;
+    let id = notes.note_of_attachment(&merged.id, &c)?;
+    let held = |id: &str| -> Result<Vec<String>> {
+        Ok(note(&store, id)?
+            .attachments
+            .into_iter()
+            .map(|f| f.hash)
+            .collect())
+    };
+    assert_eq!(held(&lease.id)?, [a]);
+    assert_eq!(held(&other.id)?, [b]);
+    assert_eq!(held(&id)?, [c]);
+    assert_eq!(note(&store, &id)?.place, Some(area), "the Section's Note's");
+    assert!(notes.sections(&lease.id)?[0].attachments.is_empty());
+    Ok(())
+}
+
+#[test]
+fn moving_a_file_is_refused_without_the_file_to_itself_to_a_section_and_in_the_trash() -> TestResult
+{
+    let store = crate::store::tests::store();
+    let notes = Notes::new(&store);
+    let one = |text: &str, name: &str| -> Result<(String, String)> {
+        let made = with_files(&notes, text, None, &[new_file(name, name.as_bytes(), None)])?;
+        Ok((made.id, made.attachments[0].hash.clone()))
+    };
+    let (lease, hash) = one("Lease", "a.txt")?;
+    let into = notes.capture("Tax", None, None)?.id;
+    let (merged, old) = one("Old", "m.txt")?;
+    let (gone, lost) = one("Gone", "g.txt")?;
+    let under = notes.capture("Under", None, None)?.id;
+    notes.merge(&merged, &under)?;
+    notes.trash(&under)?;
+    notes.trash(&gone)?;
+    let section = notes.capture("Section", None, None)?.id;
+    notes.merge(&section, &into)?;
+    let none = "0".repeat(64);
+    let mark = store.current_seq()?;
+    let moves: [(&str, &str, &str); 8] = [
+        (&lease, &none, &into),
+        ("note:none", &hash, &into),
+        (&lease, &hash, "note:none"),
+        (&lease, &hash, &lease),
+        (&lease, &hash, &section),
+        (&lease, &hash, &gone),
+        (&gone, &lost, &into),
+        (&merged, &old, &into),
+    ];
+    for (from, file, to) in moves {
+        assert!(!notes.may_move_attachment(from, file, to)?, "{from} {to}");
+        assert!(
+            notes.move_attachment(from, file, to).is_err(),
+            "{from} {to}"
+        );
+    }
+    let made_of: [(&str, &str); 4] = [
+        (&lease, &none),
+        ("note:none", &hash),
+        (&gone, &lost),
+        (&merged, &old),
+    ];
+    for (from, file) in made_of {
+        assert!(notes.note_of_attachment(from, file).is_err(), "{from}");
+    }
+    assert!(store.entries_after(mark)?.is_empty());
+    Ok(())
+}
+
+#[test]
+fn a_hidden_notes_file_does_not_meet_a_shared_area_and_a_note_made_of_it_is_hidden() -> TestResult {
+    let devices = Devices::new();
+    let ann = devices.device(1, "Ann")?;
+    let notes = Notes::new(&ann);
+    let area = ann.share(&Places::new(&ann).add_area("Household")?.id)?;
+    let shared = with_files(
+        &notes,
+        "Shared",
+        Some(&area),
+        &[new_file("s.txt", b"s", None)],
+    )?;
+    let hidden = with_files(&notes, "Hidden", None, &[new_file("h.txt", b"h", None)])?;
+    ann.set_hidden_from_ai(&hidden.id, true)?;
+    let mark = ann.current_seq()?;
+    for (from, to) in [(&hidden, &shared), (&shared, &hidden)] {
+        let hash = &from.attachments[0].hash;
+        assert!(!notes.may_move_attachment(&from.id, hash, &to.id)?);
+        assert!(matches!(
+            notes.move_attachment(&from.id, hash, &to.id),
+            Err(Error::HiddenFromAi(_))
+        ));
+    }
+    assert!(ann.entries_after(mark)?.is_empty());
+    let id = notes.note_of_attachment(&hidden.id, &hidden.attachments[0].hash)?;
+    assert!(ann.is_marked_hidden_from_ai(&id)?);
+    Ok(())
+}
+
+#[test]
+fn a_member_moves_no_file_from_or_to_anothers_note_and_one_the_owner_moves_is_hers() -> TestResult {
+    let devices = Devices::new();
+    let ann = devices.device(1, "Ann")?;
+    let ben = devices.device(2, "Ben")?;
+    let (area, _) = household(&ann, &ben)?;
+    let (hers_notes, his_notes) = (Notes::new(&ann), Notes::new(&ben));
+    let hers = with_files(
+        &hers_notes,
+        "Hers",
+        Some(&area),
+        &[new_file("hers.txt", b"hers", None)],
+    )?;
+    let his = with_files(
+        &his_notes,
+        "His",
+        Some(&area),
+        &[new_file("his.txt", b"his", None)],
+    )?;
+    exchange(&ben, &ann, None)?;
+    let (a, b) = (&hers.attachments[0].hash, &his.attachments[0].hash);
+    let mark = ben.current_seq()?;
+    for (from, hash, to) in [(&hers.id, a, &his.id), (&his.id, b, &hers.id)] {
+        assert!(!his_notes.may_move_attachment(from, hash, to)?);
+        assert!(his_notes.move_attachment(from, hash, to).is_err());
+    }
+    assert!(his_notes.note_of_attachment(&hers.id, a).is_err());
+    assert!(ben.entries_after(mark)?.is_empty(), "nothing written");
+
+    assert_eq!(
+        ann.file_added_by(&his.id, b)?.map(|p| p.name),
+        Some("Ben".into())
+    );
+    hers_notes.move_attachment(&his.id, b, &hers.id)?;
+    assert_eq!(ann.file_added_by(&hers.id, b)?, None);
+    exchange(&ben, &ann, None)?;
+    assert!(note(&ben, &his.id)?.attachments.is_empty());
+    let got = note(&ben, &hers.id)?.attachments;
+    let got: Vec<&String> = got.iter().map(|f| &f.hash).collect();
+    assert_eq!(got, [a, b]);
+    assert_eq!(his_notes.file_bytes(b).as_deref(), Some(&b"his"[..]));
+    Ok(())
+}
+
 #[test]
 fn the_local_network_carries_a_file_as_large_as_a_bundle_does() {
     assert_eq!(
@@ -2980,6 +3285,125 @@ fn a_file_and_its_text_travel_to_the_other_device() -> TestResult {
     let read = note(&phone, &scan.id)?;
     assert_eq!(read.text, extracted("Page one\n\nPage two"));
     assert!(Notes::new(&phone).unread_attachments(true)?.is_empty());
+    Ok(())
+}
+
+#[test]
+fn a_pdf_nobody_counted_waits_for_its_count_and_then_for_who_reads_so_many_pages() -> TestResult {
+    let store = crate::store::tests::store();
+    let notes = Notes::new(&store);
+    let pdf = |name: &'static str, bytes: &'static [u8]| NewFile {
+        media_type: "application/pdf",
+        ..new_file(name, bytes, None)
+    };
+    let mail = notes.capture_with_files(
+        "Your invoice",
+        None,
+        None,
+        &[],
+        &[],
+        &[
+            pdf("Invoice.pdf", b"%PDF-1.4 inv"),
+            pdf("Terms.pdf", b"%PDF-1.4 terms"),
+            pdf("Read.pdf", b"%PDF-1.4 read"),
+            new_file("Lease.pdf", b"%PDF-1.4 lease", Some(2)),
+            new_file("notes.md", b"# Notes", None),
+            new_file("plan.dwg", b"dwg", None),
+        ],
+    )?;
+    let [invoice, terms, read, lease, md] =
+        [0, 1, 2, 3, 4].map(|i| mail.attachments[i].hash.clone());
+    assert!(notes.set_attachment_text(&mail.id, &read, "Read by a computer")?);
+    let value = |hash: &str| store.current(&mail.id, &keys::file(hash));
+    assert_eq!(
+        value(&invoice)?.as_deref(),
+        Some(r#"{"computer":true,"name":"Invoice.pdf","size":12,"type":"application/pdf"}"#)
+    );
+    let hashes = |blobs: Vec<Blob>| -> Vec<String> { blobs.into_iter().map(|b| b.hash).collect() };
+    let waiting = notes.uncounted_pdfs()?;
+    assert!(waiting.iter().all(|b| b.note_id == mail.id));
+    assert_eq!(hashes(waiting), [invoice.clone(), terms.clone()]);
+    assert_eq!(
+        hashes(notes.unread_attachments(false)?),
+        [lease.clone(), md.clone()]
+    );
+
+    let mark = store.current_seq()?;
+    assert!(notes.set_attachment_pages(&mail.id, &invoice, 3)?);
+    assert_eq!(fields_after(&store, mark)?, vec![keys::file(&invoice)]);
+    assert_eq!(
+        value(&invoice)?.as_deref(),
+        Some(r#"{"name":"Invoice.pdf","pages":3,"size":12,"type":"application/pdf"}"#)
+    );
+    // Counted already.
+    assert!(!notes.set_attachment_pages(&mail.id, &invoice, 4)?);
+    assert_eq!(
+        hashes(notes.uncounted_pdfs()?),
+        std::slice::from_ref(&terms)
+    );
+    // No count, no PDF, or not there.
+    assert!(!notes.set_attachment_pages(&mail.id, &terms, MAX_COUNT + 1)?);
+    assert!(!notes.set_attachment_pages(&mail.id, &md, 1)?);
+    assert!(!notes.set_attachment_pages(&mail.id, &"0".repeat(64), 1)?);
+    assert!(!notes.set_attachment_pages("note:none", &terms, 1)?);
+    assert_eq!(fields_after(&store, mark)?.len(), 1, "nothing more written");
+    assert!(notes.set_attachment_pages(&mail.id, &terms, 11)?);
+    assert_eq!(
+        value(&terms)?.as_deref(),
+        Some(
+            r#"{"computer":true,"name":"Terms.pdf","pages":11,"size":14,"type":"application/pdf"}"#
+        )
+    );
+    assert!(notes.uncounted_pdfs()?.is_empty());
+    let counted = notes.by_id(&mail.id)?.ok_or("note")?.attachments;
+    assert_eq!(
+        (counted[0].pages, counted[0].computer),
+        (Some(3), false),
+        "a phone reads it"
+    );
+    assert_eq!((counted[1].pages, counted[1].computer), (Some(11), true));
+    assert_eq!(
+        hashes(notes.unread_attachments(false)?),
+        [invoice.clone(), lease.clone(), md.clone()]
+    );
+    assert_eq!(
+        hashes(notes.unread_attachments(true)?),
+        [invoice, terms, lease, md]
+    );
+
+    let later =
+        notes.capture_with_files("", None, None, &[], &[], &[new_file("a.pdf", b"a", None)])?;
+    assert_eq!(notes.uncounted_pdfs()?.len(), 1);
+    notes.trash(&later.id)?;
+    assert!(notes.uncounted_pdfs()?.is_empty());
+    Ok(())
+}
+
+#[test]
+fn a_members_device_counts_no_pages_on_anothers_note() -> TestResult {
+    let devices = Devices::new();
+    let ann = devices.device(1, "Ann")?;
+    let ben = devices.device(2, "Ben")?;
+    let (area, _) = household(&ann, &ben)?;
+    let bill = Notes::new(&ann).capture_with_files(
+        "Bill",
+        Some(&area),
+        None,
+        &[],
+        &[],
+        &[new_file("Bill.pdf", b"%PDF-1.4 bill", None)],
+    )?;
+    let hash = bill.attachments[0].hash.clone();
+    exchange(&ben, &ann, None)?;
+    assert_eq!(note(&ben, &bill.id)?.attachments[0].hash, hash);
+    let mark = ben.current_seq()?;
+    assert!(Notes::new(&ben).uncounted_pdfs()?.is_empty());
+    assert!(!Notes::new(&ben).set_attachment_pages(&bill.id, &hash, 2)?);
+    assert!(ben.entries_after(mark)?.is_empty(), "nothing written");
+    assert_eq!(Notes::new(&ann).uncounted_pdfs()?.len(), 1);
+    assert!(Notes::new(&ann).set_attachment_pages(&bill.id, &hash, 2)?);
+    exchange(&ben, &ann, None)?;
+    assert_eq!(note(&ben, &bill.id)?.attachments[0].pages, Some(2));
     Ok(())
 }
 

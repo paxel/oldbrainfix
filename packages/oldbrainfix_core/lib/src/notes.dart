@@ -246,7 +246,8 @@ class Attachment {
   /// Its size in bytes.
   final int size;
 
-  /// How many pages it has, when the attaching Device counted them.
+  /// How many pages it has, when the attaching Device or one after it
+  /// ([Notes.setAttachmentPages]) counted them.
   final int? pages;
 
   /// Whether only a computer reads its text (Q645,
@@ -1301,15 +1302,71 @@ class Notes {
   List<({String noteId, String hash})> unreadAttachments({
     required bool computer,
   }) {
+    return _unreadFiles(
+      (note, file) =>
+          note.textEditable &&
+          file.kind.hasText &&
+          (computer || !file.computer),
+    );
+  }
+
+  /// The attached PDFs still to be read whose pages nobody counted, as
+  /// those of a Mail (obf-1400), in the order of [unreadAttachments]: on
+  /// every Note not in the trash, merged ones included, that is this
+  /// Device's to change. Each is left to a computer until
+  /// [setAttachmentPages] writes its count down. One another person added
+  /// is left to their Devices, as whoever writes its field next to them
+  /// would be shown as the one who added it ([People.fileAddedBy]).
+  List<({String noteId, String hash})> uncountedPdfs() => _unreadFiles(
+    (note, file) =>
+        file.kind == FileKind.pdf &&
+        file.pages == null &&
+        store.fileAddedBy(note.id, file.hash) == null,
+  );
+
+  /// Writes down that the attached PDF [hash] of the Note [noteId], a
+  /// merged one included, has [pages] pages, and anew whether only a
+  /// computer reads it ([FileTexts.computerReads]); its name, type and
+  /// size stay (obf-1400). Whether it did: nothing is written for a file
+  /// not there, no PDF or counted already, for a number no page count is
+  /// read as, and on a Note that is not this Device's to change
+  /// ([SharedAreas.mayChange]).
+  bool setAttachmentPages(String noteId, String hash, int pages) {
+    if (pages < 0 || pages > _maxCount) return false;
+    final file = byId(noteId)?.attachments
+        .where((a) => a.hash == hash)
+        .firstOrNull;
+    if (file == null ||
+        file.kind != FileKind.pdf ||
+        file.pages != null ||
+        !store.mayChange(noteId)) {
+      return false;
+    }
+    final counted = Attachment(
+      hash: hash,
+      name: file.name,
+      mediaType: file.mediaType,
+      size: file.size,
+      pages: pages,
+      computer: FileTexts.computerReads(file.kind, file.size, pages),
+    );
+    store.append(noteId, NoteKeys.file(hash), counted.value);
+    return true;
+  }
+
+  /// The attached files not read yet that [wanted] takes, newest capture
+  /// first, on every Note not in the trash, merged ones included, that is
+  /// this Device's to change.
+  List<({String noteId, String hash})> _unreadFiles(
+    bool Function(Note note, Attachment file) wanted,
+  ) {
     bool waits(Note note, Attachment file) =>
-        file.kind.hasText &&
-        (computer || !file.computer) &&
+        wanted(note, file) &&
         !note.attachmentTexts.containsKey(file.hash) &&
         !note.removedAttachmentTexts.contains(file.hash);
     final waiting = [
       for (final note in _holding(NoteKeys.filePrefix))
-        if (note.textEditable && note.attachments.any((a) => waits(note, a)))
-          note,
+        if (note.attachments.any((a) => waits(note, a))) note,
     ];
     final changeable = _changeable([for (final note in waiting) note.id]);
     final notes = [
@@ -1348,6 +1405,115 @@ class Notes {
     }
     store.append(noteId, NoteKeys.file(hash), null);
     store.dropRemovedBlobs();
+  }
+
+  /// Whether this Device may move the attached file [hash] of the Note
+  /// [noteId], a merged one included, to the Note [intoId] (obf-1404):
+  /// two Notes, the file there, the first Note and the one it is merged
+  /// into not in the trash, the second in the lists, both this Device's to
+  /// change ([SharedAreas.mayChange]), and Hidden from AI and a Shared
+  /// Area not meeting, as for a Merge ([merge]). What the apps offer under
+  /// Move to another Note….
+  bool mayMoveAttachment(String noteId, String hash, String intoId) {
+    if (!_mayPassAttachment(noteId, hash, intoId)) return false;
+    try {
+      refuseHiddenMerge([noteId], intoId);
+    } on HiddenFromAiRefused {
+      return false;
+    }
+    return true;
+  }
+
+  /// [mayMoveAttachment] but for Hidden from AI.
+  bool _mayPassAttachment(String noteId, String hash, String intoId) {
+    if (noteId == intoId || _leaving(noteId, hash) == null) return false;
+    final into = byId(intoId);
+    return into != null &&
+        !into.isTrashed &&
+        !into.isMerged &&
+        store.mayChange(intoId);
+  }
+
+  /// Moves the attached file [hash] from the Note [noteId], a merged one
+  /// included, to the Note [intoId] (obf-1404), in one batch: the second
+  /// holds it, its name, type, size and pages as they read, before the
+  /// first lets it go, so its bytes always have a Note. One that holds the
+  /// file already keeps it as it is, and the first only lets it go.
+  ///
+  /// The text read out of the file stays in the first Note's text: nothing
+  /// there says which file a block came from or where it ends (obf-1234).
+  /// In the second the file waits to be read as one just attached, unless
+  /// it was read there before. Refused unless [mayMoveAttachment], with
+  /// [HiddenFromAiRefused] where Hidden from AI and a Shared Area would
+  /// meet.
+  void moveAttachment(String noteId, String hash, String intoId) {
+    _requireAttached(noteId, hash);
+    final file = _leaving(noteId, hash)?.file;
+    if (file == null || !_mayPassAttachment(noteId, hash, intoId)) {
+      throw StateError(
+        'the file $hash of $noteId may not be moved to $intoId here',
+      );
+    }
+    refuseHiddenMerge([noteId], intoId);
+    final held = byId(intoId)?.attachments.any((a) => a.hash == hash) ?? false;
+    store.batch(() {
+      if (!held) store.append(intoId, NoteKeys.file(hash), file.value);
+      store.append(noteId, NoteKeys.file(hash), null);
+    });
+  }
+
+  /// Makes a Note of the attached file [hash] of the Note [noteId], a
+  /// merged one included (obf-1404), and gives its id: a Plain Note
+  /// captured now without a text, filed where the Note lies (the one it is
+  /// merged into), Unsorted when that is, which takes the file as
+  /// [moveAttachment] moves it, in the same batch. The file waits to be
+  /// read, and its text becomes the Note's. It carries the Hidden from AI
+  /// mark when the Note, or the one it is merged into, carries one of its
+  /// own, as [splitToOwnNote]. Refused for a Note in the trash or merged
+  /// into one, and unless [mayRemoveAttachment].
+  String noteOfAttachment(String noteId, String hash) {
+    _requireAttached(noteId, hash);
+    final leaving = _leaving(noteId, hash);
+    if (leaving == null) {
+      throw StateError('the file $hash of $noteId may not leave it here');
+    }
+    final (:file, :shown) = leaving;
+    final hidden = {noteId, shown.id}.any(store.isMarkedHiddenFromAi);
+    return store.batch(() {
+      final made = capture('', place: shown.place).id;
+      store.append(made, NoteKeys.file(hash), file.value);
+      if (hidden) {
+        store.append(
+          HiddenFromAiKeys.of(made),
+          HiddenFromAiKeys.hidden,
+          HiddenFromAiKeys.on,
+        );
+      }
+      store.append(noteId, NoteKeys.file(hash), null);
+      return made;
+    });
+  }
+
+  /// The attached file [hash] of the Note [noteId] and the Note that shows
+  /// it, the one [noteId] is merged into or itself; null when it is not
+  /// there or may not leave: neither Note may be in the trash, and
+  /// [noteId] is this Device's to change.
+  ({Attachment file, Note shown})? _leaving(String noteId, String hash) {
+    final note = byId(noteId);
+    final file = note?.attachments.where((a) => a.hash == hash).firstOrNull;
+    final shown = switch (note?.mergedInto) {
+      final into? => byId(into),
+      null => note,
+    };
+    if (note == null ||
+        file == null ||
+        shown == null ||
+        note.isTrashed ||
+        shown.isTrashed ||
+        !store.mayChange(noteId)) {
+      return null;
+    }
+    return (file: file, shown: shown);
   }
 
   void _requireAttached(String noteId, String hash) {

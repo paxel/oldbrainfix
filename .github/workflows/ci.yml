@@ -42,17 +42,17 @@ permissions:
 
 jobs:
   vulns:
-    uses: paxel/gates/.github/workflows/vulns.yml@5933c5f4ec6466db19d5531f8fc34b34dbab698e # v1.6.1
+    uses: paxel/gates/.github/workflows/vulns.yml@ce6f8cab970bcdd591311f0f3e5010be75109695 # v1.7.0
 
   rust:
-    uses: paxel/gates/.github/workflows/rust.yml@5933c5f4ec6466db19d5531f8fc34b34dbab698e # v1.6.1
+    uses: paxel/gates/.github/workflows/rust.yml@ce6f8cab970bcdd591311f0f3e5010be75109695 # v1.7.0
     with:
       root: android/ocr
       # Measured on the phones only through the app; no floor of its own yet.
       coverage: ""
 
   dart:
-    uses: paxel/gates/.github/workflows/dart.yml@5933c5f4ec6466db19d5531f8fc34b34dbab698e # v1.6.1
+    uses: paxel/gates/.github/workflows/dart.yml@ce6f8cab970bcdd591311f0f3e5010be75109695 # v1.7.0
     with:
       packages: |
         flutter-app .
@@ -169,7 +169,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: paxel/gates
-          ref: 5933c5f4ec6466db19d5531f8fc34b34dbab698e # v1.6.1
+          ref: ce6f8cab970bcdd591311f0f3e5010be75109695 # v1.7.0
           path: .gates
           persist-credentials: false
       - name: System libraries (ALSA for the microphone, cmake for whisper.cpp, lavapipe for the guide's frames)
@@ -270,7 +270,7 @@ jobs:
         run: |
           cargo install cargo-llvm-cov --locked --version 0.9.1
           tool/coverage.sh rust-core rust-gui
-      - uses: paxel/gates/actions/ratchet@5933c5f4ec6466db19d5531f8fc34b34dbab698e # v1.6.1
+      - uses: paxel/gates/actions/ratchet@ce6f8cab970bcdd591311f0f3e5010be75109695 # v1.7.0
         with:
           parts: |
             rust-core
@@ -402,6 +402,6 @@ jobs:
 
   sonar:
     needs: [rust, dart, desktop-coverage, apk]
-    uses: paxel/gates/.github/workflows/sonar.yml@5933c5f4ec6466db19d5531f8fc34b34dbab698e # v1.6.1
+    uses: paxel/gates/.github/workflows/sonar.yml@ce6f8cab970bcdd591311f0f3e5010be75109695 # v1.7.0
     secrets:
-      sonar-token: ${{ secrets.SQ_TOKEN }}
+      sonar-token: ${{ secrets.SQ_TOKEN || secrets.SONAR_TOKEN }}

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -103,6 +104,12 @@ const _new130 = {
   'imports': ['imports-mail'],
 };
 
+/// The tips of 1.3.1's new things: never in [before070] either.
+const _new131 = {
+  // The ⋮ of an Attachment's row (obf-1401).
+  'area': ['attachment-menu'],
+};
+
 /// The tips [before070] names whose element left its screen since, so
 /// its screen has them no more: the Profile picture left the Agenda's
 /// bar for the Dashboard (obf-1276), and the capture "+" left the Agenda
@@ -197,6 +204,7 @@ void main() {
         _new120,
         _new121,
         _new130,
+        _new131,
       ]) {
         for (final MapEntry(key: screen, value: ids) in added.entries) {
           for (final id in ids) {
@@ -778,6 +786,38 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(SpotlightTip), findsNothing);
       expect(_seen(store, 'calendar'), {'calendar-agenda'});
+    });
+
+    testWidgets('a list of cards explains the ⋮ of an Attachment once, '
+        'however many rows show (obf-1401)', (tester) async {
+      store.starterSetOffered = true;
+      final notes = Notes(store);
+      for (final name in ['Plan.zip', 'Photos.zip']) {
+        notes.capture(
+          'Note with $name',
+          files: [NewFile(name: name, bytes: utf8.encode(name))],
+        );
+      }
+      seedSpotlights(store, firstStartDue: false);
+      markAllSpotlightsSeen(store);
+      store.removeLocalSetting(spotlightKey('area'));
+      markSpotlightsSeen(store, 'area', [
+        for (final item in spotlightManifest['area']!)
+          if (item.id != 'attachment-menu') item.id,
+      ]);
+      await start(tester);
+      await swipeToAreas(tester);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip(en.allNotesTitle));
+      await tester.pumpAndSettle();
+      expect(find.byTooltip(en.attachmentMenu('Plan.zip')), findsOneWidget);
+      expect(find.byTooltip(en.attachmentMenu('Photos.zip')), findsOneWidget);
+      expect(find.text(en.spotAttachmentMenu), findsOneWidget);
+      expect(find.text(en.spotDone), findsOneWidget);
+      expect(_seen(store, 'area'), contains('attachment-menu'));
+      await tester.tap(find.byKey(const ValueKey('spotNext')));
+      await tester.pumpAndSettle();
+      expect(find.byType(SpotlightTip), findsNothing);
     });
 
     testWidgets('the Note editor shows its new tips in place: Favourite, '

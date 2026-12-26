@@ -954,6 +954,9 @@ pub enum MailProblem {
 pub struct MailServerError {
     pub problem: MailProblem,
     pub message: String,
+    /// The server's own answer when it refused (obf-1399), as it sent
+    /// it; none when it said nothing or the failure was not its refusal.
+    pub said: Option<String>,
 }
 
 impl MailServerError {
@@ -961,8 +964,48 @@ impl MailServerError {
         MailServerError {
             problem,
             message: message.to_string(),
+            said: None,
         }
     }
+
+    /// A refusal of the server with what it `said` (obf-1399).
+    pub fn refused(problem: MailProblem, message: &str, said: &str) -> MailServerError {
+        MailServerError {
+            said: Some(said.to_string()),
+            ..MailServerError::new(problem, message)
+        }
+    }
+}
+
+/// The longest answer of a server the apps show (obf-1399).
+pub const MAIL_SAID_LENGTH: usize = 200;
+
+/// The answer `raw` of a server for the person to read (obf-1399), as
+/// the Dart core's `mailServerSaid`: one line without control
+/// characters, at most [`MAIL_SAID_LENGTH`] characters long; none when
+/// nothing is left, or when it holds `password`.
+pub fn mail_server_said(raw: Option<&str>, password: Option<&str>) -> Option<String> {
+    let spaced: String = raw?
+        .chars()
+        .map(|c| if c.is_ascii_control() { ' ' } else { c })
+        .collect();
+    let line = spaced
+        .split(' ')
+        .filter(|word| !word.is_empty())
+        .collect::<Vec<_>>()
+        .join(" ");
+    if line.is_empty() {
+        return None;
+    }
+    if password.is_some_and(|p| !p.is_empty() && line.contains(p)) {
+        return None;
+    }
+    if line.chars().count() <= MAIL_SAID_LENGTH {
+        return Some(line);
+    }
+    let mut cut: String = line.chars().take(MAIL_SAID_LENGTH - 1).collect();
+    cut.push('…');
+    Some(cut)
 }
 
 impl fmt::Display for MailServerError {
@@ -1107,6 +1150,9 @@ pub struct MailFetchSummary {
     /// Why the fetch did not run or ended early; none when it ran
     /// through.
     pub problem: Option<MailProblem>,
+    /// What the server answered when it refused the login or a command
+    /// (obf-1399), by [`mail_server_said`]; none otherwise.
+    pub said: Option<String>,
     /// Whether it was stopped, or its time ran out, before every Mail.
     pub stopped: bool,
 }
@@ -1175,6 +1221,9 @@ pub fn fetch_mail(
         Ok(()) => Ok(summary),
         Err(Broke::Server(e)) => {
             summary.problem = Some(e.problem);
+            if matches!(e.problem, MailProblem::Login | MailProblem::Server) {
+                summary.said = mail_server_said(e.said.as_deref(), setup.password.as_deref());
+            }
             Ok(summary)
         }
         Err(Broke::Store(e)) => Err(e),

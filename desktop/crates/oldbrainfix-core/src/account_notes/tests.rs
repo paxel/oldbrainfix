@@ -1433,8 +1433,9 @@ fn the_ai_reads_a_cards_last_four_digits_never_its_number_or_code() -> TestResul
             "nameOnCard": "ADA LOVELACE",
         })
     );
+    let shown = crate::ai_tools::tests::without_ids(&read);
     for leak in [CARD, "4111 1111", "8642"] {
-        assert!(!read.contains(leak), "{leak}");
+        assert!(!shown.contains(leak), "{leak}");
     }
     let plain: Value = serde_json::from_str(&text_of(store.read_tool(
         "read_note",

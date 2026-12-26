@@ -459,6 +459,8 @@ void main() {
     );
     final summary = await fetchMail(ann, trusting());
     expect((summary.taken, summary.problem), (0, MailProblem.login));
+    // The server's own sentence comes along (obf-1399).
+    expect(summary.said, contains('Invalid credentials'));
     expect(notes(), 0);
     expect(imap.commands.where((c) => c.startsWith('SELECT')), isEmpty);
   });

@@ -4464,4 +4464,4 @@ fn person_json(person: &PersonNote) -> Value {
 }
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;

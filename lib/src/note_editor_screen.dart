@@ -4029,9 +4029,11 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
           key: ValueKey('file:${file.hash}'),
           file: file,
           noteId: id,
+          onLeft: _fileLeft,
         ),
         AttachmentTextLater(
           file: file,
+          noteId: id,
           read: attachmentRead(texts, removedTexts, file.hash),
         ),
         ..._actionRow([
@@ -4066,6 +4068,14 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
         ]),
       ],
     ];
+  }
+
+  /// A file went to another Note by its row's menu (obf-1404): what is
+  /// typed is kept, and its row goes.
+  void _fileLeft() {
+    if (!mounted) return;
+    _saveText();
+    _reload();
   }
 
   /// Reads the file [hash] of the Note or Section [id] again (#267).

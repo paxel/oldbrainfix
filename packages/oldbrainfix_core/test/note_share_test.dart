@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 import 'package:test/test.dart';
 
@@ -125,6 +127,70 @@ void main() {
       expect(share.photos, ['p1']);
     },
   );
+
+  group('the attached files go along (obf-1402)', () {
+    late Store store;
+    late Notes notes;
+    setUp(() {
+      store = Store.inMemory();
+      notes = Notes(store);
+    });
+    tearDown(() => store.close());
+
+    NewFile file(String name, String bytes) =>
+        NewFile(name: name, bytes: Uint8List.fromList(bytes.codeUnits));
+    NoteShare shareOf(String id) => _share(notes.byId(id)!, notes.sections(id));
+
+    test("the Note's and then its Section's, in order", () {
+      final note = notes.capture(
+        'Lease',
+        files: [file('Lease.pdf', 'lease'), file('Bill.txt', 'bill')],
+      );
+      final other = notes.capture('Plan', files: [file('Plan.ods', 'plan')]);
+      notes
+        ..merge(other.id, note.id)
+        ..amend(note.id, 'Signed');
+      expect(notes.sections(note.id), hasLength(2));
+      final share = shareOf(note.id);
+      expect(
+        [for (final a in share.attachments) (a.hash, a.name, a.mediaType)],
+        [
+          (note.attachments[0].hash, 'Lease.pdf', 'application/pdf'),
+          (note.attachments[1].hash, 'Bill.txt', 'text/plain'),
+          (
+            other.attachments.single.hash,
+            'Plan.ods',
+            'application/vnd.oasis.opendocument.spreadsheet',
+          ),
+        ],
+      );
+    });
+
+    test("the same file once, named as the Note's own", () {
+      final note = notes.capture('Lease', files: [file('Lease.pdf', 'lease')]);
+      final other = notes.capture(
+        'Again',
+        files: [file('Copy.pdf', 'lease'), file('Plan.ods', 'plan')],
+      );
+      notes.merge(other.id, note.id);
+      expect(
+        [for (final a in shareOf(note.id).attachments) a.name],
+        ['Lease.pdf', 'Plan.ods'],
+      );
+    });
+
+    test('none of a Note without files', () {
+      expect(shareOf(notes.capture('Milk').id).attachments, isEmpty);
+    });
+
+    test('of a Note that holds only a file', () {
+      final note = notes.capture('', files: [file('Plan.ods', 'plan')]);
+      final share = shareOf(note.id);
+      expect(share.text, isEmpty);
+      expect(share.attachments, note.attachments);
+      expect(share.attachments, hasLength(1));
+    });
+  });
 
   group('a Checklist or Shopping List copies its Lines (#323)', () {
     late Store store;

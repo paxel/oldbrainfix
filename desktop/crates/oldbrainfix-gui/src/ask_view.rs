@@ -963,6 +963,7 @@ pub fn answer_share(text: &str) -> NoteShare {
         markdown: tasks,
         photos: Vec::new(),
         recordings: Vec::new(),
+        attachments: Vec::new(),
     }
 }
 
@@ -1139,16 +1140,36 @@ pub fn settings_card(
                      (id, label, hint): (&str, &str, &str),
                      password: bool| {
             ui.label(RichText::new(label).color(text));
-            let edit = ui.add(
-                crate::theme::field(ui, value)
-                    .id(Id::unique(("ask setting", id)))
-                    .hint_text(hint)
-                    .password(password)
-                    .text_color(text)
-                    .desired_width(ui.available_width().min(420.0)),
-            );
-            name_field(ui, &edit, label);
-            edit.changed()
+            let width = ui.available_width().min(420.0);
+            if !password {
+                let edit = ui.add(
+                    crate::theme::field(ui, value)
+                        .id(Id::unique(("ask setting", id)))
+                        .hint_text(hint)
+                        .text_color(text)
+                        .desired_width(width),
+                );
+                name_field(ui, &edit, label);
+                return edit.changed();
+            }
+            // A hidden one shows what is typed by the eye beside it
+            // (obf-1398).
+            let key = crate::covered::secret_key(ui, ("ask setting", id));
+            let open = crate::covered::secret_shown(ui.ctx(), key);
+            ui.horizontal(|ui| {
+                let edit = ui.add(
+                    crate::theme::field(ui, value)
+                        .id(Id::unique(("ask setting", id)))
+                        .hint_text(hint)
+                        .password(!open)
+                        .text_color(text)
+                        .desired_width(width),
+                );
+                name_field(ui, &edit, label);
+                crate::covered::eye(ui, t, key, open);
+                edit.changed()
+            })
+            .inner
         };
         if fields.protocol == Protocol::OpenAi {
             let hint = oldbrainfix_core::ask::OPENAI_URL;

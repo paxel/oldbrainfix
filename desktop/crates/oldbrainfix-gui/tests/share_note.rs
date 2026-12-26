@@ -5,7 +5,8 @@
 //! task list (#323) that pastes back as boxes, with HTML beside formatted text, or plain text through the
 //! window's clipboard when the system's cannot be reached; saving writes
 //! the Markdown file, plain text escaped, with its photos and recordings
-//! in a folder of its own beside it, under the phone's names. Copied and saved say nothing; a Note without words
+//! in a folder of its own beside it, under the phone's names, and its
+//! Attachments under their own (obf-1402). Copied and saved say nothing; a Note without words
 //! to copy is announced.
 
 // Tests may compute and slice freely; rust.yml of paxel/gates lints
@@ -22,7 +23,7 @@ use std::sync::Arc;
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
 use oldbrainfix_core::text_format;
-use oldbrainfix_core::{Checklists, Notes, OwnProfile, ShoppingLists, SigningKey, Store};
+use oldbrainfix_core::{Checklists, NewFile, Notes, OwnProfile, ShoppingLists, SigningKey, Store};
 use oldbrainfix_gui::media::{self, Clipboard};
 use oldbrainfix_gui::{App, Selection};
 
@@ -285,6 +286,168 @@ fn the_card_saves_markdown_with_its_photos_and_recordings_in_a_folder_of_its_own
         format!("Bread\n\n![{bread_name}](Bakery/{bread_name})\n")
     );
     assert_eq!(harness.state().notice(), None);
+    Ok(())
+}
+
+/// A file to attach, named `name`, holding `bytes`.
+fn file<'b>(name: &'b str, bytes: &'b [u8]) -> NewFile<'b> {
+    NewFile {
+        name,
+        media_type: "",
+        bytes,
+        pages: None,
+    }
+}
+
+/// Saves the only card's Note as "Flat.md" in `dir`; what the file holds,
+/// `None` when none was written, and what was announced.
+fn save_flat(
+    store: Arc<Store>,
+    dir: &std::path::Path,
+) -> Result<(Option<String>, Option<String>), Box<dyn std::error::Error>> {
+    let path = dir.join("Flat.md");
+    let mut app = App::new(store, "en");
+    let to = path.clone();
+    app.set_markdown_saver(Box::new(move |_, _| Some(to.clone())));
+    app.select(Selection::All);
+    let mut harness = window(app);
+    harness
+        .query_all_by_label_contains("More: ")
+        .last()
+        .ok_or("no ⋮")?
+        .click_accesskit();
+    harness.run();
+    share_menu(&mut harness)?;
+    click(&mut harness, "Save as Markdown…")?;
+    let notice = harness.state().notice().map(str::to_string);
+    Ok((std::fs::read_to_string(path).ok(), notice))
+}
+
+/// The names of the files in `folder`, sorted.
+fn names_in(folder: &std::path::Path) -> Result<Vec<String>, Box<dyn std::error::Error>> {
+    let mut names = std::fs::read_dir(folder)?
+        .map(|e| e.map(|e| e.file_name().to_string_lossy().into_owned()))
+        .collect::<std::io::Result<Vec<_>>>()?;
+    names.sort();
+    Ok(names)
+}
+
+#[test]
+fn a_notes_files_are_saved_beside_the_markdown_under_their_names() -> TestResult {
+    let store = store()?;
+    let photo = png()?;
+    let files = [file("Lease 2026.pdf", b"lease"), file("keys.txt", b"keys")];
+    let note = Notes::new(&store).capture_with_files(
+        "Flat",
+        None,
+        None,
+        std::slice::from_ref(&photo),
+        &[],
+        &files,
+    )?;
+    let dir = tempfile::tempdir()?;
+    let (written, notice) = save_flat(store, dir.path())?;
+    let folder = dir.path().join("Flat");
+    assert_eq!(std::fs::read(folder.join("Lease 2026.pdf"))?, b"lease");
+    assert_eq!(std::fs::read(folder.join("keys.txt"))?, b"keys");
+    let photo_name = format!("photo-{}.png", &note.photos[0][..12]);
+    let written = written.ok_or("no Markdown")?;
+    // After the photos and recordings, in their form.
+    let start = format!("Flat\n\n![{photo_name}](Flat/{photo_name})\n\n[");
+    assert!(written.starts_with(&start), "{written}");
+    assert!(
+        written.contains("\n\n[Lease 2026.pdf](Flat/Lease%202026.pdf)\n"),
+        "{written}"
+    );
+    assert!(
+        written.contains("\n\n[keys.txt](Flat/keys.txt)\n"),
+        "{written}"
+    );
+    assert_eq!(notice, None);
+    Ok(())
+}
+
+#[test]
+fn files_of_one_name_do_not_overwrite_each_other_nor_one_there_before() -> TestResult {
+    let store = store()?;
+    let files = [file("scan.pdf", b"one"), file("Scan.PDF", b"two")];
+    let note = Notes::new(&store).capture_with_files("Flat", None, None, &[], &[], &files)?;
+    let attached = &note.attachments;
+    assert_eq!(attached.len(), 2);
+    let dir = tempfile::tempdir()?;
+    save_flat(store.clone(), dir.path())?;
+    let folder = dir.path().join("Flat");
+    let bytes_of = |name: &str| -> &[u8] { if name == "scan.pdf" { b"one" } else { b"two" } };
+    let (first, second) = (&attached[0], &attached[1]);
+    let second_name = format!("{}-{}", &second.hash[..12], second.name);
+    assert_eq!(
+        std::fs::read(folder.join(&first.name))?,
+        bytes_of(&first.name)
+    );
+    assert_eq!(
+        std::fs::read(folder.join(&second_name))?,
+        bytes_of(&second.name)
+    );
+    // Saved again, they are the same two files.
+    save_flat(store.clone(), dir.path())?;
+    assert_eq!(names_in(&folder)?.len(), 2);
+    // Another file of that name lying in the folder stays as it is.
+    std::fs::write(folder.join(&first.name), b"the user's own")?;
+    save_flat(store, dir.path())?;
+    assert_eq!(std::fs::read(folder.join(&first.name))?, b"the user's own");
+    let first_name = format!("{}-{}", &first.hash[..12], first.name);
+    assert_eq!(
+        std::fs::read(folder.join(first_name))?,
+        bytes_of(&first.name)
+    );
+    Ok(())
+}
+
+#[test]
+fn a_note_of_one_file_alone_is_saved() -> TestResult {
+    let store = store()?;
+    let lease = [file("Lease.pdf", b"lease")];
+    Notes::new(&store).capture_with_files("", None, None, &[], &[], &lease)?;
+    let dir = tempfile::tempdir()?;
+    let (written, notice) = save_flat(store, dir.path())?;
+    assert_eq!(written.as_deref(), Some("[Lease.pdf](Flat/Lease.pdf)\n"));
+    assert_eq!(std::fs::read(dir.path().join("Flat/Lease.pdf"))?, b"lease");
+    assert_eq!(notice, None);
+    Ok(())
+}
+
+#[test]
+fn a_file_not_here_yet_stays_behind_and_the_rest_is_saved() -> TestResult {
+    let store = store()?;
+    let files = [file("Lease.pdf", b"lease"), file("keys.txt", b"keys")];
+    let note = Notes::new(&store).capture_with_files("Flat", None, None, &[], &[], &files)?;
+    let lease = note
+        .attachments
+        .iter()
+        .find(|a| a.name == "Lease.pdf")
+        .ok_or("the lease")?;
+    store.drop_blob("file", &lease.hash)?;
+    let dir = tempfile::tempdir()?;
+    let (written, notice) = save_flat(store, dir.path())?;
+    assert_eq!(
+        written.as_deref(),
+        Some("Flat\n\n[keys.txt](Flat/keys.txt)\n")
+    );
+    assert_eq!(names_in(&dir.path().join("Flat"))?, ["keys.txt"]);
+    assert_eq!(notice, None);
+    Ok(())
+}
+
+#[test]
+fn a_note_of_a_file_not_here_yet_is_announced_before_the_dialog() -> TestResult {
+    let store = store()?;
+    let lease = [file("Lease.pdf", b"lease")];
+    let note = Notes::new(&store).capture_with_files("", None, None, &[], &[], &lease)?;
+    store.drop_blob("file", &note.attachments[0].hash)?;
+    let dir = tempfile::tempdir()?;
+    let (written, notice) = save_flat(store, dir.path())?;
+    assert_eq!(written, None);
+    assert_eq!(notice.as_deref(), Some("The Note was not shared."));
     Ok(())
 }
 

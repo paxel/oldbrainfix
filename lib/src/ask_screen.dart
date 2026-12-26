@@ -208,7 +208,7 @@ class _Asked {
 enum _Phase { reading, consent, ready }
 
 /// Ask, from the Agenda's bar (#267, obf-1192, ADR 0063): the phone asks
-/// the provider entered on it under Settings ▸ Ask ▸ Provider directly,
+/// the provider entered under Provider, the gear in its bar, directly,
 /// and answers the model's read tools from its own Notes, nothing Hidden
 /// from AI among them; the answer links the Notes it came from, which
 /// open here. Before the first question to a provider the page names it

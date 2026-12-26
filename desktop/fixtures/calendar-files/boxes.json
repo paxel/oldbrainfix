@@ -1,0 +1,87 @@
+{
+  "notes": [
+    {
+      "id": "note:00000000000000000000000000000002",
+      "text": "Trip",
+      "shown": "Trip",
+      "visible": "Trip",
+      "boxes": []
+    },
+    {
+      "id": "note:00000000000000000000000000000003",
+      "text": "Later",
+      "shown": "Later",
+      "visible": "Later",
+      "boxes": []
+    },
+    {
+      "id": "note:00000000000000000000000000000004",
+      "text": "Pills",
+      "shown": "Pills",
+      "visible": "Pills",
+      "boxes": []
+    },
+    {
+      "id": "note:ics-1108e4f688e82596eb538c657b2f2e9c",
+      "text": "Flight",
+      "shown": "Flight",
+      "visible": "Flight",
+      "boxes": []
+    },
+    {
+      "id": "note:ics-7b31241002b00b19fe809a05c4161d2d",
+      "text": "Birthday of Ben",
+      "shown": "Birthday of Ben",
+      "visible": "Birthday of Ben",
+      "boxes": []
+    },
+    {
+      "id": "note:ics-9b238960ca126d496802bb889fb08fee",
+      "text": "No id",
+      "shown": "No id",
+      "visible": "No id",
+      "boxes": []
+    },
+    {
+      "id": "note:ics-acdf66d4ddc04f7cca2786dd1fbae581",
+      "text": "Zahnarzt Dr. Mü",
+      "shown": "Zahnarzt Dr. Mü",
+      "visible": "Zahnarzt Dr. Mü",
+      "boxes": []
+    },
+    {
+      "id": "note:ics-b65f8e4c331039b552fe4fe5c7b3d7d4",
+      "text": "Stand-up\nRoom 4, second floor\nBring the notes; and the coffee\nfrom C:\\coffee, the blue one ☐󠁳󠁦󠁡󠁩󠁿 milk",
+      "shown": "Stand-up\nRoom 4, second floor\nBring the notes; and the coffee\nfrom C:\\coffee, the blue one ☐ milk",
+      "visible": "Stand-up\nRoom 4, second floor\nBring the notes; and the coffee\nfrom C:\\coffee, the blue one ☐ milk",
+      "boxes": [
+        {
+          "id": "sfai",
+          "state": "open",
+          "starting": "open",
+          "start": 91,
+          "end": 92,
+          "sourceStart": 91,
+          "idStart": 92,
+          "sourceEnd": 97,
+          "last": null,
+          "history": []
+        }
+      ]
+    },
+    {
+      "id": "note:ics-c2d9fe2157eb5badfb12381a52a8d667",
+      "text": "Party\nBring cake; and tea",
+      "shown": "Party\nBring cake; and tea",
+      "visible": "Party\nBring cake; and tea",
+      "boxes": []
+    },
+    {
+      "id": "note:ics-ed9247da570b084ffaf31076e095c257",
+      "text": "Zahnarzt Dr. Mü",
+      "shown": "Zahnarzt Dr. Mü",
+      "visible": "Zahnarzt Dr. Mü",
+      "boxes": []
+    }
+  ]
+}

@@ -106,3 +106,57 @@ fn a_pdf_held_counts_its_pages_and_other_files_do_not() {
     let broken = HeldFile::new("Scan.PDF".into(), b"no pdf".to_vec());
     assert_eq!(broken.pages, None);
 }
+
+#[test]
+fn a_file_is_saved_under_its_name_or_the_word_with_its_ending() {
+    let t = L10n::new("en");
+    let named = |name: &str, media_type: &str| {
+        let value = format!(r#"{{"name":"{name}","type":"{media_type}"}}"#);
+        save_name(&t, &Attachment::read("abc", &value))
+    };
+    assert_eq!(named("Lease [2].pdf", "application/pdf"), "Lease [2].pdf");
+    assert_eq!(named("", "application/pdf"), "Attachment.pdf");
+    assert_eq!(named("", "text/plain"), "Attachment.txt");
+    assert_eq!(named("", "image/png"), "Attachment.png");
+    assert_eq!(named("", "text/calendar"), "Attachment.ics");
+    assert_eq!(named("", "text/vcard"), "Attachment.vcf");
+    assert_eq!(named("", "text/x-vcard"), "Attachment.vcf");
+    assert_eq!(named("", "application/x-unknown"), "Attachment");
+}
+
+#[test]
+fn a_vcard_is_told_by_its_type_or_its_names_ending() {
+    let file = |name: &str, media_type: &str| {
+        let value = format!(r#"{{"name":"{name}","size":4,"type":"{media_type}"}}"#);
+        oldbrainfix_core::Attachment::read("abc", &value)
+    };
+    for (name, media_type) in [
+        ("people.vcf", "application/octet-stream"),
+        ("PEOPLE.VCARD", ""),
+        ("people", "text/vcard"),
+        ("people", "text/x-vcard"),
+        ("people", "text/directory"),
+    ] {
+        let read = imports_as(&file(name, media_type));
+        assert_eq!(read, Some(ImportAs::People), "{name} {media_type}");
+    }
+    assert_eq!(imports_as(&file("milk.txt", "text/plain")), None);
+    assert_eq!(imports_as(&file("vcf", "")), None);
+}
+
+#[test]
+fn a_calendar_file_is_told_by_its_type_or_its_names_ending() {
+    let file = |name: &str, media_type: &str| {
+        let value = format!(r#"{{"name":"{name}","size":4,"type":"{media_type}"}}"#);
+        oldbrainfix_core::Attachment::read("abc", &value)
+    };
+    for (name, media_type) in [
+        ("invite.ics", "application/octet-stream"),
+        ("INVITE.ICS", ""),
+        ("invite", "text/calendar"),
+    ] {
+        let read = imports_as(&file(name, media_type));
+        assert_eq!(read, Some(ImportAs::Events), "{name} {media_type}");
+    }
+    assert_eq!(imports_as(&file("ics", "text/plain")), None);
+}

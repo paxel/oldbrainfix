@@ -1,29 +1,29 @@
+Anhänge können mehr. Jede Datei an einer Notiz hat ein eigenes ⋮: Mit einer App teilen gibt diese eine Datei an eine andere App, In andere Notiz verschieben … bringt sie dorthin, wo sie hingehört, und Eigene Notiz daraus machen gibt ihr eine eigene Notiz. Eine geteilte Notiz nimmt ihre Anhänge mit.
+
+Eine Kontaktdatei an einer Notiz hat Importieren …: Die App sagt, wie viele Kontakte sie enthält, fragt einmal, und jeder wird zu einer Person. Auch eine Kalenderdatei, etwa eine Einladung in einer Mail, hat Importieren …: Eine Vorschau listet ihre Termine, und jeder importierte wird zu einer Erinnerung.
+
+Das Handy liest den Text eines PDFs aus einer Mail mit bis zu zehn Seiten selbst. Bei einer größeren Datei liest Text jetzt lesen im Menü der Datei ihren Text auf Wunsch, sodass du sie ohne Computer durchsuchen kannst.
+
+Jedes Feld, das die Eingabe verbirgt, hat ein Auge, das sie anzeigt, etwa das Passwort des Postfachs und die Sperr-PIN. Lehnt der Mailserver die Anmeldung ab, zeigt die Seite Postfach seine eigene Antwort.
+
 Mails, die du an ein eigenes Postfach weiterleitest, kommen als Notizen in den Bereich „Mail“. Das Postfach richtest du einmal unter Importe, Mail ein, mit einem App-Passwort, wo dein Anbieter eines anbietet. Die Mails werden bei jedem Öffnen der App abgeholt, und Jetzt abholen holt sie sofort.
 
-Ein Widget auf dem Startbildschirm öffnet Bereich, Thema oder Notiz mit einem Tipp. Eines für etwas in einem gesperrten Bereich zeigt nur Gesperrt.
+Ein Widget auf dem Startbildschirm öffnet Bereich, Thema oder Notiz mit einem Tipp. Auch Fragen ist einen Tipp entfernt: Wähle Fragen im Widget „Erfassen“, oder füge es als Steuerelement hinzu.
 
-Fragen ist einen Tipp entfernt: Wähle Fragen im Widget „Erfassen“, oder füge es als Steuerelement hinzu. Auf der Seite Fragen wählen zwei Plaketten über der Frage das Modell und lassen Fragen deine Notizen ändern oder nur lesen, mit einem Tipp.
-
-Später kann länger warten. Unter Einstellungen, Agenda und Alarme bieten die Später-Zeiten Faul mit 1 Std., 2 Std. und 3 Std. und Depression mit 2 Std., 4 Std. und 8 Std., für eine Routine, die du auf später am Tag verschiebst.
-
-Persönlich austauschen ist eine Seite, aus deinem Profil und von der Seite einer Person: dein QR-Code über der Kamera, und wer zuerst scannt, beginnt. Zwei Geräte in einem Netz tauschen ihre Profile samt Bild, und ein Profil geht auch als AXT-Datei an andere.
-
-Gekoppelte Geräte synchronisieren etwa einmal pro Minute, während die App offen ist, und nur mit einem Gerät, das das Netz findet; über mobile Daten synchronisiert nur der geteilte Ordner. Die Seite Im Hintergrund zeigt jede Synchronisierung in einer eigenen Zeile, solange Daten fließen, benannt nach dem Gegenüber. Pausieren hält eine Synchronisierung, einen Import, das Lesen oder den Download des Sprachmodells an, und Fortsetzen macht dort weiter; Abbrechen stoppt nur diese Synchronisierung. Solange etwas läuft, dreht sich ein kleiner Ring am rechten Ende der Leiste, und ein Tippen darauf öffnet Im Hintergrund.
-
-Ein Datumsformat unter Einstellungen, Aussehen, schreibt Daten in Ziffern so, wie deine Region es tut, oder in einer gewählten Form, auf allen deinen Geräten.
-
-Das „+“ der Agenda ist zurück für eine neue Erinnerung, Routine oder Einheit, und ihre Tage klappen mit einem Tippen auf die Überschrift ein.
+Später kann länger warten: Unter Einstellungen, Agenda und Alarme bieten die Später-Zeiten bis zu 8 Std., für eine Routine, die du auf später am Tag verschiebst.
 
 Du bist weg? Pausieren… im Editor einer Routine hält sie an, bis zu einem Tag deiner Wahl oder bis Fortsetzen: kein Alarm, nichts in der Agenda, nichts Verpasst.
 
-Bankkonto hinzufügen… bei einer Person hält IBAN, BIC und Kontoinhaber eines Kontos fest. Karte hinzufügen… auf der Seite Finanzen legt eine Zahlungskarte ab, Kartennummer und Prüfnummer verdeckt, bis du das Auge tippst. Der Import eines Kontoauszugs behält jede Spalte.
+Persönlich austauschen ist eine Seite, aus deinem Profil und von der Seite einer Person: dein QR-Code über der Kamera, und wer zuerst scannt, beginnt.
 
-Einstellungen, Aussehen hat Erster Tag der Woche. Das Abhakfeld einer Strichliste zeigt seine letzten drei Wochen als Raster.
+Gekoppelte Geräte synchronisieren etwa einmal pro Minute, während die App offen ist. Die Seite Im Hintergrund zeigt jede Synchronisierung in einer eigenen Zeile, mit Pausieren und Fortsetzen, und ein kleiner Ring in der Leiste dreht sich, solange etwas läuft.
+
+Bankkonto hinzufügen… bei einer Person hält IBAN, BIC und Kontoinhaber eines Kontos fest. Karte hinzufügen… auf der Seite Finanzen legt eine Zahlungskarte ab, Kartennummer und Prüfnummer verdeckt, bis du das Auge tippst.
+
+Einstellungen, Aussehen hat ein Datumsformat und Erster Tag der Woche. Das Abhakfeld einer Strichliste zeigt seine letzten drei Wochen als Raster.
 
 Die Suche ist genauer: Tippe + oder -, um eine Art, einen Bereich, ein Thema oder ein #Wort zu zeigen oder auszulassen, etwa -bereich:Arbeit.
 
-Einkaufslisten: Neue Zeilen stehen auf Einmal, eine Plakette an der Liste ändert das. Zeilen auswählen stellt die Wiederkehr mehrerer Zeilen auf einmal ein. Keine heißt jetzt Manuell. Eine einfache Notiz, eine Checkliste oder eine Einkaufsliste lässt sich in eine Liste zusammenführen; ihre Zeilen werden Zeilen der Liste.
+Einkaufslisten: Neue Zeilen stehen auf Einmal, eine Plakette an der Liste ändert das. Eine einfache Notiz, eine Checkliste oder eine Einkaufsliste lässt sich in eine Liste zusammenführen; ihre Zeilen werden Zeilen der Liste. Jeder Abschnitt einer Notiz hat ein ⋮, um ihn zu löschen oder das Zusammenführen aufzuheben.
 
-Jeder Abschnitt einer Notiz hat ein ⋮, um ihn zu löschen oder das Zusammenführen aufzuheben. Unter Zusammenhänge änderst du eine Beziehung oder öffnest die andere Notiz. Die Karte einer Person zeigt die Strichlisten, mit denen ihr euch getroffen habt. Mit Änderungen kann Fragen jetzt auch Personen mit Adresse, Strichlisten, Listen und Zusammenhänge anlegen.
-
-Behoben: Jedes Handy liest den QR-Code des Profils, wie lang der Name auch ist. Der leere Raum unter den Leisten ist weg. Die kompakte Karte eines Zugangs zeigt seinen Einmalcode mit den verbleibenden Sekunden. Zwei Personen zu vereinen fragt, welches Bild bleibt. „Noch eine“ in der Agenda zeigt die neue Wahl sofort. Das Verlassen der App wartet nicht mehr auf Geräte, die nicht da sind. Bevor Fragen eine Notiz ändert, liest es sie, statt einen Namen zu erfinden.
+Behoben: Die PDF-Ansicht zoomt mit zwei Fingern und mit einem Doppeltipp. Die Meldungen von Fragen schicken dich zu Anbieter, dem Zahnrad oben in Fragen. Eine Textdatei in einer Mail behält ihren letzten Zeilenumbruch. Jedes Handy liest den QR-Code des Profils, wie lang der Name auch ist. „Noch eine“ in der Agenda zeigt die neue Wahl sofort. Das Verlassen der App wartet nicht mehr auf Geräte, die nicht da sind.

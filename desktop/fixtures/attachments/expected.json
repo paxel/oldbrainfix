@@ -1,5 +1,5 @@
 {
-  "now": "2026-01-02T10:00:55.000Z",
+  "now": "2026-01-02T10:01:47.000Z",
   "device": "65b60673d6ed884bf01c2c222d82ada0",
   "areas": [
     {
@@ -60,15 +60,6 @@
           "kind": "pdf"
         },
         {
-          "hash": "e745bc10bab62e45b77074b22a7d6cc19dcfd44c4fb1fe55c3529ce5227597b1",
-          "name": "notes.md",
-          "type": "text/markdown",
-          "size": 20,
-          "pages": null,
-          "computer": false,
-          "kind": "text"
-        },
-        {
           "hash": "20ee1e5148eb1ee683c98b7d94b32a41743bb02c10d1fc1ca63c595b62ccc125",
           "name": "plan.dwg",
           "type": "application/octet-stream",
@@ -100,7 +91,6 @@
       "removedAttachments": [],
       "removedAttachmentTexts": [
         "eaab03fbe06d497a2c9c0c5b6a51eca18fca153e674b3a86001f44b72e51527e",
-        "e745bc10bab62e45b77074b22a7d6cc19dcfd44c4fb1fe55c3529ce5227597b1",
         "347e8f631b8f267b90b104971601bf42f43ac0324464e02a8b55fcbd1f1e43c2"
       ],
       "aloneFile": null
@@ -142,6 +132,15 @@
           "pages": null,
           "computer": false,
           "kind": "odt"
+        },
+        {
+          "hash": "a9992dc9369f7d851e444df60a18b825b9445115974d92e8899577bb7c22ee8b",
+          "name": "Costs.xlsx",
+          "type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+          "size": 1283,
+          "pages": null,
+          "computer": false,
+          "kind": "xlsx"
         }
       ],
       "attachmentTexts": {},
@@ -181,20 +180,18 @@
       "removedPhotoTexts": [],
       "attachments": [
         {
-          "hash": "a9992dc9369f7d851e444df60a18b825b9445115974d92e8899577bb7c22ee8b",
-          "name": "Costs.xlsx",
-          "type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-          "size": 1283,
-          "pages": null,
-          "computer": false,
-          "kind": "xlsx"
+          "hash": "755d77657debc1ecbac9587143761fcdf864103237c66eb8f47ad89a640dd3cd",
+          "name": "Terms.pdf",
+          "type": "application/pdf",
+          "size": 14,
+          "pages": 11,
+          "computer": true,
+          "kind": "pdf"
         }
       ],
       "attachmentTexts": {},
       "removedAttachments": [],
-      "removedAttachmentTexts": [
-        "a9992dc9369f7d851e444df60a18b825b9445115974d92e8899577bb7c22ee8b"
-      ],
+      "removedAttachmentTexts": [],
       "aloneFile": null
     },
     {
@@ -330,9 +327,293 @@
       "removedAttachments": [],
       "removedAttachmentTexts": [],
       "aloneFile": null
+    },
+    {
+      "id": "note:00000000000000000000000000000008",
+      "text": "Your invoice",
+      "textFormat": "plain",
+      "textVersion": 1,
+      "textEditable": true,
+      "captured": "2026-01-01T10:00:56.000Z",
+      "context": {
+        "location": null,
+        "namedPlace": null,
+        "sourceApp": null,
+        "calendarEvents": [],
+        "bluetoothDevices": [],
+        "hasMore": false
+      },
+      "place": null,
+      "importance": "normal",
+      "trashed": null,
+      "mergedInto": null,
+      "spawned": false,
+      "photos": [],
+      "recordings": [],
+      "transcripts": {},
+      "photoTexts": {},
+      "removedPhotos": [],
+      "removedRecordings": [],
+      "removedTranscripts": [],
+      "removedPhotoTexts": [],
+      "attachments": [
+        {
+          "hash": "a52a85d94704b7b8a48ebcf79564607fa463f3f2d20e8e1f7da215ef86097047",
+          "name": "Invoice.pdf",
+          "type": "application/pdf",
+          "size": 16,
+          "pages": 3,
+          "computer": false,
+          "kind": "pdf"
+        },
+        {
+          "hash": "bf13de795c1fb114f45064d2d386ba141986666acde83e0310452283c5ac3c38",
+          "name": "Report.pdf",
+          "type": "application/pdf",
+          "size": 15,
+          "pages": null,
+          "computer": true,
+          "kind": "pdf"
+        }
+      ],
+      "attachmentTexts": {},
+      "removedAttachments": [],
+      "removedAttachmentTexts": [],
+      "aloneFile": null
+    },
+    {
+      "id": "note:00000000000000000000000000000009",
+      "text": "Boxes again",
+      "textFormat": "plain",
+      "textVersion": 1,
+      "textEditable": true,
+      "captured": "2026-01-01T10:01:09.000Z",
+      "context": {
+        "location": null,
+        "namedPlace": null,
+        "sourceApp": null,
+        "calendarEvents": [],
+        "bluetoothDevices": [],
+        "hasMore": false
+      },
+      "place": null,
+      "importance": "normal",
+      "trashed": null,
+      "mergedInto": null,
+      "spawned": false,
+      "photos": [],
+      "recordings": [],
+      "transcripts": {},
+      "photoTexts": {},
+      "removedPhotos": [],
+      "removedRecordings": [],
+      "removedTranscripts": [],
+      "removedPhotoTexts": []
+    },
+    {
+      "id": "note:0000000000000000000000000000000a",
+      "text": "",
+      "textFormat": "plain",
+      "textVersion": 1,
+      "textEditable": true,
+      "captured": "2026-01-01T10:01:15.000Z",
+      "context": {
+        "location": null,
+        "namedPlace": null,
+        "sourceApp": null,
+        "calendarEvents": [],
+        "bluetoothDevices": [],
+        "hasMore": false
+      },
+      "place": "area:00000000000000000000000000000001",
+      "importance": "normal",
+      "trashed": null,
+      "mergedInto": null,
+      "spawned": false,
+      "photos": [],
+      "recordings": [],
+      "transcripts": {},
+      "photoTexts": {},
+      "removedPhotos": [],
+      "removedRecordings": [],
+      "removedTranscripts": [],
+      "removedPhotoTexts": [],
+      "wordless": "file",
+      "attachments": [
+        {
+          "hash": "e745bc10bab62e45b77074b22a7d6cc19dcfd44c4fb1fe55c3529ce5227597b1",
+          "name": "notes.md",
+          "type": "text/markdown",
+          "size": 20,
+          "pages": null,
+          "computer": false,
+          "kind": "text"
+        }
+      ],
+      "attachmentTexts": {},
+      "removedAttachments": [],
+      "removedAttachmentTexts": [],
+      "aloneFile": "e745bc10bab62e45b77074b22a7d6cc19dcfd44c4fb1fe55c3529ce5227597b1",
+      "wordlessName": "notes.md"
+    },
+    {
+      "id": "note:0000000000000000000000000000000b",
+      "text": "Ticket",
+      "textFormat": "plain",
+      "textVersion": 1,
+      "textEditable": true,
+      "captured": "2026-01-01T10:01:22.000Z",
+      "context": {
+        "location": null,
+        "namedPlace": null,
+        "sourceApp": null,
+        "calendarEvents": [],
+        "bluetoothDevices": [],
+        "hasMore": false
+      },
+      "place": null,
+      "importance": "normal",
+      "trashed": null,
+      "mergedInto": "note:00000000000000000000000000000002",
+      "spawned": false,
+      "photos": [],
+      "recordings": [],
+      "transcripts": {},
+      "photoTexts": {},
+      "removedPhotos": [],
+      "removedRecordings": [],
+      "removedTranscripts": [],
+      "removedPhotoTexts": []
+    },
+    {
+      "id": "note:0000000000000000000000000000000c",
+      "text": "",
+      "textFormat": "plain",
+      "textVersion": 1,
+      "textEditable": true,
+      "captured": "2026-01-01T10:01:28.000Z",
+      "context": {
+        "location": null,
+        "namedPlace": null,
+        "sourceApp": null,
+        "calendarEvents": [],
+        "bluetoothDevices": [],
+        "hasMore": false
+      },
+      "place": "area:00000000000000000000000000000001",
+      "importance": "normal",
+      "trashed": null,
+      "mergedInto": null,
+      "spawned": false,
+      "photos": [],
+      "recordings": [],
+      "transcripts": {},
+      "photoTexts": {},
+      "removedPhotos": [],
+      "removedRecordings": [],
+      "removedTranscripts": [],
+      "removedPhotoTexts": [],
+      "wordless": "file",
+      "attachments": [
+        {
+          "hash": "1f696d3e849873332da9e350a4305d3fc11509cc5121dac90e4e61d2966ae0a2",
+          "name": "ticket.txt",
+          "type": "text/plain",
+          "size": 7,
+          "pages": null,
+          "computer": false,
+          "kind": "text"
+        }
+      ],
+      "attachmentTexts": {},
+      "removedAttachments": [],
+      "removedAttachmentTexts": [],
+      "aloneFile": "1f696d3e849873332da9e350a4305d3fc11509cc5121dac90e4e61d2966ae0a2",
+      "wordlessName": "ticket.txt"
+    },
+    {
+      "id": "note:0000000000000000000000000000000d",
+      "text": "Secret",
+      "textFormat": "plain",
+      "textVersion": 1,
+      "textEditable": true,
+      "captured": "2026-01-01T10:01:35.000Z",
+      "context": {
+        "location": null,
+        "namedPlace": null,
+        "sourceApp": null,
+        "calendarEvents": [],
+        "bluetoothDevices": [],
+        "hasMore": false
+      },
+      "place": null,
+      "importance": "normal",
+      "trashed": null,
+      "mergedInto": null,
+      "spawned": false,
+      "photos": [],
+      "recordings": [],
+      "transcripts": {},
+      "photoTexts": {},
+      "removedPhotos": [],
+      "removedRecordings": [],
+      "removedTranscripts": [],
+      "removedPhotoTexts": []
+    },
+    {
+      "id": "note:0000000000000000000000000000000e",
+      "text": "",
+      "textFormat": "plain",
+      "textVersion": 1,
+      "textEditable": true,
+      "captured": "2026-01-01T10:01:41.000Z",
+      "context": {
+        "location": null,
+        "namedPlace": null,
+        "sourceApp": null,
+        "calendarEvents": [],
+        "bluetoothDevices": [],
+        "hasMore": false
+      },
+      "place": null,
+      "importance": "normal",
+      "trashed": null,
+      "mergedInto": null,
+      "spawned": false,
+      "photos": [],
+      "recordings": [],
+      "transcripts": {},
+      "photoTexts": {},
+      "removedPhotos": [],
+      "removedRecordings": [],
+      "removedTranscripts": [],
+      "removedPhotoTexts": [],
+      "wordless": "file",
+      "attachments": [
+        {
+          "hash": "c21aaf9eb06631f7de40878e320bffbb8358a54d9fdaea27863fae0764a38590",
+          "name": "secret.txt",
+          "type": "text/plain",
+          "size": 10,
+          "pages": null,
+          "computer": false,
+          "kind": "text"
+        }
+      ],
+      "attachmentTexts": {},
+      "removedAttachments": [],
+      "removedAttachmentTexts": [],
+      "aloneFile": "c21aaf9eb06631f7de40878e320bffbb8358a54d9fdaea27863fae0764a38590",
+      "wordlessName": "secret.txt"
     }
   ],
   "all": [
+    "note:0000000000000000000000000000000e",
+    "note:0000000000000000000000000000000d",
+    "note:0000000000000000000000000000000c",
+    "note:0000000000000000000000000000000a",
+    "note:00000000000000000000000000000009",
+    "note:00000000000000000000000000000008",
     "note:00000000000000000000000000000005",
     "note:00000000000000000000000000000004",
     "note:00000000000000000000000000000003",
@@ -340,18 +621,30 @@
   ],
   "unsorted": [
     "note:00000000000000000000000000000003",
-    "note:00000000000000000000000000000005"
+    "note:00000000000000000000000000000005",
+    "note:00000000000000000000000000000008",
+    "note:00000000000000000000000000000009",
+    "note:0000000000000000000000000000000d",
+    "note:0000000000000000000000000000000e"
   ],
   "trashed": [
     "note:00000000000000000000000000000007"
   ],
   "inside": {
     "area:00000000000000000000000000000001": [
+      "note:0000000000000000000000000000000c",
+      "note:0000000000000000000000000000000a",
       "note:00000000000000000000000000000004",
       "note:00000000000000000000000000000002"
     ]
   },
   "sections": {
+    "note:0000000000000000000000000000000e": [],
+    "note:0000000000000000000000000000000d": [],
+    "note:0000000000000000000000000000000c": [],
+    "note:0000000000000000000000000000000a": [],
+    "note:00000000000000000000000000000009": [],
+    "note:00000000000000000000000000000008": [],
     "note:00000000000000000000000000000005": [
       {
         "id": "note:00000000000000000000000000000006",
@@ -397,7 +690,35 @@
     ],
     "note:00000000000000000000000000000004": [],
     "note:00000000000000000000000000000003": [],
-    "note:00000000000000000000000000000002": [],
+    "note:00000000000000000000000000000002": [
+      {
+        "id": "note:0000000000000000000000000000000b",
+        "noteId": "note:00000000000000000000000000000002",
+        "text": "Ticket",
+        "textFormat": "plain",
+        "textVersion": 1,
+        "textEditable": true,
+        "captured": "2026-01-01T10:01:22.000Z",
+        "context": {
+          "location": null,
+          "namedPlace": null,
+          "sourceApp": null,
+          "calendarEvents": [],
+          "bluetoothDevices": [],
+          "hasMore": false
+        },
+        "photos": [],
+        "recordings": [],
+        "transcripts": {},
+        "photoTexts": {},
+        "removedPhotos": [],
+        "removedRecordings": [],
+        "removedTranscripts": [],
+        "removedPhotoTexts": [],
+        "modified": null,
+        "editedBy": null
+      }
+    ],
     "note:00000000000000000000000000000007": []
   },
   "untranscribed": [],
@@ -406,16 +727,16 @@
     "note:00000000000000000000000000000002": [
       "file/eaab03fbe06d497a2c9c0c5b6a51eca18fca153e674b3a86001f44b72e51527e",
       "file/00d5228c923a31c458518926ae2f123193a2925bf0fe66ec0dcd719302c05060",
-      "file/e745bc10bab62e45b77074b22a7d6cc19dcfd44c4fb1fe55c3529ce5227597b1",
       "file/20ee1e5148eb1ee683c98b7d94b32a41743bb02c10d1fc1ca63c595b62ccc125",
       "file/347e8f631b8f267b90b104971601bf42f43ac0324464e02a8b55fcbd1f1e43c2",
       "file/cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
     ],
     "note:00000000000000000000000000000003": [
-      "file/65d1bb01f4bb8f88efaac5ccdd7dc0b8b347b077725d02da19332aff0d01dcc1"
+      "file/65d1bb01f4bb8f88efaac5ccdd7dc0b8b347b077725d02da19332aff0d01dcc1",
+      "file/a9992dc9369f7d851e444df60a18b825b9445115974d92e8899577bb7c22ee8b"
     ],
     "note:00000000000000000000000000000004": [
-      "file/a9992dc9369f7d851e444df60a18b825b9445115974d92e8899577bb7c22ee8b"
+      "file/755d77657debc1ecbac9587143761fcdf864103237c66eb8f47ad89a640dd3cd"
     ],
     "note:00000000000000000000000000000005": [
       "file/f5bf2db642f8f7bb0c39837e6fa8f70f7fb55f034e4e9c825847007d13fb35a4"
@@ -425,42 +746,259 @@
     ],
     "note:00000000000000000000000000000007": [
       "file/cba06b5736faf67e54b07b561eae94395e774c517a7d910a54369e1263ccfbd4"
+    ],
+    "note:00000000000000000000000000000008": [
+      "file/a52a85d94704b7b8a48ebcf79564607fa463f3f2d20e8e1f7da215ef86097047",
+      "file/bf13de795c1fb114f45064d2d386ba141986666acde83e0310452283c5ac3c38"
+    ],
+    "note:0000000000000000000000000000000a": [
+      "file/e745bc10bab62e45b77074b22a7d6cc19dcfd44c4fb1fe55c3529ce5227597b1"
+    ],
+    "note:0000000000000000000000000000000c": [
+      "file/1f696d3e849873332da9e350a4305d3fc11509cc5121dac90e4e61d2966ae0a2"
+    ],
+    "note:0000000000000000000000000000000e": [
+      "file/c21aaf9eb06631f7de40878e320bffbb8358a54d9fdaea27863fae0764a38590"
     ]
   },
   "shares": {
+    "note:0000000000000000000000000000000e": {
+      "html": null,
+      "photos": [],
+      "recordings": [],
+      "text": "",
+      "attachments": [
+        {
+          "hash": "c21aaf9eb06631f7de40878e320bffbb8358a54d9fdaea27863fae0764a38590",
+          "name": "secret.txt",
+          "type": "text/plain",
+          "size": 10,
+          "pages": null,
+          "computer": false,
+          "kind": "text"
+        }
+      ]
+    },
+    "note:0000000000000000000000000000000d": {
+      "html": null,
+      "photos": [],
+      "recordings": [],
+      "text": "Secret"
+    },
+    "note:0000000000000000000000000000000c": {
+      "html": null,
+      "photos": [],
+      "recordings": [],
+      "text": "",
+      "attachments": [
+        {
+          "hash": "1f696d3e849873332da9e350a4305d3fc11509cc5121dac90e4e61d2966ae0a2",
+          "name": "ticket.txt",
+          "type": "text/plain",
+          "size": 7,
+          "pages": null,
+          "computer": false,
+          "kind": "text"
+        }
+      ]
+    },
+    "note:0000000000000000000000000000000a": {
+      "html": null,
+      "photos": [],
+      "recordings": [],
+      "text": "",
+      "attachments": [
+        {
+          "hash": "e745bc10bab62e45b77074b22a7d6cc19dcfd44c4fb1fe55c3529ce5227597b1",
+          "name": "notes.md",
+          "type": "text/markdown",
+          "size": 20,
+          "pages": null,
+          "computer": false,
+          "kind": "text"
+        }
+      ]
+    },
+    "note:00000000000000000000000000000009": {
+      "html": null,
+      "photos": [],
+      "recordings": [],
+      "text": "Boxes again"
+    },
+    "note:00000000000000000000000000000008": {
+      "html": null,
+      "photos": [],
+      "recordings": [],
+      "text": "Your invoice",
+      "attachments": [
+        {
+          "hash": "a52a85d94704b7b8a48ebcf79564607fa463f3f2d20e8e1f7da215ef86097047",
+          "name": "Invoice.pdf",
+          "type": "application/pdf",
+          "size": 16,
+          "pages": 3,
+          "computer": false,
+          "kind": "pdf"
+        },
+        {
+          "hash": "bf13de795c1fb114f45064d2d386ba141986666acde83e0310452283c5ac3c38",
+          "name": "Report.pdf",
+          "type": "application/pdf",
+          "size": 15,
+          "pages": null,
+          "computer": true,
+          "kind": "pdf"
+        }
+      ]
+    },
     "note:00000000000000000000000000000005": {
       "html": null,
       "photos": [],
       "recordings": [],
-      "text": "Moving"
+      "text": "Moving",
+      "attachments": [
+        {
+          "hash": "f5bf2db642f8f7bb0c39837e6fa8f70f7fb55f034e4e9c825847007d13fb35a4",
+          "name": "boxes.csv",
+          "type": "text/csv",
+          "size": 8,
+          "pages": null,
+          "computer": false,
+          "kind": "text"
+        },
+        {
+          "hash": "c5438fd1551955a50d7d268278e4f0d9dce14fb42d58c1ed9095657cd77b7f39",
+          "name": "Plan.ods",
+          "type": "application/vnd.oasis.opendocument.spreadsheet",
+          "size": 135,
+          "pages": null,
+          "computer": false,
+          "kind": "ods"
+        }
+      ]
     },
     "note:00000000000000000000000000000004": {
       "html": null,
       "photos": [],
       "recordings": [],
-      "text": "Bills\n\n-----8<--------\n# Extracted text\nCosts\nRent\t950.5\n\n-----8<--------\n# Extracted text\nPower bill March"
+      "text": "Bills\n\n-----8<--------\n# Extracted text\nCosts\nRent\t950.5\n\n-----8<--------\n# Extracted text\nPower bill March",
+      "attachments": [
+        {
+          "hash": "755d77657debc1ecbac9587143761fcdf864103237c66eb8f47ad89a640dd3cd",
+          "name": "Terms.pdf",
+          "type": "application/pdf",
+          "size": 14,
+          "pages": 11,
+          "computer": true,
+          "kind": "pdf"
+        }
+      ]
     },
     "note:00000000000000000000000000000003": {
       "html": null,
       "photos": [],
       "recordings": [],
-      "text": "-----8<--------\n# Extracted text\nGrüße aus Bern  😀 ﬁ"
+      "text": "-----8<--------\n# Extracted text\nGrüße aus Bern  😀 ﬁ",
+      "attachments": [
+        {
+          "hash": "65d1bb01f4bb8f88efaac5ccdd7dc0b8b347b077725d02da19332aff0d01dcc1",
+          "name": "Brief.odt",
+          "type": "application/vnd.oasis.opendocument.text",
+          "size": 349,
+          "pages": null,
+          "computer": false,
+          "kind": "odt"
+        },
+        {
+          "hash": "a9992dc9369f7d851e444df60a18b825b9445115974d92e8899577bb7c22ee8b",
+          "name": "Costs.xlsx",
+          "type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+          "size": 1283,
+          "pages": null,
+          "computer": false,
+          "kind": "xlsx"
+        }
+      ]
     },
     "note:00000000000000000000000000000002": {
       "html": null,
       "photos": [],
       "recordings": [],
-      "text": "Lease\n\n-----8<--------\n# Extracted text\nRent due\n\n on the first\n\n-----8<--------\n# Extracted text\n# Notes\nKeys: 2"
+      "text": "Lease\n\n-----8<--------\n# Extracted text\nRent due\n\n on the first\n\n-----8<--------\n# Extracted text\n# Notes\nKeys: 2\n\n2026-01-01T10:01:22.000Z\nTicket",
+      "attachments": [
+        {
+          "hash": "eaab03fbe06d497a2c9c0c5b6a51eca18fca153e674b3a86001f44b72e51527e",
+          "name": "Lease.pdf",
+          "type": "application/pdf",
+          "size": 18,
+          "pages": 2,
+          "computer": false,
+          "kind": "pdf"
+        },
+        {
+          "hash": "00d5228c923a31c458518926ae2f123193a2925bf0fe66ec0dcd719302c05060",
+          "name": "Scan.pdf",
+          "type": "application/pdf",
+          "size": 15,
+          "pages": 40,
+          "computer": true,
+          "kind": "pdf"
+        },
+        {
+          "hash": "20ee1e5148eb1ee683c98b7d94b32a41743bb02c10d1fc1ca63c595b62ccc125",
+          "name": "plan.dwg",
+          "type": "application/octet-stream",
+          "size": 11,
+          "pages": null,
+          "computer": false,
+          "kind": "other"
+        },
+        {
+          "hash": "347e8f631b8f267b90b104971601bf42f43ac0324464e02a8b55fcbd1f1e43c2",
+          "name": "Empty.docx",
+          "type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+          "size": 149,
+          "pages": null,
+          "computer": false,
+          "kind": "docx"
+        },
+        {
+          "hash": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "name": "invfdp.exe",
+          "type": "application/x-thing",
+          "size": 0,
+          "pages": null,
+          "computer": false,
+          "kind": "other"
+        }
+      ]
     },
     "note:00000000000000000000000000000007": {
       "html": null,
       "photos": [],
       "recordings": [],
-      "text": "Old"
+      "text": "Old",
+      "attachments": [
+        {
+          "hash": "cba06b5736faf67e54b07b561eae94395e774c517a7d910a54369e1263ccfbd4",
+          "name": "old.txt",
+          "type": "text/plain",
+          "size": 3,
+          "pages": null,
+          "computer": false,
+          "kind": "text"
+        }
+      ]
     }
   },
   "search": {
     "": [
+      "note:0000000000000000000000000000000e",
+      "note:0000000000000000000000000000000d",
+      "note:0000000000000000000000000000000c",
+      "note:0000000000000000000000000000000a",
+      "note:00000000000000000000000000000009",
+      "note:00000000000000000000000000000008",
       "note:00000000000000000000000000000005",
       "note:00000000000000000000000000000004",
       "note:00000000000000000000000000000003",
@@ -476,6 +1014,12 @@
     "called": [],
     "loop": [],
     " e ": [
+      "note:0000000000000000000000000000000e",
+      "note:0000000000000000000000000000000d",
+      "note:0000000000000000000000000000000c",
+      "note:0000000000000000000000000000000a",
+      "note:00000000000000000000000000000009",
+      "note:00000000000000000000000000000008",
       "note:00000000000000000000000000000005",
       "note:00000000000000000000000000000004",
       "note:00000000000000000000000000000003",
@@ -489,6 +1033,8 @@
   },
   "searchWithin": {
     "area:00000000000000000000000000000001": [
+      "note:0000000000000000000000000000000c",
+      "note:0000000000000000000000000000000a",
       "note:00000000000000000000000000000004",
       "note:00000000000000000000000000000002"
     ]

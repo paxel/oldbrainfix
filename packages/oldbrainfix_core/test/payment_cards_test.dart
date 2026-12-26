@@ -266,7 +266,9 @@ void main() {
         'luhnValid': true,
         'nameOnCard': 'ADA LOVELACE',
       });
-      final text = jsonEncode(read);
+      // Without the ids: a random id's 32 hex digits may hold any four
+      // digits, the code among them, and that is no leak.
+      final text = jsonEncode(read).replaceAll(RegExp(r'[0-9a-f]{32,}'), '');
       for (final leak in [valid, '4111 1111', '8642']) {
         expect(text, isNot(contains(leak)), reason: leak);
       }

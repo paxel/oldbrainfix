@@ -61,6 +61,9 @@ pub const PLAY: char = '\u{e4cb}';
 pub const PASTE: char = '\u{e192}';
 pub const SEARCH: char = '\u{e567}';
 pub const PHOTO: char = '\u{e4b4}';
+/// `drive_file_move_outline`: an Attachment's Move to another Note…
+/// (obf-1404), as the phone's.
+pub const MOVE_FILE: char = '\u{e20a}';
 pub const FOLDER_OPEN: char = '\u{e2a4}';
 pub const PERSON: char = '\u{e491}';
 pub const MAIL_UNREAD: char = '\u{f1b6}';

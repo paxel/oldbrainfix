@@ -39,6 +39,8 @@ type TestResult = Result<(), Box<dyn std::error::Error>>;
 
 /// What no node of the window may ever show.
 const SECRET: &str = "s3cret-pass";
+/// What the fake server answers when it refuses (obf-1399).
+const SAID: &str = "[AUTH] Application-specific password required";
 
 fn mem() -> Result<Arc<Store>, Box<dyn std::error::Error>> {
     Ok(Arc::new(Store::in_memory(Box::new(Utc::now), || {
@@ -111,7 +113,7 @@ impl MailServer for Fake {
         assert_eq!(setup.password.as_deref(), Some(SECRET));
         self.0.opened.fetch_add(1, Ordering::SeqCst);
         match *self.0.refuse.lock().unwrap() {
-            Some(problem) => Err(MailServerError::new(problem, "refused")),
+            Some(problem) => Err(MailServerError::refused(problem, "refused", SAID)),
             None => Ok(()),
         }
     }
@@ -360,6 +362,29 @@ fn pop3_moves_the_port_and_imap_may_delete_what_it_fetched() -> TestResult {
 }
 
 #[test]
+fn the_eye_shows_the_password_typed_and_hides_it_again() -> TestResult {
+    let t = L10n::new("en");
+    let mut app = App::new(mem()?, "en");
+    app.open_mailbox();
+    let mut harness = window(app);
+    harness.run();
+    type_into(
+        &mut harness,
+        (Role::PasswordInput, t.mailbox_password()),
+        SECRET,
+    )?;
+    harness.run();
+    assert!(!anywhere(&harness, SECRET));
+    press(&mut harness, t.secret_show())?;
+    harness.run();
+    assert!(anywhere(&harness, SECRET));
+    press(&mut harness, t.secret_hide())?;
+    harness.run();
+    assert!(!anywhere(&harness, SECRET));
+    Ok(())
+}
+
+#[test]
 fn save_refused_says_so_and_keeps_nothing() -> TestResult {
     let t = L10n::new("en");
     let store = mem()?;
@@ -468,6 +493,9 @@ fn each_problem_of_the_server_is_a_sentence() -> TestResult {
         step_until(&mut harness, |h| {
             !h.state().fetching_mail() && shows(h, said)
         })?;
+        // The server's own answer stands under a refusal only (obf-1399).
+        let refusal = matches!(problem, MailProblem::Login | MailProblem::Server);
+        assert_eq!(shows(&harness, &t.mail_server_said(SAID)), refusal);
     }
     // The Mail stays for the next fetch.
     assert_eq!(mailbox.left(), 1);

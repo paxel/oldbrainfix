@@ -112,12 +112,20 @@ fn answer(session: &mut BufReader<Tls>, what: &str, login: bool) -> ServerResult
     if line.starts_with(b"+OK") {
         return Ok(());
     }
+    // What follows -ERR is the server's own sentence (obf-1399).
+    let text = String::from_utf8_lossy(&line);
+    let said = text.strip_prefix("-ERR").unwrap_or(&text);
     if login {
-        return Err(MailServerError::new(MailProblem::Login, "login refused"));
+        return Err(MailServerError::refused(
+            MailProblem::Login,
+            "login refused",
+            said,
+        ));
     }
-    Err(MailServerError::new(
+    Err(MailServerError::refused(
         MailProblem::Server,
         &format!("{what} refused"),
+        said,
     ))
 }
 

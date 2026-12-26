@@ -10,8 +10,8 @@ import 'look.dart';
 import 'page_bar.dart';
 import 'system_bars.dart';
 
-/// The provider this phone's Ask asks (obf-1192, ADR 0063), from Settings
-/// ▸ Ask ▸ Provider and from the Ask page while it cannot ask, as the
+/// The provider this phone's Ask asks (obf-1192, ADR 0063), from the
+/// gear in the Ask page's bar and from that page while it cannot ask, as the
 /// desktop's provider card in its AI settings: the protocol, the base
 /// URL of an OpenAI-compatible provider with its error under it, the
 /// model, the API key hidden as it is typed with a button that shows it,
