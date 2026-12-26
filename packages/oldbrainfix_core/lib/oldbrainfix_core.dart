@@ -27,6 +27,7 @@ export 'src/blobs.dart';
 export 'src/box_keys.dart';
 export 'src/boxes.dart';
 export 'src/bundle.dart';
+export 'src/calendar_files.dart';
 export 'src/calendar_mirror.dart';
 export 'src/changes_nudges.dart';
 export 'src/checklists.dart'

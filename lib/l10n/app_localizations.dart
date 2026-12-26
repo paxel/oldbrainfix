@@ -16939,6 +16939,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, =1{1 Reminder made.} other{{count} Reminders made.}}'**
   String attachmentImportedEvents(int count);
+
+  /// Reason beside an event the calendar file import skips (obf-1407): the event is cancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled'**
+  String get calendarSkipCancelled;
+
+  /// Reason beside an event the calendar file import skips (obf-1407): the event has no start.
+  ///
+  /// In en, this message translates to:
+  /// **'Has no date'**
+  String get calendarSkipNoStart;
+
+  /// Reason beside an event the calendar file import skips (obf-1407): the event has no title.
+  ///
+  /// In en, this message translates to:
+  /// **'Has no title'**
+  String get calendarSkipNoTitle;
+
+  /// Reason beside an event the calendar file import skips (obf-1407): its repetition has no rule in the app, or leaves out single dates.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeats in a way Old Brain Fix cannot repeat'**
+  String get calendarSkipRepetition;
+
+  /// Reason beside an event the calendar file import skips (obf-1407): a one-time event in the past, or a series with no date left.
+  ///
+  /// In en, this message translates to:
+  /// **'Is already over'**
+  String get calendarSkipPast;
+
+  /// Reason beside an event the calendar file import skips (obf-1407): it was imported before, or is the app's own.
+  ///
+  /// In en, this message translates to:
+  /// **'Is already here'**
+  String get calendarSkipAlready;
+
+  /// Line under an event in the calendar file import's preview (obf-1407) whose time is given for a named time zone: the app takes the time as written. {zone} is the zone's name from the file, like Europe/Berlin.
+  ///
+  /// In en, this message translates to:
+  /// **'Time as written for {zone}, not converted'**
+  String calendarEventZone(String zone);
+
+  /// Announcement when a calendar file attached to a Note cannot be read (obf-1407).
+  ///
+  /// In en, this message translates to:
+  /// **'The file is not a calendar file Old Brain Fix can read.'**
+  String get calendarNotRead;
 }
 
 class _AppLocalizationsDelegate

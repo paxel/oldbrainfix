@@ -89,6 +89,7 @@ use oldbrainfix_core::axt::profile::{
 };
 use oldbrainfix_core::backup;
 use oldbrainfix_core::bundle::BundleResult;
+use oldbrainfix_core::calendar_files::CalendarFiles;
 use oldbrainfix_core::cards::{self, CardOpened};
 use oldbrainfix_core::checklists::keys as checklist_keys;
 use oldbrainfix_core::findings::{self, Finding, FindingPart};
@@ -146,6 +147,7 @@ use crate::backup_view::{
 };
 use crate::backups;
 use crate::bank_account_view;
+use crate::calendar_preview::Preview;
 use crate::capture_choices::{self, CaptureChoices, Captured, Held, ListTitle, QuickNote};
 use crate::card_glance;
 use crate::card_occurrences::{self, CardOccurrence, OpenAsked};
@@ -1582,6 +1584,13 @@ enum Dialog {
         name: String,
         read: VCardsRead,
     },
+    /// "Import these events?" (obf-1407): what the attached calendar file
+    /// `hash` of the Note or Section `note` holds.
+    ImportEvents {
+        note: String,
+        hash: String,
+        preview: Preview,
+    },
     /// A custom Heads-up for the Routine editor (obf-1087): the number
     /// typed and its unit, days and weeks only on an all-day schedule.
     CustomHeadsUp {
@@ -2358,6 +2367,10 @@ enum Action {
         name: String,
         read: VCardsRead,
     },
+    /// Makes Notes with Reminders of the events of the calendar file with
+    /// this hash of the Note or Section with this id, once that was
+    /// answered Import (obf-1407).
+    ImportEvents(String, String),
     /// Asks for the Note the Attachment with this hash of the Note or
     /// Section with this id moves to (obf-1404).
     AskMoveAttachment(String, String),
@@ -6798,8 +6811,9 @@ impl App {
 
     /// Import… of the Attachment `hash` of the Note or Section `note`
     /// (obf-1405): asks once before it makes a Person of each contact it
-    /// holds; the file stays where it is. One without a contact, too large
-    /// or whose bytes are not here is announced.
+    /// holds, or a Reminder of each event to come, listed first (obf-1407);
+    /// the file stays where it is. One without a contact, that is no
+    /// calendar, too large or whose bytes are not here is announced.
     fn ask_import_attachment(&mut self, note: &str, hash: &str) {
         let t = self.t;
         let Some(file) = self.attachment(note, hash) else {
@@ -6809,8 +6823,12 @@ impl App {
             return;
         };
         let Some(bytes) = Notes::new(&self.store).file_bytes(hash) else {
+            let said = match kind {
+                ImportAs::People => t.vcards_failed(),
+                ImportAs::Events => t.desk_markdown_import_failed(),
+            };
             self.announce_failure(
-                t.vcards_failed(),
+                said,
                 t.import_failed_title(),
                 (t.file_not_here_cause(), t.file_not_here_fix()),
                 format!("file {hash}: its bytes are not on this computer yet"),
@@ -6833,6 +6851,56 @@ impl App {
                     read,
                 });
             }
+            ImportAs::Events => match CalendarFiles::new(&self.store).read(&bytes, &*self.wall) {
+                Ok(Some(events)) => {
+                    self.dialog = Some(Dialog::ImportEvents {
+                        note: note.to_string(),
+                        hash: hash.to_string(),
+                        preview: Preview::of(&t, &events),
+                    });
+                }
+                Ok(None) => self.notice = Some(t.calendar_not_read().to_string()),
+                Err(e) => {
+                    eprintln!("oldbrainfix: calendar file {hash}: {e}");
+                    self.notice = Some(t.calendar_not_read().to_string());
+                }
+            },
+        }
+    }
+
+    /// Imports the events of the calendar file `hash` of the Note or
+    /// Section `note` (obf-1407), each a Note with a Reminder beside it,
+    /// and says how many; the file stays where it is. From a Note window
+    /// the main window does it, as an Import of People.
+    fn import_events(&mut self, note: &str, hash: &str) {
+        if self.alone.is_some() {
+            let asked = Action::ImportEvents(note.to_string(), hash.to_string());
+            self.for_main.push(asked);
+            return;
+        }
+        let t = self.t;
+        let Some(bytes) = Notes::new(&self.store).file_bytes(hash) else {
+            self.announce_failure(
+                t.desk_markdown_import_failed(),
+                t.import_failed_title(),
+                (t.file_not_here_cause(), t.file_not_here_fix()),
+                format!("file {hash}: its bytes are not on this computer"),
+            );
+            return;
+        };
+        match CalendarFiles::new(&self.store).import_into(note, &bytes, &*self.wall) {
+            // Here meanwhile, by a sync, or over.
+            Ok(made) if made.is_empty() => {
+                self.notice = Some(t.attachment_import_no_events().to_string());
+            }
+            Ok(made) => self.notice = Some(t.attachment_imported_events(made.len() as i64)),
+            // Such as a Note trashed meanwhile.
+            Err(e) => self.announce_failure(
+                t.desk_markdown_import_failed(),
+                t.import_failed_title(),
+                (t.attachment_not_moved_cause(), t.nothing_lost_fix()),
+                format!("calendar file {hash}: {e}"),
+            ),
         }
     }
 
@@ -12510,6 +12578,12 @@ impl App {
                     self.dialog = None;
                 }
                 self.start_people(name, read);
+            }
+            Action::ImportEvents(note, hash) => {
+                if matches!(self.dialog, Some(Dialog::ImportEvents { .. })) {
+                    self.dialog = None;
+                }
+                self.import_events(&note, &hash);
             }
             Action::AskMoveAttachment(note, hash) => {
                 self.save_text()?;
@@ -26337,6 +26411,24 @@ impl App {
                         }
                     });
                 }
+                // An attached calendar file's events (obf-1407), the same;
+                // with none to import there is only Cancel.
+                Dialog::ImportEvents {
+                    note,
+                    hash,
+                    preview,
+                } => {
+                    title(ui, t.attachment_import_events_title());
+                    preview.show(ui, &t);
+                    dialog_box::buttons(ui, |ui| {
+                        cancel(ui, &t, actions);
+                        if preview.becoming > 0
+                            && theme::main_action(ui, true, t.statement_import())
+                        {
+                            actions.push(Action::ImportEvents(note.clone(), hash.clone()));
+                        }
+                    });
+                }
                 Dialog::CustomHeadsUp {
                     count,
                     unit,
@@ -35223,13 +35315,42 @@ fn file_action(act: FileAct, of: String, hash: String) -> Action {
 
 /// What the menu of the Attachment `file` of the Note or Section `of` may
 /// offer here: Import… for a file that can be imported, its bytes on this
-/// computer, in no Legacy space (obf-1405); and [`may_leave`].
+/// computer, in no Legacy space (obf-1405), a calendar file's only where
+/// Reminders may go beside it (obf-1407); and [`may_leave`].
 fn row_may(store: &Store, of: &str, file: &Attachment) -> RowMay {
+    let imports = match attachment_view::imports_as(file) {
+        Some(ImportAs::People) => true,
+        Some(ImportAs::Events) => may_import_events(store, of).unwrap_or(false),
+        None => false,
+    };
     RowMay {
-        import: attachment_view::imports_as(file).is_some()
+        import: imports
             && Notes::new(store).has_file(&file.hash)
             && store.is_legacy_space().is_ok_and(|legacy| !legacy),
         leave: may_leave(store, of, &file.hash),
+    }
+}
+
+/// Whether [`CalendarFiles::import_into`] takes a file of the Note or
+/// Section `of`: neither it nor the Note it is merged into is in the
+/// trash, and this Device may manage the Area.
+fn may_import_events(store: &Store, of: &str) -> oldbrainfix_core::Result<bool> {
+    let Some(note) = untrashed(store, of)? else {
+        return Ok(false);
+    };
+    store.may_manage(store.area_of(&note.id)?.as_deref())
+}
+
+/// The Note that shows the Note or Section `of`, the one it is merged into
+/// or itself; `None` when either is in the trash or gone.
+fn untrashed(store: &Store, of: &str) -> oldbrainfix_core::Result<Option<Note>> {
+    let notes = Notes::new(store);
+    let Some(note) = notes.by_id(of)?.filter(|n| !n.is_trashed()) else {
+        return Ok(None);
+    };
+    match note.merged_into.clone() {
+        Some(into) => Ok(notes.by_id(&into)?.filter(|n| !n.is_trashed())),
+        None => Ok(Some(note)),
     }
 }
 
@@ -35238,17 +35359,10 @@ fn row_may(store: &Store, of: &str, file: &Attachment) -> RowMay {
 /// the Note nor the one it is merged into is in the trash, and the store
 /// is no Legacy space. No where that cannot be read.
 fn may_leave(store: &Store, of: &str, hash: &str) -> bool {
-    let notes = Notes::new(store);
     let read = || -> oldbrainfix_core::Result<bool> {
-        let Some(note) = notes.by_id(of)?.filter(|n| !n.is_trashed()) else {
-            return Ok(false);
-        };
-        if let Some(into) = &note.merged_into
-            && notes.by_id(into)?.is_none_or(|n| n.is_trashed())
-        {
-            return Ok(false);
-        }
-        Ok(!store.is_legacy_space()? && notes.may_remove_attachment(of, hash)?)
+        Ok(untrashed(store, of)?.is_some()
+            && !store.is_legacy_space()?
+            && Notes::new(store).may_remove_attachment(of, hash)?)
     };
     read().unwrap_or(false)
 }

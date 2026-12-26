@@ -10892,4 +10892,32 @@ class AppLocalizationsDe extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get calendarSkipCancelled => 'Abgesagt';
+
+  @override
+  String get calendarSkipNoStart => 'Hat kein Datum';
+
+  @override
+  String get calendarSkipNoTitle => 'Hat keinen Titel';
+
+  @override
+  String get calendarSkipRepetition =>
+      'Wiederholt sich auf eine Art, die Old Brain Fix nicht wiederholen kann';
+
+  @override
+  String get calendarSkipPast => 'Ist schon vorbei';
+
+  @override
+  String get calendarSkipAlready => 'Ist schon da';
+
+  @override
+  String calendarEventZone(String zone) {
+    return 'Uhrzeit wie für $zone angegeben, nicht umgerechnet';
+  }
+
+  @override
+  String get calendarNotRead =>
+      'Die Datei ist keine Kalenderdatei, die Old Brain Fix lesen kann.';
 }

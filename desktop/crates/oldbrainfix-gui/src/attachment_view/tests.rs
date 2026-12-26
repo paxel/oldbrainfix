@@ -140,3 +140,20 @@ fn a_vcard_is_told_by_its_type_or_its_names_ending() {
     assert_eq!(imports_as(&file("milk.txt", "text/plain")), None);
     assert_eq!(imports_as(&file("vcf", "")), None);
 }
+
+#[test]
+fn a_calendar_file_is_told_by_its_type_or_its_names_ending() {
+    let file = |name: &str, media_type: &str| {
+        let value = format!(r#"{{"name":"{name}","size":4,"type":"{media_type}"}}"#);
+        oldbrainfix_core::Attachment::read("abc", &value)
+    };
+    for (name, media_type) in [
+        ("invite.ics", "application/octet-stream"),
+        ("INVITE.ICS", ""),
+        ("invite", "text/calendar"),
+    ] {
+        let read = imports_as(&file(name, media_type));
+        assert_eq!(read, Some(ImportAs::Events), "{name} {media_type}");
+    }
+    assert_eq!(imports_as(&file("ics", "text/plain")), None);
+}

@@ -6,7 +6,8 @@
 //! PDF page by page with its scans through the OCR, into the Note's text
 //! (obf-1234), read again into one more block, and the file removed on
 //! its own, asked once; its row's menu moves it to another Note or makes
-//! a Note of it (obf-1404), and imports the contacts of a vCard file
+//! a Note of it (obf-1404), imports the events of a calendar
+//! file (obf-1407) and the contacts of a vCard file
 //! (obf-1405). Driven headless by egui_kittest with a fake OCR
 //! and a fake opener.
 
@@ -1197,5 +1198,120 @@ fn a_contact_file_without_a_contact_is_announced() -> TestResult {
     pick(&mut harness, "Import…");
     assert_eq!(harness.state().notice(), Some("The file holds no contact."));
     assert!(PersonCards::new(&store).persons()?.is_empty());
+    Ok(())
+}
+
+/// Two events to come, the first in a named zone, and one over.
+const EVENTS: &[u8] = b"BEGIN:VCALENDAR\r\nVERSION:2.0\r\n\
+BEGIN:VEVENT\r\nUID:a\r\nSUMMARY:Dentist\r\n\
+DTSTART;TZID=Europe/Berlin:20261120T150000\r\nEND:VEVENT\r\n\
+BEGIN:VEVENT\r\nUID:b\r\nSUMMARY:Choir\r\n\
+DTSTART:20261118T190000\r\nRRULE:FREQ=WEEKLY\r\nEND:VEVENT\r\n\
+BEGIN:VEVENT\r\nUID:c\r\nSUMMARY:Garden party\r\n\
+DTSTART:20260801T150000\r\nEND:VEVENT\r\n\
+END:VCALENDAR\r\n";
+
+/// The Note "Invitation" with the calendar file "invite.ics" holding
+/// `bytes`.
+fn with_events(store: &Store, bytes: &[u8]) -> Result<Note, Box<dyn std::error::Error>> {
+    let file = NewFile {
+        name: "invite.ics",
+        media_type: "text/calendar",
+        bytes,
+        pages: None,
+    };
+    Ok(Notes::new(store).capture_with_files("Invitation", None, None, &[], &[], &[file])?)
+}
+
+/// Picks Import… in the menu of "invite.ics".
+fn ask_import_events(harness: &mut Harness<'_, App>) -> TestResult {
+    open_menu_of(harness, "invite.ics", true)?;
+    pick(harness, "Import…");
+    harness.run_steps(8);
+    Ok(())
+}
+
+#[test]
+fn only_a_calendar_files_menu_offers_its_import() -> TestResult {
+    let store = store()?;
+    with_milk(&store, "Shopping")?;
+    with_events(&store, EVENTS)?;
+    let opened = Opened::default();
+    let mut harness = window(store.clone(), Vec::new(), &opened);
+    open_file_menu(&mut harness, true)?;
+    assert!(!shows(&harness, "Import…"));
+    pick(&mut harness, "Open");
+    open_menu_of(&mut harness, "invite.ics", true)?;
+    assert!(shows(&harness, "Import…"));
+    Ok(())
+}
+
+#[test]
+fn a_calendar_files_events_show_before_they_become_reminders() -> TestResult {
+    let store = store()?;
+    let note = with_events(&store, EVENTS)?;
+    let opened = Opened::default();
+    let mut harness = window(store.clone(), Vec::new(), &opened);
+    ask_import_events(&mut harness)?;
+    for line in [
+        "Each becomes a Reminder.",
+        "Dentist",
+        "Once, Fri, 11/20/2026 · 15:00",
+        "Time as written for Europe/Berlin, not converted",
+        "Choir",
+        "Not imported",
+        "Garden party",
+        "Is already over",
+    ] {
+        assert!(shows(&harness, line), "{line}");
+    }
+    // Cancel makes nothing.
+    answer(&mut harness, "Cancel")?;
+    assert!(!shows(&harness, "Each becomes a Reminder."));
+    assert_eq!(notes(&store)?.len(), 1);
+
+    ask_import_events(&mut harness)?;
+    answer(&mut harness, "Import")?;
+    assert_eq!(harness.state().notice(), Some("2 Reminders made."));
+    assert!(!shows(&harness, "Each becomes a Reminder."));
+    let made: Vec<Note> = notes(&store)?
+        .into_iter()
+        .filter(|n| n.id != note.id)
+        .collect();
+    let mut titles: Vec<&str> = made.iter().map(|n| n.text.as_str()).collect();
+    titles.sort_unstable();
+    assert_eq!(titles, ["Choir", "Dentist"]);
+    for made in &made {
+        assert_eq!(Routines::new(&store).of_note(&made.id)?.len(), 1);
+    }
+    assert_eq!(files_of(&store, &note.id)?, ["invite.ics"]);
+
+    // Once more: all are here, and there is nothing to import.
+    ask_import_events(&mut harness)?;
+    assert!(shows(
+        &harness,
+        "The file holds no event that can be imported."
+    ));
+    assert!(shows(&harness, "Is already here"));
+    let import = harness.query_all_by_role_and_label(Role::Button, "Import");
+    assert_eq!(import.count(), 0);
+    answer(&mut harness, "Cancel")?;
+    assert_eq!(notes(&store)?.len(), 3);
+    Ok(())
+}
+
+#[test]
+fn a_file_that_is_no_calendar_is_announced() -> TestResult {
+    let store = store()?;
+    with_events(&store, b"no calendar")?;
+    let opened = Opened::default();
+    let mut harness = window(store.clone(), Vec::new(), &opened);
+    ask_import_events(&mut harness)?;
+    assert_eq!(
+        harness.state().notice(),
+        Some("The file is not a calendar file Old Brain Fix can read.")
+    );
+    assert!(!shows(&harness, "Not imported"));
+    assert_eq!(notes(&store)?.len(), 1);
     Ok(())
 }

@@ -1,0 +1,305 @@
+{
+  "calendarFiles": [
+    true,
+    true,
+    false,
+    false
+  ],
+  "steps": [
+    {
+      "entries": 50,
+      "events": [
+        {
+          "rule": "FREQ=WEEKLY;UNTIL=20261231T235900;BYDAY=MO",
+          "skip": null,
+          "start": "2026-06-01T09:00",
+          "text": "Stand-up\nRoom 4, second floor\nBring the notes; and the coffee\nfrom C:\\coffee, the blue one ☐ milk",
+          "title": "Stand-up",
+          "uid": "standup@google.com",
+          "zone": "Europe/Berlin"
+        },
+        {
+          "rule": "FREQ=YEARLY",
+          "skip": null,
+          "start": "1980-02-29",
+          "text": "Birthday of Ben",
+          "title": "Birthday of Ben",
+          "uid": "birthday@google.com",
+          "zone": null
+        },
+        {
+          "rule": null,
+          "skip": null,
+          "start": "2026-06-11T00:30",
+          "text": "Flight",
+          "title": "Flight",
+          "uid": "flight@google.com",
+          "zone": null
+        },
+        {
+          "rule": null,
+          "skip": "cancelled",
+          "start": "2026-06-11T11:00",
+          "text": "Called off",
+          "title": "Called off",
+          "uid": "off@google.com",
+          "zone": null
+        },
+        {
+          "rule": null,
+          "skip": "noStart",
+          "start": null,
+          "text": "No such day",
+          "title": "No such day",
+          "uid": "nostart@google.com",
+          "zone": null
+        },
+        {
+          "rule": null,
+          "skip": "noTitle",
+          "start": "2026-06-11T11:00",
+          "text": "",
+          "title": "",
+          "uid": "busy@google.com",
+          "zone": null
+        },
+        {
+          "rule": null,
+          "skip": "repetition",
+          "start": "2026-06-30T09:00",
+          "text": "Last working day",
+          "title": "Last working day",
+          "uid": "last@google.com",
+          "zone": null
+        },
+        {
+          "rule": "FREQ=WEEKLY;BYDAY=TU",
+          "skip": "repetition",
+          "start": "2026-06-02T10:00",
+          "text": "Team",
+          "title": "Team",
+          "uid": "team@google.com",
+          "zone": null
+        },
+        {
+          "rule": null,
+          "skip": "past",
+          "start": "2025-12-24",
+          "text": "Christmas Eve",
+          "title": "Christmas Eve",
+          "uid": "old@google.com",
+          "zone": null
+        }
+      ],
+      "file": "google.ics",
+      "made": [
+        "note:ics-b65f8e4c331039b552fe4fe5c7b3d7d4",
+        "note:ics-7b31241002b00b19fe809a05c4161d2d",
+        "note:ics-1108e4f688e82596eb538c657b2f2e9c"
+      ]
+    },
+    {
+      "entries": 50,
+      "events": [
+        {
+          "rule": "FREQ=WEEKLY;UNTIL=20261231T235900;BYDAY=MO",
+          "skip": "already",
+          "start": "2026-06-01T09:00",
+          "text": "Stand-up\nRoom 4, second floor\nBring the notes; and the coffee\nfrom C:\\coffee, the blue one ☐ milk",
+          "title": "Stand-up",
+          "uid": "standup@google.com",
+          "zone": "Europe/Berlin"
+        },
+        {
+          "rule": "FREQ=YEARLY",
+          "skip": "already",
+          "start": "1980-02-29",
+          "text": "Birthday of Ben",
+          "title": "Birthday of Ben",
+          "uid": "birthday@google.com",
+          "zone": null
+        },
+        {
+          "rule": null,
+          "skip": "already",
+          "start": "2026-06-11T00:30",
+          "text": "Flight",
+          "title": "Flight",
+          "uid": "flight@google.com",
+          "zone": null
+        },
+        {
+          "rule": null,
+          "skip": "cancelled",
+          "start": "2026-06-11T11:00",
+          "text": "Called off",
+          "title": "Called off",
+          "uid": "off@google.com",
+          "zone": null
+        },
+        {
+          "rule": null,
+          "skip": "noStart",
+          "start": null,
+          "text": "No such day",
+          "title": "No such day",
+          "uid": "nostart@google.com",
+          "zone": null
+        },
+        {
+          "rule": null,
+          "skip": "noTitle",
+          "start": "2026-06-11T11:00",
+          "text": "",
+          "title": "",
+          "uid": "busy@google.com",
+          "zone": null
+        },
+        {
+          "rule": null,
+          "skip": "repetition",
+          "start": "2026-06-30T09:00",
+          "text": "Last working day",
+          "title": "Last working day",
+          "uid": "last@google.com",
+          "zone": null
+        },
+        {
+          "rule": "FREQ=WEEKLY;BYDAY=TU",
+          "skip": "repetition",
+          "start": "2026-06-02T10:00",
+          "text": "Team",
+          "title": "Team",
+          "uid": "team@google.com",
+          "zone": null
+        },
+        {
+          "rule": null,
+          "skip": "past",
+          "start": "2025-12-24",
+          "text": "Christmas Eve",
+          "title": "Christmas Eve",
+          "uid": "old@google.com",
+          "zone": null
+        }
+      ],
+      "file": "google.ics",
+      "made": []
+    },
+    {
+      "entries": 69,
+      "events": [
+        {
+          "rule": "FREQ=MONTHLY;INTERVAL=2;BYDAY=1TU;WKST=SU",
+          "skip": null,
+          "start": "2026-06-02T14:00",
+          "text": "Zahnarzt Dr. Mü",
+          "title": "Zahnarzt Dr. Mü",
+          "uid": "040000008200E00074C5B7101A82E008",
+          "zone": "(UTC+01:00) Berlin; Bern"
+        },
+        {
+          "rule": null,
+          "skip": null,
+          "start": "2026-06-03T08:00",
+          "text": "No id",
+          "title": "No id",
+          "uid": "",
+          "zone": null
+        },
+        {
+          "rule": null,
+          "skip": "already",
+          "start": "2026-06-03T08:00",
+          "text": "No id",
+          "title": "No id",
+          "uid": "",
+          "zone": null
+        }
+      ],
+      "file": "outlook.ics",
+      "made": [
+        "note:ics-acdf66d4ddc04f7cca2786dd1fbae581",
+        "note:ics-9b238960ca126d496802bb889fb08fee"
+      ]
+    },
+    {
+      "entries": 82,
+      "events": [
+        {
+          "rule": "FREQ=MONTHLY;INTERVAL=2;BYDAY=1TU;WKST=SU",
+          "skip": null,
+          "start": "2026-06-02T14:00",
+          "text": "Zahnarzt Dr. Mü",
+          "title": "Zahnarzt Dr. Mü",
+          "uid": "040000008200E00074C5B7101A82E008",
+          "zone": "(UTC+01:00) Berlin; Bern"
+        },
+        {
+          "rule": null,
+          "skip": "already",
+          "start": "2026-06-03T08:00",
+          "text": "No id",
+          "title": "No id",
+          "uid": "",
+          "zone": null
+        },
+        {
+          "rule": null,
+          "skip": "already",
+          "start": "2026-06-03T08:00",
+          "text": "No id",
+          "title": "No id",
+          "uid": "",
+          "zone": null
+        }
+      ],
+      "file": "outlook.ics",
+      "made": [
+        "note:ics-ed9247da570b084ffaf31076e095c257"
+      ]
+    },
+    {
+      "entries": 92,
+      "events": [
+        {
+          "rule": "FREQ=DAILY",
+          "skip": "already",
+          "start": "2026-01-01T08:00",
+          "text": "Pills",
+          "title": "Pills",
+          "uid": "routine:00000000000000000000000000000005-0800@oldbrainfix",
+          "zone": null
+        },
+        {
+          "rule": "FREQ=DAILY",
+          "skip": "already",
+          "start": "2026-01-01T20:00",
+          "text": "Pills",
+          "title": "Pills",
+          "uid": "routine:00000000000000000000000000000005-2000@oldbrainfix",
+          "zone": null
+        },
+        {
+          "rule": null,
+          "skip": null,
+          "start": "2026-06-06T19:00",
+          "text": "Party\nBring cake; and tea",
+          "title": "Party",
+          "uid": "routine:gone-1900@oldbrainfix",
+          "zone": null
+        }
+      ],
+      "file": "own.ics",
+      "made": [
+        "note:ics-c2d9fe2157eb5badfb12381a52a8d667"
+      ]
+    },
+    {
+      "entries": 92,
+      "events": null,
+      "file": "no-calendar.ics",
+      "made": []
+    }
+  ]
+}

@@ -10,6 +10,7 @@ import '../l10n/app_localizations.dart';
 import 'announcements.dart';
 import 'attachment_reader.dart';
 import 'bundle_platform.dart';
+import 'calendar_import_screen.dart' show importCalendarBytes;
 import 'contacts_platform.dart' show isVcardFile;
 import 'failure_dialog.dart';
 import 'file_platform.dart';
@@ -278,13 +279,13 @@ List<PopupMenuEntry<VoidCallback>> attachmentMenu(
         () => unawaited(readAttachmentNow(context, noteId, file.hash)),
       ),
     if (own &&
-        attachmentImportOf(file) != null &&
+        _mayImport(notes, noteId, file) &&
         notes.store.hasFile(file.hash))
       item(
         'file-import',
         Icons.file_download_outlined,
         t.attachmentImport,
-        () => unawaited(importAttachment(context, notes, file)),
+        () => unawaited(importAttachment(context, notes, file, noteId)),
       ),
     if (own && _mayLeave(notes, noteId, file.hash)) ...[
       item(
@@ -310,22 +311,53 @@ List<PopupMenuEntry<VoidCallback>> attachmentMenu(
 enum AttachmentImport {
   /// Persons, of a contact file (obf-1405).
   people,
+
+  /// Reminders, of a calendar file (obf-1407).
+  events,
 }
 
 /// What [file] can be imported as, by its name and type, or null: a
-/// contact file by the test the vCard Import has ([isVcardFile]).
+/// contact file by the test the vCard Import has ([isVcardFile]), a
+/// calendar file by the core's ([CalendarFiles.isCalendarFile]).
 AttachmentImport? attachmentImportOf(Attachment file) {
   final asPicked = DeviceFile(path: '', name: file.name, type: file.mediaType);
   if (isVcardFile(asPicked)) return AttachmentImport.people;
+  if (CalendarFiles.isCalendarFile(file.name, file.mediaType)) {
+    return AttachmentImport.events;
+  }
   return null;
 }
 
-/// Import… (obf-1405): runs the Import that takes [file] of [notes] on
-/// its bytes, after it asked; the Attachment stays on its Note.
+/// Whether [file] of the Note [noteId] can be imported here. Events go
+/// where the Note lies, a merged one standing for the one it went into:
+/// not from the trash, nor where this Device may make no Reminder.
+bool _mayImport(Notes notes, String noteId, Attachment file) {
+  switch (attachmentImportOf(file)) {
+    case AttachmentImport.people:
+      return true;
+    case AttachmentImport.events:
+      final note = notes.byId(noteId);
+      final holder = switch (note?.mergedInto) {
+        final into? => notes.byId(into),
+        null => note,
+      };
+      final store = notes.store;
+      return holder != null &&
+          !holder.isTrashed &&
+          !(note?.isTrashed ?? true) &&
+          store.mayManage(store.areaOf(holder.id));
+    case null:
+      return false;
+  }
+}
+
+/// Import… (obf-1405, obf-1407): runs the Import that takes [file] of [notes] on
+/// its bytes, after it asked; the Attachment stays on its Note [noteId].
 Future<void> importAttachment(
   BuildContext context,
   Notes notes,
   Attachment file,
+  String noteId,
 ) async {
   final bytes = notes.fileBytes(file.hash);
   // The menu offers it only while the bytes are here.
@@ -333,6 +365,8 @@ Future<void> importAttachment(
   switch (attachmentImportOf(file)) {
     case AttachmentImport.people:
       await importVcardBytes(context, notes.store, bytes, file.name);
+    case AttachmentImport.events:
+      await importCalendarBytes(context, notes.store, noteId, bytes);
     case null:
       return;
   }

@@ -3827,6 +3827,26 @@ final _scenarios = <Scenario>[
         ..addAll({'door': door, 'cat': cat});
     },
   ),
+  (
+    name: 'calendar-files',
+    about:
+        'Importing calendar files (obf-1407, ADR 0006): Notes "Trip" in an '
+        'Area "Work" and "Later", Unsorted, and a Routine "Pills" twice a '
+        'day. Trip imports a Google export (a weekly series in a named zone '
+        'that ends in UTC, with its place and description; an all-day '
+        'birthday every year; a time in UTC that is the next day here; and '
+        'one each called off, without a start, without a title, repeating '
+        'by a rule the app has none for, with a date left out, and over), '
+        'then the same again, which adds nothing. Later imports an Outlook '
+        'invitation of lines ending in LF, a quoted zone and a letter cut '
+        'by a fold, with an event without an id and one twice; then, with '
+        "the first one's Note in the trash, the same again, which brings "
+        "that one back as a new Note. The app's own export, Pills and a "
+        'party long gone from here, brings the party. '
+        '`calendar_files.json` holds what each file reads as and the Notes '
+        'each import made; the files are in `inputs/`.',
+    build: _calendarFiles,
+  ),
 ];
 
 /// The bytes of an `.m4a` as a sound of one's own holds them (obf-1258):
@@ -8530,6 +8550,202 @@ Uint8List _windows1252(String text) => Uint8List.fromList([
     else
       throw ArgumentError.value(text, 'text', 'not Windows-1252'),
 ]);
+
+/// The inputs of the `calendar-files` scenario, by name; `own.ics`,
+/// the app's own export, is added while it is built.
+final _calendarInputs = <String, Uint8List>{
+  'google.ics': _bytesOf(
+    [
+      'BEGIN:VCALENDAR',
+      'PRODID:-//Google Inc//Google Calendar 70.9054//EN',
+      'VERSION:2.0',
+      'METHOD:PUBLISH',
+      'BEGIN:VTIMEZONE',
+      'TZID:Europe/Berlin',
+      'BEGIN:DAYLIGHT',
+      'DTSTART:19700329T020000',
+      'RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=-1SU',
+      'END:DAYLIGHT',
+      'END:VTIMEZONE',
+      'BEGIN:VEVENT',
+      'DTSTART;TZID=Europe/Berlin:20260601T090000',
+      'DTEND;TZID=Europe/Berlin:20260601T093000',
+      'RRULE:FREQ=WEEKLY;BYDAY=MO;UNTIL=20261231T225959Z',
+      'UID:standup@google.com',
+      r'DESCRIPTION:Bring the notes\; and the coffee\nfrom C:\\coffee\, th',
+      ' e blue one ☐ milk',
+      r'LOCATION:Room 4\, second floor',
+      'STATUS:CONFIRMED',
+      'SUMMARY:Stand-up',
+      'BEGIN:VALARM',
+      'ACTION:DISPLAY',
+      'DESCRIPTION:This is an event reminder',
+      'TRIGGER:-P0DT0H30M0S',
+      'END:VALARM',
+      'END:VEVENT',
+      'BEGIN:VEVENT',
+      'DTSTART;VALUE=DATE:19800229',
+      'DTEND;VALUE=DATE:19800301',
+      'RRULE:FREQ=YEARLY',
+      'UID:birthday@google.com',
+      'SUMMARY:Birthday of Ben',
+      'END:VEVENT',
+      'BEGIN:VEVENT',
+      'DTSTART:20260610T223000Z',
+      'UID:flight@google.com',
+      'SUMMARY:Flight',
+      'END:VEVENT',
+      'BEGIN:VEVENT',
+      'DTSTART:20260611T090000Z',
+      'UID:off@google.com',
+      'STATUS:CANCELLED',
+      'SUMMARY:Called off',
+      'END:VEVENT',
+      'BEGIN:VEVENT',
+      'UID:nostart@google.com',
+      'DTSTART:20260231T090000',
+      'SUMMARY:No such day',
+      'END:VEVENT',
+      'BEGIN:VEVENT',
+      'UID:busy@google.com',
+      'DTSTART:20260611T090000Z',
+      'END:VEVENT',
+      'BEGIN:VEVENT',
+      'UID:last@google.com',
+      'DTSTART:20260630T090000',
+      'RRULE:FREQ=MONTHLY;BYDAY=MO,TU,WE,TH,FR;BYSETPOS=-1',
+      'SUMMARY:Last working day',
+      'END:VEVENT',
+      'BEGIN:VEVENT',
+      'UID:team@google.com',
+      'DTSTART:20260602T100000',
+      'RRULE:FREQ=WEEKLY;BYDAY=TU',
+      'EXDATE:20260609T100000',
+      'SUMMARY:Team',
+      'END:VEVENT',
+      'BEGIN:VEVENT',
+      'UID:old@google.com',
+      'DTSTART;VALUE=DATE:20251224',
+      'SUMMARY:Christmas Eve',
+      'END:VEVENT',
+      'END:VCALENDAR',
+      '',
+    ].join('\r\n'),
+  ),
+  'outlook.ics': Uint8List.fromList([
+    ...utf8.encode(
+      [
+        'BEGIN:VCALENDAR',
+        'METHOD:REQUEST',
+        'BEGIN:VEVENT',
+        'dtstart;tzid="(UTC+01:00) Berlin; Bern":20260602T140000',
+        'SUMMARY;LANGUAGE=de-DE:Zahn\n\tarzt Dr. M',
+      ].join('\n'),
+    ),
+    // An umlaut cut in two by a fold.
+    0xc3, 0x0a, 0x20, 0xbc, 0x0a,
+    ...utf8.encode(
+      [
+        'UID:040000008200E0\n 0074C5B7101A82E008',
+        'RRULE:FREQ=MONTHLY;INTERVAL=2;BYDAY=1TU;WKST=SU',
+        'END:VEVENT',
+        'BEGIN:VEVENT',
+        'DTSTART:20260603T080000',
+        'SUMMARY:No id',
+        'END:VEVENT',
+        'BEGIN:VEVENT',
+        'DTSTART:20260603T080000',
+        'SUMMARY:No id',
+        'END:VEVENT',
+        'END:VCALENDAR',
+        '',
+      ].join('\n'),
+    ),
+  ]),
+  'no-calendar.ics': _bytesOf('Buy milk\n'),
+};
+
+/// What the `calendar-files` scenario read and did (obf-1407).
+final _calendarReads = <String, Object?>{};
+
+/// The `calendar-files` scenario (obf-1407): what [_scenarios] says of
+/// it.
+void _calendarFiles(Store store) {
+  final notes = Notes(store);
+  final routines = Routines(store);
+  final files = CalendarFiles(store);
+  final work = Places(store).addArea('Work').id;
+  final trip = notes.capture('Trip', place: work).id;
+  final later = notes.capture('Later').id;
+  final pills = routines.create(
+    'Pills',
+    Schedule(
+      start: Day(2026, 1, 1),
+      times: [_at(8), _at(20)],
+      rule: Recurrence.parse('FREQ=DAILY'),
+    ),
+  );
+  _calendarInputs['own.ics'] = _bytesOf(
+    writeIcs([
+      ...routineEvents(pills, 'Pills'),
+      CalendarEvent(
+        uid: 'routine:gone-1900@oldbrainfix',
+        summary: 'Party',
+        description: 'Party\nBring cake; and tea',
+        start: Occurrence(Day(2026, 6, 6), _at(19)),
+      ),
+    ], stamp: DateTime.utc(2026, 1, 1)),
+  );
+  final steps = <Map<String, Object?>>[];
+  List<String> step(String file, String note) {
+    final bytes = _calendarInputs[file];
+    if (bytes == null) throw StateError('no input $file');
+    final events = files.read(bytes, wallClock: _europe);
+    final made = files.importInto(note, bytes, wallClock: _europe);
+    steps.add({
+      'entries': store.allEntries().length,
+      'events': events == null
+          ? null
+          : [
+              for (final e in events)
+                {
+                  'rule': e.rule?.format(),
+                  'skip': e.skip?.name,
+                  'start': e.start?.key,
+                  'text': e.text,
+                  'title': e.title,
+                  'uid': e.uid,
+                  'zone': e.zone,
+                },
+            ],
+      'file': file,
+      'made': made,
+    });
+    return made;
+  }
+
+  step('google.ics', trip);
+  step('google.ics', trip);
+  final dentist = step('outlook.ics', later).first;
+  routines.trashNote(dentist);
+  step('outlook.ics', later);
+  step('own.ics', trip);
+  step('no-calendar.ics', trip);
+  _calendarReads
+    ..clear()
+    ..addAll({
+      'calendarFiles': [
+        for (final (name, type) in const [
+          ('Trip.ICS', 'application/octet-stream'),
+          ('invite', 'Text/Calendar; method=REQUEST'),
+          ('ics', 'application/octet-stream'),
+          ('trip.ics.pdf', 'application/pdf'),
+        ])
+          CalendarFiles.isCalendarFile(name, type),
+      ],
+      'steps': steps,
+    });
+}
 
 /// The inputs of the `account-statements` scenario, by name.
 final _statementInputs = <String, Uint8List>{
@@ -23689,6 +23905,15 @@ Future<void> main(List<String> args) async {
         _write(
           File('${out.path}/account_categories.json'),
           '${_json.convert(_categoriesForeign(store, out))}\n',
+        );
+      }
+      if (scenario.name == 'calendar-files') {
+        for (final MapEntry(:key, :value) in _calendarInputs.entries) {
+          _writeBytes(File('${out.path}/inputs/$key'), value);
+        }
+        _write(
+          File('${out.path}/calendar_files.json'),
+          '${_json.convert(_calendarReads)}\n',
         );
       }
       if (scenario.name == 'account-statements') {

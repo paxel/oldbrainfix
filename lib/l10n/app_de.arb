@@ -2814,5 +2814,13 @@
   "attachmentImportEventsBecome": "Jeder wird zu einer Erinnerung.",
   "attachmentImportEventsSkipped": "Nicht importiert",
   "attachmentImportNoEvents": "Die Datei enthält keinen Termin, der sich importieren lässt.",
-  "attachmentImportedEvents": "{count, plural, =1{1 Erinnerung angelegt.} other{{count} Erinnerungen angelegt.}}"
+  "attachmentImportedEvents": "{count, plural, =1{1 Erinnerung angelegt.} other{{count} Erinnerungen angelegt.}}",
+  "calendarSkipCancelled": "Abgesagt",
+  "calendarSkipNoStart": "Hat kein Datum",
+  "calendarSkipNoTitle": "Hat keinen Titel",
+  "calendarSkipRepetition": "Wiederholt sich auf eine Art, die Old Brain Fix nicht wiederholen kann",
+  "calendarSkipPast": "Ist schon vorbei",
+  "calendarSkipAlready": "Ist schon da",
+  "calendarEventZone": "Uhrzeit wie für {zone} angegeben, nicht umgerechnet",
+  "calendarNotRead": "Die Datei ist keine Kalenderdatei, die Old Brain Fix lesen kann."
 }

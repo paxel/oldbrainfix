@@ -5737,5 +5737,21 @@
   "attachmentImportNoEvents": "The file holds no event that can be imported.",
   "@attachmentImportNoEvents": {"description": "Announcement or line when a calendar file attached to a Note holds nothing to import (obf-1407)."},
   "attachmentImportedEvents": "{count, plural, =1{1 Reminder made.} other{{count} Reminders made.}}",
-  "@attachmentImportedEvents": {"description": "Announcement after a calendar file attached to a Note was imported (obf-1407). {count} is the number of Reminders made.", "placeholders": {"count": {"type": "int"}}}
+  "@attachmentImportedEvents": {"description": "Announcement after a calendar file attached to a Note was imported (obf-1407). {count} is the number of Reminders made.", "placeholders": {"count": {"type": "int"}}},
+  "calendarSkipCancelled": "Cancelled",
+  "@calendarSkipCancelled": {"description": "Reason beside an event the calendar file import skips (obf-1407): the event is cancelled."},
+  "calendarSkipNoStart": "Has no date",
+  "@calendarSkipNoStart": {"description": "Reason beside an event the calendar file import skips (obf-1407): the event has no start."},
+  "calendarSkipNoTitle": "Has no title",
+  "@calendarSkipNoTitle": {"description": "Reason beside an event the calendar file import skips (obf-1407): the event has no title."},
+  "calendarSkipRepetition": "Repeats in a way Old Brain Fix cannot repeat",
+  "@calendarSkipRepetition": {"description": "Reason beside an event the calendar file import skips (obf-1407): its repetition has no rule in the app, or leaves out single dates."},
+  "calendarSkipPast": "Is already over",
+  "@calendarSkipPast": {"description": "Reason beside an event the calendar file import skips (obf-1407): a one-time event in the past, or a series with no date left."},
+  "calendarSkipAlready": "Is already here",
+  "@calendarSkipAlready": {"description": "Reason beside an event the calendar file import skips (obf-1407): it was imported before, or is the app's own."},
+  "calendarEventZone": "Time as written for {zone}, not converted",
+  "@calendarEventZone": {"description": "Line under an event in the calendar file import's preview (obf-1407) whose time is given for a named time zone: the app takes the time as written. {zone} is the zone's name from the file, like Europe/Berlin.", "placeholders": {"zone": {"type": "String"}}},
+  "calendarNotRead": "The file is not a calendar file Old Brain Fix can read.",
+  "@calendarNotRead": {"description": "Announcement when a calendar file attached to a Note cannot be read (obf-1407)."}
 }

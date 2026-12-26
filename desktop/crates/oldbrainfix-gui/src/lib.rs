@@ -36,6 +36,7 @@ pub mod background;
 pub mod backup_view;
 pub mod backups;
 pub mod bank_account_view;
+pub mod calendar_preview;
 pub mod capture_choices;
 pub mod card_glance;
 pub mod card_occurrences;

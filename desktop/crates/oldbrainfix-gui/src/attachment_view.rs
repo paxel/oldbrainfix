@@ -9,6 +9,7 @@
 use std::path::Path;
 
 use egui::{Id, RichText, Role, Sense, Ui, WidgetInfo};
+use oldbrainfix_core::calendar_files::is_calendar_file;
 use oldbrainfix_core::file_text::{self, FileKind};
 use oldbrainfix_core::notes::MAX_FILE_BYTES;
 use oldbrainfix_core::{Attachment, NewFile, pdf};
@@ -270,10 +271,14 @@ pub enum FileAct {
 pub enum ImportAs {
     /// A vCard file: each of its cards a Person (obf-1405).
     People,
+    /// A calendar file: each of its events to come a Note with a Reminder
+    /// (obf-1407).
+    Events,
 }
 
-/// What `file` can be imported as, by its type or its name's ending, as
-/// the phone tells a vCard shared to it; `None` for any other file.
+/// What `file` can be imported as, by its type or its name's ending: a
+/// vCard as the phone tells one shared to it, a calendar file as the core
+/// does ([`is_calendar_file`]); `None` for any other file.
 pub fn imports_as(file: &Attachment) -> Option<ImportAs> {
     let media_type = file.media_type.to_lowercase();
     let name = file.name.to_lowercase();
@@ -282,13 +287,16 @@ pub fn imports_as(file: &Attachment) -> Option<ImportAs> {
         "text/vcard" | "text/x-vcard" | "text/directory"
     ) || name.ends_with(".vcf")
         || name.ends_with(".vcard");
-    vcard.then_some(ImportAs::People)
+    if vcard {
+        return Some(ImportAs::People);
+    }
+    is_calendar_file(&file.name, &file.media_type).then_some(ImportAs::Events)
 }
 
 /// Which entries a row's menu has beside Open and Save as….
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct RowMay {
-    /// Import… (obf-1405).
+    /// Import… (obf-1405, obf-1407).
     pub import: bool,
     /// Those that take the file off its Note (obf-1404).
     pub leave: bool,

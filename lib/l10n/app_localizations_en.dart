@@ -10779,4 +10779,32 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get calendarSkipCancelled => 'Cancelled';
+
+  @override
+  String get calendarSkipNoStart => 'Has no date';
+
+  @override
+  String get calendarSkipNoTitle => 'Has no title';
+
+  @override
+  String get calendarSkipRepetition =>
+      'Repeats in a way Old Brain Fix cannot repeat';
+
+  @override
+  String get calendarSkipPast => 'Is already over';
+
+  @override
+  String get calendarSkipAlready => 'Is already here';
+
+  @override
+  String calendarEventZone(String zone) {
+    return 'Time as written for $zone, not converted';
+  }
+
+  @override
+  String get calendarNotRead =>
+      'The file is not a calendar file Old Brain Fix can read.';
 }

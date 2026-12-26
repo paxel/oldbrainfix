@@ -11,6 +11,7 @@ import 'package:oldbrainfix/src/announcements.dart';
 import 'package:oldbrainfix/src/app.dart';
 import 'package:oldbrainfix/src/attachment_reader.dart';
 import 'package:oldbrainfix/src/attachment_views.dart';
+import 'package:oldbrainfix/src/calendar_import_screen.dart';
 import 'package:oldbrainfix/src/capture_screen.dart';
 import 'package:oldbrainfix/src/file_platform.dart';
 import 'package:oldbrainfix/src/l10n.dart';
@@ -19,6 +20,7 @@ import 'package:oldbrainfix/src/note_card.dart';
 import 'package:oldbrainfix/src/note_editor_screen.dart';
 import 'package:oldbrainfix/src/people_cards.dart';
 import 'package:oldbrainfix/src/photo_platform.dart';
+import 'package:oldbrainfix/src/schedule_text.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import 'bundle_test.dart' show FakeBundles;
@@ -906,6 +908,169 @@ void main() {
     expect(announcements.visible, 'The file holds no contact.');
     expect(PersonCards(store).persons(), isEmpty);
     expect(notes.byId(id)!.attachments.single.hash, hash);
+  });
+
+  /// A calendar file with a dentist's appointment to come, written for
+  /// Berlin, and a fair that is over.
+  final calendar = [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'BEGIN:VEVENT',
+    'UID:dentist@example.org',
+    'DTSTART;TZID=Europe/Berlin:20261201T140000',
+    'SUMMARY:Dentist',
+    'END:VEVENT',
+    'BEGIN:VEVENT',
+    'UID:fair@example.org',
+    'DTSTART;VALUE=DATE:20200101',
+    'SUMMARY:Fair',
+    'END:VEVENT',
+    'END:VCALENDAR',
+    '',
+  ].join('\r\n');
+
+  /// A Note 'Invitation' in [place] holding the calendar file [text].
+  ({String id, String hash}) withEvents(
+    String text, {
+    String name = 'dates.ics',
+    String type = '',
+    String? place,
+  }) {
+    final note = notes.capture(
+      'Invitation',
+      place: place,
+      files: [NewFile(name: name, bytes: bytesOf(text), mediaType: type)],
+    );
+    return (id: note.id, hash: note.attachments.single.hash);
+  }
+
+  testWidgets('Import… is offered for a calendar file by its ending or its '
+      'type, but not in the trash (obf-1407)', (tester) async {
+    final ending = withEvents(calendar).id;
+    final typed = withEvents(calendar, name: 'dates', type: 'text/calendar').id;
+    final trashed = withEvents(calendar).id;
+    notes.trash(trashed);
+    final reader = AttachmentReader(
+      notes: notes,
+      files: files,
+      ocr: ocr,
+      spare: () => dir,
+    );
+    addTearDown(reader.dispose);
+    for (final (id, offered) in [
+      (ending, true),
+      (typed, true),
+      (trashed, false),
+    ]) {
+      late List<PopupMenuEntry<VoidCallback>> menu;
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: appLocalizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: AttachmentReaderScope(
+            reader: reader,
+            child: Builder(
+              builder: (context) {
+                menu = attachmentMenu(
+                  context,
+                  notes,
+                  notes.byId(id)!.attachments.single,
+                  id,
+                );
+                return const SizedBox.shrink();
+              },
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        menu.any((entry) => entry.key == const ValueKey('file-import')),
+        offered,
+      );
+    }
+  });
+
+  testWidgets('Import… on a calendar file shows what becomes a Reminder and '
+      'what does not and why; Cancel makes nothing, Import makes them where '
+      'the Note lies, and once here nothing is left to import '
+      '(obf-1407)', (tester) async {
+    final home = Places(store).addArea('Home').id;
+    final (:id, :hash) = withEvents(calendar, place: home);
+    await allNotes(tester);
+    Future<void> open() async {
+      await tap(tester, key('file-menu:$hash'));
+      await tap(tester, key('file-import'));
+      expect(find.byType(CalendarImportScreen), findsOneWidget);
+    }
+
+    final t = lookupAppLocalizations(const Locale('en'));
+    final when = Schedule(start: Day(2026, 12, 1), times: [ClockTime(14, 0)]);
+    await open();
+    expect(find.text('Import these events?'), findsOneWidget);
+    expect(find.text('Each becomes a Reminder.'), findsOneWidget);
+    expect(find.text('Dentist'), findsOneWidget);
+    expect(find.text(scheduleText(t, 'en', when)), findsOneWidget);
+    expect(
+      find.text('Time as written for Europe/Berlin, not converted'),
+      findsOneWidget,
+    );
+    expect(find.text('Not imported'), findsOneWidget);
+    expect(find.text('Fair'), findsOneWidget);
+    expect(find.text('Is already over'), findsOneWidget);
+    await tap(tester, key('events-cancel'));
+    expect(find.byType(CalendarImportScreen), findsNothing);
+    expect(notes.all().map((note) => note.id), [id]);
+    expect(announcements.visible, isNull);
+
+    await open();
+    await tap(tester, key('events-import'));
+    expect(announcements.visible, '1 Reminder made.');
+    final made = notes.all().singleWhere((note) => note.id != id);
+    expect(made.text, 'Dentist');
+    expect(made.place, home);
+    final reminder = Routines(store).ofNote(made.id).single;
+    expect(reminder.schedule.start, Day(2026, 12, 1));
+    expect(reminder.schedule.times, [ClockTime(14, 0)]);
+    expect(notes.byId(id)!.attachments.single.hash, hash);
+    expect(notes.fileBytes(hash), bytesOf(calendar));
+
+    await open();
+    expect(key('events-import'), findsNothing);
+    expect(
+      find.text('The file holds no event that can be imported.'),
+      findsOneWidget,
+    );
+    expect(find.text('Is already here'), findsOneWidget);
+    await tap(tester, key('events-cancel'));
+    expect(notes.all(), hasLength(2));
+  });
+
+  testWidgets('a file named as a calendar that is none is said at the top '
+      '(obf-1407)', (tester) async {
+    final (:id, :hash) = withEvents('no calendar');
+    await allNotes(tester);
+    await tap(tester, key('file-menu:$hash'));
+    await tap(tester, key('file-import'));
+    expect(find.byType(CalendarImportScreen), findsNothing);
+    expect(
+      announcements.visible,
+      'The file is not a calendar file Old Brain Fix can read.',
+    );
+    expect(notes.all().map((note) => note.id), [id]);
+  });
+
+  testWidgets('a calendar file whose Note went to the trash behind its '
+      'preview makes nothing, said at the top (obf-1407)', (tester) async {
+    final (:id, :hash) = withEvents(calendar);
+    await allNotes(tester);
+    await tap(tester, key('file-menu:$hash'));
+    await tap(tester, key('file-import'));
+    notes.trash(id);
+    await tester.pumpAndSettle();
+    await tap(tester, key('events-import'));
+    expect(announcements.visible, 'Import failed');
+    expect(notes.all(), isEmpty);
   });
 
   testWidgets('an app (.apk) asks before it opens, once, and Cancel '

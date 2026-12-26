@@ -2677,7 +2677,13 @@ There are three kinds, and an action takes the first that fits.
   Open. The file's text is read again in its new Note; what the old Note's text holds stays. A
   contact file whose bytes are here has Import… before those two (obf-1405), not in a Legacy
   space: it names how many contacts the file holds and asks once, then runs the People import
-  with its own announcements; a file without a contact is announced; the Attachment stays. A file held in
+  with its own announcements; a file without a contact is announced; the Attachment stays.
+  A calendar file (`.ics`, `text/calendar`) on a Note not in the trash has the same Import…
+  (obf-1407): a preview lists, under "Each becomes a Reminder.", the events that will be
+  imported with their date, time and repetition in the app's wording, a time given for a named
+  zone marked as not converted, and under "Not imported" the skipped ones with their reason;
+  Cancel and Import, no Import with nothing to import; then "N Reminders made."; each event is
+  a Note of its own beside the file's Note and related to it. A file held in
   Capture for a Note not saved yet has no menu, and on a Note of one file alone the long-press
   stays the card's, which opens the editor. While a computer is
   to read it (a PDF of more than ten pages or not counted, a larger
@@ -4469,7 +4475,13 @@ There are three kinds, and an action takes the first that fits.
   text is read again in its new Note, what the old Note's text holds stays. A contact file whose
   bytes are here has Import… after Save as… (obf-1405), not in a Legacy space: a dialog names how
   many contacts the file holds, Cancel and Import; then the People import runs and announces as
-  from the People page; a file without a contact is announced; the Attachment stays. The computer
+  from the People page; a file without a contact is announced; the Attachment stays. A calendar
+  file (`.ics`, `text/calendar`) on a Note not in the trash has the same Import… (obf-1407): a
+  dialog with a scrolling preview lists, under "Each becomes a Reminder.", the events that will
+  be imported with their date, time and repetition in the app's wording, a time given for a
+  named zone marked as not converted, and under "Not imported" the skipped ones with their
+  reason; Cancel and Import, no Import with nothing to import; then "N Reminders made."; each
+  event is a Note of its own beside the file's Note and related to it. The computer
   reads the text of every file waiting, those left to it by a phone
   too, on a thread of its own, a PDF page by page with its scanned pages
   read as photos are; a file that does not read as its kind gets an

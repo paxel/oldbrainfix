@@ -8,6 +8,7 @@ Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `
 - Ein Anhang hat ein eigenes Menü: Mit einer App teilen am Handy, Speichern unter… am Desktop. ([obf-1401](https://github.com/paxel/oldbrainfix/issues/743))
 - Ein Anhang lässt sich über sein Menü in eine andere Notiz verschieben oder zu einer eigenen Notiz machen. ([obf-1404](https://github.com/paxel/oldbrainfix/issues/746))
 - Eine Kontaktdatei im Anhang einer Notiz lässt sich über ihr Menü nach einer Rückfrage als Personen importieren. ([obf-1405](https://github.com/paxel/oldbrainfix/issues/747))
+- Eine Kalenderdatei im Anhang einer Notiz lässt sich über ihr Menü importieren: Eine Vorschau listet die Termine, und jeder wird zu einer Erinnerung. ([obf-1407](https://github.com/paxel/oldbrainfix/issues/749))
 
 ### Geändert
 - Die Seite Postfach zeigt die eigene Antwort des Mailservers, wenn er die Anmeldung oder einen Befehl ablehnt, etwa bei fehlendem App-Passwort. ([obf-1399](https://github.com/paxel/oldbrainfix/issues/740))
