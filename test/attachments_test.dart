@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:isolate';
@@ -476,6 +477,204 @@ void main() {
     expect(announcements.visible, 'An Attachment was not shared.');
   });
 
+  /// A PDF of 12 pages, left to a computer, on a new Note [text]; its
+  /// pages say [says] where the PDF reader reads it.
+  ({String id, String hash}) longPdf(String text, {String? says}) {
+    final bytes = Uint8List(430);
+    if (says != null) {
+      files.pdfs[bytes.length] = List.filled(12, PdfPage(text: says));
+    }
+    final note = notes.capture(
+      text,
+      files: [NewFile(name: 'Book.pdf', bytes: bytes, pages: 12)],
+    );
+    expect(note.attachments.single.computer, isTrue);
+    return (id: note.id, hash: note.attachments.single.hash);
+  }
+
+  /// What a PDF of [longPdf] reads as.
+  String twelve(String says) => List.filled(12, says).join('\n\n');
+
+  testWidgets('Read text now reads a file left to a computer into the '
+      'Note\'s text, which nothing here does by itself, and the row says so '
+      'meanwhile (obf-1403)', (tester) async {
+    final gate = Completer<void>();
+    files = _GatedFiles(dir, gate.future);
+    final (:id, :hash) = longPdf('Novel', says: 'Chapter');
+    await allNotes(tester);
+    await settle(tester);
+    expect(files.read, isEmpty);
+    expect(notes.byId(id)!.text, 'Novel');
+    expect(key('file-text-later:$hash'), findsOneWidget);
+
+    await tap(tester, key('file-menu:$hash'));
+    expect(find.text('Read text now'), findsOneWidget);
+    // Something moves while it reads: no settling until it is done.
+    await tester.tap(key('file-read-now'));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(key('file-reading:$hash'), findsOneWidget);
+    expect(key('file-text-later:$hash'), findsNothing);
+    expect(notes.byId(id)!.text, 'Novel');
+
+    gate.complete();
+    await tester.pump();
+    await settle(tester);
+    final read = notes.byId(id)!;
+    expect(read.text, 'Novel\n\n${block(twelve('Chapter'))}');
+    expect(read.removedAttachmentTexts, [hash]);
+    expect(key('file-reading:$hash'), findsNothing);
+    expect(key('file-text-later:$hash'), findsNothing);
+    expect(announcements.visible, isNull);
+
+    // Read, it is not offered again.
+    await tap(tester, key('file-menu:$hash'));
+    expect(key('file-open'), findsOneWidget);
+    expect(key('file-read-now'), findsNothing);
+  });
+
+  testWidgets('Read text now is not offered for a small file, one without '
+      'text, one read already or one whose bytes are not here '
+      '(obf-1403)', (tester) async {
+    String hold(String name) => notes
+        .capture(
+          'With $name',
+          files: [NewFile(name: name, bytes: bytesOf(name))],
+        )
+        .attachments
+        .single
+        .hash;
+    final done = longPdf('Read');
+    notes.setAttachmentText(done.id, done.hash, 'By the computer');
+    final missing = 'b' * 64;
+    store.append(
+      notes.capture('Far').id,
+      NoteKeys.file(missing),
+      jsonEncode({
+        'computer': true,
+        'name': 'Far.pdf',
+        'pages': 40,
+        'size': 9,
+        'type': 'application/pdf',
+      }),
+    );
+    final hashes = [hold('Small.txt'), hold('Plan.zip'), done.hash, missing];
+    await allNotes(tester);
+    await settle(tester);
+    for (final hash in hashes) {
+      await tap(tester, key('file-menu:$hash'));
+      expect(key('file-open'), findsOneWidget, reason: hash);
+      expect(key('file-read-now'), findsNothing, reason: hash);
+      // A tap beside the menu closes it.
+      await tester.tapAt(const Offset(2, 2));
+      await tester.pumpAndSettle();
+      expect(key('file-open'), findsNothing, reason: hash);
+    }
+  });
+
+  testWidgets('a file Read text now cannot read is said at the top and '
+      'stays offered (obf-1403)', (tester) async {
+    final (:id, :hash) = longPdf('Locked');
+    await allNotes(tester);
+    await tap(tester, key('file-menu:$hash'));
+    await tap(tester, key('file-read-now'));
+    await settle(tester);
+    expect(
+      announcements.visible,
+      'The text of an Attachment could not be read.',
+    );
+    expect(notes.byId(id)!.text, 'Locked');
+    expect(key('file-text-later:$hash'), findsOneWidget);
+    await tap(tester, key('file-menu:$hash'));
+    expect(key('file-read-now'), findsOneWidget);
+  });
+
+  testWidgets('a file Read text now finds no text in is said at the top and '
+      'counts as read (obf-1403)', (tester) async {
+    final (:id, :hash) = longPdf('Blank', says: '');
+    await allNotes(tester);
+    await tap(tester, key('file-menu:$hash'));
+    await tap(tester, key('file-read-now'));
+    await settle(tester);
+    expect(announcements.visible, 'No text was found in the Attachment.');
+    expect(notes.byId(id)!.text, 'Blank');
+    expect(notes.byId(id)!.removedAttachmentTexts, [hash]);
+    expect(key('file-text-later:$hash'), findsNothing);
+  });
+
+  testWidgets('Read text now is offered only where the reader reads the '
+      'store shown, never in a Legacy space (obf-1403)', (tester) async {
+    final (:id, :hash) = longPdf('Mine', says: 'Mine');
+    final space = Store.inMemory();
+    addTearDown(space.close);
+    final reader = AttachmentReader(
+      notes: notes,
+      files: files,
+      ocr: ocr,
+      spare: () => dir,
+    );
+    addTearDown(reader.dispose);
+    for (final (shown, offered) in [(notes, true), (Notes(space), false)]) {
+      late List<PopupMenuEntry<VoidCallback>> menu;
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: appLocalizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: AttachmentReaderScope(
+            reader: reader,
+            child: Builder(
+              builder: (context) {
+                menu = attachmentMenu(
+                  context,
+                  shown,
+                  notes.byId(id)!.attachments.single,
+                  id,
+                );
+                return const SizedBox.shrink();
+              },
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(reader.mayReadNow(id, hash), isTrue);
+      expect(
+        menu.map((entry) => entry.key),
+        offered
+            ? contains(const ValueKey('file-read-now'))
+            : isNot(contains(const ValueKey('file-read-now'))),
+      );
+    }
+  });
+
+  test('a file asked for twice is read once, and one a computer read '
+      'meanwhile gets no second block (obf-1403)', () async {
+    final gate = Completer<void>();
+    files = _GatedFiles(dir, gate.future);
+    final (:id, :hash) = longPdf('Novel', says: 'Chapter');
+    final reader = AttachmentReader(
+      notes: notes,
+      files: files,
+      ocr: ocr,
+      spare: () => dir,
+    );
+    addTearDown(reader.dispose);
+    final asked = [reader.readNow(id, hash), reader.readNow(id, hash)];
+    expect(reader.readsNow(id, hash), isTrue);
+    expect(reader.mayReadNow(id, hash), isFalse);
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    // The computer's text comes with a sync.
+    notes.setAttachmentText(id, hash, 'By the computer');
+    gate.complete();
+    expect(await Future.wait(asked), [
+      AttachmentReading.taken,
+      AttachmentReading.taken,
+    ]);
+    expect(files.read.where((r) => r == 'pages'), hasLength(1));
+    expect(notes.byId(id)!.text, 'Novel\n\n${block('By the computer')}');
+    expect(reader.readsNow(id, hash), isFalse);
+  });
+
   testWidgets('an app (.apk) asks before it opens, once, and Cancel '
       'opens nothing', (tester) async {
     notes.capture(
@@ -660,4 +859,18 @@ void main() {
     expect(notes.byId(id)!.attachmentTexts, isEmpty);
     expect(dir.listSync(), isEmpty);
   });
+}
+
+/// [FakeFiles] whose PDF reader answers once [gate] opens.
+class _GatedFiles extends FakeFiles {
+  final Future<void> gate;
+
+  _GatedFiles(super.dir, this.gate);
+
+  @override
+  Future<int?> pdfPages(String path) async {
+    final pages = await super.pdfPages(path);
+    await gate;
+    return pages;
+  }
 }

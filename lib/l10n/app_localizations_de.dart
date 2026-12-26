@@ -10818,4 +10818,27 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get spotAttachmentMenu =>
       'Das ⋮ eines Anhangs gibt eine Kopie der Datei aus ihrer Notiz heraus.';
+
+  @override
+  String get attachmentReadNow => 'Text jetzt lesen';
+
+  @override
+  String get attachmentMoveTo => 'In andere Notiz verschieben …';
+
+  @override
+  String get attachmentMakeNote => 'Eigene Notiz daraus machen';
+
+  @override
+  String attachmentMoved(String title) {
+    return 'Nach „$title“ verschoben';
+  }
+
+  @override
+  String get attachmentImport => 'Importieren …';
+
+  @override
+  String get attachmentNoText => 'Im Anhang wurde kein Text gefunden.';
+
+  @override
+  String get attachmentReadingNow => 'Der Text wird gelesen …';
 }

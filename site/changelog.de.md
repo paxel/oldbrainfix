@@ -12,6 +12,7 @@ Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `
 - Jedes Feld, das die Eingabe verbirgt, hat ein Auge, das sie anzeigt: Postfach-Passwort, Backup-Passphrase, Sperr-PIN und der API-Schlüssel am Computer. ([obf-1398](https://github.com/paxel/oldbrainfix/issues/739))
 - Der Text eines PDFs aus einer Mail mit bis zu zehn Seiten wird am Handy gelesen; bisher wartete jedes Mail-PDF auf einen Computer. ([obf-1400](https://github.com/paxel/oldbrainfix/issues/742))
 - Eine geteilte Notiz nimmt ihre Anhänge mit: Mit einer App teilen am Handy, Als Markdown speichern am Desktop. ([obf-1402](https://github.com/paxel/oldbrainfix/issues/744))
+- Das Handy liest einen großen Anhang selbst, wenn man im Menü der Datei Text jetzt lesen wählt, statt wie bisher auf einen Computer zu warten. ([obf-1403](https://github.com/paxel/oldbrainfix/issues/745))
 
 ### Behoben
 - Die Meldungen von Fragen am Handy schicken dich zu Anbieter, dem Zahnrad oben in Fragen, nicht mehr zu einer Einstellungsseite, die es nicht mehr gibt. ([obf-1397](https://github.com/paxel/oldbrainfix/issues/738))

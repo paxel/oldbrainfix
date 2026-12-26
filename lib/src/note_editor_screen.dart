@@ -4032,6 +4032,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
         ),
         AttachmentTextLater(
           file: file,
+          noteId: id,
           read: attachmentRead(texts, removedTexts, file.hash),
         ),
         ..._actionRow([

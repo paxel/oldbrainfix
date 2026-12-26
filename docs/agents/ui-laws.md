@@ -2666,7 +2666,11 @@ There are three kinds, and an action takes the first that fits.
   that one file under its own name to the app picked; a file whose bytes are not here, that cannot
   be written or that no app takes is announced, a share sheet left says nothing. Share to an app
   on the Note itself takes its Attachments along beside its photos and recordings (obf-1402),
-  each under its own name, one not on this Device left behind. A file held in
+  each under its own name, one not on this Device left behind. A file left to a computer and
+  not read yet, of a kind with text and with its bytes here, has a third entry, Read text now
+  (obf-1403), not in a Legacy space: the phone reads it because it was asked, never by itself;
+  the line under the row says "Reading the text…" meanwhile, the text goes into the Note's text
+  as any file's, and a file without text or one that cannot be read is announced. A file held in
   Capture for a Note not saved yet has no menu, and on a Note of one file alone the long-press
   stays the card's, which opens the editor. While a computer is
   to read it (a PDF of more than ten pages or not counted, a larger

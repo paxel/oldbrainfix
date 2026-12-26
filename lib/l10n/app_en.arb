@@ -5701,5 +5701,19 @@
   "attachmentNotSavedFix": "Pick another folder and save it again; the Attachment itself is untouched.",
   "@attachmentNotSavedFix": {"description": "Fix in the details of that announcement."},
   "spotAttachmentMenu": "The ⋮ of an attached file hands a copy of that file out of its Note.",
-  "@spotAttachmentMenu": {"description": "A Spotlight (obf-1043) on the ⋮ of an Attachment's row (obf-1401): one sentence of what it does. At most 15 words."}
+  "@spotAttachmentMenu": {"description": "A Spotlight (obf-1043) on the ⋮ of an Attachment's row (obf-1401): one sentence of what it does. At most 15 words."},
+  "attachmentReadNow": "Read text now",
+  "@attachmentReadNow": {"description": "Entry in the menu of an Attachment's row on the phone (obf-1403), for a file left to a computer whose text was not read yet: reads its text on this phone now."},
+  "attachmentMoveTo": "Move to another Note…",
+  "@attachmentMoveTo": {"description": "Entry in the menu of an Attachment's row (obf-1404): opens the Note picker and moves this file to the Note picked."},
+  "attachmentMakeNote": "Make a Note of it",
+  "@attachmentMakeNote": {"description": "Entry in the menu of an Attachment's row (obf-1404): makes a new Note in the same Area holding this file, its text the Note's text."},
+  "attachmentMoved": "Moved to “{title}”",
+  "@attachmentMoved": {"description": "Announcement after an Attachment moved to another Note (obf-1404). {title} is that Note's title.", "placeholders": {"title": {"type": "String"}}},
+  "attachmentImport": "Import…",
+  "@attachmentImport": {"description": "Entry in the menu of an Attachment's row for a contact file (obf-1405) or a calendar file (obf-1407): imports what the file holds."},
+  "attachmentNoText": "No text was found in the Attachment.",
+  "@attachmentNoText": {"description": "Announcement at the top after Read text now (obf-1403) read an attached file that holds no text."},
+  "attachmentReadingNow": "Reading the text…",
+  "@attachmentReadingNow": {"description": "Dimmed line under an Attachment's row on the phone while its text is read because the user asked with Read text now (obf-1403)."}
 }

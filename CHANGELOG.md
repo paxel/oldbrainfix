@@ -13,6 +13,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 - Every field that hides what is typed has an eye that shows it: Mailbox password, Backup passphrase, lock PIN, the desktop's API key. ([obf-1398](https://github.com/paxel/oldbrainfix/issues/739))
 - A Mail's PDF of up to ten pages gets its text read on the phone; before, every Mail PDF waited for a computer. ([obf-1400](https://github.com/paxel/oldbrainfix/issues/742))
 - A shared Note carries its attached files along: Share to an app on the phone, Save as Markdown on the desktop. ([obf-1402](https://github.com/paxel/oldbrainfix/issues/744))
+- The phone reads a big attached file itself when asked with Read text now in the file's menu; before, it waited for a computer. ([obf-1403](https://github.com/paxel/oldbrainfix/issues/745))
 
 ### Fixed
 - The phone's Ask messages send you to Provider, the gear at the top of Ask, not to a Settings page that is gone. ([obf-1397](https://github.com/paxel/oldbrainfix/issues/738))

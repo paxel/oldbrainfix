@@ -2796,5 +2796,12 @@
   "attachmentNotSavedTitle": "Anhang nicht gespeichert",
   "attachmentNotSavedCause": "Die Datei konnte dort nicht geschrieben werden.",
   "attachmentNotSavedFix": "Wähle einen anderen Ordner und speichere erneut; der Anhang selbst ist unverändert.",
-  "spotAttachmentMenu": "Das ⋮ eines Anhangs gibt eine Kopie der Datei aus ihrer Notiz heraus."
+  "spotAttachmentMenu": "Das ⋮ eines Anhangs gibt eine Kopie der Datei aus ihrer Notiz heraus.",
+  "attachmentReadNow": "Text jetzt lesen",
+  "attachmentMoveTo": "In andere Notiz verschieben …",
+  "attachmentMakeNote": "Eigene Notiz daraus machen",
+  "attachmentMoved": "Nach „{title}“ verschoben",
+  "attachmentImport": "Importieren …",
+  "attachmentNoText": "Im Anhang wurde kein Text gefunden.",
+  "attachmentReadingNow": "Der Text wird gelesen …"
 }

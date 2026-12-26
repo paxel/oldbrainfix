@@ -2017,6 +2017,7 @@ class _CompactNoteState extends State<_CompactNote> {
             ),
             AttachmentTextLater(
               file: file,
+              noteId: note.id,
               read: attachmentRead(
                 note.attachmentTexts,
                 note.removedAttachmentTexts,
@@ -2376,6 +2377,7 @@ class _Whole extends StatelessWidget {
             AttachmentRow(file: file, large: aloneFile, noteId: id),
             AttachmentTextLater(
               file: file,
+              noteId: id,
               read: filesRead.contains(file.hash),
             ),
           ],

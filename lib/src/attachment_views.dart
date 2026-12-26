@@ -18,6 +18,7 @@ import 'menu_groups.dart';
 import 'pack_screen.dart' show packSizeText;
 import 'pdf_viewer.dart';
 import 'spotlight.dart';
+import 'tap_mark.dart';
 
 /// Keeps the bytes of the file at [path] on this Device among the attached
 /// [files] of the store ([Blobs.putFrom]), copied and hashed off the UI
@@ -216,7 +217,10 @@ class AttachmentRow extends StatelessWidget {
 
 /// What can be done with [file] of the Note [noteId] (obf-1401), each
 /// entry doing what it says when picked: Open, as a tap on its row does,
-/// and Share to an app. [context] is where the menu opens from.
+/// Share to an app, and Read text now for a file left to a computer that
+/// this phone may read ([AttachmentReader.mayReadNow], obf-1403), never in
+/// a Legacy space, whose store is not the reader's. [context] is where the
+/// menu opens from.
 List<PopupMenuEntry<VoidCallback>> attachmentMenu(
   BuildContext context,
   Notes notes,
@@ -224,6 +228,7 @@ List<PopupMenuEntry<VoidCallback>> attachmentMenu(
   String noteId,
 ) {
   final t = context.t;
+  final reader = AttachmentReaderScope.of(context);
   PopupMenuItem<VoidCallback> item(
     String key,
     IconData icon,
@@ -253,20 +258,32 @@ List<PopupMenuEntry<VoidCallback>> attachmentMenu(
       t.shareToApp,
       () => unawaited(shareAttachment(context, notes, file)),
     ),
+    if (reader != null &&
+        identical(reader.notes.store, notes.store) &&
+        reader.mayReadNow(noteId, file.hash))
+      item(
+        'file-read-now',
+        Icons.text_snippet_outlined,
+        t.attachmentReadNow,
+        () => unawaited(readAttachmentNow(context, noteId, file.hash)),
+      ),
   ]);
 }
 
 /// Under [file], while a computer is to read it and has not
 /// ([Attachment.computer]), [read] false: that its text follows from the
-/// computer, dimmed; nothing otherwise. Its Attachment Text goes into the
+/// computer, dimmed, or, once the user asked for it here ([noteId] names
+/// its Note, obf-1403), that it is being read; nothing otherwise. Its Attachment Text goes into the
 /// Note's text (obf-1234), not under it.
 class AttachmentTextLater extends StatelessWidget {
   final Attachment file;
+  final String noteId;
   final bool read;
 
   const AttachmentTextLater({
     super.key,
     required this.file,
+    required this.noteId,
     required this.read,
   });
 
@@ -275,18 +292,37 @@ class AttachmentTextLater extends StatelessWidget {
     if (read || !file.computer || !file.kind.hasText) {
       return const SizedBox.shrink();
     }
+    final reader = AttachmentReaderScope.of(context);
+    if (reader == null) return _line(context, reading: false);
+    return ListenableBuilder(
+      listenable: reader,
+      // Read here meanwhile, also without any text found: no line.
+      builder: (context, _) => reader.wasRead(noteId, file.hash)
+          ? const SizedBox.shrink()
+          : _line(context, reading: reader.readsNow(noteId, file.hash)),
+    );
+  }
+
+  Widget _line(BuildContext context, {required bool reading}) {
+    final t = context.t;
     final theme = Theme.of(context);
     final dimmed = theme.colorScheme.onSurfaceVariant;
     return Padding(
-      key: ValueKey('file-text-later:${file.hash}'),
+      key: ValueKey(
+        '${reading ? 'file-reading' : 'file-text-later'}:${file.hash}',
+      ),
       padding: const EdgeInsets.only(top: 4),
       child: Row(
         children: [
-          Icon(Icons.computer_outlined, size: 16, color: dimmed),
+          Icon(
+            reading ? Icons.hourglass_top_outlined : Icons.computer_outlined,
+            size: 16,
+            color: dimmed,
+          ),
           const SizedBox(width: 6),
           Flexible(
             child: Text(
-              context.t.attachmentTextFromComputer,
+              reading ? t.attachmentReadingNow : t.attachmentTextFromComputer,
               style: theme.textTheme.bodyMedium?.copyWith(
                 color: dimmed,
                 fontStyle: FontStyle.italic,
@@ -545,18 +581,63 @@ Future<bool> readAttachmentAgain(
   final navigator = Navigator.of(context, rootNavigator: true);
   final read = await reader.readAgain(noteId, hash);
   if (!read) {
-    announceFailureWith(
+    _announceNotRead(
+      t,
       announcements,
       navigator,
-      t.fileReadAgainFailed,
-      title: t.fileReadAgainFailedTitle,
-      cause: t.fileReadAgainCause,
-      fix: t.generatedTextAgainFix,
-      details: 'read again: no Attachment Text for $hash',
+      'read again: no Attachment Text for $hash',
     );
   }
   return read;
 }
+
+/// Reads the file [hash] of the Note [noteId], left to a computer, on
+/// this phone (obf-1403), its text going into the Note's text; the line
+/// under its row says so meanwhile ([AttachmentTextLater]). A file that
+/// holds no text, or that could not be read, is announced at the top.
+Future<void> readAttachmentNow(
+  BuildContext context,
+  String noteId,
+  String hash,
+) async {
+  final reader = AttachmentReaderScope.of(context);
+  if (reader == null) return;
+  final t = context.t;
+  final announcements = AnnouncementsScope.of(context);
+  final navigator = Navigator.of(context, rootNavigator: true);
+  // Its end marks the tap that began it once more (obf-1204).
+  final tap = TapMarks.work(context);
+  final reading = await reader.readNow(noteId, hash);
+  tap.done(failed: reading == AttachmentReading.failed);
+  switch (reading) {
+    case AttachmentReading.taken:
+      break;
+    case AttachmentReading.empty:
+      announcements?.announce(t.attachmentNoText);
+    case AttachmentReading.failed:
+      _announceNotRead(
+        t,
+        announcements,
+        navigator,
+        'read now: no Attachment Text for $hash',
+      );
+  }
+}
+
+void _announceNotRead(
+  AppLocalizations t,
+  Announcements? announcements,
+  NavigatorState navigator,
+  String details,
+) => announceFailureWith(
+  announcements,
+  navigator,
+  t.fileReadAgainFailed,
+  title: t.fileReadAgainFailedTitle,
+  cause: t.fileReadAgainCause,
+  fix: t.generatedTextAgainFix,
+  details: details,
+);
 
 /// Offers [file] of [notes] to the app the user picks (obf-1401), written
 /// where the app hands files to other apps first. A share sheet left

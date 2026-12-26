@@ -15,13 +15,27 @@ import 'ocr_platform.dart';
 @visibleForTesting
 Future<R> Function<R>(FutureOr<R> Function() work) fileTextWork = Isolate.run;
 
+/// What came of reading a file asked for ([AttachmentReader.readNow]).
+enum AttachmentReading {
+  /// Its text went into the Note's text.
+  taken,
+
+  /// It was read and holds no words; it counts as read.
+  empty,
+
+  /// It could not be read here, or its Note takes no text; it stays as
+  /// it was.
+  failed,
+}
+
 /// Reads the Attachment Texts this phone reads (#267, ADR 0047, Q645) in
 /// the background, one file at a time: each new one after its Note is
 /// saved, and those from before. A Word, Excel, OpenDocument, text or
 /// Markdown file is read by the core off the UI isolate; a PDF by the
 /// PDF reader of the app's native library, page by page, its scans by
 /// the OCR. A file the attaching Device left to a computer is not read
-/// here ([Attachment.computer]). A file whose bytes are not on this
+/// here ([Attachment.computer]) until the user asks for it ([readNow],
+/// obf-1403). A file whose bytes are not on this
 /// Device yet waits for them; one that cannot be read is left alone until
 /// the next start, and the file itself is always kept. Asked to, it reads
 /// one file again, ahead of the others ([readAgain]). Before it reads, it
@@ -47,8 +61,20 @@ class AttachmentReader extends ChangeNotifier {
   /// PDFs whose pages could not be counted since the start.
   final _uncountable = <String>{};
 
-  /// Files the user asked to read again, oldest ask first.
-  final _asked = <({String noteId, String hash, Completer<bool> done})>[];
+  /// Files the user asked to read, oldest ask first: [again] adds one
+  /// more block, else a file read meanwhile is left as it is.
+  final _asked =
+      <
+        ({
+          String noteId,
+          String hash,
+          bool again,
+          Completer<AttachmentReading> done,
+        })
+      >[];
+
+  /// The files asked for by [readNow] whose reading has not ended.
+  final _now = <({String noteId, String hash}), Future<AttachmentReading>>{};
   String? _current;
   var _running = false;
   var _queued = false;
@@ -97,7 +123,7 @@ class AttachmentReader extends ChangeNotifier {
   /// Reads the file [hash] of the Note [noteId] again, after the one
   /// running if any, and appends its text to the Note's text as one more
   /// block (obf-1234); whether it did. A file left to a computer is not read
-  /// here ([Attachment.computer]).
+  /// again ([Attachment.computer]).
   Future<bool> readAgain(String noteId, String hash) {
     final file = notes
         .byId(noteId)
@@ -105,12 +131,75 @@ class AttachmentReader extends ChangeNotifier {
         .where((a) => a.hash == hash)
         .firstOrNull;
     if (_disposed || file == null || file.computer) return Future.value(false);
-    final done = Completer<bool>();
-    _asked.add((noteId: noteId, hash: hash, done: done));
+    return _ask(
+      noteId,
+      hash,
+      again: true,
+    ).then((reading) => reading != AttachmentReading.failed);
+  }
+
+  /// Whether the user may have the file [hash] of the Note [noteId] read
+  /// here now (obf-1403): it is left to a computer ([Attachment.computer]),
+  /// was not read, its bytes are on this Device, its Note may take the
+  /// text ([Notes.unreadAttachments]), and it is not being read already.
+  bool mayReadNow(String noteId, String hash) =>
+      !_disposed &&
+      !readsNow(noteId, hash) &&
+      (notes
+              .byId(noteId)
+              ?.attachments
+              .any((a) => a.hash == hash && a.computer) ??
+          false) &&
+      notes.store.hasFile(hash) &&
+      notes.unreadAttachments(computer: true).contains((
+        noteId: noteId,
+        hash: hash,
+      ));
+
+  /// Whether the file [hash] of the Note [noteId] is being read, or waits
+  /// its turn, since [readNow].
+  bool readsNow(String noteId, String hash) =>
+      _now.containsKey((noteId: noteId, hash: hash));
+
+  /// Reads the file [hash] of the Note [noteId], left to a computer, here
+  /// because the user asked (obf-1403), after the one running if any; its
+  /// text goes where every file's does. Asked twice, it is read once.
+  Future<AttachmentReading> readNow(String noteId, String hash) async {
+    final file = (noteId: noteId, hash: hash);
+    if (_now[file] case final running?) return running;
+    if (!mayReadNow(noteId, hash)) return AttachmentReading.failed;
+    final reading = _ask(noteId, hash, again: false);
+    _now[file] = reading;
+    notifyListeners();
+    try {
+      return await reading;
+    } finally {
+      // The one removed is the reading just awaited.
+      unawaited(_now.remove(file));
+      if (!_disposed) notifyListeners();
+    }
+  }
+
+  Future<AttachmentReading> _ask(
+    String noteId,
+    String hash, {
+    required bool again,
+  }) {
+    final done = Completer<AttachmentReading>();
+    _asked.add((noteId: noteId, hash: hash, again: again, done: done));
     _skipped.remove(hash);
     _missing.remove(hash);
     _kick();
     return done.future;
+  }
+
+  /// Whether the file [hash] of the Note [noteId] was read, as by a
+  /// computer while it waited here.
+  bool wasRead(String noteId, String hash) {
+    final note = notes.byId(noteId);
+    return note != null &&
+        (note.attachmentTexts.containsKey(hash) ||
+            note.removedAttachmentTexts.contains(hash));
   }
 
   void _changed() {
@@ -133,7 +222,7 @@ class AttachmentReader extends ChangeNotifier {
     if (_running) return;
     _running = true;
     _again = false;
-    Completer<bool>? waiting;
+    Completer<AttachmentReading>? waiting;
     var ocrUsed = false;
     var took = 0;
     try {
@@ -141,6 +230,12 @@ class AttachmentReader extends ChangeNotifier {
       while (!_disposed) {
         final asked = _asked.isEmpty ? null : _asked.removeAt(0);
         waiting = asked?.done;
+        final once = asked != null && !asked.again;
+        if (once && wasRead(asked.noteId, asked.hash)) {
+          waiting?.complete(AttachmentReading.taken);
+          waiting = null;
+          continue;
+        }
         // Stopped, only what is asked for again is read (obf-1078).
         final left = asked == null && _stopped
             ? const <({String noteId, String hash})>[]
@@ -187,6 +282,13 @@ class AttachmentReader extends ChangeNotifier {
         } else {
           _skipped.add(next.hash);
         }
+        // Its text came from a computer meanwhile: one block is enough.
+        if (once && wasRead(next.noteId, next.hash)) {
+          waiting?.complete(AttachmentReading.taken);
+          waiting = null;
+          notifyListeners();
+          continue;
+        }
         // Still there: the Note may have been trashed or the file removed.
         // A Note not this Device's to change takes nothing (obf-1234).
         final kept =
@@ -197,7 +299,13 @@ class AttachmentReader extends ChangeNotifier {
                     .any((a) => a.hash == next.hash) ??
                 false) &&
             notes.setAttachmentText(next.noteId, next.hash, text);
-        waiting?.complete(kept);
+        waiting?.complete(
+          !kept
+              ? AttachmentReading.failed
+              : text.trim().isEmpty
+              ? AttachmentReading.empty
+              : AttachmentReading.taken,
+        );
         waiting = null;
         notifyListeners();
       }
@@ -207,7 +315,7 @@ class AttachmentReader extends ChangeNotifier {
       // after the next start; nothing is lost.
     } finally {
       _running = false;
-      waiting?.complete(false);
+      waiting?.complete(AttachmentReading.failed);
       if (_disposed) _dropAsked();
       if (_busy != null) {
         _busy = null;
@@ -322,7 +430,7 @@ class AttachmentReader extends ChangeNotifier {
 
   void _dropAsked() {
     for (final asked in _asked) {
-      asked.done.complete(false);
+      asked.done.complete(AttachmentReading.failed);
     }
     _asked.clear();
   }

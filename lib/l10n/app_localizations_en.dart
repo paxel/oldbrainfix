@@ -10705,4 +10705,27 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get spotAttachmentMenu =>
       'The ⋮ of an attached file hands a copy of that file out of its Note.';
+
+  @override
+  String get attachmentReadNow => 'Read text now';
+
+  @override
+  String get attachmentMoveTo => 'Move to another Note…';
+
+  @override
+  String get attachmentMakeNote => 'Make a Note of it';
+
+  @override
+  String attachmentMoved(String title) {
+    return 'Moved to “$title”';
+  }
+
+  @override
+  String get attachmentImport => 'Import…';
+
+  @override
+  String get attachmentNoText => 'No text was found in the Attachment.';
+
+  @override
+  String get attachmentReadingNow => 'Reading the text…';
 }

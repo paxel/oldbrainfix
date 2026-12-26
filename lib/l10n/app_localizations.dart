@@ -16831,6 +16831,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The ⋮ of an attached file hands a copy of that file out of its Note.'**
   String get spotAttachmentMenu;
+
+  /// Entry in the menu of an Attachment's row on the phone (obf-1403), for a file left to a computer whose text was not read yet: reads its text on this phone now.
+  ///
+  /// In en, this message translates to:
+  /// **'Read text now'**
+  String get attachmentReadNow;
+
+  /// Entry in the menu of an Attachment's row (obf-1404): opens the Note picker and moves this file to the Note picked.
+  ///
+  /// In en, this message translates to:
+  /// **'Move to another Note…'**
+  String get attachmentMoveTo;
+
+  /// Entry in the menu of an Attachment's row (obf-1404): makes a new Note in the same Area holding this file, its text the Note's text.
+  ///
+  /// In en, this message translates to:
+  /// **'Make a Note of it'**
+  String get attachmentMakeNote;
+
+  /// Announcement after an Attachment moved to another Note (obf-1404). {title} is that Note's title.
+  ///
+  /// In en, this message translates to:
+  /// **'Moved to “{title}”'**
+  String attachmentMoved(String title);
+
+  /// Entry in the menu of an Attachment's row for a contact file (obf-1405) or a calendar file (obf-1407): imports what the file holds.
+  ///
+  /// In en, this message translates to:
+  /// **'Import…'**
+  String get attachmentImport;
+
+  /// Announcement at the top after Read text now (obf-1403) read an attached file that holds no text.
+  ///
+  /// In en, this message translates to:
+  /// **'No text was found in the Attachment.'**
+  String get attachmentNoText;
+
+  /// Dimmed line under an Attachment's row on the phone while its text is read because the user asked with Read text now (obf-1403).
+  ///
+  /// In en, this message translates to:
+  /// **'Reading the text…'**
+  String get attachmentReadingNow;
 }
 
 class _AppLocalizationsDelegate
