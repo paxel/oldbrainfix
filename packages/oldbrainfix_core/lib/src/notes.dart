@@ -246,7 +246,8 @@ class Attachment {
   /// Its size in bytes.
   final int size;
 
-  /// How many pages it has, when the attaching Device counted them.
+  /// How many pages it has, when the attaching Device or one after it
+  /// ([Notes.setAttachmentPages]) counted them.
   final int? pages;
 
   /// Whether only a computer reads its text (Q645,
@@ -1301,15 +1302,71 @@ class Notes {
   List<({String noteId, String hash})> unreadAttachments({
     required bool computer,
   }) {
+    return _unreadFiles(
+      (note, file) =>
+          note.textEditable &&
+          file.kind.hasText &&
+          (computer || !file.computer),
+    );
+  }
+
+  /// The attached PDFs still to be read whose pages nobody counted, as
+  /// those of a Mail (obf-1400), in the order of [unreadAttachments]: on
+  /// every Note not in the trash, merged ones included, that is this
+  /// Device's to change. Each is left to a computer until
+  /// [setAttachmentPages] writes its count down. One another person added
+  /// is left to their Devices, as whoever writes its field next to them
+  /// would be shown as the one who added it ([People.fileAddedBy]).
+  List<({String noteId, String hash})> uncountedPdfs() => _unreadFiles(
+    (note, file) =>
+        file.kind == FileKind.pdf &&
+        file.pages == null &&
+        store.fileAddedBy(note.id, file.hash) == null,
+  );
+
+  /// Writes down that the attached PDF [hash] of the Note [noteId], a
+  /// merged one included, has [pages] pages, and anew whether only a
+  /// computer reads it ([FileTexts.computerReads]); its name, type and
+  /// size stay (obf-1400). Whether it did: nothing is written for a file
+  /// not there, no PDF or counted already, for a number no page count is
+  /// read as, and on a Note that is not this Device's to change
+  /// ([SharedAreas.mayChange]).
+  bool setAttachmentPages(String noteId, String hash, int pages) {
+    if (pages < 0 || pages > _maxCount) return false;
+    final file = byId(noteId)?.attachments
+        .where((a) => a.hash == hash)
+        .firstOrNull;
+    if (file == null ||
+        file.kind != FileKind.pdf ||
+        file.pages != null ||
+        !store.mayChange(noteId)) {
+      return false;
+    }
+    final counted = Attachment(
+      hash: hash,
+      name: file.name,
+      mediaType: file.mediaType,
+      size: file.size,
+      pages: pages,
+      computer: FileTexts.computerReads(file.kind, file.size, pages),
+    );
+    store.append(noteId, NoteKeys.file(hash), counted.value);
+    return true;
+  }
+
+  /// The attached files not read yet that [wanted] takes, newest capture
+  /// first, on every Note not in the trash, merged ones included, that is
+  /// this Device's to change.
+  List<({String noteId, String hash})> _unreadFiles(
+    bool Function(Note note, Attachment file) wanted,
+  ) {
     bool waits(Note note, Attachment file) =>
-        file.kind.hasText &&
-        (computer || !file.computer) &&
+        wanted(note, file) &&
         !note.attachmentTexts.containsKey(file.hash) &&
         !note.removedAttachmentTexts.contains(file.hash);
     final waiting = [
       for (final note in _holding(NoteKeys.filePrefix))
-        if (note.textEditable && note.attachments.any((a) => waits(note, a)))
-          note,
+        if (note.attachments.any((a) => waits(note, a))) note,
     ];
     final changeable = _changeable([for (final note in waiting) note.id]);
     final notes = [

@@ -71,7 +71,10 @@ impl Kind {
         match self {
             Kind::Transcripts => notes.untranscribed(),
             Kind::PhotoTexts => notes.unread_photos(),
-            Kind::AttachmentTexts => notes.unread_attachments(true),
+            Kind::AttachmentTexts => {
+                count_pdfs(notes)?;
+                notes.unread_attachments(true)
+            }
         }
     }
 
@@ -130,6 +133,23 @@ impl Kind {
             _ => Ok(false),
         }
     }
+}
+
+/// Counts the pages of the PDFs nobody counted, as those of a Mail, and
+/// writes each count down (obf-1400): a phone then reads one of up to ten
+/// pages itself. One whose bytes are not here, or that does not read as
+/// a PDF, stays as it is; this computer reads its text all the same, and
+/// once read it waits for no count.
+fn count_pdfs(notes: &Notes) -> oldbrainfix_core::Result<()> {
+    for pdf in notes.uncounted_pdfs()? {
+        let pages = notes
+            .file_bytes(&pdf.hash)
+            .and_then(|bytes| oldbrainfix_core::pdf::page_count(&bytes));
+        if let Some(pages) = pages {
+            notes.set_attachment_pages(&pdf.note_id, &pdf.hash, pages)?;
+        }
+    }
+    Ok(())
 }
 
 /// What an announcement at the top says, a sentence without values, and

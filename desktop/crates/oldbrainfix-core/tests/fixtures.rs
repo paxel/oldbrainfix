@@ -674,6 +674,7 @@ fn attached_files_wait_are_found_and_go_in_a_pack_as_the_dart_core_has_them() ->
     let actual = json!({
         "unreadPhone": blobs_json(&notes.unread_attachments(false)?),
         "unreadComputer": blobs_json(&notes.unread_attachments(true)?),
+        "uncountedPdfs": blobs_json(&notes.uncounted_pdfs()?),
         "search": search,
         "missing": store.missing_blobs()?,
         "tree": pack_items(&pack.tree()),
@@ -6944,6 +6945,20 @@ fn write_attachments(store: &Store) -> Built {
         )),
         None,
     )?;
+    let mail = notes.capture_with_files(
+        "Your invoice",
+        None,
+        None,
+        &[],
+        &[],
+        &[
+            file("Invoice.pdf", "application/pdf", b"%PDF-1.4 Invoice", None),
+            file("Terms.pdf", "application/pdf", b"%PDF-1.4 Terms", None),
+            file("Report.pdf", "application/pdf", b"%PDF-1.4 Report", None),
+        ],
+    )?;
+    notes.set_attachment_pages(&mail.id, &mail.attachments[0].hash, 3)?;
+    notes.set_attachment_pages(&mail.id, &mail.attachments[1].hash, 11)?;
     Ok(())
 }
 

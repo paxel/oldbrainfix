@@ -497,6 +497,53 @@ void main() {
     expect(find.text('Tickets.pdf'), findsOneWidget);
   });
 
+  test('a PDF nobody counted, as a Mail\'s, is counted here: a short one is '
+      'then read here, a long one stays the computer\'s, one that cannot be '
+      'counted is tried once (obf-1400)', () async {
+    final short = Uint8List(310);
+    final long = Uint8List(410);
+    final broken = Uint8List(510);
+    files.pdfs[short.length] = [const PdfPage(text: 'Invoice 42')];
+    files.pdfs[long.length] = List.filled(12, const PdfPage(text: 'p'));
+    final id = notes
+        .capture(
+          'Mail',
+          files: [
+            for (final (name, bytes) in [
+              ('Invoice.pdf', short),
+              ('Terms.pdf', long),
+              ('Broken.pdf', broken),
+            ])
+              NewFile(name: name, bytes: bytes, mediaType: 'application/pdf'),
+          ],
+        )
+        .id;
+    expect(notes.byId(id)!.attachments.map((a) => a.computer), [
+      true,
+      true,
+      true,
+    ]);
+    final reader = AttachmentReader(
+      notes: notes,
+      files: files,
+      ocr: ocr,
+      spare: () => dir,
+    );
+    addTearDown(reader.dispose);
+    await Future<void>.delayed(const Duration(milliseconds: 40));
+    final note = notes.byId(id)!;
+    expect(note.attachments.map((a) => (a.name, a.pages, a.computer)), [
+      ('Invoice.pdf', 1, false),
+      ('Terms.pdf', 12, true),
+      ('Broken.pdf', null, true),
+    ]);
+    expect(note.text, 'Mail\n\n${block('Invoice 42')}');
+    expect(notes.uncountedPdfs().map((f) => f.hash), [
+      note.attachments.last.hash,
+    ]);
+    expect(dir.listSync(), isEmpty);
+  });
+
   test('a reader without a PDF reader leaves the PDF unread', () async {
     final id = notes
         .capture(

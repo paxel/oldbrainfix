@@ -2984,6 +2984,125 @@ fn a_file_and_its_text_travel_to_the_other_device() -> TestResult {
 }
 
 #[test]
+fn a_pdf_nobody_counted_waits_for_its_count_and_then_for_who_reads_so_many_pages() -> TestResult {
+    let store = crate::store::tests::store();
+    let notes = Notes::new(&store);
+    let pdf = |name: &'static str, bytes: &'static [u8]| NewFile {
+        media_type: "application/pdf",
+        ..new_file(name, bytes, None)
+    };
+    let mail = notes.capture_with_files(
+        "Your invoice",
+        None,
+        None,
+        &[],
+        &[],
+        &[
+            pdf("Invoice.pdf", b"%PDF-1.4 inv"),
+            pdf("Terms.pdf", b"%PDF-1.4 terms"),
+            pdf("Read.pdf", b"%PDF-1.4 read"),
+            new_file("Lease.pdf", b"%PDF-1.4 lease", Some(2)),
+            new_file("notes.md", b"# Notes", None),
+            new_file("plan.dwg", b"dwg", None),
+        ],
+    )?;
+    let [invoice, terms, read, lease, md] =
+        [0, 1, 2, 3, 4].map(|i| mail.attachments[i].hash.clone());
+    assert!(notes.set_attachment_text(&mail.id, &read, "Read by a computer")?);
+    let value = |hash: &str| store.current(&mail.id, &keys::file(hash));
+    assert_eq!(
+        value(&invoice)?.as_deref(),
+        Some(r#"{"computer":true,"name":"Invoice.pdf","size":12,"type":"application/pdf"}"#)
+    );
+    let hashes = |blobs: Vec<Blob>| -> Vec<String> { blobs.into_iter().map(|b| b.hash).collect() };
+    let waiting = notes.uncounted_pdfs()?;
+    assert!(waiting.iter().all(|b| b.note_id == mail.id));
+    assert_eq!(hashes(waiting), [invoice.clone(), terms.clone()]);
+    assert_eq!(
+        hashes(notes.unread_attachments(false)?),
+        [lease.clone(), md.clone()]
+    );
+
+    let mark = store.current_seq()?;
+    assert!(notes.set_attachment_pages(&mail.id, &invoice, 3)?);
+    assert_eq!(fields_after(&store, mark)?, vec![keys::file(&invoice)]);
+    assert_eq!(
+        value(&invoice)?.as_deref(),
+        Some(r#"{"name":"Invoice.pdf","pages":3,"size":12,"type":"application/pdf"}"#)
+    );
+    // Counted already.
+    assert!(!notes.set_attachment_pages(&mail.id, &invoice, 4)?);
+    assert_eq!(
+        hashes(notes.uncounted_pdfs()?),
+        std::slice::from_ref(&terms)
+    );
+    // No count, no PDF, or not there.
+    assert!(!notes.set_attachment_pages(&mail.id, &terms, MAX_COUNT + 1)?);
+    assert!(!notes.set_attachment_pages(&mail.id, &md, 1)?);
+    assert!(!notes.set_attachment_pages(&mail.id, &"0".repeat(64), 1)?);
+    assert!(!notes.set_attachment_pages("note:none", &terms, 1)?);
+    assert_eq!(fields_after(&store, mark)?.len(), 1, "nothing more written");
+    assert!(notes.set_attachment_pages(&mail.id, &terms, 11)?);
+    assert_eq!(
+        value(&terms)?.as_deref(),
+        Some(
+            r#"{"computer":true,"name":"Terms.pdf","pages":11,"size":14,"type":"application/pdf"}"#
+        )
+    );
+    assert!(notes.uncounted_pdfs()?.is_empty());
+    let counted = notes.by_id(&mail.id)?.ok_or("note")?.attachments;
+    assert_eq!(
+        (counted[0].pages, counted[0].computer),
+        (Some(3), false),
+        "a phone reads it"
+    );
+    assert_eq!((counted[1].pages, counted[1].computer), (Some(11), true));
+    assert_eq!(
+        hashes(notes.unread_attachments(false)?),
+        [invoice.clone(), lease.clone(), md.clone()]
+    );
+    assert_eq!(
+        hashes(notes.unread_attachments(true)?),
+        [invoice, terms, lease, md]
+    );
+
+    let later =
+        notes.capture_with_files("", None, None, &[], &[], &[new_file("a.pdf", b"a", None)])?;
+    assert_eq!(notes.uncounted_pdfs()?.len(), 1);
+    notes.trash(&later.id)?;
+    assert!(notes.uncounted_pdfs()?.is_empty());
+    Ok(())
+}
+
+#[test]
+fn a_members_device_counts_no_pages_on_anothers_note() -> TestResult {
+    let devices = Devices::new();
+    let ann = devices.device(1, "Ann")?;
+    let ben = devices.device(2, "Ben")?;
+    let (area, _) = household(&ann, &ben)?;
+    let bill = Notes::new(&ann).capture_with_files(
+        "Bill",
+        Some(&area),
+        None,
+        &[],
+        &[],
+        &[new_file("Bill.pdf", b"%PDF-1.4 bill", None)],
+    )?;
+    let hash = bill.attachments[0].hash.clone();
+    exchange(&ben, &ann, None)?;
+    assert_eq!(note(&ben, &bill.id)?.attachments[0].hash, hash);
+    let mark = ben.current_seq()?;
+    assert!(Notes::new(&ben).uncounted_pdfs()?.is_empty());
+    assert!(!Notes::new(&ben).set_attachment_pages(&bill.id, &hash, 2)?);
+    assert!(ben.entries_after(mark)?.is_empty(), "nothing written");
+    assert_eq!(Notes::new(&ann).uncounted_pdfs()?.len(), 1);
+    assert!(Notes::new(&ann).set_attachment_pages(&bill.id, &hash, 2)?);
+    exchange(&ben, &ann, None)?;
+    assert_eq!(note(&ben, &bill.id)?.attachments[0].pages, Some(2));
+    Ok(())
+}
+
+#[test]
 fn a_members_machine_leaves_anothers_file_to_the_owners_and_a_text_of_his_beside_it_is_ignored()
 -> TestResult {
     let devices = Devices::new();

@@ -24,7 +24,10 @@ Future<R> Function<R>(FutureOr<R> Function() work) fileTextWork = Isolate.run;
 /// here ([Attachment.computer]). A file whose bytes are not on this
 /// Device yet waits for them; one that cannot be read is left alone until
 /// the next start, and the file itself is always kept. Asked to, it reads
-/// one file again, ahead of the others ([readAgain]).
+/// one file again, ahead of the others ([readAgain]). Before it reads, it
+/// counts the pages of the PDFs nobody counted, as those of a Mail
+/// (obf-1400), so one of up to ten pages is read here and not left to a
+/// computer.
 class AttachmentReader extends ChangeNotifier {
   final Notes notes;
   final FilePlatform files;
@@ -40,6 +43,9 @@ class AttachmentReader extends ChangeNotifier {
   /// Files whose bytes were not here; looked at again after the next
   /// change of the log.
   final _missing = <String>{};
+
+  /// PDFs whose pages could not be counted since the start.
+  final _uncountable = <String>{};
 
   /// Files the user asked to read again, oldest ask first.
   final _asked = <({String noteId, String hash, Completer<bool> done})>[];
@@ -131,6 +137,7 @@ class AttachmentReader extends ChangeNotifier {
     var ocrUsed = false;
     var took = 0;
     try {
+      if (!_stopped) await _count();
       while (!_disposed) {
         final asked = _asked.isEmpty ? null : _asked.removeAt(0);
         waiting = asked?.done;
@@ -210,6 +217,53 @@ class AttachmentReader extends ChangeNotifier {
     if (_again) _kick();
   }
 
+  /// Counts the pages of the PDFs nobody counted (obf-1400) and writes
+  /// each count down, which says anew who reads the file. One that cannot
+  /// be counted stays left to a computer and is not tried again before
+  /// the next start.
+  Future<void> _count() async {
+    for (final pdf in notes.uncountedPdfs()) {
+      if (_disposed) return;
+      if (_uncountable.contains(pdf.hash) || _missing.contains(pdf.hash)) {
+        continue;
+      }
+      final bytes = notes.fileBytes(pdf.hash);
+      if (bytes == null) {
+        _missing.add(pdf.hash);
+        continue;
+      }
+      final path = _spared(pdf.hash);
+      int? pages;
+      try {
+        File(path).writeAsBytesSync(bytes, flush: true);
+        pages = await files.pdfPages(path);
+      } on FileSystemException {
+        // Not counted.
+      } finally {
+        _forget(path);
+      }
+      if (_disposed) return;
+      if (pages == null ||
+          !notes.setAttachmentPages(pdf.noteId, pdf.hash, pages)) {
+        _uncountable.add(pdf.hash);
+      }
+    }
+  }
+
+  /// A path of its own for the PDF [hash], where the native reader reads
+  /// it from.
+  String _spared(String hash) =>
+      '${spare().path}/attachment-${hash.length > 16 ? hash.substring(0, 16) : hash}-'
+      '${DateTime.now().microsecondsSinceEpoch}.pdf';
+
+  static void _forget(String path) {
+    try {
+      File(path).deleteSync();
+    } on FileSystemException {
+      // Gone already.
+    }
+  }
+
   /// The text of [file], [bytes] long, or null when it cannot be read
   /// here; whether the OCR read a scan for it.
   Future<({String? text, bool ocr})> _read(
@@ -229,9 +283,7 @@ class AttachmentReader extends ChangeNotifier {
       }
     }
     // The native reader reads the PDF from a file of its own.
-    final path =
-        '${spare().path}/attachment-${file.hash.substring(0, 16)}-'
-        '${DateTime.now().microsecondsSinceEpoch}.pdf';
+    final path = _spared(file.hash);
     try {
       File(path).writeAsBytesSync(bytes, flush: true);
     } on FileSystemException {
@@ -264,11 +316,7 @@ class AttachmentReader extends ChangeNotifier {
       }
       return (text: FileTexts.joinPages(pages), ocr: usedOcr);
     } finally {
-      try {
-        File(path).deleteSync();
-      } on FileSystemException {
-        // Gone already.
-      }
+      _forget(path);
     }
   }
 

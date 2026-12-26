@@ -47,6 +47,8 @@ The Dart core has no PDF reader of its own: `FileTexts.read` gives `PdfToRead`, 
 
 The Device that attaches a file decides who reads it and writes it down: `computer` is true for a PDF of more than 10 pages, or whose pages were not counted, and for any other file with text larger than 10 MiB (`FileTexts.computerReads`, `file_text::computer_reads`). The app counts a PDF's pages and hands them in (`NewFile.pages`; on the desktop `pdf::page_count`). A phone reads only the others (`unreadAttachments(computer: false)`); a computer reads every file waiting (`unread_attachments(true)`), and its text syncs back like any other. Until then the phone shows that the text follows from the computer. Written down, the decision stays the same on every phone, whatever limit a later version sets; the phone's speed was never measured, so the limit is set once it is.
 
+Amended by obf-1400: a PDF attached without its pages counted, as every PDF of a Mail is (ADR 0089), can be counted later. `Notes.uncountedPdfs` / `Notes::uncounted_pdfs` lists those not read yet, on the Notes this Device may change; `setAttachmentPages` / `set_attachment_pages` writes the field anew with the same name, type and size, the `pages` and the `computer` that follows from them. A count written down is never changed that way, and a Member's Device counts none on another person's Note (ADR 0013).
+
 ## Removing, roles, Packs and the AI port
 
 - The Attachment Text can be removed and the file stays (ADR 0025); a file with a text that is not empty can be removed and its text stays (ADR 0020). A file without a text cannot be removed this way, as a photo cannot: the Note would lose all of it.

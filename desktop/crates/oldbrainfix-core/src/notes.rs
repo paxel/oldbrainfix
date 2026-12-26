@@ -919,7 +919,8 @@ pub struct Attachment {
     pub media_type: String,
     /// Its size in bytes.
     pub size: u64,
-    /// How many pages it has, when the attaching Device counted them.
+    /// How many pages it has, when the attaching Device or one after it
+    /// ([`Notes::set_attachment_pages`]) counted them.
     pub pages: Option<u64>,
     /// Whether only a computer reads its text (Q645,
     /// [`file_text::computer_reads`]); until one has, a phone shows that
@@ -1462,9 +1463,64 @@ impl<'a> Notes<'a> {
     /// text may take it ([`Notes::read_out`]). On a phone (`computer`
     /// false) those only a computer reads are left out (Q645).
     pub fn unread_attachments(&self, computer: bool) -> Result<Vec<Blob>> {
+        self.unread_files(|note, file| {
+            note.text_editable && file.kind().has_text() && (computer || !file.computer)
+        })
+    }
+
+    /// The attached PDFs still to be read whose pages nobody counted, as
+    /// those of a Mail (obf-1400), in the order of
+    /// [`Notes::unread_attachments`]: on every Note not in the trash,
+    /// merged ones included, that is this Device's to change. Each is left
+    /// to a computer until [`Notes::set_attachment_pages`] writes its
+    /// count down. One another person added is left to their Devices, as
+    /// whoever writes its field next to them would be shown as the one
+    /// who added it ([`Store::file_added_by`]).
+    pub fn uncounted_pdfs(&self) -> Result<Vec<Blob>> {
+        self.unread_files(|note, file| {
+            file.kind() == FileKind::Pdf
+                && file.pages.is_none()
+                && matches!(self.store.file_added_by(&note.id, &file.hash), Ok(None))
+        })
+    }
+
+    /// Writes down that the attached PDF `hash` of the Note `note_id`, a
+    /// merged one included, has `pages` pages, and anew whether only a
+    /// computer reads it ([`file_text::computer_reads`]); its name, type
+    /// and size stay (obf-1400). Whether it did: nothing is written for a
+    /// file not there, no PDF or counted already, for a number no page
+    /// count is read as, and on a Note that is not this Device's to change
+    /// ([`Store::may_change`]).
+    pub fn set_attachment_pages(&self, note_id: &str, hash: &str, pages: u64) -> Result<bool> {
+        if pages > MAX_COUNT {
+            return Ok(false);
+        }
+        let Some(note) = self.by_id(note_id)? else {
+            return Ok(false);
+        };
+        let Some(file) = note.attachments.into_iter().find(|a| a.hash == hash) else {
+            return Ok(false);
+        };
+        let kind = file.kind();
+        if kind != FileKind::Pdf || file.pages.is_some() || !self.store.may_change(note_id)? {
+            return Ok(false);
+        }
+        let counted = Attachment {
+            pages: Some(pages),
+            computer: file_text::computer_reads(kind, file.size, Some(pages)),
+            ..file
+        };
+        self.store
+            .append(note_id, &keys::file(hash), Some(&counted.value()), None)?;
+        Ok(true)
+    }
+
+    /// The attached files not read yet that `wanted` takes, newest capture
+    /// first, on every Note not in the trash, merged ones included, that
+    /// is this Device's to change.
+    fn unread_files(&self, wanted: impl Fn(&Note, &Attachment) -> bool) -> Result<Vec<Blob>> {
         let waits = |note: &Note, file: &Attachment| {
-            file.kind().has_text()
-                && (computer || !file.computer)
+            wanted(note, file)
                 && !note.attachment_texts.contains_key(&file.hash)
                 && !note.removed_attachment_texts.contains(&file.hash)
         };
@@ -1472,7 +1528,6 @@ impl<'a> Notes<'a> {
         for id in self.store.entities_of_type(keys::TYPE_NOTE)? {
             if let Some(note) = self.by_id(&id)?
                 && !note.is_trashed()
-                && note.text_editable
                 && note.attachments.iter().any(|a| waits(&note, a))
             {
                 notes.push(note);

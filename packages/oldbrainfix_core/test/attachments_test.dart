@@ -275,6 +275,114 @@ void main() {
     expect(notes.unreadAttachments(computer: true), isEmpty);
   });
 
+  test('a PDF whose pages nobody counted, as a Mail\'s, waits for its count '
+      'and then for who reads one of so many pages', () {
+    final mail = notes.capture(
+      'Your invoice',
+      files: [
+        _file('Invoice.pdf', '%PDF-1.4 inv', type: 'application/pdf'),
+        _file('Terms.pdf', '%PDF-1.4 terms', type: 'application/pdf'),
+        _file('Read.pdf', '%PDF-1.4 read', type: 'application/pdf'),
+        _file('Lease.pdf', '%PDF-1.4 lease', pages: 2),
+        _file('notes.md', '# Notes'),
+        _file('plan.dwg', 'dwg'),
+      ],
+    );
+    final later = notes.capture('', files: [_file('Later.pdf', '%PDF later')]);
+    final [invoice, terms, read, lease, md, _] = [
+      for (final a in mail.attachments) a.hash,
+    ];
+    final newest = later.attachments.single.hash;
+    expect(
+      notes.setAttachmentText(mail.id, read, 'Read by a computer'),
+      isTrue,
+    );
+    expect(
+      ann.current(mail.id, NoteKeys.file(invoice)),
+      '{"computer":true,"name":"Invoice.pdf","size":12,'
+      '"type":"application/pdf"}',
+    );
+    expect(notes.uncountedPdfs(), [
+      (noteId: later.id, hash: newest),
+      (noteId: mail.id, hash: invoice),
+      (noteId: mail.id, hash: terms),
+    ]);
+    expect(hashes(notes.unreadAttachments(computer: false)), [lease, md]);
+
+    final mark = ann.currentSeq();
+    expect(notes.setAttachmentPages(mail.id, invoice, 3), isTrue);
+    expect(
+      [for (final e in ann.entriesAfter(mark)) (e.entity, e.field, e.value)],
+      [
+        (
+          mail.id,
+          NoteKeys.file(invoice),
+          '{"name":"Invoice.pdf","pages":3,"size":12,'
+              '"type":"application/pdf"}',
+        ),
+      ],
+    );
+    expect(notes.setAttachmentPages(mail.id, terms, 11), isTrue);
+    expect(
+      ann.current(mail.id, NoteKeys.file(terms)),
+      '{"computer":true,"name":"Terms.pdf","pages":11,"size":14,'
+      '"type":"application/pdf"}',
+    );
+    final counted = notes.byId(mail.id)!.attachments;
+    expect(
+      [for (final a in counted.take(2)) (a.hash, a.pages, a.computer)],
+      [(invoice, 3, false), (terms, 11, true)],
+    );
+    expect(hashes(notes.uncountedPdfs()), [newest]);
+    expect(hashes(notes.unreadAttachments(computer: false)), [
+      invoice,
+      lease,
+      md,
+    ]);
+    expect(hashes(notes.unreadAttachments(computer: true)), [
+      newest,
+      invoice,
+      terms,
+      lease,
+      md,
+    ]);
+
+    // Counted already, no PDF, not there, or no count.
+    final done = ann.currentSeq();
+    expect(notes.setAttachmentPages(mail.id, invoice, 4), isFalse);
+    expect(notes.setAttachmentPages(mail.id, md, 1), isFalse);
+    expect(notes.setAttachmentPages(mail.id, '0' * 64, 1), isFalse);
+    expect(notes.setAttachmentPages('note:none', invoice, 1), isFalse);
+    expect(notes.setAttachmentPages(later.id, newest, -1), isFalse);
+    expect(notes.setAttachmentPages(later.id, newest, (1 << 53) + 1), isFalse);
+    expect(ann.entriesAfter(done), isEmpty);
+    notes.trash(later.id);
+    expect(notes.uncountedPdfs(), isEmpty);
+  });
+
+  test('a Member\'s Device counts no pages on another\'s Note', () {
+    final ben = Store.inMemory(clock: clock)..applyProfileDefaults(name: 'Ben');
+    addTearDown(ben.close);
+    final area = ann.share(Places(ann).addArea('Household').id);
+    exchange(ben, ann, inviting: Invite(area, role: AreaRole.member));
+    final bill = notes.capture(
+      'Bill',
+      place: area,
+      files: [_file('Bill.pdf', '%PDF-1.4 bill')],
+    );
+    final hash = bill.attachments.single.hash;
+    syncAll(ben, ann);
+    expect(Notes(ben).byId(bill.id)?.attachments.single.hash, hash);
+    final mark = ben.currentSeq();
+    expect(Notes(ben).uncountedPdfs(), isEmpty);
+    expect(Notes(ben).setAttachmentPages(bill.id, hash, 2), isFalse);
+    expect(ben.entriesAfter(mark), isEmpty, reason: 'nothing written');
+    expect(hashes(notes.uncountedPdfs()), [hash]);
+    expect(notes.setAttachmentPages(bill.id, hash, 2), isTrue);
+    syncAll(ben, ann);
+    expect(Notes(ben).byId(bill.id)?.attachments.single.pages, 2);
+  });
+
   test('a Member\'s machine leaves another\'s file to the owner\'s; a text '
       'of his beside it, as versions before wrote one, and a removal of it '
       'are ignored, so the owner\'s Device reads the file', () {

@@ -3565,10 +3565,14 @@ final _scenarios = <Scenario>[
         'it stays, and a text file removed while its text stays; a Note '
         'with a spreadsheet merged into another; a file attached later with '
         'its media type said by its name; a trashed Note whose file waits '
-        'for nothing; and a file another Device attached with a name of '
-        'folders, marks that turn the text and a type of another shape. Its '
+        'for nothing; a file another Device attached with a name of '
+        'folders, marks that turn the text and a type of another shape; and '
+        'a Note with PDFs attached without their pages, as a Mail\'s are '
+        '(obf-1400), one counted since with three pages, one with eleven, '
+        'one never. Its '
         '`attachments.json`: the files waiting to be read on a phone and on '
-        'a computer, what each Note may remove, searches for file names and '
+        'a computer, the PDFs waiting for their pages to be counted, what '
+        'each Note may remove, searches for file names and '
         'Attachment Texts, the tree of the Pack of the Area, and that Pack '
         'with every item ticked (`pack.obfpack`); the zipped files attached '
         '(`inputs/`).',
@@ -3668,6 +3672,20 @@ final _scenarios = <Scenario>[
         r'{"name":"C:\\x\\inv\u202Efdp.exe","pages":-1,"size":3.0,'
         r'"type":"Application/X-Thing; a=b"}',
       );
+      final mail = notes.capture(
+        'Your invoice',
+        files: [
+          for (final name in const ['Invoice', 'Terms', 'Report'])
+            NewFile(
+              name: '$name.pdf',
+              mediaType: 'application/pdf',
+              bytes: _bytesOf('%PDF-1.4 $name'),
+            ),
+        ],
+      );
+      final [invoice, terms, _] = [for (final a in mail.attachments) a.hash];
+      notes.setAttachmentPages(mail.id, invoice, 3);
+      notes.setAttachmentPages(mail.id, terms, 11);
     },
   ),
   (
@@ -6353,14 +6371,16 @@ String _findingText(Note note, List<Section> sections, Finding finding) {
 }
 
 /// What the `attachments` scenario reads beyond [_expected]: the files
-/// waiting to be read on a phone and on a computer, what each Note may
-/// remove, searches for file names and Attachment Texts, and the tree of
-/// [pack] with its keys, kinds and sizes.
+/// waiting to be read on a phone and on a computer, the PDFs waiting for
+/// their pages to be counted, what each Note may remove, searches for file
+/// names and Attachment Texts, and the tree of [pack] with its keys, kinds
+/// and sizes.
 Map<String, Object?> _attachmentsOf(Store store, Pack pack) {
   final notes = Notes(store);
   return {
     'unreadPhone': _blobs(notes.unreadAttachments(computer: false)),
     'unreadComputer': _blobs(notes.unreadAttachments(computer: true)),
+    'uncountedPdfs': _blobs(notes.uncountedPdfs()),
     'search': {
       for (final query in const [
         'rent due',

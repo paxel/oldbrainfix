@@ -179,6 +179,21 @@
           "mayUse": false
         }
       ]
+    },
+    {
+      "id": "note:00000000000000000000000000000008",
+      "history": [
+        {
+          "at": "2026-01-01T10:00:56.000Z",
+          "entity": "note:00000000000000000000000000000008",
+          "kind": "captured",
+          "before": null,
+          "after": "Your invoice",
+          "format": "plain",
+          "by": null,
+          "mayUse": false
+        }
+      ]
     }
   ]
 }

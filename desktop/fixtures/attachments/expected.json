@@ -1,5 +1,5 @@
 {
-  "now": "2026-01-02T10:00:55.000Z",
+  "now": "2026-01-02T10:01:04.000Z",
   "device": "65b60673d6ed884bf01c2c222d82ada0",
   "areas": [
     {
@@ -330,9 +330,72 @@
       "removedAttachments": [],
       "removedAttachmentTexts": [],
       "aloneFile": null
+    },
+    {
+      "id": "note:00000000000000000000000000000008",
+      "text": "Your invoice",
+      "textFormat": "plain",
+      "textVersion": 1,
+      "textEditable": true,
+      "captured": "2026-01-01T10:00:56.000Z",
+      "context": {
+        "location": null,
+        "namedPlace": null,
+        "sourceApp": null,
+        "calendarEvents": [],
+        "bluetoothDevices": [],
+        "hasMore": false
+      },
+      "place": null,
+      "importance": "normal",
+      "trashed": null,
+      "mergedInto": null,
+      "spawned": false,
+      "photos": [],
+      "recordings": [],
+      "transcripts": {},
+      "photoTexts": {},
+      "removedPhotos": [],
+      "removedRecordings": [],
+      "removedTranscripts": [],
+      "removedPhotoTexts": [],
+      "attachments": [
+        {
+          "hash": "a52a85d94704b7b8a48ebcf79564607fa463f3f2d20e8e1f7da215ef86097047",
+          "name": "Invoice.pdf",
+          "type": "application/pdf",
+          "size": 16,
+          "pages": 3,
+          "computer": false,
+          "kind": "pdf"
+        },
+        {
+          "hash": "755d77657debc1ecbac9587143761fcdf864103237c66eb8f47ad89a640dd3cd",
+          "name": "Terms.pdf",
+          "type": "application/pdf",
+          "size": 14,
+          "pages": 11,
+          "computer": true,
+          "kind": "pdf"
+        },
+        {
+          "hash": "bf13de795c1fb114f45064d2d386ba141986666acde83e0310452283c5ac3c38",
+          "name": "Report.pdf",
+          "type": "application/pdf",
+          "size": 15,
+          "pages": null,
+          "computer": true,
+          "kind": "pdf"
+        }
+      ],
+      "attachmentTexts": {},
+      "removedAttachments": [],
+      "removedAttachmentTexts": [],
+      "aloneFile": null
     }
   ],
   "all": [
+    "note:00000000000000000000000000000008",
     "note:00000000000000000000000000000005",
     "note:00000000000000000000000000000004",
     "note:00000000000000000000000000000003",
@@ -340,7 +403,8 @@
   ],
   "unsorted": [
     "note:00000000000000000000000000000003",
-    "note:00000000000000000000000000000005"
+    "note:00000000000000000000000000000005",
+    "note:00000000000000000000000000000008"
   ],
   "trashed": [
     "note:00000000000000000000000000000007"
@@ -352,6 +416,7 @@
     ]
   },
   "sections": {
+    "note:00000000000000000000000000000008": [],
     "note:00000000000000000000000000000005": [
       {
         "id": "note:00000000000000000000000000000006",
@@ -425,9 +490,20 @@
     ],
     "note:00000000000000000000000000000007": [
       "file/cba06b5736faf67e54b07b561eae94395e774c517a7d910a54369e1263ccfbd4"
+    ],
+    "note:00000000000000000000000000000008": [
+      "file/a52a85d94704b7b8a48ebcf79564607fa463f3f2d20e8e1f7da215ef86097047",
+      "file/755d77657debc1ecbac9587143761fcdf864103237c66eb8f47ad89a640dd3cd",
+      "file/bf13de795c1fb114f45064d2d386ba141986666acde83e0310452283c5ac3c38"
     ]
   },
   "shares": {
+    "note:00000000000000000000000000000008": {
+      "html": null,
+      "photos": [],
+      "recordings": [],
+      "text": "Your invoice"
+    },
     "note:00000000000000000000000000000005": {
       "html": null,
       "photos": [],
@@ -461,6 +537,7 @@
   },
   "search": {
     "": [
+      "note:00000000000000000000000000000008",
       "note:00000000000000000000000000000005",
       "note:00000000000000000000000000000004",
       "note:00000000000000000000000000000003",
@@ -476,6 +553,7 @@
     "called": [],
     "loop": [],
     " e ": [
+      "note:00000000000000000000000000000008",
       "note:00000000000000000000000000000005",
       "note:00000000000000000000000000000004",
       "note:00000000000000000000000000000003",
