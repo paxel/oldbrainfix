@@ -644,7 +644,9 @@ Future<void> openAttachment(
       'file ${file.hash}: its bytes are not on this Device yet',
     );
   }
-  final path = await bundles.exportPath(file.name.isEmpty ? 'file' : file.name);
+  final path = await bundles.exportPath(
+    file.name.isEmpty ? '${t.attachment}${attachmentEnding(file)}' : file.name,
+  );
   if (path == null) {
     return failed(
       t.fileNoAppCause,
@@ -877,7 +879,9 @@ Future<void> shareAttachment(
       'file ${file.hash}: its bytes are not on this Device yet',
     );
   }
-  final path = await bundles.exportPath(file.name.isEmpty ? 'file' : file.name);
+  final path = await bundles.exportPath(
+    file.name.isEmpty ? '${t.attachment}${attachmentEnding(file)}' : file.name,
+  );
   if (path == null) {
     return failed(
       t.attachmentNotWrittenCause,
@@ -901,4 +905,28 @@ Future<void> shareAttachment(
       'file ${file.hash}: no app took ${file.mediaType}',
     );
   }
+}
+
+/// The ending, with its dot, of [file] by its kind, else its media type,
+/// for one without a name, as the desktop names it; empty for a type not
+/// known.
+String attachmentEnding(Attachment file) {
+  final ending = switch ((file.kind, file.mediaType)) {
+    (FileKind.pdf, _) => 'pdf',
+    (FileKind.docx, _) => 'docx',
+    (FileKind.xlsx, _) => 'xlsx',
+    (FileKind.odt, _) => 'odt',
+    (FileKind.ods, _) => 'ods',
+    (FileKind.text, 'text/markdown') => 'md',
+    (FileKind.text, 'text/csv') => 'csv',
+    (FileKind.text, 'text/tab-separated-values') => 'tsv',
+    (FileKind.text, _) => 'txt',
+    (_, 'image/jpeg') => 'jpg',
+    (_, 'image/png') => 'png',
+    (_, 'application/zip') => 'zip',
+    (_, 'text/calendar') => 'ics',
+    (_, 'text/vcard' || 'text/x-vcard' || 'text/directory') => 'vcf',
+    _ => null,
+  };
+  return ending == null ? '' : '.$ending';
 }

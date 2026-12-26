@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import 'announcements.dart';
+import 'attachment_views.dart';
 import 'bundle_platform.dart';
 import 'failure_dialog.dart';
 import 'l10n.dart';
@@ -93,7 +94,9 @@ Future<void> shareNoteToApp(
           ? file.hash.substring(0, 12)
           : file.hash;
       final name = file.name.isEmpty || !named.add(file.name.toLowerCase())
-          ? [short, if (file.name.isNotEmpty) file.name].join('-')
+          ? file.name.isEmpty
+                ? '$short${attachmentEnding(file)}'
+                : '$short-${file.name}'
           : file.name;
       var path = await files.exportPath(name);
       // The platform cleans a name: two that end up alike, or one alike

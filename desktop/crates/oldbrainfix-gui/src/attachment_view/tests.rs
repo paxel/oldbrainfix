@@ -118,6 +118,9 @@ fn a_file_is_saved_under_its_name_or_the_word_with_its_ending() {
     assert_eq!(named("", "application/pdf"), "Attachment.pdf");
     assert_eq!(named("", "text/plain"), "Attachment.txt");
     assert_eq!(named("", "image/png"), "Attachment.png");
+    assert_eq!(named("", "text/calendar"), "Attachment.ics");
+    assert_eq!(named("", "text/vcard"), "Attachment.vcf");
+    assert_eq!(named("", "text/x-vcard"), "Attachment.vcf");
     assert_eq!(named("", "application/x-unknown"), "Attachment");
 }
 

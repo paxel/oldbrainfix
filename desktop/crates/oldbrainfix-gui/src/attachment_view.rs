@@ -158,6 +158,9 @@ pub fn type_ending(file: &Attachment) -> Option<&'static str> {
         (FileKind::Other, "image/jpeg") => "jpg",
         (FileKind::Other, "image/png") => "png",
         (FileKind::Other, "application/zip") => "zip",
+        // A Mail's invitation often has no name (obf-1407).
+        (FileKind::Other, "text/calendar") => "ics",
+        (FileKind::Other, "text/vcard" | "text/x-vcard" | "text/directory") => "vcf",
         (FileKind::Other, _) => return None,
     };
     Some(ending)
