@@ -3641,7 +3641,7 @@ dependencies = [
 
 [[package]]
 name = "oldbrainfix-core"
-version = "1.3.0"
+version = "1.3.1"
 dependencies = [
  "argon2",
  "axt-protocol",
@@ -3680,7 +3680,7 @@ dependencies = [
 
 [[package]]
 name = "oldbrainfix-gui"
-version = "1.3.0"
+version = "1.3.1"
 dependencies = [
  "arboard",
  "ashpd",
@@ -3728,7 +3728,7 @@ dependencies = [
 
 [[package]]
 name = "oldbrainfix-l10n"
-version = "1.3.0"
+version = "1.3.1"
 dependencies = [
  "serde_json",
  "tempfile",
@@ -3736,7 +3736,7 @@ dependencies = [
 
 [[package]]
 name = "oldbrainfix-pdf"
-version = "1.3.0"
+version = "1.3.1"
 dependencies = [
  "crc32fast",
  "flate2",
@@ -3745,7 +3745,7 @@ dependencies = [
 
 [[package]]
 name = "oldbrainfix-whisper"
-version = "1.3.0"
+version = "1.3.1"
 dependencies = [
  "cmake",
  "hex",
