@@ -2584,9 +2584,6 @@ const guideJson = r'''
       "Every attached file has a menu of its own. On the phone, tap ⋮ at the end of the file's row, or press and hold the row. On the desktop, click ⋮ beside the file's name, or right-click the row. A file you are still adding in Capture has no menu until its Note is saved.",
       "Open does what a tap or a click on the row does. On the phone, Share to an app hands this one file to the app you pick, under its own name. On the desktop, Save as… writes a copy where you choose. The file stays in its Note either way.",
       "The phone leaves a PDF of more than ten pages, and any other file of more than 10 MB, to a computer. Without a computer its text is never read. For such a file the phone's menu has Read text now: the phone reads the text itself, which can take a while, and puts it into the Note's text. The phone never starts this on its own.",
-      "Move to another Note… lets you pick a Note; the file leaves this Note and lands in the one you picked. Make a Note of it makes a new Note in the same Area that holds the file. In both cases the file's text is read again in its new Note and put into that Note's text. Text already read into the old Note stays there, since you may have changed it.",
-      "A contact file (a vCard, usually ending in .vcf) has Import…. The app tells you how many contacts the file holds and asks once; then each becomes a Person, as with a contact file imported on the People page. The file stays in its Note.",
-      "A calendar file (ending in .ics, as an invitation in a mail often is) has Import… too. A preview lists the events that will be imported and those that will not, each with the reason. When you confirm, each event becomes a Note of its own with a Reminder, beside the Note that holds the file and related to it. The preview leaves out an event that is cancelled or already over, one that has no date or no title, one that is already here, and one that repeats in a way Old Brain Fix cannot repeat, for example a weekly series with single dates left out. A time given for a named time zone is taken as written and not converted; the preview says so. An event's end, its alarms and its guests are not kept.",
       "A file that has not synced to this Device yet cannot be shared or saved. The app says so at the top, and the file comes with the next sync.",
       "### Example",
       "A Note holds Lease 2026.pdf. On the phone you tap ⋮ on its row, then Share to an app, then your mail app. The mail app opens a new message with Lease 2026.pdf attached."
@@ -2604,6 +2601,47 @@ const guideJson = r'''
       "3. Pick a folder and save."
      ],
      "name": "attachment-menu"
+    },
+    {
+     "box": "move-an-attached-file-to-another-note",
+     "deep": [
+      "Move to another Note… lets you pick a Note; the file leaves this Note and lands in the one you picked. Make a Note of it makes a new Note in the same Area that holds the file. In both cases the file's text is read again in its new Note and put into that Note's text. Text already read into the old Note stays there, since you may have changed it."
+     ],
+     "lines": [
+      "## Move an attached file to another Note (oldbrainfix://guide/formatted-text-transcripts-photo-texts#move-an-attached-file-to-another-note)",
+      "Put a file where it belongs, for example an invoice that arrived in a mail.",
+      "Phone:",
+      "1. Tap ⋮ at the end of the file's row.",
+      "2. Tap Move to another Note….",
+      "3. Tap the Note the file should go to.",
+      "Desktop:",
+      "1. Click ⋮ beside the file.",
+      "2. Click Move to another Note….",
+      "3. Click the Note the file should go to."
+     ],
+     "name": "attachment-move"
+    },
+    {
+     "box": "import-an-attached-contact-file-or-calendar-file",
+     "deep": [
+      "A contact file (a vCard, usually ending in .vcf) has Import…. The app tells you how many contacts the file holds and asks once; then each becomes a Person, as with a contact file imported on the People page. The file stays in its Note.",
+      "A calendar file (ending in .ics, as an invitation in a mail often is) has Import… too. A preview lists the events that will be imported and those that will not, each with the reason. When you confirm, each event becomes a Note of its own with a Reminder, beside the Note that holds the file and related to it. The preview leaves out an event that is cancelled or already over, one that has no date or no title, one that is already here, and one that repeats in a way Old Brain Fix cannot repeat, for example a weekly series with single dates left out. A time given for a named time zone is taken as written and not converted; the preview says so. An event's end, its alarms and its guests are not kept."
+     ],
+     "lines": [
+      "## Import an attached contact file or calendar file (oldbrainfix://guide/formatted-text-transcripts-photo-texts#import-an-attached-contact-file-or-calendar-file)",
+      "Turn a business card into a Person, or an invitation into a Reminder.",
+      "Phone:",
+      "1. Tap ⋮ at the end of the file's row.",
+      "2. Tap Import….",
+      "3. Check what will be imported.",
+      "4. Tap Import.",
+      "Desktop:",
+      "1. Click ⋮ beside the file.",
+      "2. Click Import….",
+      "3. Check what will be imported.",
+      "4. Click Import."
+     ],
+     "name": "attachment-import"
     },
     {
      "box": "print-a-page-into-a-note",
@@ -7570,9 +7608,6 @@ const guideJson = r'''
       "Jeder Anhang hat ein eigenes Menü. Am Handy tippst du ⋮ rechts neben ihm oder hältst den Anhang gedrückt. Am Desktop klickst du ⋮ neben dem Namen der Datei oder klickst den Anhang mit der rechten Maustaste. Eine Datei, die du gerade erst beim Erfassen anhängst, hat noch kein Menü, bis ihre Notiz gespeichert ist.",
       "Öffnen tut, was ein Tippen oder ein Klick auf den Anhang tut. Am Handy gibt Mit einer App teilen diese eine Datei unter ihrem eigenen Namen an die App, die du wählst. Am Desktop schreibt Speichern unter… eine Kopie dorthin, wo du willst. Der Anhang bleibt in beiden Fällen in seiner Notiz.",
       "Das Handy überlässt ein PDF mit mehr als zehn Seiten und jede andere Datei mit mehr als 10 MB einem Computer. Ohne Computer wird ihr Text nie gelesen. Für so eine Datei hat das Menü am Handy Text jetzt lesen: Das Handy liest den Text selbst, was eine Weile dauern kann, und setzt ihn in den Text der Notiz. Von sich aus beginnt das Handy damit nie.",
-      "Mit In andere Notiz verschieben … wählst du eine Notiz; die Datei verlässt diese Notiz und landet in der gewählten. Eigene Notiz daraus machen legt im selben Bereich eine neue Notiz mit der Datei an. In beiden Fällen wird der Text der Datei in ihrer neuen Notiz noch einmal gelesen und in deren Text gesetzt. Der Text, der schon in der alten Notiz steht, bleibt dort, denn du könntest ihn geändert haben.",
-      "Eine Kontaktdatei (eine vCard, meist mit der Endung .vcf) hat Importieren …. Die App sagt dir, wie viele Kontakte die Datei enthält, und fragt einmal; dann wird jeder zu einer Person, wie bei einer Kontaktdatei, die du auf der Seite Personen importierst. Die Datei bleibt in ihrer Notiz.",
-      "Auch eine Kalenderdatei (mit der Endung .ics, wie oft eine Einladung in einer Mail) hat Importieren …. Eine Vorschau listet die Termine, die importiert werden, und die, die es nicht werden, jeweils mit dem Grund. Wenn du bestätigst, wird jeder Termin zu einer eigenen Notiz mit einer Erinnerung, neben der Notiz mit der Datei und mit ihr verknüpft. Die Vorschau lässt einen Termin aus, der abgesagt oder schon vorbei ist, der kein Datum oder keinen Titel hat, der schon da ist oder der sich auf eine Art wiederholt, die Old Brain Fix nicht wiederholen kann, etwa eine wöchentliche Serie mit ausgelassenen Einzelterminen. Eine Uhrzeit, die für eine benannte Zeitzone angegeben ist, wird wie angegeben übernommen und nicht umgerechnet; die Vorschau sagt das. Ende, Alarme und Gäste eines Termins werden nicht übernommen.",
       "Ein Anhang, der noch nicht auf dieses Gerät synchronisiert ist, lässt sich weder teilen noch speichern. Die App sagt das oben, und die Datei kommt mit dem nächsten Synchronisieren.",
       "### Beispiel",
       "Eine Notiz enthält Mietvertrag 2026.pdf. Am Handy tippst du ⋮ neben ihm, dann Mit einer App teilen, dann deine Mail-App. Die Mail-App öffnet eine neue Nachricht mit Mietvertrag 2026.pdf im Anhang."
@@ -7590,6 +7625,47 @@ const guideJson = r'''
       "3. Wähle einen Ordner und speichere."
      ],
      "name": "attachment-menu"
+    },
+    {
+     "box": "einen-anhang-in-eine-andere-notiz-verschieben",
+     "deep": [
+      "Mit In andere Notiz verschieben … wählst du eine Notiz; die Datei verlässt diese Notiz und landet in der gewählten. Eigene Notiz daraus machen legt im selben Bereich eine neue Notiz mit der Datei an. In beiden Fällen wird der Text der Datei in ihrer neuen Notiz noch einmal gelesen und in deren Text gesetzt. Der Text, der schon in der alten Notiz steht, bleibt dort, denn du könntest ihn geändert haben."
+     ],
+     "lines": [
+      "## Einen Anhang in eine andere Notiz verschieben (oldbrainfix://guide/formatted-text-transcripts-photo-texts#einen-anhang-in-eine-andere-notiz-verschieben)",
+      "Bring eine Datei dorthin, wo sie hingehört, etwa eine Rechnung, die mit einer Mail kam.",
+      "Handy:",
+      "1. Tippe ⋮ rechts neben dem Anhang.",
+      "2. Tippe In andere Notiz verschieben ….",
+      "3. Tippe die Notiz, in die die Datei soll.",
+      "Desktop:",
+      "1. Klicke ⋮ rechts neben der Datei.",
+      "2. Klicke In andere Notiz verschieben ….",
+      "3. Klicke die Notiz, in die die Datei soll."
+     ],
+     "name": "attachment-move"
+    },
+    {
+     "box": "eine-angehaengte-kontakt-oder-kalenderdatei-importieren",
+     "deep": [
+      "Eine Kontaktdatei (eine vCard, meist mit der Endung .vcf) hat Importieren …. Die App sagt dir, wie viele Kontakte die Datei enthält, und fragt einmal; dann wird jeder zu einer Person, wie bei einer Kontaktdatei, die du auf der Seite Personen importierst. Die Datei bleibt in ihrer Notiz.",
+      "Auch eine Kalenderdatei (mit der Endung .ics, wie oft eine Einladung in einer Mail) hat Importieren …. Eine Vorschau listet die Termine, die importiert werden, und die, die es nicht werden, jeweils mit dem Grund. Wenn du bestätigst, wird jeder Termin zu einer eigenen Notiz mit einer Erinnerung, neben der Notiz mit der Datei und mit ihr verknüpft. Die Vorschau lässt einen Termin aus, der abgesagt oder schon vorbei ist, der kein Datum oder keinen Titel hat, der schon da ist oder der sich auf eine Art wiederholt, die Old Brain Fix nicht wiederholen kann, etwa eine wöchentliche Serie mit ausgelassenen Einzelterminen. Eine Uhrzeit, die für eine benannte Zeitzone angegeben ist, wird wie angegeben übernommen und nicht umgerechnet; die Vorschau sagt das. Ende, Alarme und Gäste eines Termins werden nicht übernommen."
+     ],
+     "lines": [
+      "## Eine angehängte Kontakt- oder Kalenderdatei importieren (oldbrainfix://guide/formatted-text-transcripts-photo-texts#eine-angehaengte-kontakt-oder-kalenderdatei-importieren)",
+      "Mach aus einer Visitenkarte eine Person oder aus einer Einladung eine Erinnerung.",
+      "Handy:",
+      "1. Tippe ⋮ rechts neben dem Anhang.",
+      "2. Tippe Importieren ….",
+      "3. Prüfe, was importiert wird.",
+      "4. Tippe Importieren.",
+      "Desktop:",
+      "1. Klicke ⋮ rechts neben der Datei.",
+      "2. Klicke Importieren ….",
+      "3. Prüfe, was importiert wird.",
+      "4. Klicke Importieren."
+     ],
+     "name": "attachment-import"
     },
     {
      "box": "eine-seite-in-eine-notiz-drucken",

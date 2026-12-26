@@ -2679,7 +2679,7 @@ There are three kinds, and an action takes the first that fits.
   space: it names how many contacts the file holds and asks once, then runs the People import
   with its own announcements; a file without a contact is announced; the Attachment stays.
   A calendar file (`.ics`, `text/calendar`) on a Note not in the trash has the same Import…
-  (obf-1407): a preview lists, under "Each becomes a Reminder.", the events that will be
+  (obf-1407): a page of its own, Import and Cancel above its lazily built list, lists, under "Each becomes a Reminder.", the events that will be
   imported with their date, time and repetition in the app's wording, a time given for a named
   zone marked as not converted, and under "Not imported" the skipped ones with their reason;
   Cancel and Import, no Import with nothing to import; then "N Reminders made."; each event is

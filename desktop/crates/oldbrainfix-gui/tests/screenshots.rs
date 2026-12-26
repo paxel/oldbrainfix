@@ -2025,18 +2025,88 @@ fn lease_card(harness: &mut TextsWindow, _: &TextNotes, texts: &Texts) -> TestRe
 /// open at its ⋮ (obf-1401).
 fn lease_menu(harness: &mut TextsWindow, notes: &TextNotes, texts: &Texts) -> TestResult {
     lease_card(harness, notes, texts)?;
-    let more = {
-        let t = harness.state().t();
-        t.attachment_menu(lease_name(t.locale() == "de"))
-    };
+    let name = lease_name(harness.state().t().locale() == "de");
+    file_menu(harness, name)
+}
+
+/// Opens the menu of the file `name` at its row's ⋮.
+fn file_menu(harness: &mut TextsWindow, name: &str) -> TestResult {
+    let more = harness.state().t().attachment_menu(name);
     // Without the pointer, whose tooltip would lie over the menu.
+    press_button(harness, &more)
+}
+
+/// Presses the last button `label`, without the pointer.
+fn press_button(harness: &mut TextsWindow, label: &str) -> TestResult {
     harness
-        .query_all_by_role_and_label(Role::Button, &more)
-        .next()
-        .ok_or("the ⋮ of the lease's PDF")?
+        .query_all_by_role_and_label(Role::Button, label)
+        .last()
+        .ok_or_else(|| format!("{label:?}"))?
         .click_accesskit();
     harness.run();
     Ok(())
+}
+
+/// Move to another Note… picked in [`lease_menu`]'s menu: the Notes that
+/// can take the lease's PDF, over the Household's list (obf-1404).
+fn lease_move(harness: &mut TextsWindow, notes: &TextNotes, texts: &Texts) -> TestResult {
+    lease_menu(harness, notes, texts)?;
+    let entry = harness.state().t().attachment_move_to().to_string();
+    press_button(harness, &entry)
+}
+
+/// Dates in a calendar file attached to a Note in the Household, the same
+/// as in the phone's frame, and Import… picked in its row's menu (obf-1407): one event
+/// on one day and one every week to come, and one that was cancelled.
+fn invitation_import(harness: &mut TextsWindow, _: &TextNotes, texts: &Texts) -> TestResult {
+    let de = harness.state().t().locale() == "de";
+    let (name, text, dentist, choir, school) = if de {
+        (
+            "Einladung.ics",
+            "Termine im November",
+            "Zahnarzt",
+            "Chorprobe",
+            "Elternabend",
+        )
+    } else {
+        (
+            "Invitation.ics",
+            "Dates in November",
+            "Dentist",
+            "Choir practice",
+            "School meeting",
+        )
+    };
+    let event = |title: &str, start: &str, more: &str| {
+        format!(
+            "BEGIN:VEVENT\r\nUID:{start}@example.org\r\nSUMMARY:{title}\r\nDTSTART:{start}\r\n{more}END:VEVENT\r\n"
+        )
+    };
+    let file = [
+        "BEGIN:VCALENDAR\r\nVERSION:2.0\r\n".to_string(),
+        event(dentist, "20261105T143000", ""),
+        event(choir, "20261028T190000", "RRULE:FREQ=WEEKLY;BYDAY=WE\r\n"),
+        event(school, "20261112T180000", "STATUS:CANCELLED\r\n"),
+        "END:VCALENDAR\r\n".to_string(),
+    ]
+    .concat();
+    let store = harness.state().store();
+    let household = Places::new(store)
+        .areas()?
+        .into_iter()
+        .find(|a| a.name == texts.household)
+        .ok_or("the Household Area")?;
+    let file = NewFile {
+        name,
+        media_type: "text/calendar",
+        bytes: file.as_bytes(),
+        pages: None,
+    };
+    Notes::new(store).capture_with_files(text, Some(&household.id), None, &[], &[], &[file])?;
+    show_household(harness, texts)?;
+    file_menu(harness, name)?;
+    let entry = harness.state().t().attachment_import().to_string();
+    press_button(harness, &entry)
 }
 
 /// The frames of the page "Formatted text, Transcripts and Photo Texts"
@@ -2052,7 +2122,7 @@ fn texts_frames(
     theme: egui::Theme,
     box_frame: impl Fn(&str) -> String,
 ) -> Result<Vec<String>, Box<dyn std::error::Error>> {
-    let scenes: [(&str, TextsScene); 12] = [
+    let scenes: [(&str, TextsScene); 14] = [
         ("format", |harness, notes, _| {
             harness.state_mut().edit_note(&notes.formatted);
             harness.run();
@@ -2151,6 +2221,11 @@ fn texts_frames(
         ("attachment", lease_card),
         // What can be done with its file, in the row's menu (obf-1401).
         ("attachment-menu", lease_menu),
+        // Move to another Note… picked in it (obf-1404).
+        ("attachment-move", lease_move),
+        // A calendar file's Import… (obf-1407): its events before they
+        // become Reminders.
+        ("attachment-import", invitation_import),
         // The same card for a page printed to a PDF and dropped onto the
         // window (#293): the desktop has no print service of its own.
         ("print-in", lease_card),

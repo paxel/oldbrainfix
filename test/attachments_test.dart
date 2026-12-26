@@ -835,6 +835,39 @@ void main() {
     },
   );
 
+  testWidgets('in that picker the card of a Note without words draws its '
+      'file\'s row; a tap on it picks the Note and opens nothing '
+      '(obf-1404)', (tester) async {
+    final (:id, :hash) = withPlan('Trip');
+    final lease = notes.capture(
+      '',
+      files: [NewFile(name: 'Lease.zip', bytes: bytesOf('lease'))],
+    );
+    final held = lease.attachments.single.hash;
+    await allNotes(tester);
+    for (final part in [key('file:$held'), key('file-menu:$held')]) {
+      await tap(tester, key('file-menu:$hash'));
+      await tap(tester, key('file-move'));
+      final inside = inPicker(part);
+      expect(inside, findsOneWidget);
+      await tester.ensureVisible(inside);
+      await tester.pumpAndSettle();
+      await tester.tapAt(tester.getCenter(inside));
+      await tester.pumpAndSettle();
+      expect(find.byType(MergeIntoScreen), findsNothing);
+      expect(key('file-open'), findsNothing);
+      expect(files.opened, isEmpty);
+      expect(notes.byId(id)!.attachments, isEmpty);
+      expect(
+        notes.byId(lease.id)!.attachments.map((file) => file.name),
+        unorderedEquals(['Lease.zip', 'Plan.zip']),
+      );
+      // Back again, for the other part.
+      notes.moveAttachment(lease.id, hash, id);
+      await tester.pumpAndSettle();
+    }
+  });
+
   /// A Note 'Party' holding [name] with [text]; the file's hash.
   ({String id, String hash}) withContacts(
     String text, {
@@ -1071,6 +1104,86 @@ void main() {
     await tap(tester, key('events-import'));
     expect(announcements.visible, 'Import failed');
     expect(notes.all(), isEmpty);
+  });
+
+  testWidgets('a Mail\'s Note has the menu on its files: a nameless '
+      'invitation opens its preview, its PDF moves, and the invitation '
+      'becomes a Note of its own '
+      '(obf-1401)', (tester) async {
+    final mail = Mail(store)
+      ..setUp(
+        host: 'imap.example.org',
+        port: 993,
+        username: 'anna@example.org',
+        password: 'secret',
+      );
+    final taken = mail.take(
+      bytesOf(
+        [
+          'From: Ben Example <ben@example.org>',
+          'To: anna@example.org',
+          'Subject: Your appointment',
+          'Date: Mon, 9 Nov 2026 09:30:00 +0100',
+          'Message-ID: <invitation@example.org>',
+          'MIME-Version: 1.0',
+          'Content-Type: multipart/mixed; boundary="b"',
+          '',
+          '--b',
+          'Content-Type: text/plain; charset=utf-8',
+          '',
+          'See the letter.',
+          '--b',
+          // As mail clients send an invitation: without a file name.
+          'Content-Type: text/calendar; charset=utf-8; method=REQUEST',
+          '',
+          calendar,
+          '--b',
+          'Content-Type: application/pdf; name="Letter.pdf"',
+          'Content-Disposition: attachment; filename="Letter.pdf"',
+          'Content-Transfer-Encoding: base64',
+          '',
+          base64Encode(bytesOf('%PDF-1.4')),
+          '--b--',
+          '',
+        ].join('\r\n'),
+      ),
+    );
+    final id = taken.noteId!;
+    final flat = notes.capture('Flat').id;
+    final held = notes.byId(id)!.attachments;
+    final invitation = held.singleWhere((f) => f.mediaType == 'text/calendar');
+    final letter = held.singleWhere((f) => f.name == 'Letter.pdf');
+    expect(invitation.name, isEmpty);
+
+    await allNotes(tester);
+    expect(key('file-menu:${letter.hash}'), findsOneWidget);
+    expect(key('file-menu:${invitation.hash}'), findsOneWidget);
+    // Without a name it goes by the word for a file.
+    expect(find.text('Attachment'), findsOneWidget);
+    await tap(tester, key('file-menu:${invitation.hash}'));
+    await tap(tester, key('file-import'));
+    expect(find.byType(CalendarImportScreen), findsOneWidget);
+    expect(find.text('Dentist'), findsOneWidget);
+    await tap(tester, key('events-cancel'));
+
+    await tap(tester, key('file-menu:${letter.hash}'));
+    await tap(tester, key('file-move'));
+    await tap(
+      tester,
+      inPicker(find.textContaining('Flat', findRichText: true)).first,
+    );
+    expect(notes.byId(flat)!.attachments.single.name, 'Letter.pdf');
+    expect(notes.byId(id)!.attachments.single.hash, invitation.hash);
+
+    await tap(tester, key('file-menu:${invitation.hash}'));
+    await tap(tester, key('file-make-note'));
+    final made = notes.all().singleWhere(
+      (note) => note.id != id && note.id != flat,
+    );
+    expect(made.attachments.single.hash, invitation.hash);
+    expect(made.place, notes.byId(id)!.place);
+    expect(notes.byId(id)!.attachments, isEmpty);
+    expect(notes.byId(id)!.text, contains('See the letter.'));
   });
 
   testWidgets('an app (.apk) asks before it opens, once, and Cancel '

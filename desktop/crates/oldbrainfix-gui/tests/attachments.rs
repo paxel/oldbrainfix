@@ -37,7 +37,9 @@ use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
 use oldbrainfix_core::extracted_text::HEADER;
 use oldbrainfix_core::vcards::PersonCards;
-use oldbrainfix_core::{NewFile, Note, Notes, Places, Routines, SigningKey, Store, parse_time};
+use oldbrainfix_core::{
+    Mail, NewFile, Note, Notes, Places, Routines, SigningKey, Store, parse_time,
+};
 use oldbrainfix_gui::enrich::{Engine, Enricher, Kind};
 use oldbrainfix_gui::{App, Page, Selection};
 
@@ -1313,5 +1315,99 @@ fn a_file_that_is_no_calendar_is_announced() -> TestResult {
     );
     assert!(!shows(&harness, "Not imported"));
     assert_eq!(notes(&store)?.len(), 1);
+    Ok(())
+}
+
+/// A Mail with a PDF and an invitation, whose part names no file, as mail
+/// clients send one.
+const INVITATION_MAIL: &str = "From: Ben Example <ben@example.org>\r\n\
+To: ann@example.org\r\n\
+Subject: House meeting\r\n\
+Date: Thu, 12 Nov 2026 09:30:00 +0100\r\n\
+Message-ID: <meeting@example.org>\r\n\
+MIME-Version: 1.0\r\n\
+Content-Type: multipart/mixed; boundary=\"outer\"\r\n\
+\r\n\
+--outer\r\n\
+Content-Type: multipart/alternative; boundary=\"inner\"\r\n\
+\r\n\
+--inner\r\n\
+Content-Type: text/plain; charset=utf-8\r\n\
+\r\n\
+See you there.\r\n\
+--inner\r\n\
+Content-Type: text/calendar; charset=utf-8; method=REQUEST\r\n\
+\r\n\
+BEGIN:VCALENDAR\r\n\
+VERSION:2.0\r\n\
+METHOD:REQUEST\r\n\
+BEGIN:VEVENT\r\n\
+UID:meeting@example.org\r\n\
+SUMMARY:Meeting of the house\r\n\
+DTSTART:20261120T190000\r\n\
+END:VEVENT\r\n\
+END:VCALENDAR\r\n\
+--inner--\r\n\
+--outer\r\n\
+Content-Type: application/pdf; name=\"Agenda.pdf\"\r\n\
+Content-Disposition: attachment; filename=\"Agenda.pdf\"\r\n\
+Content-Transfer-Encoding: base64\r\n\
+\r\n\
+JVBERi0xLjQK\r\n\
+--outer--\r\n";
+
+#[test]
+fn the_files_of_a_mail_have_every_entry_of_the_menu() -> TestResult {
+    let store = store()?;
+    let plumber = Notes::new(&store).capture("Plumber", None, None)?;
+    let mail = Mail::new(&store);
+    mail.set_up("imap.example.org", 993, "ann", Some("secret"))?;
+    let id = mail
+        .take(INVITATION_MAIL.as_bytes())?
+        .note_id
+        .ok_or("the Mail's Note")?;
+    let mut held = files_of(&store, &id)?;
+    held.sort_unstable();
+    // The invitation has no name.
+    assert_eq!(held, ["", "Agenda.pdf"]);
+    let opened = Opened::default();
+    let mut harness = window(store.clone(), Vec::new(), &opened);
+
+    // The nameless one goes by the word for an Attachment, and is saved
+    // with a calendar file's ending.
+    open_menu_of(&mut harness, "Attachment", true)?;
+    for entry in LEAVING {
+        assert!(shows(&harness, entry), "{entry}");
+    }
+    pick(&mut harness, "Import…");
+    harness.run_steps(8);
+    assert!(shows(&harness, "Each becomes a Reminder."));
+    assert!(shows(&harness, "Meeting of the house"));
+    answer(&mut harness, "Cancel")?;
+    let proposed = save_to(&mut harness, None);
+    open_menu_of(&mut harness, "Attachment", true)?;
+    pick(&mut harness, "Save as…");
+    assert_eq!(*proposed.borrow(), ["Attachment.ics"]);
+
+    open_menu_of(&mut harness, "Agenda.pdf", true)?;
+    assert!(!shows(&harness, "Import…"));
+    pick(&mut harness, "Move to another Note…");
+    harness.run_steps(8);
+    click_last(&mut harness, "Plumber")?;
+    assert_eq!(files_of(&store, &plumber.id)?, ["Agenda.pdf"]);
+    assert_eq!(files_of(&store, &id)?, [""]);
+
+    open_menu_of(&mut harness, "Attachment", true)?;
+    pick(&mut harness, "Make a Note of it");
+    assert!(files_of(&store, &id)?.is_empty());
+    let made = notes(&store)?
+        .into_iter()
+        .find(|n| n.id != id && n.id != plumber.id)
+        .ok_or("the Note made")?;
+    assert_eq!(files_of(&store, &made.id)?, [""]);
+    // Beside the Mail's Note, in the Area Mail.
+    let from = Notes::new(&store).by_id(&id)?.ok_or("the Mail's Note")?;
+    assert!(from.place.is_some());
+    assert_eq!(made.place, from.place);
     Ok(())
 }

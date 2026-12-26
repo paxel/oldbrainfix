@@ -2772,40 +2772,23 @@ void main() {
             await tester.pumpAndSettle();
           });
 
-          /// A Note of one PDF alone, as its card in the Household (#267):
-          /// its name and size, and its Attachment Text in its text
-          /// (obf-1234); the PDF's hash.
-          Future<String> leaseCard(WidgetTester tester) async {
+          /// A new Note [text] in the Household holding [file], which was
+          /// read as [read] if given, as its card there; the file's hash.
+          Future<String> fileCard(
+            WidgetTester tester,
+            NewFile file, {
+            String text = '',
+            String? read,
+          }) async {
             final seeded = seed();
             final notes = Notes(seeded.store);
             final household = Places(seeded.store)
                 .areas()
                 .firstWhere((a) => a.starter == 'household')
                 .id;
-            final lease = notes.capture(
-              '',
-              place: household,
-              files: [
-                NewFile(
-                  name: language == 'de'
-                      ? 'Mietvertrag 2026.pdf'
-                      : 'Lease 2026.pdf',
-                  bytes: Uint8List(184320),
-                  mediaType: 'application/pdf',
-                  pages: 3,
-                ),
-              ],
-            );
-            final hash = notes.byId(lease.id)!.attachments.single.hash;
-            notes.setAttachmentText(
-              lease.id,
-              hash,
-              language == 'de'
-                  ? 'Mietvertrag\nDie Wohnung im 2. Stock wird ab dem '
-                        '1. Januar 2026 vermietet.\nMiete: 820 € im Monat'
-                  : 'Lease\nThe flat on the second floor is let from '
-                        '1 January 2026.\nRent: £820 a month',
-            );
+            final note = notes.capture(text, place: household, files: [file]);
+            final hash = note.attachments.single.hash;
+            if (read != null) notes.setAttachmentText(note.id, hash, read);
             final t = await _start(
               tester,
               boundary,
@@ -2818,6 +2801,26 @@ void main() {
             return hash;
           }
 
+          /// A Note of one PDF alone, as its card in the Household (#267):
+          /// its name and size, and its Attachment Text in its text
+          /// (obf-1234); the PDF's hash.
+          Future<String> leaseCard(WidgetTester tester) => fileCard(
+            tester,
+            NewFile(
+              name: language == 'de'
+                  ? 'Mietvertrag 2026.pdf'
+                  : 'Lease 2026.pdf',
+              bytes: Uint8List(184320),
+              mediaType: 'application/pdf',
+              pages: 3,
+            ),
+            read: language == 'de'
+                ? 'Mietvertrag\nDie Wohnung im 2. Stock wird ab dem '
+                      '1. Januar 2026 vermietet.\nMiete: 820 € im Monat'
+                : 'Lease\nThe flat on the second floor is let from '
+                      '1 January 2026.\nRent: £820 a month',
+          );
+
           boxFrame(texts175, 'attachment', (tester) async {
             await leaseCard(tester);
           });
@@ -2826,6 +2829,54 @@ void main() {
           boxFrame(texts175, 'attachment-menu', (tester) async {
             final hash = await leaseCard(tester);
             await _tap(tester, find.byKey(ValueKey('file-menu:$hash')));
+          });
+
+          // Move to another Note… on the PDF: the Note picker, the
+          // Household it lies in open (obf-1404).
+          boxFrame(texts175, 'attachment-move', (tester) async {
+            final hash = await leaseCard(tester);
+            await _tap(tester, find.byKey(ValueKey('file-menu:$hash')));
+            await _tap(tester, find.byKey(const ValueKey('file-move')));
+          });
+
+          // Import… on an invitation: what becomes a Reminder and what does
+          // not (obf-1407), all after the frames' clock.
+          boxFrame(texts175, 'attachment-import', (tester) async {
+            final de = language == 'de';
+            final invitation = [
+              'BEGIN:VCALENDAR',
+              'VERSION:2.0',
+              'BEGIN:VEVENT',
+              'UID:dentist@example.org',
+              'DTSTART:20261105T143000',
+              'SUMMARY:${de ? 'Zahnarzt' : 'Dentist'}',
+              'END:VEVENT',
+              'BEGIN:VEVENT',
+              'UID:choir@example.org',
+              'DTSTART:20261028T190000',
+              'RRULE:FREQ=WEEKLY;BYDAY=WE',
+              'SUMMARY:${de ? 'Chorprobe' : 'Choir practice'}',
+              'END:VEVENT',
+              'BEGIN:VEVENT',
+              'UID:school@example.org',
+              'DTSTART:20261112T180000',
+              'STATUS:CANCELLED',
+              'SUMMARY:${de ? 'Elternabend' : 'School meeting'}',
+              'END:VEVENT',
+              'END:VCALENDAR',
+              '',
+            ].join('\r\n');
+            final hash = await fileCard(
+              tester,
+              NewFile(
+                name: de ? 'Einladung.ics' : 'Invitation.ics',
+                bytes: utf8.encode(invitation),
+                mediaType: 'text/calendar',
+              ),
+              text: de ? 'Termine im November' : 'Dates in November',
+            );
+            await _tap(tester, find.byKey(ValueKey('file-menu:$hash')));
+            await _tap(tester, find.byKey(const ValueKey('file-import')));
           });
 
           // Print to Old Brain Fix (#293): the phone's Settings at its row
