@@ -106,3 +106,17 @@ fn a_pdf_held_counts_its_pages_and_other_files_do_not() {
     let broken = HeldFile::new("Scan.PDF".into(), b"no pdf".to_vec());
     assert_eq!(broken.pages, None);
 }
+
+#[test]
+fn a_file_is_saved_under_its_name_or_the_word_with_its_ending() {
+    let t = L10n::new("en");
+    let named = |name: &str, media_type: &str| {
+        let value = format!(r#"{{"name":"{name}","type":"{media_type}"}}"#);
+        save_name(&t, &Attachment::read("abc", &value))
+    };
+    assert_eq!(named("Lease [2].pdf", "application/pdf"), "Lease [2].pdf");
+    assert_eq!(named("", "application/pdf"), "Attachment.pdf");
+    assert_eq!(named("", "text/plain"), "Attachment.txt");
+    assert_eq!(named("", "image/png"), "Attachment.png");
+    assert_eq!(named("", "application/x-unknown"), "Attachment");
+}

@@ -14,8 +14,10 @@ import 'failure_dialog.dart';
 import 'file_platform.dart';
 import 'found_marks.dart';
 import 'l10n.dart';
+import 'menu_groups.dart';
 import 'pack_screen.dart' show packSizeText;
 import 'pdf_viewer.dart';
+import 'spotlight.dart';
 
 /// Keeps the bytes of the file at [path] on this Device among the attached
 /// [files] of the store ([Blobs.putFrom]), copied and hashed off the UI
@@ -62,11 +64,12 @@ String aloneFileTitle(BuildContext context, Attachment file) =>
 
 /// An Attachment of a Note (#267, ADR 0047): the icon of its kind, its
 /// name and size; a tap opens it ([openAttachment]), a PDF full screen
-/// (#286).
+/// (#286). Its ⋮, and a long press on it, open its menu
+/// ([attachmentMenu], obf-1401).
 /// [large] draws the name as a card's title, for a Note made from the
 /// file alone. [noteId] names the Note that holds it, so the question
 /// before an app opens says who added it; null for a file held for a
-/// Note not saved yet.
+/// Note not saved yet, which has no menu.
 class AttachmentRow extends StatelessWidget {
   final Attachment file;
   final bool large;
@@ -85,68 +88,172 @@ class AttachmentRow extends StatelessWidget {
     final theme = Theme.of(context);
     final name = aloneFileTitle(context, file);
     final notes = AttachmentScope.of(context);
-    return Semantics(
+    final noteId = this.noteId;
+    final open = notes == null
+        ? null
+        : () => unawaited(openAttachment(context, notes, file, noteId: noteId));
+    // A node of its own, as the ⋮ beside it is one.
+    Widget row(Widget child) => Semantics(
+      container: true,
       button: notes != null,
       label: t.openFile(name),
+      onTap: open,
       excludeSemantics: true,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(8),
-        onTap: notes == null
-            ? null
-            : () => unawaited(
-                openAttachment(context, notes, file, noteId: noteId),
+      child: child,
+    );
+    final ink = InkWell(
+      borderRadius: BorderRadius.circular(8),
+      onTap: open,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 48),
+          child: Row(
+            children: [
+              Icon(
+                attachmentIcon(file.kind),
+                size: large ? 36 : 28,
+                color: theme.colorScheme.primary,
               ),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 4),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 48),
-            child: Row(
-              children: [
-                Icon(
-                  attachmentIcon(file.kind),
-                  size: large ? 36 : 28,
-                  color: theme.colorScheme.primary,
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      // The places a search or the find bar found in its
-                      // name (obf-1047), where it shows as it is.
-                      foundText(
-                        context,
-                        name,
-                        name == file.name
-                            ? FindScope.ofKey(
-                                context,
-                                FindingPart.fileName,
-                                file.hash,
-                              )
-                            : null,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: large
-                            ? theme.textTheme.titleMedium
-                            : theme.textTheme.bodyLarge,
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    // The places a search or the find bar found in its
+                    // name (obf-1047), where it shows as it is.
+                    foundText(
+                      context,
+                      name,
+                      name == file.name
+                          ? FindScope.ofKey(
+                              context,
+                              FindingPart.fileName,
+                              file.hash,
+                            )
+                          : null,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: large
+                          ? theme.textTheme.titleMedium
+                          : theme.textTheme.bodyLarge,
+                    ),
+                    Text(
+                      attachmentFacts(context, file),
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
                       ),
-                      Text(
-                        attachmentFacts(context, file),
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),
     );
+    if (notes == null || noteId == null) return row(ink);
+    return Row(
+      children: [
+        Expanded(
+          // A Note of one file alone is that file as its card: there a
+          // long press stays the card's, which opens the editor.
+          child: row(
+            large
+                ? ink
+                : GestureDetector(
+                    onLongPressStart: (details) => unawaited(
+                      _openMenu(context, notes, noteId, details.globalPosition),
+                    ),
+                    child: ink,
+                  ),
+          ),
+        ),
+        // Its tip shows once, on one row, however many there are.
+        Spotlight(
+          id: 'attachment-menu',
+          child: Builder(
+            builder: (button) => IconButton(
+              key: ValueKey('file-menu:${file.hash}'),
+              tooltip: t.attachmentMenu(name),
+              icon: const Icon(Icons.more_vert),
+              onPressed: () {
+                final box = button.findRenderObject() as RenderBox?;
+                if (box == null) return;
+                unawaited(
+                  _openMenu(
+                    button,
+                    notes,
+                    noteId,
+                    box.localToGlobal(box.size.center(Offset.zero)),
+                  ),
+                );
+              },
+            ),
+          ),
+        ),
+      ],
+    );
   }
+
+  /// Opens the file's menu at [at] (global) and does what is picked.
+  Future<void> _openMenu(
+    BuildContext context,
+    Notes notes,
+    String noteId,
+    Offset at,
+  ) async {
+    final picked = await showMenuAt(
+      context,
+      at,
+      attachmentMenu(context, notes, file, noteId),
+    );
+    if (picked == null || !context.mounted) return;
+    picked();
+  }
+}
+
+/// What can be done with [file] of the Note [noteId] (obf-1401), each
+/// entry doing what it says when picked: Open, as a tap on its row does,
+/// and Share to an app. [context] is where the menu opens from.
+List<PopupMenuEntry<VoidCallback>> attachmentMenu(
+  BuildContext context,
+  Notes notes,
+  Attachment file,
+  String noteId,
+) {
+  final t = context.t;
+  PopupMenuItem<VoidCallback> item(
+    String key,
+    IconData icon,
+    String label,
+    VoidCallback run,
+  ) => PopupMenuItem(
+    key: ValueKey(key),
+    value: run,
+    child: Row(
+      children: [
+        Icon(icon),
+        const SizedBox(width: 12),
+        Flexible(child: Text(label)),
+      ],
+    ),
+  );
+  return cappedMenu(context, [
+    item(
+      'file-open',
+      Icons.open_in_new,
+      t.attachmentOpen,
+      () => unawaited(openAttachment(context, notes, file, noteId: noteId)),
+    ),
+    item(
+      'file-share',
+      Icons.share_outlined,
+      t.shareToApp,
+      () => unawaited(shareAttachment(context, notes, file)),
+    ),
+  ]);
 }
 
 /// Under [file], while a computer is to read it and has not
@@ -449,4 +556,61 @@ Future<bool> readAttachmentAgain(
     );
   }
   return read;
+}
+
+/// Offers [file] of [notes] to the app the user picks (obf-1401), written
+/// where the app hands files to other apps first. A share sheet left
+/// without an app says nothing; a file whose bytes are not on this Device
+/// yet, one that cannot be written, or one no app takes, is announced at
+/// the top.
+Future<void> shareAttachment(
+  BuildContext context,
+  Notes notes,
+  Attachment file,
+) async {
+  final t = context.t;
+  final announcements = AnnouncementsScope.of(context);
+  final navigator = Navigator.of(context, rootNavigator: true);
+  final bundles = BundleScope.of(context);
+  void failed(String cause, String fix, String details) => announceFailureWith(
+    announcements,
+    navigator,
+    t.attachmentNotShared,
+    title: t.attachmentNotSharedTitle,
+    cause: cause,
+    fix: fix,
+    details: details,
+  );
+  final bytes = notes.fileBytes(file.hash);
+  if (bytes == null) {
+    return failed(
+      t.fileNotHereCause,
+      t.fileNotHereFix,
+      'file ${file.hash}: its bytes are not on this Device yet',
+    );
+  }
+  final path = await bundles.exportPath(file.name.isEmpty ? 'file' : file.name);
+  if (path == null) {
+    return failed(
+      t.attachmentNotWrittenCause,
+      t.nothingLostFix,
+      'file ${file.hash}: no path to write it to',
+    );
+  }
+  try {
+    await writeOpenedFile(path, bytes);
+  } on FileSystemException catch (e) {
+    return failed(
+      t.attachmentNotWrittenCause,
+      t.nothingLostFix,
+      'file ${file.hash}: $e',
+    );
+  }
+  if (await bundles.share(path, type: file.mediaType) == ShareOutcome.noApp) {
+    failed(
+      t.attachmentNoAppCause,
+      t.shareNoAppFix,
+      'file ${file.hash}: no app took ${file.mediaType}',
+    );
+  }
 }

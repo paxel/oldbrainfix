@@ -678,6 +678,227 @@ fn a_files_text_is_read_again_into_one_more_block_of_the_notes_text() -> TestRes
     Ok(())
 }
 
+/// The entries of a file's menu, in their order (obf-1401).
+const ENTRIES: [&str; 2] = ["Open", "Save as…"];
+
+/// The Note `text` with the text file "milk.txt" holding "Milk".
+fn with_milk(store: &Store, text: &str) -> Result<Note, Box<dyn std::error::Error>> {
+    let file = NewFile {
+        name: "milk.txt",
+        media_type: "text/plain",
+        bytes: b"Milk",
+        pages: None,
+    };
+    Ok(Notes::new(store).capture_with_files(text, None, None, &[], &[], &[file])?)
+}
+
+/// The names the save dialog was offered.
+type Proposed = Rc<RefCell<Vec<String>>>;
+
+/// Lets the save dialog answer `to`, noting the names it is offered.
+fn save_to(harness: &mut Harness<'_, App>, to: Option<PathBuf>) -> Proposed {
+    let proposed = Proposed::default();
+    let seen = proposed.clone();
+    harness
+        .state_mut()
+        .set_file_saver(Box::new(move |title, name| {
+            assert_eq!(title, "Save Attachment");
+            seen.borrow_mut().push(name.to_string());
+            to.clone()
+        }));
+    proposed
+}
+
+/// Opens the menu of the last row of "milk.txt" drawn, the Note
+/// dialog's while it is open: by its ⋮, or by a right-click on the row.
+fn open_file_menu(harness: &mut Harness<'_, App>, by_more: bool) -> TestResult {
+    let label = if by_more {
+        "More for milk.txt"
+    } else {
+        "Open milk.txt"
+    };
+    harness
+        .query_all_by_role_and_label(Role::Button, label)
+        .last()
+        .ok_or("no row")?
+        .scroll_to_me();
+    harness.run();
+    let row = harness
+        .query_all_by_role_and_label(Role::Button, label)
+        .last()
+        .ok_or("no row")?;
+    if by_more {
+        row.click();
+    } else {
+        row.click_secondary();
+    }
+    harness.run();
+    for entry in ENTRIES {
+        assert!(shows(harness, entry), "{entry}");
+    }
+    Ok(())
+}
+
+/// Picks `entry` in the menu open.
+fn pick(harness: &mut Harness<'_, App>, entry: &str) {
+    harness.get_by_role_and_label(Role::Button, entry).click();
+    harness.run();
+    assert!(!shows(harness, "Save as…"), "the menu stays open");
+}
+
+#[test]
+fn a_files_menu_on_its_card_saves_a_copy_where_the_user_says() -> TestResult {
+    let store = store()?;
+    with_milk(&store, "")?;
+    let dir = tempfile::tempdir()?;
+    let opened = Opened::default();
+    let mut harness = window(store.clone(), Vec::new(), &opened);
+    // Its ⋮ and a right-click offer the same.
+    for (by_more, name) in [(true, "a.txt"), (false, "b.txt")] {
+        let to = dir.path().join(name);
+        let proposed = save_to(&mut harness, Some(to.clone()));
+        open_file_menu(&mut harness, by_more)?;
+        // Neither opens the file or the Note.
+        assert!(opened.borrow().is_empty());
+        assert!(!harness.state().note_open());
+        pick(&mut harness, "Save as…");
+        assert_eq!(*proposed.borrow(), ["milk.txt"]);
+        assert_eq!(std::fs::read(&to)?, b"Milk");
+        // Saved says nothing.
+        assert_eq!(harness.state().notice(), None);
+    }
+    assert!(opened.borrow().is_empty());
+    assert!(!harness.state().note_open());
+    Ok(())
+}
+
+#[test]
+fn open_in_a_files_menu_opens_it_as_a_click_does() -> TestResult {
+    let store = store()?;
+    with_milk(&store, "")?;
+    let opened = Opened::default();
+    let mut harness = window(store.clone(), Vec::new(), &opened);
+    harness.get_by_label("Open milk.txt").click();
+    harness.run();
+    open_file_menu(&mut harness, true)?;
+    pick(&mut harness, "Open");
+    open_file_menu(&mut harness, false)?;
+    pick(&mut harness, "Open");
+    let seen = opened.borrow();
+    assert_eq!(seen.len(), 3);
+    assert_eq!(seen[0], seen[1]);
+    assert_eq!(seen[0], seen[2]);
+    assert!(!harness.state().note_open());
+    Ok(())
+}
+
+#[test]
+fn a_files_menu_in_the_note_dialog_offers_the_same() -> TestResult {
+    let store = store()?;
+    let note = with_milk(&store, "Shopping")?;
+    let dir = tempfile::tempdir()?;
+    let opened = Opened::default();
+    let mut harness = window(store.clone(), Vec::new(), &opened);
+    harness.state_mut().select_note(&note.id);
+    harness.run();
+    for (by_more, name) in [(true, "a.txt"), (false, "b.txt")] {
+        let to = dir.path().join(name);
+        save_to(&mut harness, Some(to.clone()));
+        open_file_menu(&mut harness, by_more)?;
+        pick(&mut harness, "Save as…");
+        assert_eq!(std::fs::read(&to)?, b"Milk");
+    }
+    // What stands under the row stays.
+    assert!(shows(&harness, "Remove Attachment"));
+    assert!(harness.state().note_open());
+    assert!(opened.borrow().is_empty());
+    Ok(())
+}
+
+#[test]
+fn a_sections_file_on_a_full_card_saves_too() -> TestResult {
+    let store = store()?;
+    let shopping = Notes::new(&store).capture("Shopping", None, None)?;
+    let list = with_milk(&store, "List")?;
+    Notes::new(&store).merge(&list.id, &shopping.id)?;
+    let dir = tempfile::tempdir()?;
+    let to = dir.path().join("a.txt");
+    let opened = Opened::default();
+    let mut harness = window(store.clone(), Vec::new(), &opened);
+    // Only the detailed view shows the Section.
+    let compact = harness
+        .query_by_role_and_label(Role::Button, "Show detailed view")
+        .map(|view| view.click());
+    if compact.is_some() {
+        harness.run();
+    }
+    let proposed = save_to(&mut harness, Some(to.clone()));
+    open_file_menu(&mut harness, true)?;
+    pick(&mut harness, "Save as…");
+    // Found by the Section holding it, its name with it.
+    assert_eq!(*proposed.borrow(), ["milk.txt"]);
+    assert_eq!(std::fs::read(&to)?, b"Milk");
+    Ok(())
+}
+
+#[test]
+fn backing_out_of_saving_a_file_writes_and_says_nothing() -> TestResult {
+    let store = store()?;
+    with_milk(&store, "")?;
+    let opened = Opened::default();
+    let mut harness = window(store.clone(), Vec::new(), &opened);
+    let proposed = save_to(&mut harness, None);
+    open_file_menu(&mut harness, true)?;
+    pick(&mut harness, "Save as…");
+    assert_eq!(proposed.borrow().len(), 1);
+    assert_eq!(harness.state().notice(), None);
+    Ok(())
+}
+
+#[test]
+fn a_file_that_cannot_be_written_there_is_announced() -> TestResult {
+    let store = store()?;
+    with_milk(&store, "")?;
+    let dir = tempfile::tempdir()?;
+    let opened = Opened::default();
+    let mut harness = window(store.clone(), Vec::new(), &opened);
+    let to = dir.path().join("no such folder/milk.txt");
+    save_to(&mut harness, Some(to));
+    open_file_menu(&mut harness, true)?;
+    pick(&mut harness, "Save as…");
+    let said = "An Attachment was not saved.";
+    assert_eq!(harness.state().notice(), Some(said));
+    // Its click opens the cause and the fix.
+    harness.get_by_label(said).click();
+    harness.run();
+    let cause = "The file could not be written there.";
+    assert!(harness.query_all_by_label_contains(cause).next().is_some());
+    Ok(())
+}
+
+#[test]
+fn saving_a_file_whose_bytes_are_not_here_is_announced_before_the_dialog() -> TestResult {
+    let store = store()?;
+    let note = with_milk(&store, "")?;
+    store.drop_blob("file", &note.attachments[0].hash)?;
+    let dir = tempfile::tempdir()?;
+    let to = dir.path().join("milk.txt");
+    let opened = Opened::default();
+    let mut harness = window(store.clone(), Vec::new(), &opened);
+    let proposed = save_to(&mut harness, Some(to.clone()));
+    open_file_menu(&mut harness, true)?;
+    pick(&mut harness, "Save as…");
+    assert!(proposed.borrow().is_empty());
+    assert!(!to.exists());
+    let said = "An Attachment was not saved.";
+    assert_eq!(harness.state().notice(), Some(said));
+    harness.get_by_label(said).click();
+    harness.run();
+    let cause = "The Attachment is not on this Device yet.";
+    assert!(harness.query_all_by_label_contains(cause).next().is_some());
+    Ok(())
+}
+
 /// A file dropped in by its path, as eframe hands one over (egui 0.37).
 #[derive(Debug)]
 struct Dropped(std::path::PathBuf);

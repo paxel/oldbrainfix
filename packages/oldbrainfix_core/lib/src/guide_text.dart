@@ -2579,6 +2579,29 @@ const guideJson = r'''
      "name": "attachment"
     },
     {
+     "box": "get-an-attached-file-out-of-its-note",
+     "deep": [
+      "Every attached file has a menu of its own. On the phone, tap ⋮ at the end of the file's row, or press and hold the row. On the desktop, click ⋮ beside the file's name, or right-click the row. A file you are still adding in Capture has no menu until its Note is saved.",
+      "Open does what a tap or a click on the row does. On the phone, Share to an app hands this one file to the app you pick, under its own name. On the desktop, Save as… writes a copy where you choose. The file stays in its Note either way.",
+      "A file that has not synced to this Device yet cannot be shared or saved. The app says so at the top, and the file comes with the next sync.",
+      "### Example",
+      "A Note holds Lease 2026.pdf. On the phone you tap ⋮ on its row, then Share to an app, then your mail app. The mail app opens a new message with Lease 2026.pdf attached."
+     ],
+     "lines": [
+      "## Get an attached file out of its Note (oldbrainfix://guide/formatted-text-transcripts-photo-texts#get-an-attached-file-out-of-its-note)",
+      "Hand an attached file to another app, or save a copy of it.",
+      "Phone:",
+      "1. Tap ⋮ at the end of the file's row.",
+      "2. Tap Share to an app.",
+      "3. Pick the app.",
+      "Desktop:",
+      "1. Click ⋮ beside the file.",
+      "2. Click Save as….",
+      "3. Pick a folder and save."
+     ],
+     "name": "attachment-menu"
+    },
+    {
      "box": "print-a-page-into-a-note",
      "deep": [
       "Some apps, such as banking apps, document viewers and company tools, block sharing and copying. Nearly every app can print, though. On Android, Old Brain Fix is a printer: when you print to it, Capture opens with the printed pages attached as a PDF. The PDF is named after the document, the same as when you share a PDF to the app.",
@@ -7536,6 +7559,29 @@ const guideJson = r'''
       "3. Klicke die Datei auf ihrer Karte, um sie zu öffnen."
      ],
      "name": "attachment"
+    },
+    {
+     "box": "einen-anhang-aus-seiner-notiz-holen",
+     "deep": [
+      "Jeder Anhang hat ein eigenes Menü. Am Handy tippst du ⋮ rechts neben ihm oder hältst den Anhang gedrückt. Am Desktop klickst du ⋮ neben dem Namen der Datei oder klickst den Anhang mit der rechten Maustaste. Eine Datei, die du gerade erst beim Erfassen anhängst, hat noch kein Menü, bis ihre Notiz gespeichert ist.",
+      "Öffnen tut, was ein Tippen oder ein Klick auf den Anhang tut. Am Handy gibt Mit einer App teilen diese eine Datei unter ihrem eigenen Namen an die App, die du wählst. Am Desktop schreibt Speichern unter… eine Kopie dorthin, wo du willst. Der Anhang bleibt in beiden Fällen in seiner Notiz.",
+      "Ein Anhang, der noch nicht auf dieses Gerät synchronisiert ist, lässt sich weder teilen noch speichern. Die App sagt das oben, und die Datei kommt mit dem nächsten Synchronisieren.",
+      "### Beispiel",
+      "Eine Notiz enthält Mietvertrag 2026.pdf. Am Handy tippst du ⋮ neben ihm, dann Mit einer App teilen, dann deine Mail-App. Die Mail-App öffnet eine neue Nachricht mit Mietvertrag 2026.pdf im Anhang."
+     ],
+     "lines": [
+      "## Einen Anhang aus seiner Notiz holen (oldbrainfix://guide/formatted-text-transcripts-photo-texts#einen-anhang-aus-seiner-notiz-holen)",
+      "Gib einen Anhang an eine andere App weiter oder speichere eine Kopie davon.",
+      "Handy:",
+      "1. Tippe ⋮ rechts neben dem Anhang.",
+      "2. Tippe Mit einer App teilen.",
+      "3. Wähle die App.",
+      "Desktop:",
+      "1. Klicke ⋮ rechts neben der Datei.",
+      "2. Klicke Speichern unter….",
+      "3. Wähle einen Ordner und speichere."
+     ],
+     "name": "attachment-menu"
     },
     {
      "box": "eine-seite-in-eine-notiz-drucken",

@@ -2,8 +2,9 @@
 //! dropped onto the window or picked, held in the quick note until the
 //! Note is saved, a row each on the card and in the Note dialog with the
 //! icon of its kind, its name, its size and its pages, opened with the
-//! system's program for it; its Attachment Text goes into the Note's
-//! text (obf-1234).
+//! system's program for it, a ⋮ at its end and a right-click offering
+//! what else can be done with it (obf-1401); its Attachment Text goes
+//! into the Note's text (obf-1234).
 
 use std::path::Path;
 
@@ -16,6 +17,7 @@ use crate::icons;
 use crate::l10n::L10n;
 use crate::media_view::{self, Offers};
 use crate::pack_view;
+use crate::setting_badges::menu_entry;
 use crate::theme;
 
 /// A file held for the Note being captured or attached to the Note
@@ -126,6 +128,31 @@ pub fn copy_name(hash: &str, name: &str) -> String {
     }
 }
 
+/// The name `file` is proposed to be saved under (obf-1401): its own; the
+/// word for an Attachment with the ending its media type says when it has
+/// none.
+pub fn save_name(t: &L10n, file: &Attachment) -> String {
+    if !file.name.is_empty() {
+        return file.name.clone();
+    }
+    let ending = match (file.kind(), file.media_type.as_str()) {
+        (FileKind::Pdf, _) => "pdf",
+        (FileKind::Docx, _) => "docx",
+        (FileKind::Xlsx, _) => "xlsx",
+        (FileKind::Odt, _) => "odt",
+        (FileKind::Ods, _) => "ods",
+        (FileKind::Text, "text/markdown") => "md",
+        (FileKind::Text, "text/csv") => "csv",
+        (FileKind::Text, "text/tab-separated-values") => "tsv",
+        (FileKind::Text, _) => "txt",
+        (FileKind::Other, "image/jpeg") => "jpg",
+        (FileKind::Other, "image/png") => "png",
+        (FileKind::Other, "application/zip") => "zip",
+        (FileKind::Other, _) => return t.attachment().to_string(),
+    };
+    format!("{}.{ending}", t.attachment())
+}
+
 /// The icon of a file of `kind`, as on the phone: a PDF, a text
 /// document, a table, plain text or Markdown, any other file.
 pub fn icon(kind: FileKind) -> char {
@@ -159,14 +186,27 @@ pub fn facts(t: &L10n, file: &Attachment) -> String {
     said
 }
 
+/// How wide and tall the ⋮ of a file's row is.
+const MORE: f32 = 24.0;
+
+/// Where a file's row lies: its words, whose click opens it, and the ⋮
+/// after them (obf-1401).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct RowAt {
+    pub words: egui::Rect,
+    pub more: egui::Rect,
+}
+
 /// The row of `file`: the icon of its kind, its name and, under it, its
-/// size and pages; `large` names it as a card's title, for a Note made
-/// from the file alone. Where it lies, for its click.
-pub fn row(ui: &mut Ui, t: &L10n, file: &Attachment, large: bool) -> egui::Rect {
+/// size and pages, then room for its ⋮; `large` names it as a card's
+/// title, for a Note made from the file alone. Where it lies, for
+/// [`row_clicks`].
+pub fn row(ui: &mut Ui, t: &L10n, file: &Attachment, large: bool) -> RowAt {
     let text = ui.visuals().text_color();
     let weak = ui.visuals().weak_text_color();
     let accent = theme::tones(ui.visuals()).accent;
-    ui.horizontal(|ui| {
+    let gap = ui.spacing().item_spacing.x;
+    let drawn = ui.horizontal(|ui| {
         icons::show(
             ui,
             icon(file.kind()),
@@ -174,6 +214,8 @@ pub fn row(ui: &mut Ui, t: &L10n, file: &Attachment, large: bool) -> egui::Rect 
             accent,
         );
         ui.vertical(|ui| {
+            // A long name leaves the ⋮ its room.
+            ui.set_max_width((ui.available_width() - MORE - gap).max(0.0));
             ui.spacing_mut().item_spacing.y = 2.0;
             let size = if large { 18.0 } else { 15.0 };
             // Its name with the places a search found in it (obf-1047).
@@ -185,32 +227,83 @@ pub fn row(ui: &mut Ui, t: &L10n, file: &Attachment, large: bool) -> egui::Rect 
             }
             ui.label(RichText::new(facts(t, file)).size(12.0).color(weak));
         });
-    })
-    .response
-    .rect
+        ui.allocate_exact_size(egui::vec2(MORE, MORE), Sense::hover())
+            .0
+    });
+    let (all, room) = (drawn.response.rect, drawn.inner);
+    RowAt {
+        words: all.with_max_x(room.left() - gap),
+        more: egui::Rect::from_center_size(
+            egui::pos2(room.center().x, all.center().y),
+            egui::vec2(MORE, MORE),
+        ),
+    }
 }
 
-/// The click over the row of `file` at `rect` that opens it, which a
-/// screen reader hears as "Open …".
-pub fn open_click(ui: &mut Ui, t: &L10n, file: &Attachment, rect: egui::Rect, id: Id) -> bool {
+/// What can be done with a file from its row (obf-1401).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FileAct {
+    /// "Open", and a click on the row: opening it with the system's
+    /// program.
+    Open,
+    /// "Save as…": a copy of it where the user says.
+    SaveAs,
+}
+
+/// The clicks on the row of `file` lying at `at`, as `id`: a click on its
+/// words opens it, which a screen reader hears as "Open …"; its ⋮ and a
+/// right-click offer every [`FileAct`] (obf-1401). What was asked; a menu
+/// closes on its pick, also one made with the keyboard.
+pub fn row_clicks(ui: &mut Ui, t: &L10n, file: &Attachment, at: RowAt, id: Id) -> Option<FileAct> {
     let said = t.open_file(title(t, file));
-    let resp = ui.interact(rect, id, Sense::click());
+    let resp = ui.interact(at.words, id, Sense::click());
     resp.widget_info(|| WidgetInfo::labeled(Role::Button, true, &said));
-    resp.on_hover_cursor(egui::CursorIcon::PointingHand)
-        .on_hover_text(said)
-        .clicked()
+    let resp = resp
+        .on_hover_cursor(egui::CursorIcon::PointingHand)
+        .on_hover_text(&said);
+    let mut asked = resp.clicked().then_some(FileAct::Open);
+    let more = more_button(ui, &t.attachment_menu(title(t, file)), at.more, id);
+    let mut entries = |ui: &mut Ui| {
+        let text = ui.visuals().text_color();
+        for (act, icon, label) in [
+            (FileAct::Open, icons::OPEN_IN_NEW, t.attachment_open()),
+            (FileAct::SaveAs, icons::SAVE_FILE, t.attachment_save_as()),
+        ] {
+            if menu_entry(ui, (icon, text), label).clicked() {
+                asked = Some(act);
+                ui.close();
+            }
+        }
+    };
+    egui::Popup::menu(&more).show(&mut entries);
+    resp.context_menu(&mut entries);
+    asked
+}
+
+/// The ⋮ named `label` at `rect` of the row clicked as `row`.
+fn more_button(ui: &mut Ui, label: &str, rect: egui::Rect, row: Id) -> egui::Response {
+    let resp = ui.interact(rect, row.with("more"), Sense::click());
+    resp.widget_info(|| WidgetInfo::labeled(Role::Button, true, label));
+    // Its Alt letter as a badge on the icon (obf-1303).
+    crate::alt_keys::badged(ui, &resp, label);
+    if ui.is_rect_visible(rect) {
+        theme::icon_button_back(ui, &resp, rect);
+        let weak = ui.visuals().weak_text_color();
+        icons::paint(ui.painter(), rect.shrink(2.0), icons::MORE_VERT, weak);
+    }
+    resp.on_hover_text(label)
 }
 
 /// The files of a Note or Section on a card: each file's row; what was
 /// read out of them is in the text (obf-1234). `large` names the one
 /// file as the card's title, for a Note made from it alone. Each file
-/// shown comes back with where its row lies, for its click.
+/// shown comes back with where its row lies, for its clicks.
 pub fn card_files(
     ui: &mut Ui,
     t: &L10n,
     files: &[Attachment],
     large: bool,
-) -> Vec<(Attachment, egui::Rect)> {
+) -> Vec<(Attachment, RowAt)> {
     files
         .iter()
         .map(|file| (file.clone(), row(ui, t, file, large)))
@@ -220,8 +313,8 @@ pub fn card_files(
 /// What was asked of a file in the Note dialog.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Asked {
-    /// Opening it with the system's program.
-    Open(String),
+    /// What its row's click or menu asked (obf-1401).
+    Act(String, FileAct),
     /// Removing it; only the file goes (obf-1234).
     Remove(String),
     /// Reading its text again into the Note's text (obf-1234).
@@ -229,7 +322,7 @@ pub enum Asked {
 }
 
 /// The files of a Note or Section in the Note dialog: each file's row,
-/// which opens it, and under it what `offers` gives for it by hash,
+/// which opens it, with its ⋮, and under it what `offers` gives for it by hash,
 /// "Read the text again" and "Remove Attachment". What was read out of
 /// them is in the text (obf-1234). What was asked comes back.
 pub fn editor_files(
@@ -242,9 +335,10 @@ pub fn editor_files(
     let mut asked = None;
     for file in files {
         let offered = offers(&file.hash);
-        let rect = row(ui, t, file, false);
-        if open_click(ui, t, file, rect, Id::unique(("file", of, &file.hash))) {
-            asked = Some(Asked::Open(file.hash.clone()));
+        let at = row(ui, t, file, false);
+        let id = Id::unique(("file", of, &file.hash));
+        if let Some(act) = row_clicks(ui, t, file, at, id) {
+            asked = Some(Asked::Act(file.hash.clone(), act));
         }
         if media_view::again_button(ui, t, offered, true) {
             asked = Some(Asked::Again(file.hash.clone()));

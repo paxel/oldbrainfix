@@ -1983,6 +1983,15 @@ fn texts_scene(
     match_frame(&mut harness, path)
 }
 
+/// The name of the lease's PDF, in German while `de`.
+fn lease_name(de: bool) -> &'static str {
+    if de {
+        "Mietvertrag 2026.pdf"
+    } else {
+        "Lease 2026.pdf"
+    }
+}
+
 /// The Note of the lease's PDF alone in the Household, as its card (#267):
 /// its name, size and pages, and its Attachment Text under it.
 fn lease_card(harness: &mut TextsWindow, _: &TextNotes, texts: &Texts) -> TestResult {
@@ -1996,11 +2005,7 @@ fn lease_card(harness: &mut TextsWindow, _: &TextNotes, texts: &Texts) -> TestRe
     let notes = Notes::new(store);
     let bytes = vec![0; 184_320];
     let file = NewFile {
-        name: if de {
-            "Mietvertrag 2026.pdf"
-        } else {
-            "Lease 2026.pdf"
-        },
+        name: lease_name(de),
         media_type: "application/pdf",
         bytes: &bytes,
         pages: Some(3),
@@ -2016,6 +2021,24 @@ fn lease_card(harness: &mut TextsWindow, _: &TextNotes, texts: &Texts) -> TestRe
     show_household(harness, texts)
 }
 
+/// The lease's card as [`lease_card`] shows it, the menu of its PDF's row
+/// open at its ⋮ (obf-1401).
+fn lease_menu(harness: &mut TextsWindow, notes: &TextNotes, texts: &Texts) -> TestResult {
+    lease_card(harness, notes, texts)?;
+    let more = {
+        let t = harness.state().t();
+        t.attachment_menu(lease_name(t.locale() == "de"))
+    };
+    // Without the pointer, whose tooltip would lie over the menu.
+    harness
+        .query_all_by_role_and_label(Role::Button, &more)
+        .next()
+        .ok_or("the ⋮ of the lease's PDF")?
+        .click_accesskit();
+    harness.run();
+    Ok(())
+}
+
 /// The frames of the page "Formatted text, Transcripts and Photo Texts"
 /// (#175), in `texts`' words, `language` and `theme`: the boiler's service
 /// being edited under the format bar, the script's Text format, the meter
@@ -2029,7 +2052,7 @@ fn texts_frames(
     theme: egui::Theme,
     box_frame: impl Fn(&str) -> String,
 ) -> Result<Vec<String>, Box<dyn std::error::Error>> {
-    let scenes: [(&str, TextsScene); 11] = [
+    let scenes: [(&str, TextsScene); 12] = [
         ("format", |harness, notes, _| {
             harness.state_mut().edit_note(&notes.formatted);
             harness.run();
@@ -2126,6 +2149,8 @@ fn texts_frames(
         // A Note of one PDF alone in the Household, as its card (#267): its
         // name, size and pages, and its Attachment Text under it.
         ("attachment", lease_card),
+        // What can be done with its file, in the row's menu (obf-1401).
+        ("attachment-menu", lease_menu),
         // The same card for a page printed to a PDF and dropped onto the
         // window (#293): the desktop has no print service of its own.
         ("print-in", lease_card),

@@ -10661,4 +10661,48 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get spotFinancesAddCard =>
       'Add card… keeps a payment card in an Account, its number and code hidden.';
+
+  @override
+  String attachmentMenu(String name) {
+    return 'More for $name';
+  }
+
+  @override
+  String get attachmentOpen => 'Open';
+
+  @override
+  String get attachmentSaveAs => 'Save as…';
+
+  @override
+  String get attachmentSaveTitle => 'Save Attachment';
+
+  @override
+  String get attachmentNotShared => 'An Attachment was not shared.';
+
+  @override
+  String get attachmentNotSharedTitle => 'Attachment not shared';
+
+  @override
+  String get attachmentNotWrittenCause =>
+      'The file could not be written for the other app.';
+
+  @override
+  String get attachmentNoAppCause => 'No app here can take the file.';
+
+  @override
+  String get attachmentNotSaved => 'An Attachment was not saved.';
+
+  @override
+  String get attachmentNotSavedTitle => 'Attachment not saved';
+
+  @override
+  String get attachmentNotSavedCause => 'The file could not be written there.';
+
+  @override
+  String get attachmentNotSavedFix =>
+      'Pick another folder and save it again; the Attachment itself is untouched.';
+
+  @override
+  String get spotAttachmentMenu =>
+      'The ⋮ of an attached file hands a copy of that file out of its Note.';
 }

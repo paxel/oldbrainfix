@@ -40,6 +40,7 @@ void main() {
   late FakeFiles files;
   late FakePhotos photos;
   late FakeOcr ocr;
+  late FakeBundles bundles;
   late Announcements announcements;
 
   setUp(() {
@@ -57,6 +58,7 @@ void main() {
     files = FakeFiles(dir);
     photos = FakePhotos();
     ocr = FakeOcr();
+    bundles = FakeBundles(dir);
     announcements = Announcements();
   });
   tearDown(() {
@@ -96,7 +98,7 @@ void main() {
         files: files,
         photos: photos,
         ocr: ocr,
-        bundles: FakeBundles(dir),
+        bundles: bundles,
         announcements: announcements,
       ),
     );
@@ -130,6 +132,11 @@ void main() {
     expect(note.attachments.first.mediaType, 'text/plain');
     expect(find.text('Shopping.txt'), findsOneWidget);
     expect(find.text('1 KB'), findsOneWidget);
+    // Held for a Note not saved yet, a file has no menu (obf-1401).
+    for (final file in note.attachments) {
+      expect(key('capture-file-${file.hash}'), findsOneWidget);
+      expect(key('file-menu:${file.hash}'), findsNothing);
+    }
     // The copies on this Device go once attached.
     expect(dir.listSync().whereType<File>(), isEmpty);
     await saveCapture(tester);
@@ -376,6 +383,97 @@ void main() {
     await tap(tester, find.text('Lease.pdf'));
     await settle(tester);
     expect(announcements.visible, 'An Attachment was not opened.');
+  });
+
+  /// A Note holding Lease.pdf, shown in All Notes; the file's hash.
+  Future<String> lease(WidgetTester tester) async {
+    final note = notes.capture(
+      'Lease',
+      files: [
+        NewFile(
+          name: 'Lease.pdf',
+          bytes: bytesOf('%PDF-1.4'),
+          mediaType: 'application/pdf',
+        ),
+      ],
+    );
+    await allNotes(tester);
+    return note.attachments.single.hash;
+  }
+
+  testWidgets('the ⋮ of a file shares that one file to an app with its media '
+      'type, and Open in it opens it as a tap does (obf-1401)', (tester) async {
+    final hash = await lease(tester);
+    await tap(tester, key('file-menu:$hash'));
+    expect(find.text('Open'), findsOneWidget);
+    await tap(tester, find.text('Share to an app'));
+    await settle(tester);
+    expect(bundles.shared, ['${dir.path}/Lease.pdf']);
+    expect(bundles.types, ['application/pdf']);
+    expect(
+      File(bundles.shared.single).readAsBytesSync(),
+      utf8.encode('%PDF-1.4'),
+    );
+    expect(announcements.visible, isNull);
+    expect(files.opened, isEmpty);
+
+    // A share sheet left without an app says nothing.
+    bundles.dismisses = true;
+    await tap(tester, key('file-menu:$hash'));
+    await tap(tester, key('file-share'));
+    await settle(tester);
+    expect(bundles.shared, hasLength(2));
+    expect(announcements.visible, isNull);
+
+    await tap(tester, key('file-menu:$hash'));
+    await tap(tester, key('file-open'));
+    await settle(tester);
+    expect(files.opened.single.type, 'application/pdf');
+    expect(files.opened.single.bytes, utf8.encode('%PDF-1.4'));
+    expect(bundles.shared, hasLength(2));
+  });
+
+  testWidgets('a long press on a file opens the same menu, not the editor '
+      '(obf-1401)', (tester) async {
+    await lease(tester);
+    await tester.longPress(find.text('Lease.pdf'));
+    await tester.pumpAndSettle();
+    expect(key('file-open'), findsOneWidget);
+    expect(key('file-share'), findsOneWidget);
+    expect(find.byType(NoteEditorScreen), findsNothing);
+    expect(files.opened, isEmpty);
+    await tap(tester, key('file-share'));
+    await settle(tester);
+    expect(bundles.shared, ['${dir.path}/Lease.pdf']);
+  });
+
+  testWidgets('a file no app takes is said at the top (obf-1401)', (
+    tester,
+  ) async {
+    final hash = await lease(tester);
+    bundles.shares = false;
+    await tap(tester, key('file-menu:$hash'));
+    await tap(tester, key('file-share'));
+    await settle(tester);
+    expect(bundles.shared, hasLength(1));
+    expect(announcements.visible, 'An Attachment was not shared.');
+  });
+
+  testWidgets('a file whose bytes are not here is not shared, said at the '
+      'top (obf-1401)', (tester) async {
+    // Named by the log, its bytes still to come from another Device.
+    final hash = 'a' * 64;
+    store.append(
+      notes.capture('Plan').id,
+      NoteKeys.file(hash),
+      jsonEncode({'name': 'Plan.zip', 'type': 'application/zip', 'size': 3}),
+    );
+    await allNotes(tester);
+    await tap(tester, key('file-menu:$hash'));
+    await tap(tester, key('file-share'));
+    await settle(tester);
+    expect(bundles.shared, isEmpty);
+    expect(announcements.visible, 'An Attachment was not shared.');
   });
 
   testWidgets('an app (.apk) asks before it opens, once, and Cancel '

@@ -10773,4 +10773,49 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get spotFinancesAddCard =>
       'Karte hinzufügen… legt eine Zahlungskarte in einem Konto ab, Nummer und Prüfnummer verborgen.';
+
+  @override
+  String attachmentMenu(String name) {
+    return 'Mehr für $name';
+  }
+
+  @override
+  String get attachmentOpen => 'Öffnen';
+
+  @override
+  String get attachmentSaveAs => 'Speichern unter…';
+
+  @override
+  String get attachmentSaveTitle => 'Anhang speichern';
+
+  @override
+  String get attachmentNotShared => 'Ein Anhang wurde nicht geteilt.';
+
+  @override
+  String get attachmentNotSharedTitle => 'Anhang nicht geteilt';
+
+  @override
+  String get attachmentNotWrittenCause =>
+      'Die Datei konnte für die andere App nicht geschrieben werden.';
+
+  @override
+  String get attachmentNoAppCause => 'Keine App hier kann die Datei annehmen.';
+
+  @override
+  String get attachmentNotSaved => 'Ein Anhang wurde nicht gespeichert.';
+
+  @override
+  String get attachmentNotSavedTitle => 'Anhang nicht gespeichert';
+
+  @override
+  String get attachmentNotSavedCause =>
+      'Die Datei konnte dort nicht geschrieben werden.';
+
+  @override
+  String get attachmentNotSavedFix =>
+      'Wähle einen anderen Ordner und speichere erneut; der Anhang selbst ist unverändert.';
+
+  @override
+  String get spotAttachmentMenu =>
+      'Das ⋮ eines Anhangs gibt eine Kopie der Datei aus ihrer Notiz heraus.';
 }

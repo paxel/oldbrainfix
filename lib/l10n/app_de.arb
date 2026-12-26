@@ -2783,5 +2783,18 @@
   "spotSettingsFirstDay": "Wähle den Tag, an dem deine Wochen beginnen, für Agenda, Routinen und Monatskalender.",
   "spotRoutinePause": "Im Urlaub? Pausieren… hält diese Routine an, bis zu einem Tag oder bis Fortsetzen.",
   "spotPersonBankAccounts": "Halte hier die Bankkonten dieser Person fest, mit IBAN, BIC und Kontoinhaber.",
-  "spotFinancesAddCard": "Karte hinzufügen… legt eine Zahlungskarte in einem Konto ab, Nummer und Prüfnummer verborgen."
+  "spotFinancesAddCard": "Karte hinzufügen… legt eine Zahlungskarte in einem Konto ab, Nummer und Prüfnummer verborgen.",
+  "attachmentMenu": "Mehr für {name}",
+  "attachmentOpen": "Öffnen",
+  "attachmentSaveAs": "Speichern unter…",
+  "attachmentSaveTitle": "Anhang speichern",
+  "attachmentNotShared": "Ein Anhang wurde nicht geteilt.",
+  "attachmentNotSharedTitle": "Anhang nicht geteilt",
+  "attachmentNotWrittenCause": "Die Datei konnte für die andere App nicht geschrieben werden.",
+  "attachmentNoAppCause": "Keine App hier kann die Datei annehmen.",
+  "attachmentNotSaved": "Ein Anhang wurde nicht gespeichert.",
+  "attachmentNotSavedTitle": "Anhang nicht gespeichert",
+  "attachmentNotSavedCause": "Die Datei konnte dort nicht geschrieben werden.",
+  "attachmentNotSavedFix": "Wähle einen anderen Ordner und speichere erneut; der Anhang selbst ist unverändert.",
+  "spotAttachmentMenu": "Das ⋮ eines Anhangs gibt eine Kopie der Datei aus ihrer Notiz heraus."
 }

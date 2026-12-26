@@ -408,6 +408,12 @@ pub const MANIFEST: &[Screen] = &[
                 anchor: "selection-bar",
                 text: L10n::spot_desk_selection_bar,
             },
+            // tip for obf-1401: the ⋮ of an Attachment's row on a card opens the file or saves a copy.
+            Tip {
+                id: "attachment-menu",
+                anchor: "attachment-menu",
+                text: L10n::spot_attachment_menu,
+            },
         ],
     },
     Screen {
@@ -433,6 +439,12 @@ pub const MANIFEST: &[Screen] = &[
                 id: "unsorted-selection",
                 anchor: "selection-bar",
                 text: L10n::spot_desk_selection_bar,
+            },
+            // tip for obf-1401: the ⋮ of an Attachment's row on a card opens the file or saves a copy.
+            Tip {
+                id: "attachment-menu",
+                anchor: "attachment-menu",
+                text: L10n::spot_attachment_menu,
             },
         ],
     },

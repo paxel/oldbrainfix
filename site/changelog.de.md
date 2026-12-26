@@ -4,6 +4,9 @@ Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `
 
 ## [1.3.1]
 
+### Hinzugefügt
+- Ein Anhang hat ein eigenes Menü: Mit einer App teilen am Handy, Speichern unter… am Desktop. ([obf-1401](https://github.com/paxel/oldbrainfix/issues/743))
+
 ### Geändert
 - Die Seite Postfach zeigt die eigene Antwort des Mailservers, wenn er die Anmeldung oder einen Befehl ablehnt, etwa bei fehlendem App-Passwort. ([obf-1399](https://github.com/paxel/oldbrainfix/issues/740))
 - Jedes Feld, das die Eingabe verbirgt, hat ein Auge, das sie anzeigt: Postfach-Passwort, Backup-Passphrase, Sperr-PIN und der API-Schlüssel am Computer. ([obf-1398](https://github.com/paxel/oldbrainfix/issues/739))

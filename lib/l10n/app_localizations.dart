@@ -16753,6 +16753,84 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Add card… keeps a payment card in an Account, its number and code hidden.'**
   String get spotFinancesAddCard;
+
+  /// Tooltip and screen reader label of the ⋮ at the end of an Attachment's row (obf-1401): opens what can be done with the file.
+  ///
+  /// In en, this message translates to:
+  /// **'More for {name}'**
+  String attachmentMenu(String name);
+
+  /// Entry of an Attachment row's menu (obf-1401): opens the file, as a tap on the row does.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get attachmentOpen;
+
+  /// Entry of an Attachment row's menu on the desktop (obf-1401): saves a copy of the file where the user picks.
+  ///
+  /// In en, this message translates to:
+  /// **'Save as…'**
+  String get attachmentSaveAs;
+
+  /// Title of the desktop's file dialog that saves a copy of an Attachment (obf-1401).
+  ///
+  /// In en, this message translates to:
+  /// **'Save Attachment'**
+  String get attachmentSaveTitle;
+
+  /// Announcement at the top when an attached file could not be shared to another app (obf-1401); its tap gives the reason.
+  ///
+  /// In en, this message translates to:
+  /// **'An Attachment was not shared.'**
+  String get attachmentNotShared;
+
+  /// Title of the details of that announcement.
+  ///
+  /// In en, this message translates to:
+  /// **'Attachment not shared'**
+  String get attachmentNotSharedTitle;
+
+  /// Cause in the details when an Attachment could not be shared because its copy could not be written (obf-1401).
+  ///
+  /// In en, this message translates to:
+  /// **'The file could not be written for the other app.'**
+  String get attachmentNotWrittenCause;
+
+  /// Cause in the details when no app took a shared Attachment (obf-1401).
+  ///
+  /// In en, this message translates to:
+  /// **'No app here can take the file.'**
+  String get attachmentNoAppCause;
+
+  /// Announcement at the top of the desktop when a copy of an attached file could not be saved (obf-1401); its click gives the reason.
+  ///
+  /// In en, this message translates to:
+  /// **'An Attachment was not saved.'**
+  String get attachmentNotSaved;
+
+  /// Title of the details of that announcement.
+  ///
+  /// In en, this message translates to:
+  /// **'Attachment not saved'**
+  String get attachmentNotSavedTitle;
+
+  /// Cause in the details when a copy of an Attachment could not be saved on the desktop (obf-1401).
+  ///
+  /// In en, this message translates to:
+  /// **'The file could not be written there.'**
+  String get attachmentNotSavedCause;
+
+  /// Fix in the details of that announcement.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick another folder and save it again; the Attachment itself is untouched.'**
+  String get attachmentNotSavedFix;
+
+  /// A Spotlight (obf-1043) on the ⋮ of an Attachment's row (obf-1401): one sentence of what it does. At most 15 words.
+  ///
+  /// In en, this message translates to:
+  /// **'The ⋮ of an attached file hands a copy of that file out of its Note.'**
+  String get spotAttachmentMenu;
 }
 
 class _AppLocalizationsDelegate

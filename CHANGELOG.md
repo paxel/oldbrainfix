@@ -5,6 +5,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 
 ## [1.3.1]
 
+### Added
+- An attached file has a menu of its own: Share to an app on the phone, Save as… on the desktop. ([obf-1401](https://github.com/paxel/oldbrainfix/issues/743))
+
 ### Changed
 - The Mailbox page shows the mail server's own answer when it refuses the login or a command, such as a missing app password. ([obf-1399](https://github.com/paxel/oldbrainfix/issues/740))
 - Every field that hides what is typed has an eye that shows it: Mailbox password, Backup passphrase, lock PIN, the desktop's API key. ([obf-1398](https://github.com/paxel/oldbrainfix/issues/739))

@@ -2648,10 +2648,10 @@ There are three kinds, and an action takes the first that fits.
   editor, asking nothing, as the file is the Note's own (unlike a file
   link, #261): **a PDF full screen like a photo** (#286), drawn by the
   system's own renderer (Android's `PdfRenderer`, the iPhone's PDFKit),
-  its pages swiped sideways and zoomed with two fingers, a zoomed page
-  panning instead of turning, "Page 2 of 12" at the top when it has
-  more than one, its Attachment Text one tap away on the bar's
-  Attachment Text button and back, and its ⋮ opening it in another app;
+  its pages swiped sideways and zoomed with two fingers, however they land (obf-1406), or with a
+  double-tap, which zooms to the spot tapped and the next one back to the whole page, a zoomed
+  page panning instead of turning, "Page 2 of 12" at the top when it has
+  more than one, and its ⋮ opening it in another app;
   back closes it. Only the page shown and the one on either side are
   drawn, as large as they show, the page shown anew when zoomed. A PDF
   the system cannot draw (one locked with a password), an Office file
@@ -2660,16 +2660,18 @@ There are three kinds, and an action takes the first that fits.
   the media type of one), which asks once first: "… could install an
   app. Open it anyway?", with the person who added it when another
   person did; a file whose bytes have not synced yet, or one no app
-  opens, is announced. Its Attachment Text shows under it as a Photo Text does:
-  dimmed, labelled "Attachment Text" in the detailed view and whole
-  there, its first three lines in the compact view. While a computer is
+  opens, is announced. Its Attachment Text goes into the Note's text (obf-1234), never under the file. **Each row of a
+  saved Note has a menu of its own** (obf-1401): a ⋮ at its end, and a long-press on the row, which
+  open the same entries where the finger is: Open, as the tap, and Share to an app, which hands
+  that one file under its own name to the app picked; a file whose bytes are not here, that cannot
+  be written or that no app takes is announced, a share sheet left says nothing. A file held in
+  Capture for a Note not saved yet has no menu, and on a Note of one file alone the long-press
+  stays the card's, which opens the editor. While a computer is
   to read it (a PDF of more than ten pages or not counted, a larger
   file), "The text follows from the computer." stands there instead. A
   Note of one file alone is that file as its card, its name as the
   title, and goes by the file's name wherever only its words fit, rows
-  and alarms included. In the Note editor each file has Replace and
-  Append for its text, Remove for the text (with the undo at the top,
-  #268), Read the text again (not for a file left to a computer), and
+  and alarms included. In the Note editor each file has Read the text again (not for a file left to a computer) and
   "Remove Attachment, keep text", asked once, where this Device may;
   the card's ⋮ ▸ Tidy offers the last too. "Attach a file…" under the
   editor's Add (obf-1073) picks more files.
@@ -4441,19 +4443,19 @@ There are three kinds, and an action takes the first that fits.
   anyway?", with the person who added it when another person did, and
   only a click on Open anyway answers it. One
   whose bytes are not here yet, or that no program opens, is announced.
-  Its Attachment Text shows dimmed under it, "Attachment Text" over it
-  on a full card and in the Note dialog, where it selects
-  to be copied, its first three lines on a compact card. The computer
+  Its Attachment Text goes into the Note's text (obf-1234), never under the file. **Each row has a
+  menu of its own** (obf-1401), on a card, on a merged Note's files and in the Note dialog: a ⋮
+  right after the file's words and a right-click on the row, with Open, as the click, and Save
+  as…, which writes a copy to exactly the path picked; neither opens the file by itself nor selects
+  the card. A file whose bytes are not here or that cannot be written there is announced; a dialog
+  left and a file saved say nothing. The computer
   reads the text of every file waiting, those left to it by a phone
   too, on a thread of its own, a PDF page by page with its scanned pages
   read as photos are; a file that does not read as its kind gets an
   empty text, so it is not read again, and one whose bytes are not here
-  waits for them. In the Note dialog each file has Replace Note text,
-  Append to Note text, Remove generated text (Ctrl+Z brings it back),
-  Read the text again for a file of a kind with text, and "Remove
+  waits for them. In the Note dialog each file has Read the text again for a file of a kind with text and "Remove
   Attachment, keep text", asked once; "Attach a file…" under Add
-  (obf-1073) picks more. The card's menu has none of these, as it has none for a
-  photo.
+  (obf-1073) picks more. The card's own menu has none of these, as it has none for a photo.
 - **Hidden from AI on the desktop** (#267, ADR 0049): a card's ⋮ and
   right-click under This Note ▸, an Area's right-click in the sidebar
   and the ⋮ of its band have the checkbox "Hidden from AI", the Note dialog its badge, offered

@@ -135,7 +135,7 @@ use crate::all_routines_view::{self, AllRoutinesAction};
 use crate::app_links;
 use crate::area_deletion::AreaDeletions;
 use crate::ask_view::{self, AskAsked, AskFields, AskPanel, AskSetting};
-use crate::attachment_view::{self, HeldFile};
+use crate::attachment_view::{self, FileAct, HeldFile};
 use crate::auto_sync::Syncing;
 use crate::autostart::Autostart;
 use crate::axt_nearby::{self, SendAsk, SendShown, TakeAsk, TakeShown};
@@ -2324,6 +2324,9 @@ enum Action {
     /// Opens it as [`Action::OpenAttachment`] does, once its question was
     /// answered "Open anyway" (#267).
     OpenAttachmentAnyway(String, String),
+    /// Saves a copy of the Attachment with this hash of the Note with
+    /// this id where the user says (obf-1401).
+    SaveAttachment(String, String),
     /// Marks the Note or Area with this id Hidden from AI (`true`), where
     /// it may be marked, or takes the mark off (#267, ADR 0049).
     HideFromAi(String, bool),
@@ -3443,6 +3446,8 @@ pub struct App {
     markdown_saver: FileSaver,
     /// Asks where to save a photo (#149).
     photo_saver: FileSaver,
+    /// Asks where to save a copy of an Attachment (obf-1401).
+    file_saver: FileSaver,
     /// Opens a file in the system's program for it, and the folder the
     /// copies of photos to open are written to (#149).
     photo_opener: (FileOpener, std::path::PathBuf),
@@ -3899,8 +3904,8 @@ fn item_dialog(title: &str) -> rfd::FileDialog {
         .add_filter(oldbrainfix_core::APP_NAME, &[sent::EXTENSION])
 }
 
-/// The save dialog for the photo to be saved as `name`, filtered by its
-/// ending (#149).
+/// The save dialog for the photo or Attachment to be saved as `name`,
+/// filtered by its ending (#149, obf-1401).
 fn photo_dialog(title: &str, name: &str) -> rfd::FileDialog {
     let dialog = rfd::FileDialog::new().set_title(title).set_file_name(name);
     match std::path::Path::new(name)
@@ -4228,6 +4233,7 @@ impl App {
                     .saved_file()
             }),
             photo_saver: Box::new(|title, name| photo_dialog(title, name).saved_file()),
+            file_saver: Box::new(|title, name| photo_dialog(title, name).saved_file()),
             photo_opener: (
                 Box::new(photo_out::open_with_system),
                 directories::ProjectDirs::from("io.github", "paxel", "oldbrainfix").map_or_else(
@@ -5384,6 +5390,12 @@ impl App {
     /// Hands in the dialog asking where to save a photo (#149).
     pub fn set_photo_saver(&mut self, saver: FileSaver) {
         self.photo_saver = saver;
+    }
+
+    /// Hands in the dialog asking where to save a copy of an Attachment
+    /// (obf-1401).
+    pub fn set_file_saver(&mut self, saver: FileSaver) {
+        self.file_saver = saver;
     }
 
     /// Opens photos with `opener` instead of the system's program, their
@@ -12384,6 +12396,7 @@ impl App {
             Action::ViewPhoto(hash) => self.viewer = Some(Viewer::new(hash)),
             Action::ClosePhoto => self.viewer = None,
             Action::PhotoOut(hash, out) => self.photo_out(&hash, out),
+            Action::SaveAttachment(note, hash) => self.save_attachment(&note, &hash),
             Action::OpenTable(opening) => self.open_table(opening)?,
             // Copied says nothing (UI laws).
             Action::CopyTable(copy) => self.put_copy(copy.markdown, Some(&copy.html)),
@@ -16304,6 +16317,7 @@ impl App {
         swap(&mut self.calendar_saver, &mut to.calendar_saver);
         swap(&mut self.markdown_saver, &mut to.markdown_saver);
         swap(&mut self.photo_saver, &mut to.photo_saver);
+        swap(&mut self.file_saver, &mut to.file_saver);
         swap(&mut self.photo_opener, &mut to.photo_opener);
     }
 
@@ -17067,12 +17081,8 @@ impl App {
     /// here yet, or that no program opens, is announced at the top.
     fn open_attachment(&mut self, note: &str, hash: &str, asked: bool) {
         let t = self.t;
-        let notes = Notes::new(&self.store);
-        let name = notes
-            .by_id(note)
-            .ok()
-            .flatten()
-            .and_then(|n| n.attachments.into_iter().find(|a| a.hash == hash))
+        let name = self
+            .attachment(note, hash)
             .map(|a| a.name)
             .unwrap_or_default();
         if !asked && !attachment_view::opens_safely(&name) {
@@ -17093,7 +17103,7 @@ impl App {
             return;
         }
         let said = (t.file_not_opened(), t.file_not_opened_title());
-        let Some(bytes) = notes.file_bytes(hash) else {
+        let Some(bytes) = Notes::new(&self.store).file_bytes(hash) else {
             self.announce_failure(
                 said.0,
                 said.1,
@@ -17111,6 +17121,47 @@ impl App {
                 said.1,
                 (t.file_no_program_cause(), t.file_no_program_fix()),
                 format!("file {hash}: {e}"),
+            );
+        }
+    }
+
+    /// The Attachment `hash` of the Note or Section `note`, `None` when it
+    /// is gone.
+    fn attachment(&self, note: &str, hash: &str) -> Option<Attachment> {
+        let held = Notes::new(&self.store).by_id(note).ok().flatten()?;
+        held.attachments.into_iter().find(|a| a.hash == hash)
+    }
+
+    /// Saves a copy of the Attachment `hash` of the Note `note` where the
+    /// user says (obf-1401), as its bytes are. Saved, or backed out of the
+    /// dialog, says nothing (UI laws); a file that could not be written
+    /// there, or whose bytes are not here yet, is announced, the latter
+    /// before the dialog.
+    fn save_attachment(&mut self, note: &str, hash: &str) {
+        let t = self.t;
+        let (said, title) = (t.attachment_not_saved(), t.attachment_not_saved_title());
+        let Some(bytes) = Notes::new(&self.store).file_bytes(hash) else {
+            self.announce_failure(
+                said,
+                title,
+                (t.file_not_here_cause(), t.file_not_here_fix()),
+                format!("file {hash}: its bytes are not on this computer yet"),
+            );
+            return;
+        };
+        let name = self.attachment(note, hash).map_or_else(
+            || t.attachment().to_string(),
+            |a| attachment_view::save_name(&t, &a),
+        );
+        let Some(path) = (self.file_saver)(t.attachment_save_title(), &name) else {
+            return;
+        };
+        if let Err(e) = std::fs::write(&path, &bytes) {
+            self.announce_failure(
+                said,
+                title,
+                (t.attachment_not_saved_cause(), t.attachment_not_saved_fix()),
+                format!("save file {hash}: {e}"),
             );
         }
     }
@@ -23541,6 +23592,7 @@ impl App {
                     from..=to
                 });
             self.cards_laid_out = 0;
+            let mut file_lit = false;
             for (at, placed) in self.view.notes.iter().enumerate() {
                 let id = &placed.note.id;
                 let top = ui.cursor().top();
@@ -23663,6 +23715,14 @@ impl App {
                 if order.first() == Some(id) {
                     spotlight::anchor(ui, "first-card", clicks.card.rect);
                 }
+                // Its tip points at the first file's ⋮ in view alone
+                // (obf-1401).
+                if let Some(more) = clicks.file_more
+                    && !file_lit
+                {
+                    file_lit = true;
+                    spotlight::anchor(ui, "attachment-menu", more);
+                }
                 // Dragged, the card takes the cards selected with it when
                 // it is one of them (#148).
                 if draggable && clicks.dragged {
@@ -23735,8 +23795,8 @@ impl App {
                     }
                 } else if let Some(hash) = clicks.photo {
                     actions.push(Action::ViewPhoto(hash));
-                } else if let Some((of, hash)) = clicks.attachment {
-                    actions.push(Action::OpenAttachment(of, hash));
+                } else if let Some(asked) = clicks.attachment {
+                    actions.push(asked);
                 } else if let (Some(author), Some(profile)) = (clicks.author, &placed.author)
                     && author.clicked()
                 {
@@ -34890,12 +34950,21 @@ fn editor_media(
     // Its files after them (#267).
     let file_offers = |hash: &str| offering.offers(id, hash, Made::File);
     match attachment_view::editor_files(ui, t, media.files, id, &file_offers) {
-        Some(attachment_view::Asked::Open(hash)) => {
-            actions.push(Action::OpenAttachment(id.to_string(), hash));
+        Some(attachment_view::Asked::Act(hash, act)) => {
+            actions.push(file_action(act, id.to_string(), hash));
         }
         Some(attachment_view::Asked::Remove(hash)) => actions.push(ask(hash, Made::File)),
         Some(attachment_view::Asked::Again(hash)) => actions.push(again(hash, Made::File)),
         None => {}
+    }
+}
+
+/// What `act` asks of the file `hash` of the Note or Section `of`
+/// (obf-1401).
+fn file_action(act: FileAct, of: String, hash: String) -> Action {
+    match act {
+        FileAct::Open => Action::OpenAttachment(of, hash),
+        FileAct::SaveAs => Action::SaveAttachment(of, hash),
     }
 }
 
@@ -35063,9 +35132,11 @@ struct CardClicks {
     /// description, and whether it is open now (#189).
     folded: Option<(String, bool)>,
     photo: Option<String>,
-    /// The file clicked, by the Note or Section holding it and its hash
-    /// (#267).
-    attachment: Option<(String, String)>,
+    /// What a click on a file or a pick in its menu asked (#267,
+    /// obf-1401).
+    attachment: Option<Action>,
+    /// Where the ⋮ of its first file in view lies (obf-1401).
+    file_more: Option<egui::Rect>,
     check: Option<(String, bool)>,
     /// The box of today's Occurrence clicked, by its Routine (#215).
     occurrence: Option<(String, Occurrence)>,
@@ -38166,7 +38237,7 @@ fn note_card(
     let mut shown = Vec::new();
     // Its files and its Sections', by the Note or Section holding them,
     // with where their rows lie (#267).
-    let mut files_shown: Vec<(String, Attachment, egui::Rect)> = Vec::new();
+    let mut files_shown: Vec<(String, Attachment, attachment_view::RowAt)> = Vec::new();
     let alone = note.alone_file().is_some();
     let mut boxes = Vec::new();
     let mut marks = Spots::default();
@@ -39025,12 +39096,17 @@ fn note_card(
             photo = Some(hash);
         }
     }
-    // A click on a file opens it with the system's program (#267).
+    // A click on a file opens it with the system's program (#267); its ⋮
+    // and a right-click offer the rest (obf-1401).
     let mut attachment = None;
-    for (of, file, rect) in files_shown {
+    let mut file_more = None;
+    for (of, file, at) in files_shown {
+        if file_more.is_none() && ui.clip_rect().contains_rect(at.more) {
+            file_more = Some(at.more);
+        }
         let id = Id::unique(("card file", &of, &file.hash));
-        if attachment_view::open_click(ui, t, &file, rect, id) {
-            attachment = Some((of, file.hash));
+        if let Some(act) = attachment_view::row_clicks(ui, t, &file, at, id) {
+            attachment = Some(file_action(act, of, file.hash));
         }
     }
     let checks = look.checklist.is_some_and(|(_, checks)| checks)
@@ -39118,6 +39194,7 @@ fn note_card(
         folded,
         photo,
         attachment,
+        file_more,
         check,
         occurrence,
         tick,

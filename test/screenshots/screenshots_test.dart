@@ -2772,9 +2772,10 @@ void main() {
             await tester.pumpAndSettle();
           });
 
-          // A Note of one PDF alone, as its card (#267): its name and
-          // size, and its Attachment Text in its text (obf-1234).
-          boxFrame(texts175, 'attachment', (tester) async {
+          /// A Note of one PDF alone, as its card in the Household (#267):
+          /// its name and size, and its Attachment Text in its text
+          /// (obf-1234); the PDF's hash.
+          Future<String> leaseCard(WidgetTester tester) async {
             final seeded = seed();
             final notes = Notes(seeded.store);
             final household = Places(seeded.store)
@@ -2795,9 +2796,10 @@ void main() {
                 ),
               ],
             );
+            final hash = notes.byId(lease.id)!.attachments.single.hash;
             notes.setAttachmentText(
               lease.id,
-              notes.byId(lease.id)!.attachments.single.hash,
+              hash,
               language == 'de'
                   ? 'Mietvertrag\nDie Wohnung im 2. Stock wird ab dem '
                         '1. Januar 2026 vermietet.\nMiete: 820 € im Monat'
@@ -2813,6 +2815,17 @@ void main() {
             );
             await swipeToAreas(tester);
             await _tap(tester, find.text(t.starterHousehold));
+            return hash;
+          }
+
+          boxFrame(texts175, 'attachment', (tester) async {
+            await leaseCard(tester);
+          });
+
+          // What can be done with the PDF: its row's ⋮ open (obf-1401).
+          boxFrame(texts175, 'attachment-menu', (tester) async {
+            final hash = await leaseCard(tester);
+            await _tap(tester, find.byKey(ValueKey('file-menu:$hash')));
           });
 
           // Print to Old Brain Fix (#293): the phone's Settings at its row
