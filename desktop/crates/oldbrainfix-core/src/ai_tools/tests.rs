@@ -4502,7 +4502,7 @@ fn an_ai_task_never_sets_mine_of_an_account_there_is() -> TestResult {
 
 /// `text` without its ids: a random id's 32 hex digits may hold any four
 /// digits, a card's code among them, and that is no leak.
-fn without_ids(text: &str) -> String {
+pub(crate) fn without_ids(text: &str) -> String {
     let mut kept = String::new();
     let mut run = String::new();
     for c in text.chars().chain(std::iter::once(' ')) {

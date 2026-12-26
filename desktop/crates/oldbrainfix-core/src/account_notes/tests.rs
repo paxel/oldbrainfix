@@ -1394,25 +1394,6 @@ fn search_finds_a_card_by_its_last_four_digits_only() -> TestResult {
     Ok(())
 }
 
-/// `text` without its ids: a random id's 32 hex digits may hold any four
-/// digits, a card's code among them, and that is no leak.
-fn without_ids(text: &str) -> String {
-    let mut kept = String::new();
-    let mut run = String::new();
-    for c in text.chars().chain(std::iter::once(' ')) {
-        if c.is_ascii_hexdigit() {
-            run.push(c);
-            continue;
-        }
-        if run.len() < 32 {
-            kept.push_str(&run);
-        }
-        run.clear();
-        kept.push(c);
-    }
-    kept
-}
-
 #[test]
 fn the_ai_reads_a_cards_last_four_digits_never_its_number_or_code() -> TestResult {
     use crate::ai_tools::ToolContent;
@@ -1452,7 +1433,7 @@ fn the_ai_reads_a_cards_last_four_digits_never_its_number_or_code() -> TestResul
             "nameOnCard": "ADA LOVELACE",
         })
     );
-    let shown = without_ids(&read);
+    let shown = crate::ai_tools::tests::without_ids(&read);
     for leak in [CARD, "4111 1111", "8642"] {
         assert!(!shown.contains(leak), "{leak}");
     }
