@@ -6861,7 +6861,7 @@ impl App {
                 }
                 Ok(None) => self.notice = Some(t.calendar_not_read().to_string()),
                 Err(e) => {
-                    eprintln!("oldbrainfix: calendar file {hash}: {e}");
+                    eprintln!("oldbrainfix: calendar file: {e}");
                     self.notice = Some(t.calendar_not_read().to_string());
                 }
             },
