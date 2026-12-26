@@ -4500,6 +4500,25 @@ fn an_ai_task_never_sets_mine_of_an_account_there_is() -> TestResult {
     Ok(())
 }
 
+/// `text` without its ids: a random id's 32 hex digits may hold any four
+/// digits, a card's code among them, and that is no leak.
+fn without_ids(text: &str) -> String {
+    let mut kept = String::new();
+    let mut run = String::new();
+    for c in text.chars().chain(std::iter::once(' ')) {
+        if c.is_ascii_hexdigit() {
+            run.push(c);
+            continue;
+        }
+        if run.len() < 32 {
+            kept.push_str(&run);
+        }
+        run.clear();
+        kept.push(c);
+    }
+    kept
+}
+
 #[test]
 fn the_ai_port_never_hands_out_a_cards_number_or_code_not_even_with_secrets() -> TestResult {
     use crate::account_notes::{AccountNotes, CardDetails};
@@ -4517,7 +4536,7 @@ fn the_ai_port_never_hands_out_a_cards_number_or_code_not_even_with_secrets() ->
     let task = store.open_ai_task()?;
     for args in [json!({"id": visa}), json!({"id": visa, "secrets": true})] {
         let out = call(&store, &task, "read_note", &args)?;
-        let text = text_of(&out)?;
+        let text = without_ids(&text_of(&out)?);
         for leak in ["4111111111111111", "4111 1111", "8642"] {
             assert!(!text.contains(leak), "{args} {leak}");
         }
