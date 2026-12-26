@@ -7864,19 +7864,19 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get phoneAskUnreadyFix =>
-      'Richte ihn unter Einstellungen ▸ Fragen ▸ Anbieter ein.';
+      'Richte ihn unter Anbieter, dem Zahnrad oben in Fragen, ein.';
 
   @override
   String get phoneAskUnreadyModel =>
-      'Gib unter Einstellungen ▸ Fragen ▸ Anbieter ein Modell an.';
+      'Gib unter Anbieter, dem Zahnrad oben in Fragen, ein Modell an.';
 
   @override
   String get phoneAskUnreadyKey =>
-      'Gib unter Einstellungen ▸ Fragen ▸ Anbieter den API-Schlüssel ein.';
+      'Gib unter Anbieter, dem Zahnrad oben in Fragen, den API-Schlüssel ein.';
 
   @override
   String get phoneAskUnreadyUrl =>
-      'Nutze unter Einstellungen ▸ Fragen ▸ Anbieter eine https://-Adresse; http:// nur auf diesem Telefon oder im Heimnetz.';
+      'Nutze unter Anbieter, dem Zahnrad oben in Fragen, eine https://-Adresse; http:// nur auf diesem Telefon oder im Heimnetz.';
 
   @override
   String get phoneAskSwitch => 'Fragen (experimentell)';
@@ -8100,7 +8100,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get phoneAskKeyFix =>
-      'Prüfe den API-Schlüssel unter Einstellungen ▸ Fragen ▸ Anbieter.';
+      'Prüfe den API-Schlüssel unter Anbieter, dem Zahnrad oben in Fragen.';
 
   @override
   String phoneAskProviderFailed(String provider) {
@@ -8109,7 +8109,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get phoneAskProviderFix =>
-      'Prüfe den Namen des Modells unter Einstellungen ▸ Fragen ▸ Anbieter, oder frag später noch einmal.';
+      'Prüfe den Namen des Modells unter Anbieter, dem Zahnrad oben in Fragen, oder frag später noch einmal.';
 
   @override
   String phoneAskNoReply(String provider) {
@@ -8118,7 +8118,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get phoneAskNoReplyFix =>
-      'Prüfe das Netz dieses Telefons und die Adresse des Anbieters unter Einstellungen ▸ Fragen ▸ Anbieter, dann frag noch einmal.';
+      'Prüfe das Netz dieses Telefons und die Adresse des Anbieters unter Anbieter, dem Zahnrad oben in Fragen, dann frag noch einmal.';
 
   @override
   String phoneAskUnreadable(String provider) {
@@ -8127,7 +8127,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get phoneAskUnreadableFix =>
-      'Prüfe, ob die Basis-URL unter Einstellungen ▸ Fragen ▸ Anbieter zu einer OpenAI-kompatiblen API führt.';
+      'Prüfe, ob die Basis-URL unter Anbieter, dem Zahnrad oben in Fragen, zu einer OpenAI-kompatiblen API führt.';
 
   @override
   String get phoneAskTooManyRounds =>

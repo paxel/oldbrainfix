@@ -12515,25 +12515,25 @@ abstract class AppLocalizations {
   /// Fix when the phone's provider is not set up.
   ///
   /// In en, this message translates to:
-  /// **'Set it up under Settings ▸ Ask ▸ Provider.'**
+  /// **'Set it up under Provider, the gear at the top of Ask.'**
   String get phoneAskUnreadyFix;
 
   /// Fix: the phone's provider has no model.
   ///
   /// In en, this message translates to:
-  /// **'Name a model under Settings ▸ Ask ▸ Provider.'**
+  /// **'Name a model under Provider, the gear at the top of Ask.'**
   String get phoneAskUnreadyModel;
 
   /// Fix: the phone's Anthropic provider has no key.
   ///
   /// In en, this message translates to:
-  /// **'Enter the API key under Settings ▸ Ask ▸ Provider.'**
+  /// **'Enter the API key under Provider, the gear at the top of Ask.'**
   String get phoneAskUnreadyKey;
 
   /// Fix: the phone's provider address may not be asked.
   ///
   /// In en, this message translates to:
-  /// **'Use an https:// address under Settings ▸ Ask ▸ Provider; http:// only on this phone or the home network.'**
+  /// **'Use an https:// address under Provider, the gear at the top of Ask; http:// only on this phone or the home network.'**
   String get phoneAskUnreadyUrl;
 
   /// The phone's switch for Ask in Settings, Advanced only (#333); off by default. Ask is the phone's Ask page (phoneAskTitle).
@@ -12923,7 +12923,7 @@ abstract class AppLocalizations {
   /// Fix for a refused key.
   ///
   /// In en, this message translates to:
-  /// **'Check the API key under Settings ▸ Ask ▸ Provider.'**
+  /// **'Check the API key under Provider, the gear at the top of Ask.'**
   String get phoneAskKeyFix;
 
   /// Why a question was not answered.
@@ -12935,7 +12935,7 @@ abstract class AppLocalizations {
   /// Fix for an error of the provider.
   ///
   /// In en, this message translates to:
-  /// **'Check the model\'s name under Settings ▸ Ask ▸ Provider, or ask again later.'**
+  /// **'Check the model\'s name under Provider, the gear at the top of Ask, or ask again later.'**
   String get phoneAskProviderFix;
 
   /// Why a question was not answered.
@@ -12947,7 +12947,7 @@ abstract class AppLocalizations {
   /// Fix for no reply from the provider.
   ///
   /// In en, this message translates to:
-  /// **'Check this phone\'s network and the provider\'s address under Settings ▸ Ask ▸ Provider, then ask again.'**
+  /// **'Check this phone\'s network and the provider\'s address under Provider, the gear at the top of Ask, then ask again.'**
   String get phoneAskNoReplyFix;
 
   /// Why a question was not answered.
@@ -12959,7 +12959,7 @@ abstract class AppLocalizations {
   /// Fix for an unreadable reply.
   ///
   /// In en, this message translates to:
-  /// **'Check that the base URL under Settings ▸ Ask ▸ Provider leads to an OpenAI-compatible API.'**
+  /// **'Check that the base URL under Provider, the gear at the top of Ask, leads to an OpenAI-compatible API.'**
   String get phoneAskUnreadableFix;
 
   /// Why a question was not answered.
