@@ -1,29 +1,29 @@
+Attached files do more. Every file attached to a Note has a ⋮ of its own: Share to an app hands that one file to another app, Move to another Note… puts it where it belongs, and Make a Note of it gives it a Note of its own. A Note you share takes its attached files along.
+
+A contact file attached to a Note has Import…: the app says how many contacts it holds, asks once, and each becomes a Person. A calendar file, such as an invitation in a Mail, has Import… too: a preview lists its events, and each one you import becomes a Reminder.
+
+The phone reads the text of a Mail's PDF of up to ten pages by itself. For a bigger attached file, Read text now in the file's menu reads its text on request, so you can search it without a computer.
+
+Every field that hides what you type has an eye that shows it, such as the Mailbox password and the lock PIN. When the mail server refuses the login, the Mailbox page shows the server's own answer.
+
 Mails you forward to a mailbox of your own come in as Notes in the Area Mail. Set up the Mailbox once under Imports, Mail, with an app password where your provider offers one. The Mails are fetched each time the app opens, and Fetch now fetches them at once.
 
-A home screen widget opens an Area, Topic or Note with one tap. One for something in a locked Area shows only Locked.
+A home screen widget opens an Area, Topic or Note with one tap. Ask is one tap away too: pick Ask in the Capture widget, or add it as a control.
 
-Ask is one tap away: pick Ask in the Capture widget, or add it as a control. On the Ask page, two badges above the question pick the model and let Ask change your Notes or only read them, with one tap.
-
-Snooze can wait longer. Under Settings, Agenda and alarms, Snooze choices offers Lazy with 1 h, 2 h and 3 h, and Depression with 2 h, 4 h and 8 h, for a Routine you put off until later in the day.
-
-Exchange in person is one page, from your Profile and from a Person's page: your QR above the camera, and whoever scans first starts it. Two Devices on one network swap Profiles with their pictures, and a Profile also goes to others as an AXT file.
-
-Paired Devices sync about once a minute while the app is open, and only with a Device found on the network; on mobile data only the shared folder syncs. The page Running shows each sync on its own row while data moves, named by whom it is with. Pause holds a sync, an Import, the reading or the speech model's download, and Resume goes on where it stopped; Abort stops only that sync. While something runs, a small ring turns at the right end of the bar, and a tap on it opens Running.
-
-A Date format under Settings, Look, writes dates in numbers as your region does or in a form you pick, on all your Devices.
-
-The Agenda's "+" is back for a new Reminder, Routine or Session, and its days fold with a tap on their heading.
+Snooze can wait longer: under Settings, Agenda and alarms, Snooze choices offers up to 8 h, for a Routine you put off until later in the day.
 
 Going away? Pause… in a Routine's editor stops it until a day you pick or until Unpause: no alarms, nothing in the Agenda, nothing Missed.
 
-Add bank account… on a Person keeps an account's IBAN, BIC and holder. Add card… on the Finances page keeps a payment card, its number and security code covered until you tap the eye. A bank statement's import keeps every column.
+Exchange in person is one page, from your Profile and from a Person's page: your QR above the camera, and whoever scans first starts it.
 
-Settings, Look has First day of the week. A Tally's Check field shows its last three weeks as a grid.
+Paired Devices sync about once a minute while the app is open. The page Running shows each sync on its own row, with Pause and Resume, and a small ring in the bar turns while something runs.
+
+Add bank account… on a Person keeps an account's IBAN, BIC and holder. Add card… on the Finances page keeps a payment card, its number and security code covered until you tap the eye.
+
+Settings, Look has a Date format and First day of the week. A Tally's Check field shows its last three weeks as a grid.
 
 The search is finer: type + or - to show or leave out a Kind, Area, Topic or tag, like -area:Work.
 
-Shopping Lists: new Lines are Once, and a badge on the list changes that. Select Lines sets the time of several Lines at once. None is now called Manual. You can merge a Plain Note, a Checklist or a Shopping List into a list; its lines become Lines.
+Shopping Lists: new Lines are Once, and a badge on the list changes that. You can merge a Plain Note, a Checklist or a Shopping List into a list; its lines become Lines. Each Section of a Note has a ⋮ to delete it or undo its Merge.
 
-Each Section of a Note has a ⋮ to delete it or undo its Merge. Under Related you can change a Relation or open the other Note. A Person's card shows the Tallies you met with. With Changes on, Ask can now also add Persons with their address, Tallies, lists and Relations.
-
-Fixed: any phone reads the Profile's QR, however long the name. The empty room under the bars is gone. A Login's compact card shows its one-time code with the seconds left. Joining two People asks which picture to keep. Another one in the Agenda shows the new pick at once. Leaving the app no longer waits for Devices that are not there. Before Ask changes a Note, it reads it instead of making up a name.
+Fixed: the PDF viewer zooms with a pinch and with a double-tap. Ask's messages send you to Provider, the gear at the top of Ask. A text file in a Mail keeps its last line break. Any phone reads the Profile's QR, however long the name. Another one in the Agenda shows the new pick at once. Leaving the app no longer waits for Devices that are not there.
