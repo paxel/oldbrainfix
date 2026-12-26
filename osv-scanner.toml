@@ -89,6 +89,20 @@ license.override = ["MIT"]
 effectiveUntil = 2027-06-07
 reason = "pub.dev names no licence for the locked 3.9.2, which it no longer analyses since 3.9.4 came out; its LICENSE is the MIT License, and pub.dev tags 3.9.3 and 3.9.4 license:mit."
 
+[[PackageOverrides]]
+name = "archive"
+ecosystem = "Pub"
+license.override = ["MIT"]
+effectiveUntil = 2027-06-07
+reason = "pub.dev names no licence for the locked 4.7.1, which it no longer analyses since 4.8.3 came out; its LICENSE is the MIT License, and pub.dev tags its newest version license:mit."
+
+[[PackageOverrides]]
+name = "image"
+ecosystem = "Pub"
+license.override = ["MIT"]
+effectiveUntil = 2027-06-07
+reason = "pub.dev names no licence for the locked 4.13.1, which it no longer analyses since 4.15.1 came out; its LICENSE is the MIT License, and pub.dev tags its newest version license:mit."
+
 [[IgnoredVulns]]
 id = "CVE-2026-150756"
 ignoreUntil = 2027-03-14
