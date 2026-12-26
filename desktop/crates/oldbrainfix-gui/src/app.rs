@@ -5551,10 +5551,10 @@ impl App {
     }
 
     /// Saves the Note `id` as a Markdown file where the user says, with
-    /// its photos and recordings beside it (#129). Saved says nothing (UI
-    /// laws); a failure, or nothing of the Note here, is announced, the
-    /// latter before the dialog. A Login's password and one-time code go
-    /// with `secrets`.
+    /// its photos, recordings and Attachments beside it (#129, obf-1402).
+    /// Saved says nothing (UI laws); a failure, or nothing of the Note
+    /// here, is announced, the latter before the dialog. A Login's
+    /// password and one-time code go with `secrets`.
     fn save_as_markdown(&mut self, id: &str, secrets: bool) -> oldbrainfix_core::Result<()> {
         let Some(share) = self.note_share(id, secrets)? else {
             return Ok(());
@@ -5565,7 +5565,7 @@ impl App {
                 t.note_not_shared(),
                 t.note_not_shared_title(),
                 (t.share_nothing_cause(), t.share_nothing_fix()),
-                "markdown: no words and no photo or recording here".to_string(),
+                "markdown: no words and no photo, recording or Attachment here".to_string(),
             );
         };
         // Said before the dialog, so no place is picked for nothing.
@@ -5581,9 +5581,9 @@ impl App {
     }
 
     /// Saves `share` as a Markdown file where the user says, proposed as
-    /// `name`, with its photos and recordings beside it; false when there
-    /// was nothing to write. A failure is announced; backing out of the
-    /// dialog writes nothing.
+    /// `name`, with its photos, recordings and Attachments beside it;
+    /// false when there was nothing to write. A failure is announced;
+    /// backing out of the dialog writes nothing.
     fn save_share(&mut self, share: &NoteShare, name: &str) -> oldbrainfix_core::Result<bool> {
         let t = self.t;
         let Some(mut path) = (self.markdown_saver)(t.save_markdown_title(), name) else {

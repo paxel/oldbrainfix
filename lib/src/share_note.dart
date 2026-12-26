@@ -14,7 +14,8 @@ import 'login_secrets.dart';
 /// Hands the Note [noteId] to the app the user picks on the share sheet
 /// (#129): its text and its Sections, each under its date as the editor
 /// shows dates, with HTML beside a formatted text ([NoteShare]), and the
-/// photos and recordings this Device holds as files. Only a Note the
+/// photos, recordings and Attachments (obf-1402) this Device holds as
+/// files, an Attachment under its own name. Only a Note the
 /// screens show gets here, so a locked Area's are never handed along.
 /// Announces a failure when no file could be written, nothing of the
 /// Note is here yet or no app takes it, why behind the tap; a share
@@ -81,6 +82,36 @@ Future<void> shareNoteToApp(
         shared.add((path: path, type: type));
       }
     }
+    final named = <String>{};
+    for (final file in share.attachments) {
+      // One not on this Device yet stays behind; the rest goes.
+      final bytes = notes.fileBytes(file.hash);
+      if (bytes == null) continue;
+      // Under its own name; a second file of that name, or one without,
+      // goes by its hash before it, so none overwrites another.
+      final short = file.hash.length > 12
+          ? file.hash.substring(0, 12)
+          : file.hash;
+      final name = file.name.isEmpty || !named.add(file.name.toLowerCase())
+          ? [short, if (file.name.isNotEmpty) file.name].join('-')
+          : file.name;
+      var path = await files.exportPath(name);
+      // The platform cleans a name: two that end up alike, or one alike
+      // a photo's, must not share a path either.
+      if (path != null && shared.any((file) => file.path == path)) {
+        path = await files.exportPath('$short-$name');
+      }
+      if (path == null) {
+        notShared(
+          t.shareNotWrittenCause,
+          t.nothingLostFix,
+          'share: no path to write the file to',
+        );
+        return;
+      }
+      await File(path).writeAsBytes(bytes, flush: true);
+      shared.add((path: path, type: file.mediaType));
+    }
   } on Object catch (e) {
     notShared(t.shareNotWrittenCause, t.nothingLostFix, '$e');
     return;
@@ -89,7 +120,7 @@ Future<void> shareNoteToApp(
     notShared(
       t.shareNothingCause,
       t.shareNothingFix,
-      'share: no words and no photo or recording here',
+      'share: no words and no photo, recording or Attachment here',
     );
     return;
   }

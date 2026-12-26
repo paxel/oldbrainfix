@@ -325,6 +325,32 @@ fn attachment_json(a: &Attachment) -> Value {
     })
 }
 
+/// What a Note hands to another app in the shape of the generator's
+/// `_share`: its attached files (obf-1402) only when it has any.
+fn share_json(share: &oldbrainfix_core::share::NoteShare) -> Value {
+    let mut out = json!({
+        "html": share.html,
+        "photos": share.photos,
+        "recordings": share.recordings,
+        "text": share.text,
+    });
+    if let Some(all) = out.as_object_mut()
+        && !share.attachments.is_empty()
+    {
+        all.insert(
+            "attachments".into(),
+            json!(
+                share
+                    .attachments
+                    .iter()
+                    .map(attachment_json)
+                    .collect::<Vec<_>>()
+            ),
+        );
+    }
+    out
+}
+
 /// A Capture Context in the shape of the generator's `_context`.
 fn context_json(context: &CaptureContext) -> Value {
     json!({
@@ -492,15 +518,7 @@ fn read(store: &Store) -> Result<Value, Box<dyn std::error::Error>> {
     let mut shares = serde_json::Map::new();
     for note in all.iter().chain(trashed.iter()) {
         let share = oldbrainfix_core::share::note_share(note, &notes.sections(&note.id)?, dart_iso);
-        shares.insert(
-            note.id.clone(),
-            json!({
-                "html": share.html,
-                "photos": share.photos,
-                "recordings": share.recordings,
-                "text": share.text,
-            }),
-        );
+        shares.insert(note.id.clone(), share_json(&share));
     }
     let ids = |list: &[Note]| list.iter().map(|n| n.id.clone()).collect::<Vec<_>>();
     let mut searched = serde_json::Map::new();
@@ -17063,15 +17081,7 @@ fn logins_go_out_as_the_dart_core_exports_them() -> TestResult {
                 Some(text) => share::login_share(&note, text, &sections, date),
                 None => share::note_share(&note, &sections, date),
             };
-            shares.insert(
-                name.into(),
-                json!({
-                    "html": shared.html,
-                    "photos": shared.photos,
-                    "recordings": shared.recordings,
-                    "text": shared.text,
-                }),
-            );
+            shares.insert(name.into(), share_json(&shared));
             let record = ada
                 .axt_record_with(id, secrets)?
                 .map(|(t, v)| json!({"type": t, "value": axt_json(&v)}));

@@ -6416,12 +6416,15 @@ List<Map<String, Object?>> _packItems(List<PackItem> items) => [
     },
 ];
 
-/// What a Note hands to another app (#129), as the fixtures hold it.
+/// What a Note hands to another app (#129), as the fixtures hold it; its
+/// attached files (obf-1402) only when it has any, as [_files].
 Map<String, Object?> _share(NoteShare share) => {
   'html': share.html,
   'photos': share.photos,
   'recordings': share.recordings,
   'text': share.text,
+  if (share.attachments.isNotEmpty)
+    'attachments': [for (final a in share.attachments) _attachment(a)],
 };
 
 /// [conflicts] as the fixtures hold them: the raw values of every

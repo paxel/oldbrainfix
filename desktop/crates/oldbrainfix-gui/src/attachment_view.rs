@@ -135,6 +135,15 @@ pub fn save_name(t: &L10n, file: &Attachment) -> String {
     if !file.name.is_empty() {
         return file.name.clone();
     }
+    match type_ending(file) {
+        Some(ending) => format!("{}.{ending}", t.attachment()),
+        None => t.attachment().to_string(),
+    }
+}
+
+/// The ending of `file` by its kind, else its media type, for one without
+/// a name; none for a type not known.
+pub fn type_ending(file: &Attachment) -> Option<&'static str> {
     let ending = match (file.kind(), file.media_type.as_str()) {
         (FileKind::Pdf, _) => "pdf",
         (FileKind::Docx, _) => "docx",
@@ -148,9 +157,9 @@ pub fn save_name(t: &L10n, file: &Attachment) -> String {
         (FileKind::Other, "image/jpeg") => "jpg",
         (FileKind::Other, "image/png") => "png",
         (FileKind::Other, "application/zip") => "zip",
-        (FileKind::Other, _) => return t.attachment().to_string(),
+        (FileKind::Other, _) => return None,
     };
-    format!("{}.{ending}", t.attachment())
+    Some(ending)
 }
 
 /// The icon of a file of `kind`, as on the phone: a PDF, a text

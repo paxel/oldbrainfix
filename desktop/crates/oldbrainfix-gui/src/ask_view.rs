@@ -963,6 +963,7 @@ pub fn answer_share(text: &str) -> NoteShare {
         markdown: tasks,
         photos: Vec::new(),
         recordings: Vec::new(),
+        attachments: Vec::new(),
     }
 }
 

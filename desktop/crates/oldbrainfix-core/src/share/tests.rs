@@ -1,5 +1,5 @@
 use super::*;
-use crate::notes::Notes;
+use crate::notes::{NewFile, Notes};
 use crate::{Error, Result};
 
 fn day(d: DateTime<Utc>) -> String {
@@ -122,6 +122,97 @@ fn note_of(notes: &Notes, id: &str) -> Result<Note> {
     notes
         .by_id(id)?
         .ok_or_else(|| Error::Invalid("a Note".into()))
+}
+
+fn file<'b>(name: &'b str, bytes: &'b [u8]) -> NewFile<'b> {
+    NewFile {
+        name,
+        media_type: "",
+        bytes,
+        pages: None,
+    }
+}
+
+#[test]
+fn the_attached_files_of_the_note_and_then_of_its_section_go_along_in_order() -> Result<()> {
+    let store = crate::store::tests::store();
+    let notes = Notes::new(&store);
+    let files = [file("Lease.pdf", b"lease"), file("Bill.txt", b"bill")];
+    let note = notes.capture_with_files("Lease", None, None, &[], &[], &files)?;
+    let plan = [file("Plan.ods", b"plan")];
+    let other = notes.capture_with_files("Plan", None, None, &[], &[], &plan)?;
+    notes.merge(&other.id, &note.id)?;
+    notes.amend_as(&note.id, "Signed", text_format::PLAIN)?;
+    let sections = notes.sections(&note.id)?;
+    assert_eq!(sections.len(), 2);
+    let read = note_of(&notes, &note.id)?;
+    let share = note_share(&read, &sections, day);
+    let went: Vec<(&str, &str, &str)> = share
+        .attachments
+        .iter()
+        .map(|a| (a.hash.as_str(), a.name.as_str(), a.media_type.as_str()))
+        .collect();
+    assert_eq!(
+        went,
+        [
+            (
+                note.attachments[0].hash.as_str(),
+                "Lease.pdf",
+                "application/pdf"
+            ),
+            (note.attachments[1].hash.as_str(), "Bill.txt", "text/plain"),
+            (
+                other.attachments[0].hash.as_str(),
+                "Plan.ods",
+                "application/vnd.oasis.opendocument.spreadsheet"
+            ),
+        ]
+    );
+    // With an export text or Lines in it the share carries them alike.
+    assert_eq!(
+        login_share(&read, "Bank", &sections, day).attachments,
+        share.attachments
+    );
+    let line = TaskLine {
+        text: "Milk".into(),
+        checked: false,
+        in_group: false,
+    };
+    assert_eq!(
+        list_share(&read, &[line], &sections, day).attachments,
+        share.attachments
+    );
+    Ok(())
+}
+
+#[test]
+fn a_file_on_the_note_and_on_its_section_goes_along_once_named_as_the_notes_own() -> Result<()> {
+    let store = crate::store::tests::store();
+    let notes = Notes::new(&store);
+    let lease = [file("Lease.pdf", b"lease")];
+    let note = notes.capture_with_files("Lease", None, None, &[], &[], &lease)?;
+    let again = [file("Copy.pdf", b"lease"), file("Plan.ods", b"plan")];
+    let other = notes.capture_with_files("Again", None, None, &[], &[], &again)?;
+    notes.merge(&other.id, &note.id)?;
+    let share = note_share(&note_of(&notes, &note.id)?, &notes.sections(&note.id)?, day);
+    let names: Vec<&str> = share.attachments.iter().map(|a| a.name.as_str()).collect();
+    assert_eq!(names, ["Lease.pdf", "Plan.ods"]);
+    Ok(())
+}
+
+#[test]
+fn a_note_without_files_hands_none_along_and_one_with_only_a_file_hands_that() -> Result<()> {
+    let store = crate::store::tests::store();
+    let notes = Notes::new(&store);
+    let milk = notes.capture("Milk", None, None)?;
+    assert!(note_share(&milk, &[], day).attachments.is_empty());
+    let plan = [file("Plan.ods", b"plan")];
+    let only = notes.capture_with_files("", None, None, &[], &[], &plan)?;
+    let share = note_share(&only, &[], day);
+    assert_eq!(share.text, "");
+    assert_eq!(share.attachments.len(), 1);
+    assert_eq!(share.attachments, only.attachments);
+    Ok(())
 }
 
 #[test]

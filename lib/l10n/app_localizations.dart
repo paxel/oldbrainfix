@@ -8525,13 +8525,13 @@ abstract class AppLocalizations {
   /// Why a Note was not shared: its files could not be written.
   ///
   /// In en, this message translates to:
-  /// **'The photos and recordings of the Note could not be written for sharing.'**
+  /// **'The photos, recordings and Attachments of the Note could not be written for sharing.'**
   String get shareNotWrittenCause;
 
   /// Why a Note without words was not shared: none of its photos and recordings has arrived from another Device yet.
   ///
   /// In en, this message translates to:
-  /// **'The Note\'s photos and recordings are not on this Device yet.'**
+  /// **'The Note\'s photos, recordings and Attachments are not on this Device yet.'**
   String get shareNothingCause;
 
   /// The fix for 'shareNothingCause'.

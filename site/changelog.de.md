@@ -11,6 +11,7 @@ Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `
 - Die Seite Postfach zeigt die eigene Antwort des Mailservers, wenn er die Anmeldung oder einen Befehl ablehnt, etwa bei fehlendem App-Passwort. ([obf-1399](https://github.com/paxel/oldbrainfix/issues/740))
 - Jedes Feld, das die Eingabe verbirgt, hat ein Auge, das sie anzeigt: Postfach-Passwort, Backup-Passphrase, Sperr-PIN und der API-Schlüssel am Computer. ([obf-1398](https://github.com/paxel/oldbrainfix/issues/739))
 - Der Text eines PDFs aus einer Mail mit bis zu zehn Seiten wird am Handy gelesen; bisher wartete jedes Mail-PDF auf einen Computer. ([obf-1400](https://github.com/paxel/oldbrainfix/issues/742))
+- Eine geteilte Notiz nimmt ihre Anhänge mit: Mit einer App teilen am Handy, Als Markdown speichern am Desktop. ([obf-1402](https://github.com/paxel/oldbrainfix/issues/744))
 
 ### Behoben
 - Die Meldungen von Fragen am Handy schicken dich zu Anbieter, dem Zahnrad oben in Fragen, nicht mehr zu einer Einstellungsseite, die es nicht mehr gibt. ([obf-1397](https://github.com/paxel/oldbrainfix/issues/738))

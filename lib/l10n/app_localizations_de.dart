@@ -5468,11 +5468,11 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get shareNotWrittenCause =>
-      'Die Fotos und Aufnahmen der Notiz konnten zum Teilen nicht geschrieben werden.';
+      'Die Fotos, Aufnahmen und Anhänge der Notiz konnten zum Teilen nicht geschrieben werden.';
 
   @override
   String get shareNothingCause =>
-      'Die Fotos und Aufnahmen der Notiz sind noch nicht auf diesem Gerät.';
+      'Die Fotos, Aufnahmen und Anhänge der Notiz sind noch nicht auf diesem Gerät.';
 
   @override
   String get shareNothingFix =>

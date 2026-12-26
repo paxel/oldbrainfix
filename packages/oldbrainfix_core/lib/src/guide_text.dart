@@ -2934,9 +2934,9 @@ const guideJson = r'''
      "deep": [
       "Share to an app hands a copy of a Note to another app, such as a messenger or an email. The other side needs no Old Brain Fix, and nothing of it is encrypted.",
       "Share sits in a Note's ⋮ on its card and on the Note editor's bar. It holds Send to a person, Share to an app, Copy text, Export as Pack…, Export as AXT file… and Send to an app nearby….",
-      "- Share to an app hands over the Note's text and its Sections, each under its date, and the photos and recordings this Device holds, as files.",
+      "- Share to an app hands over the Note's text and its Sections, each under its date, and the photos, recordings and attachments this Device holds, as files.",
       "- Send to a person is for someone with Old Brain Fix (see Send a Note to someone who uses Old Brain Fix).",
-      "- On the desktop, Copy text puts the text on the clipboard. Save as Markdown… writes a Markdown file. Its photos and recordings go into a folder of their own beside it, named after the file, so the files of two Notes never mix.",
+      "- On the desktop, Copy text puts the text on the clipboard. Save as Markdown… writes a Markdown file. Its photos, recordings and attachments go into a folder of their own beside it, named after the file, so the files of two Notes never mix.",
       "### Export as an AXT file",
       "Export as AXT file… hands Notes to another app as an AXT file, an open format other small apps read. It is under Share on a Note, in the menu of a Topic or an Area and, on the phone, in the bar while you select Notes. On the desktop an Area holds it under More…, and on a selected card it writes all selected cards into one file.",
       "On the phone the file goes at once to the app you pick. On the desktop the app first asks where to save it. When Logins are among the Notes, the app asks once, such as \"Include the password and one-time code of 1 Login?\". Include them sends them along; No sends each Login with its name, username and addresses only. The file is named after the Note, Topic or Area, such as \"Health.axt\". Several selected Notes go under the day's date.",
@@ -2951,7 +2951,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Pass a Note to another app (oldbrainfix://guide/sharing-and-sync#hand-a-note-to-another-app)",
-      "Hand a Note's text, photos and recordings to a messenger, an email or another program.",
+      "Hand a Note's text, photos, recordings and attached files to a messenger, an email or another program.",
       "Phone:",
       "1. Tap ⋮ on the Note's card.",
       "2. Tap Share ▸ Share to an app.",
@@ -7916,9 +7916,9 @@ const guideJson = r'''
      "deep": [
       "Mit einer App teilen gibt eine Kopie einer Notiz an eine andere App, etwa einen Messenger oder eine E-Mail. Die andere Seite braucht kein Old Brain Fix, und nichts davon ist verschlüsselt.",
       "Teilen sitzt im ⋮ auf der Karte einer Notiz und in der Leiste des Notiz-Editors. Es bietet An eine Person senden, Mit einer App teilen, Text kopieren, Als Paket exportieren…, Als AXT-Datei exportieren… und An eine App in der Nähe senden….",
-      "- Mit einer App teilen gibt den Text der Notiz und ihre Abschnitte weiter, jeden unter seinem Datum, und die Fotos und Aufnahmen, die dieses Gerät hat, als Dateien.",
+      "- Mit einer App teilen gibt den Text der Notiz und ihre Abschnitte weiter, jeden unter seinem Datum, und die Fotos, Aufnahmen und Anhänge, die dieses Gerät hat, als Dateien.",
       "- An eine Person senden ist für jemanden mit Old Brain Fix (siehe Eine Notiz an jemanden mit Old Brain Fix senden).",
-      "- Auf dem Desktop legt Text kopieren den Text in die Zwischenablage. Als Markdown speichern … schreibt eine Markdown-Datei. Ihre Fotos und Aufnahmen kommen in einen eigenen Ordner daneben, der wie die Datei heißt, sodass sich die Dateien zweier Notizen nie mischen.",
+      "- Auf dem Desktop legt Text kopieren den Text in die Zwischenablage. Als Markdown speichern … schreibt eine Markdown-Datei. Ihre Fotos, Aufnahmen und Anhänge kommen in einen eigenen Ordner daneben, der wie die Datei heißt, sodass sich die Dateien zweier Notizen nie mischen.",
       "### Als AXT-Datei exportieren",
       "Als AXT-Datei exportieren… gibt Notizen als AXT-Datei an eine andere App, ein offenes Format, das andere kleine Apps lesen. Es steht unter Teilen an einer Notiz, im Menü eines Themas oder Bereichs und auf dem Handy in der Leiste, während du Notizen auswählst. Auf dem Desktop hat ein Bereich es unter Mehr …, und auf einer ausgewählten Karte schreibt es alle ausgewählten Karten in eine Datei.",
       "Auf dem Handy geht die Datei sofort an die App, die du wählst. Auf dem Desktop fragt die App zuerst, wo sie gespeichert wird. Sind Zugänge unter den Notizen, fragt die App einmal, etwa „Passwort und Einmalcode von 1 Zugang mitgeben?“. Mitgeben schickt sie mit; Nein schickt jeden Zugang nur mit Name, Benutzername und Adressen. Die Datei heißt nach der Notiz, dem Thema oder dem Bereich, etwa „Gesundheit.axt“. Mehrere ausgewählte Notizen gehen unter dem Datum des Tages.",
@@ -7933,7 +7933,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Eine Notiz an eine andere App geben (oldbrainfix://guide/sharing-and-sync#eine-notiz-an-eine-andere-app-geben)",
-      "Gib Text, Fotos und Aufnahmen einer Notiz an einen Messenger, eine E-Mail oder ein anderes Programm.",
+      "Gib Text, Fotos, Aufnahmen und Anhänge einer Notiz an einen Messenger, eine E-Mail oder ein anderes Programm.",
       "Handy:",
       "1. Tippe ⋮ auf der Karte der Notiz.",
       "2. Tippe Teilen ▸ Mit einer App teilen.",

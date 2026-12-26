@@ -24,18 +24,22 @@ typedef TaskLine = ({String text, bool checked, bool inGroup});
 /// glyphs, the plain texts and the dates in it as they read; else [html]
 /// is null. [photos] and [recordings] are the hashes of the
 /// Note's and then its Sections' photos and recordings, each once, for
-/// the app to hand along as files.
+/// the app to hand along as files; [attachments] are their attached files
+/// (obf-1402) in the same order, each hash once, named as where it comes
+/// first.
 class NoteShare {
   final String text;
   final String? html;
   final List<String> photos;
   final List<String> recordings;
+  final List<Attachment> attachments;
 
   const NoteShare({
     required this.text,
     required this.html,
     required this.photos,
     required this.recordings,
+    required this.attachments,
   });
 
   /// The Lines of the Note [noteId] as they show now, a Checklist's
@@ -136,6 +140,7 @@ class NoteShare {
       );
     }
     List<String> once(Iterable<String> hashes) => {...hashes}.toList();
+    final files = <String>{};
     return NoteShare(
       text: written.join('\n\n'),
       html: formatted ? Markdown.html(source.join('\n\n')) : null,
@@ -148,6 +153,13 @@ class NoteShare {
           for (final s in sections) s.recordings,
         ].expand((h) => h),
       ),
+      attachments: [
+        for (final file in [
+          ...note.attachments,
+          for (final s in sections) ...s.attachments,
+        ])
+          if (files.add(file.hash)) file,
+      ],
     );
   }
 

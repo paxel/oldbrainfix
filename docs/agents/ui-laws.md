@@ -2664,7 +2664,9 @@ There are three kinds, and an action takes the first that fits.
   saved Note has a menu of its own** (obf-1401): a ⋮ at its end, and a long-press on the row, which
   open the same entries where the finger is: Open, as the tap, and Share to an app, which hands
   that one file under its own name to the app picked; a file whose bytes are not here, that cannot
-  be written or that no app takes is announced, a share sheet left says nothing. A file held in
+  be written or that no app takes is announced, a share sheet left says nothing. Share to an app
+  on the Note itself takes its Attachments along beside its photos and recordings (obf-1402),
+  each under its own name, one not on this Device left behind. A file held in
   Capture for a Note not saved yet has no menu, and on a Note of one file alone the long-press
   stays the card's, which opens the editor. While a computer is
   to read it (a PDF of more than ten pages or not counted, a larger
@@ -4448,7 +4450,9 @@ There are three kinds, and an action takes the first that fits.
   right after the file's words and a right-click on the row, with Open, as the click, and Save
   as…, which writes a copy to exactly the path picked; neither opens the file by itself nor selects
   the card. A file whose bytes are not here or that cannot be written there is announced; a dialog
-  left and a file saved say nothing. The computer
+  left and a file saved say nothing. Save as Markdown… writes the Note's Attachments into the
+  folder beside the file with its photos and recordings (obf-1402), each linked under the text,
+  and a Note of files alone can be saved. The computer
   reads the text of every file waiting, those left to it by a phone
   too, on a thread of its own, a PDF page by page with its scanned pages
   read as photos are; a file that does not read as its kind gets an
