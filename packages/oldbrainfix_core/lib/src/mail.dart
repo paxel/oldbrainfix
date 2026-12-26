@@ -277,8 +277,10 @@ class MailNote {
   }
 
   /// The transfer-decoded bytes of [part]. In a multipart the line break
-  /// before the next delimiter is the delimiter's (RFC 2046), which this
-  /// reader leaves at the end of a part that is not base64.
+  /// before the next delimiter is the delimiter's (RFC 2046), one and no
+  /// more: a calendar file that ends in one of its own keeps it. This
+  /// reader takes it off for the encodings it knows, base64 ignores it,
+  /// and for any other it is taken off here.
   static Uint8List _bytes(MimePart part, bool inMultipart) {
     Uint8List bytes;
     try {
@@ -286,12 +288,17 @@ class MailNote {
     } on Object {
       bytes = Uint8List(0);
     }
-    final encoding = _mediaType(
-      part.getHeaderValue('content-transfer-encoding'),
-    );
+    final known = const {
+      null,
+      '7bit',
+      '8bit',
+      'binary',
+      'quoted-printable',
+      'base64',
+    }.contains(part.getHeaderValue('content-transfer-encoding')?.toLowerCase());
     final n = bytes.length;
     if (inMultipart &&
-        encoding != 'base64' &&
+        !known &&
         n >= 2 &&
         bytes[n - 2] == 0x0d &&
         bytes[n - 1] == 0x0a) {
