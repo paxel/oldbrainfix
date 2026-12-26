@@ -10,6 +10,7 @@ Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `
 
 ### Behoben
 - Die Meldungen von Fragen am Handy schicken dich zu Anbieter, dem Zahnrad oben in Fragen, nicht mehr zu einer Einstellungsseite, die es nicht mehr gibt. ([obf-1397](https://github.com/paxel/oldbrainfix/issues/738))
+- Die PDF-Ansicht am Handy zoomt: Zwei Finger wirken, egal wie sie aufsetzen, und ein Doppeltipp zoomt zur getippten Stelle und zurück. ([obf-1406](https://github.com/paxel/oldbrainfix/issues/748))
 
 ## [1.3.0] - 2026-12-25
 

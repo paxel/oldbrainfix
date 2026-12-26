@@ -33,9 +33,16 @@ int pdfRenderWidth(Size page, Size screen, double ratio, double scale) {
 /// A page drawn: the [width] it was asked for, and its picture.
 typedef _Drawn = ({int width, Uint8List png});
 
+/// How far a page zooms at most.
+const pdfMaxScale = 6.0;
+
+/// How far a double-tap zooms the page shown (obf-1406).
+const pdfDoubleTapScale = 2.5;
+
 /// An attached PDF over the whole screen (#286), as a photo shows: its
 /// pages swiped sideways, each zoomed and panned with two fingers, the
-/// page shown and their count at the top. The system's own renderer
+/// page shown and their count at the top. A double-tap zooms to the
+/// spot tapped, the next one back to the whole page (obf-1406). The system's own renderer
 /// ([FilePlatform.pdfRender]) draws only the page shown and the one on
 /// either side, as large as they show, the page shown anew when it is
 /// zoomed. The ⋮ opens it in another app. The copy at [path] goes
@@ -87,7 +94,96 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
   /// Whether another app was handed the copy, which then stays.
   bool _handed = false;
 
+  /// The fingers on the pages now, each where it is on the pages' view.
+  /// Two of them are a pinch, followed here and not left to the gesture
+  /// arena (obf-1406): there the swipe takes the first finger's move
+  /// before the second one makes it a pinch, and the page never zoomed.
+  final _fingers = <int, Offset>{};
+
+  /// The pinch under way: the zoom it began at, how far apart and where
+  /// between them its fingers were then.
+  ({Matrix4 from, double apart, Offset middle})? _pinch;
+
+  /// The size of the pages' view.
+  Size _view = Size.zero;
+
+  /// Where the double-tap under way went down, on the page's view.
+  Offset _tapped = Offset.zero;
+
   bool get _zoomed => _scale > 1;
+
+  bool get _pinching => _fingers.length > 1;
+
+  ({double apart, Offset middle}) get _span {
+    final [a, b, ...] = _fingers.values.toList();
+    return (apart: (a - b).distance, middle: (a + b) / 2);
+  }
+
+  void _fingerDown(PointerDownEvent event) {
+    final before = _pinching;
+    _fingers[event.pointer] = event.localPosition;
+    if (_fingers.length == 2) {
+      final span = _span;
+      _pinch = (
+        from: _zoom.value.clone(),
+        apart: math.max(span.apart, 1),
+        middle: span.middle,
+      );
+    }
+    if (before != _pinching) setState(() {});
+  }
+
+  void _fingerMoved(PointerMoveEvent event) {
+    if (!_fingers.containsKey(event.pointer)) return;
+    _fingers[event.pointer] = event.localPosition;
+    final pinch = _pinch;
+    if (pinch == null || _fingers.length != 2) return;
+    final span = _span;
+    final was = pinch.from.getMaxScaleOnAxis();
+    final by = (was * span.apart / pinch.apart).clamp(1.0, pdfMaxScale);
+    // The spot of the page between the fingers stays between them, and
+    // the page never leaves its view.
+    final spot = (pinch.middle - _shift(pinch.from)) / was;
+    final shift = span.middle - spot * by;
+    _zoom.value = Matrix4.diagonal3Values(by, by, 1)
+      ..setTranslationRaw(
+        shift.dx.clamp(-_view.width * (by - 1), 0.0),
+        shift.dy.clamp(-_view.height * (by - 1), 0.0),
+        0,
+      );
+  }
+
+  void _fingerUp(PointerEvent event) {
+    if (_fingers.remove(event.pointer) == null) return;
+    if (_pinch == null || _pinching) return;
+    _pinch = null;
+    _zoomSettled();
+  }
+
+  static Offset _shift(Matrix4 zoom) {
+    final moved = zoom.getTranslation();
+    return Offset(moved.x, moved.y);
+  }
+
+  /// Zooms the page shown to the spot tapped twice, or back to the whole
+  /// page when it is zoomed.
+  void _doubleTapped() {
+    setState(() {
+      if (_zoomed) {
+        _scale = 1;
+        _zoom.value = Matrix4.identity();
+      } else {
+        const by = pdfDoubleTapScale;
+        _scale = by;
+        _zoom.value = Matrix4.diagonal3Values(
+          by,
+          by,
+          1,
+        )..setTranslationRaw(-_tapped.dx * (by - 1), -_tapped.dy * (by - 1), 0);
+      }
+    });
+    unawaited(_draw());
+  }
 
   @override
   void initState() {
@@ -213,6 +309,11 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
   }
 
   void _zoomEnded(ScaleEndDetails _) {
+    if (_pinch == null) _zoomSettled();
+  }
+
+  /// Takes the zoom as the gesture left it and draws the page for it.
+  void _zoomSettled() {
     setState(() {
       _scale = _zoom.value.getMaxScaleOnAxis();
       // Barely zoomed is back at its size, so the page turns again.
@@ -284,13 +385,27 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
                 ),
               ),
             Expanded(
-              child: PageView.builder(
-                controller: _pager,
-                // A zoomed page pans; it turns again at its size.
-                physics: _zoomed ? const NeverScrollableScrollPhysics() : null,
-                itemCount: count,
-                onPageChanged: _turned,
-                itemBuilder: _pageAt,
+              child: LayoutBuilder(
+                builder: (context, box) {
+                  _view = box.biggest;
+                  return Listener(
+                    onPointerDown: _fingerDown,
+                    onPointerMove: _fingerMoved,
+                    onPointerUp: _fingerUp,
+                    onPointerCancel: _fingerUp,
+                    child: PageView.builder(
+                      controller: _pager,
+                      // A zoomed page pans; it turns again at its size.
+                      // Two fingers are a pinch, never a turn.
+                      physics: _zoomed || _pinching
+                          ? const NeverScrollableScrollPhysics()
+                          : null,
+                      itemCount: count,
+                      onPageChanged: _turned,
+                      itemBuilder: _pageAt,
+                    ),
+                  );
+                },
               ),
             ),
           ],
@@ -303,11 +418,27 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
     final size = widget.pages[index];
     final drawn = _drawn[index];
     final shown = index == _page;
+    return GestureDetector(
+      onDoubleTapDown: shown ? (down) => _tapped = down.localPosition : null,
+      onDoubleTap: shown ? _doubleTapped : null,
+      child: _zoomable(context, index, size, drawn, shown),
+    );
+  }
+
+  Widget _zoomable(
+    BuildContext context,
+    int index,
+    Size size,
+    _Drawn? drawn,
+    bool shown,
+  ) {
     return InteractiveViewer(
       key: ValueKey('pdf-zoom-$index'),
       transformationController: shown ? _zoom : null,
-      panEnabled: shown && _zoomed,
-      maxScale: 6,
+      panEnabled: shown && _zoomed && !_pinching,
+      // The pinch is followed by the pages' view itself.
+      scaleEnabled: false,
+      maxScale: pdfMaxScale,
       onInteractionEnd: shown ? _zoomEnded : null,
       child: Center(
         child: Semantics(

@@ -11,6 +11,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 
 ### Fixed
 - The phone's Ask messages send you to Provider, the gear at the top of Ask, not to a Settings page that is gone. ([obf-1397](https://github.com/paxel/oldbrainfix/issues/738))
+- The phone's PDF viewer zooms: a pinch works however the fingers land, and a double-tap zooms to the spot tapped and back. ([obf-1406](https://github.com/paxel/oldbrainfix/issues/748))
 
 ---
 

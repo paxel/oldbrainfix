@@ -180,6 +180,57 @@ void main() {
     expect(find.text('Page 1 of 50'), findsOneWidget);
   });
 
+  testWidgets('a pinch whose first finger moved sideways before the second '
+      'came down zooms the page and turns none (obf-1406)', (tester) async {
+    await open(tester);
+    final centre = tester.getCenter(find.byType(PageView));
+    final one = await tester.startGesture(centre - const Offset(50, 0));
+    // Far enough for the swipe to take the finger.
+    for (var i = 1; i <= 4; i++) {
+      await one.moveTo(centre - Offset(50.0 + i * 10, 0));
+      await tester.pump();
+    }
+    final two = await tester.startGesture(
+      centre + const Offset(50, 0),
+      pointer: 2,
+    );
+    await tester.pump();
+    for (var i = 1; i <= 10; i++) {
+      await two.moveTo(centre + Offset(50.0 + i * 25, 0));
+      await tester.pump();
+    }
+    await one.up();
+    await two.up();
+    await settle(tester);
+    expect(find.text('Page 1 of 50'), findsOneWidget);
+    final sharp = files.drawn.last;
+    expect(sharp.index, 0);
+    expect(sharp.width, greaterThan(1200));
+  });
+
+  testWidgets('a double-tap zooms to the spot tapped, the next one back to '
+      'the whole page, and the pages turn again (obf-1406)', (tester) async {
+    await open(tester);
+    final spot = tester.getCenter(find.byType(PageView)) + const Offset(120, 0);
+    Future<void> doubleTap() async {
+      await tester.tapAt(spot);
+      await tester.pump(const Duration(milliseconds: 80));
+      await tester.tapAt(spot);
+      await settle(tester);
+    }
+
+    await doubleTap();
+    expect(files.drawn.last, (index: 0, width: 2000));
+    // Zoomed, a drag pans the page and turns none.
+    await tester.drag(find.byType(PageView), const Offset(-600, 0));
+    await settle(tester);
+    expect(find.text('Page 1 of 50'), findsOneWidget);
+    await doubleTap();
+    await tester.drag(find.byType(PageView), const Offset(-600, 0));
+    await settle(tester);
+    expect(find.text('Page 2 of 50'), findsOneWidget);
+  });
+
   testWidgets('a sharper drawing that fails keeps the page as it was, '
       'not asked for again', (tester) async {
     files.widest = 1000;
