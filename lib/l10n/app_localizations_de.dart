@@ -8922,6 +8922,11 @@ class AppLocalizationsDe extends AppLocalizations {
   String get mailProblemServer => 'Der Server hat einen Befehl abgelehnt.';
 
   @override
+  String mailServerSaid(String said) {
+    return 'Der Server meldet: $said';
+  }
+
+  @override
   String get importPasswordsReading => 'Die Passwörter werden gelesen …';
 
   @override

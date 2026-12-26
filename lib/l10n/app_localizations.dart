@@ -14198,6 +14198,12 @@ abstract class AppLocalizations {
   /// **'The server refused a command.'**
   String get mailProblemServer;
 
+  /// Under mailProblemLogin or mailProblemServer on the Mailbox page (obf-1399): the mail server's own answer, as it sent it. Shared with the desktop.
+  ///
+  /// In en, this message translates to:
+  /// **'The server says: {said}'**
+  String mailServerSaid(String said);
+
   /// Subtitle of 'importPasswords' while the picked file is read and imported. Shared with the desktop.
   ///
   /// In en, this message translates to:

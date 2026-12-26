@@ -409,7 +409,8 @@ class _MailboxScreenState extends State<MailboxScreen> {
 }
 
 /// How a fetch went, in plain words, a line each (obf-1323): why it did
-/// not run or ended early, then the Mails taken, those already Notes,
+/// not run or ended early, what the server answered when it refused
+/// (obf-1399), then the Mails taken, those already Notes,
 /// too large, unread and left for the next one; "No new Mails." for
 /// none. Without a [summary] the fetch itself failed.
 List<String> mailFetchLines(AppLocalizations t, MailFetchSummary? summary) {
@@ -425,6 +426,8 @@ List<String> mailFetchLines(AppLocalizations t, MailFetchSummary? summary) {
   };
   final lines = [
     ?problem,
+    // The server's own answer to a refusal (obf-1399).
+    if (summary.said case final said?) t.mailServerSaid(said),
     if (summary.taken > 0) t.mailFetchedTaken(summary.taken),
     if (summary.held > 0) t.mailFetchedHeld(summary.held),
     if (summary.tooLarge > 0) t.mailFetchedTooLarge(summary.tooLarge),

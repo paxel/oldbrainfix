@@ -886,10 +886,35 @@ class MailServerError implements Exception {
   final MailProblem problem;
   final String message;
 
-  const MailServerError(this.problem, this.message);
+  /// The server's own answer when it refused (obf-1399), as it sent it;
+  /// null when it said nothing or the failure was not its refusal.
+  final String? said;
+
+  const MailServerError(this.problem, this.message, {this.said});
 
   @override
   String toString() => 'MailServerError(${problem.name}: $message)';
+}
+
+/// The longest answer of a server the apps show (obf-1399).
+const mailSaidLength = 200;
+
+/// The answer [raw] of a server for the person to read (obf-1399): one
+/// line without control characters, at most [mailSaidLength] characters
+/// long; null when nothing is left, or when it holds [password].
+String? mailServerSaid(String? raw, {String? password}) {
+  if (raw == null) return null;
+  final line = raw
+      .replaceAll(RegExp(r'[\x00-\x1f\x7f]+'), ' ')
+      .replaceAll(RegExp(' +'), ' ')
+      .trim();
+  if (line.isEmpty) return null;
+  if (password != null && password.isNotEmpty && line.contains(password)) {
+    return null;
+  }
+  final runes = line.runes.toList();
+  if (runes.length <= mailSaidLength) return line;
+  return '${String.fromCharCodes(runes.take(mailSaidLength - 1))}…';
 }
 
 /// A mailbox on a server, as [fetchMail] uses it (ADR 0089): IMAP or POP3
@@ -996,6 +1021,10 @@ class MailFetchSummary {
   /// Why the fetch did not run or ended early; null when it ran through.
   final MailProblem? problem;
 
+  /// What the server answered when it refused the login or a command
+  /// (obf-1399), by [mailServerSaid]; null otherwise.
+  final String? said;
+
   /// Whether it was stopped, or its time ran out, before every Mail.
   final bool stopped;
 
@@ -1007,6 +1036,7 @@ class MailFetchSummary {
     this.left = 0,
     this.areaId,
     this.problem,
+    this.said,
     this.stopped = false,
   });
 }
@@ -1041,6 +1071,7 @@ Future<MailFetchSummary> fetchMail(
   var taken = 0, held = 0, tooLarge = 0, failed = 0, left = 0;
   var stopped = false;
   MailProblem? problem;
+  String? said;
   try {
     await server.open(setup);
     final listed = setup.moves ? await server.folders() : <MailFolder>[];
@@ -1103,6 +1134,9 @@ Future<MailFetchSummary> fetchMail(
     }
   } on MailServerError catch (e) {
     problem = e.problem;
+    if (problem == MailProblem.login || problem == MailProblem.server) {
+      said = mailServerSaid(e.said, password: setup.password);
+    }
   } finally {
     await server.close();
   }
@@ -1114,6 +1148,7 @@ Future<MailFetchSummary> fetchMail(
     left: left,
     areaId: setup.area,
     problem: problem,
+    said: said,
     stopped: stopped,
   );
 }

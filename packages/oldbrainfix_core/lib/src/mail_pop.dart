@@ -123,10 +123,12 @@ class PopMailServer implements MailServer {
   Future<void> _answer(String what, {bool login = false}) async {
     final line = ascii.decode(await _line(), allowInvalid: true);
     if (line.startsWith('+OK')) return;
+    // What follows -ERR is the server's own sentence (obf-1399).
+    final said = line.startsWith('-ERR') ? line.substring(4) : line;
     if (login) {
-      throw const MailServerError(MailProblem.login, 'login refused');
+      throw MailServerError(MailProblem.login, 'login refused', said: said);
     }
-    throw MailServerError(MailProblem.server, '$what refused');
+    throw MailServerError(MailProblem.server, '$what refused', said: said);
   }
 
   /// The lines of a multi-line answer up to the lone ".", their leading

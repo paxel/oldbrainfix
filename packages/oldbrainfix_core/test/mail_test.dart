@@ -496,6 +496,28 @@ void main() {
     });
   });
 
+  group("a server's answer for the person (obf-1399)", () {
+    test('is one line without control characters', () {
+      expect(
+        mailServerSaid(' [AUTH]\tApplication-specific\r\n password required '),
+        '[AUTH] Application-specific password required',
+      );
+    });
+
+    test('is cut to its length', () {
+      final said = mailServerSaid('x' * (mailSaidLength + 50));
+      expect(said, hasLength(mailSaidLength));
+      expect(said, endsWith('…'));
+    });
+
+    test('is nothing when empty or when it holds the password', () {
+      expect(mailServerSaid(null), isNull);
+      expect(mailServerSaid(' \r\n'), isNull);
+      expect(mailServerSaid('no hunter2 here', password: 'hunter2'), isNull);
+      expect(mailServerSaid('refused', password: ''), 'refused');
+    });
+  });
+
   test('taking without a setup is refused', () {
     expect(
       () => Mail(ann).take(plain('one@x', 'A')),

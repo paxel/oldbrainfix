@@ -283,6 +283,20 @@ void main() {
         '4 Mails wait for the next fetch.',
       ],
     );
+    // The server's own answer stands under the refusal (obf-1399).
+    expect(
+      mailFetchLines(
+        en,
+        const MailFetchSummary(
+          problem: MailProblem.login,
+          said: '[AUTH] Application-specific password required',
+        ),
+      ),
+      [
+        en.mailProblemLogin,
+        'The server says: [AUTH] Application-specific password required',
+      ],
+    );
     expect(mailFetchLines(en, const MailFetchSummary()), ['No new Mails.']);
     expect(mailFetchLines(en, null), [en.mailFetchFailed]);
   });

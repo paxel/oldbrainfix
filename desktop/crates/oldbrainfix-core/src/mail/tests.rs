@@ -980,6 +980,39 @@ fn a_real_mailbox_is_fetched_and_its_mails_moved() -> TestResult {
 /// `fetch_mail` through the real [`ImapMailServer`] against a scripted
 /// IMAPS server on 127.0.0.1, in every test run: just enough IMAP4rev1
 /// for the client, and every command line it got kept.
+#[test]
+fn a_servers_answer_is_one_line_without_control_characters() {
+    assert_eq!(
+        mail_server_said(
+            Some(" [AUTH]\tApplication-specific\r\n password required "),
+            None
+        )
+        .as_deref(),
+        Some("[AUTH] Application-specific password required")
+    );
+}
+
+#[test]
+fn a_servers_answer_is_cut_to_its_length() {
+    let said = mail_server_said(Some(&"x".repeat(MAIL_SAID_LENGTH + 50)), None).unwrap_or_default();
+    assert_eq!(said.chars().count(), MAIL_SAID_LENGTH);
+    assert!(said.ends_with('…'));
+}
+
+#[test]
+fn a_servers_answer_is_nothing_when_empty_or_when_it_holds_the_password() {
+    assert_eq!(mail_server_said(None, None), None);
+    assert_eq!(mail_server_said(Some(" \r\n"), None), None);
+    assert_eq!(
+        mail_server_said(Some("no hunter2 here"), Some("hunter2")),
+        None
+    );
+    assert_eq!(
+        mail_server_said(Some("refused"), Some("")).as_deref(),
+        Some("refused")
+    );
+}
+
 mod scripted {
     use super::*;
     use std::io::{BufRead, BufReader, Write};
@@ -1530,6 +1563,13 @@ mod scripted {
             (summary.taken, summary.problem),
             (0, Some(MailProblem::Login))
         );
+        // The server's own sentence comes along (obf-1399).
+        assert!(
+            summary
+                .said
+                .as_deref()
+                .is_some_and(|said| said.contains("Invalid credentials"))
+        );
         assert_eq!(notes(&store)?, 0);
         let commands = server.script.lock().commands();
         assert!(
@@ -1895,6 +1935,8 @@ mod scripted_pop {
             (summary.taken, summary.problem),
             (0, Some(MailProblem::Login))
         );
+        // The server's own sentence comes along (obf-1399).
+        assert_eq!(summary.said.as_deref(), Some("wrong"));
         assert_eq!(server.script.lock().inbox.len(), 1);
         Ok(())
     }

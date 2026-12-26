@@ -8826,6 +8826,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mailProblemServer => 'The server refused a command.';
 
   @override
+  String mailServerSaid(String said) {
+    return 'The server says: $said';
+  }
+
+  @override
   String get importPasswordsReading => 'Reading the passwords…';
 
   @override

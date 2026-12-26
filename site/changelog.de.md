@@ -4,6 +4,9 @@ Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `
 
 ## [1.3.1]
 
+### Geändert
+- Die Seite Postfach zeigt die eigene Antwort des Mailservers, wenn er die Anmeldung oder einen Befehl ablehnt, etwa bei fehlendem App-Passwort. ([obf-1399](https://github.com/paxel/oldbrainfix/issues/740))
+
 ### Behoben
 - Die Meldungen von Fragen am Handy schicken dich zu Anbieter, dem Zahnrad oben in Fragen, nicht mehr zu einer Einstellungsseite, die es nicht mehr gibt. ([obf-1397](https://github.com/paxel/oldbrainfix/issues/738))
 

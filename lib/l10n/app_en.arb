@@ -4824,6 +4824,8 @@
   "@mailProblemLogin": {"description": "Why a fetch of the Mailbox ended (obf-1323)."},
   "mailProblemServer": "The server refused a command.",
   "@mailProblemServer": {"description": "Why a fetch of the Mailbox ended (obf-1323)."},
+  "mailServerSaid": "The server says: {said}",
+  "@mailServerSaid": {"description": "Under mailProblemLogin or mailProblemServer on the Mailbox page (obf-1399): the mail server's own answer, as it sent it. Shared with the desktop.", "placeholders": {"said": {"type": "String"}}},
   "importPasswordsReading": "Reading the passwords…",
   "@importPasswordsReading": {"description": "Subtitle of 'importPasswords' while the picked file is read and imported. Shared with the desktop."},
   "importPasswordsSkipped": "{count, plural, =1{1 row was skipped:} other{{count} rows were skipped:}}",

@@ -292,6 +292,10 @@ fn summary_lines(t: &L10n, summary: &MailFetchSummary) -> Vec<String> {
     if let Some(problem) = summary.problem {
         lines.push(problem_sentence(t, problem).to_string());
     }
+    // The server's own answer to a refusal (obf-1399).
+    if let Some(said) = &summary.said {
+        lines.push(t.mail_server_said(said));
+    }
     if summary.taken > 0 {
         lines.push(t.mail_fetched_taken(count(summary.taken)));
     }
