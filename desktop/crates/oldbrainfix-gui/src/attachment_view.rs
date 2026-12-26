@@ -257,13 +257,26 @@ pub enum FileAct {
     Open,
     /// "Save as…": a copy of it where the user says.
     SaveAs,
+    /// "Move to another Note…": to the Note picked (obf-1404).
+    MoveTo,
+    /// "Make a Note of it": into a new Note of its own (obf-1404).
+    MakeNote,
 }
 
 /// The clicks on the row of `file` lying at `at`, as `id`: a click on its
 /// words opens it, which a screen reader hears as "Open …"; its ⋮ and a
-/// right-click offer every [`FileAct`] (obf-1401). What was asked; a menu
-/// closes on its pick, also one made with the keyboard.
-pub fn row_clicks(ui: &mut Ui, t: &L10n, file: &Attachment, at: RowAt, id: Id) -> Option<FileAct> {
+/// right-click offer every [`FileAct`] (obf-1401), those that take it off
+/// its Note only where `leaves` says it may leave (obf-1404), asked while
+/// a menu is open. What was asked; a menu closes on its pick, also one
+/// made with the keyboard.
+pub fn row_clicks(
+    ui: &mut Ui,
+    t: &L10n,
+    file: &Attachment,
+    at: RowAt,
+    id: Id,
+    leaves: &dyn Fn() -> bool,
+) -> Option<FileAct> {
     let said = t.open_file(title(t, file));
     let resp = ui.interact(at.words, id, Sense::click());
     resp.widget_info(|| WidgetInfo::labeled(Role::Button, true, &said));
@@ -274,10 +287,17 @@ pub fn row_clicks(ui: &mut Ui, t: &L10n, file: &Attachment, at: RowAt, id: Id) -
     let more = more_button(ui, &t.attachment_menu(title(t, file)), at.more, id);
     let mut entries = |ui: &mut Ui| {
         let text = ui.visuals().text_color();
-        for (act, icon, label) in [
+        let mut acts = vec![
             (FileAct::Open, icons::OPEN_IN_NEW, t.attachment_open()),
             (FileAct::SaveAs, icons::SAVE_FILE, t.attachment_save_as()),
-        ] {
+        ];
+        if leaves() {
+            acts.extend([
+                (FileAct::MoveTo, icons::MOVE_FILE, t.attachment_move_to()),
+                (FileAct::MakeNote, icons::NOTE_ADD, t.attachment_make_note()),
+            ]);
+        }
+        for (act, icon, label) in acts {
             if menu_entry(ui, (icon, text), label).clicked() {
                 asked = Some(act);
                 ui.close();
@@ -333,20 +353,22 @@ pub enum Asked {
 /// The files of a Note or Section in the Note dialog: each file's row,
 /// which opens it, with its ⋮, and under it what `offers` gives for it by hash,
 /// "Read the text again" and "Remove Attachment". What was read out of
-/// them is in the text (obf-1234). What was asked comes back.
+/// them is in the text (obf-1234). `leaves` says by hash whether a file
+/// may leave its Note (obf-1404). What was asked comes back.
 pub fn editor_files(
     ui: &mut Ui,
     t: &L10n,
     files: &[Attachment],
     of: &str,
     offers: &dyn Fn(&str) -> Offers,
+    leaves: &dyn Fn(&str) -> bool,
 ) -> Option<Asked> {
     let mut asked = None;
     for file in files {
         let offered = offers(&file.hash);
         let at = row(ui, t, file, false);
         let id = Id::unique(("file", of, &file.hash));
-        if let Some(act) = row_clicks(ui, t, file, at, id) {
+        if let Some(act) = row_clicks(ui, t, file, at, id, &|| leaves(&file.hash)) {
             asked = Some(Asked::Act(file.hash.clone(), act));
         }
         if media_view::again_button(ui, t, offered, true) {

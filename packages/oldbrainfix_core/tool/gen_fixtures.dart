@@ -3569,7 +3569,12 @@ final _scenarios = <Scenario>[
         'folders, marks that turn the text and a type of another shape; and '
         'a Note with PDFs attached without their pages, as a Mail\'s are '
         '(obf-1400), one counted since with three pages, one with eleven, '
-        'one never. Its '
+        'one never. Files moved (obf-1404): the PDF with eleven pages to the '
+        'Note with the workbook, the workbook, read, to the Note of the '
+        'OpenDocument text, where it waits to be read again, and a file to '
+        'a Note that holds it already under another name; Notes made of the '
+        'Markdown file, of a file of a Note merged into the first, filed '
+        'where that lies, and of one of a Note Hidden from AI. Its '
         '`attachments.json`: the files waiting to be read on a phone and on '
         'a computer, the PDFs waiting for their pages to be counted, what '
         'each Note may remove, searches for file names and '
@@ -3686,6 +3691,26 @@ final _scenarios = <Scenario>[
       final [invoice, terms, _] = [for (final a in mail.attachments) a.hash];
       notes.setAttachmentPages(mail.id, invoice, 3);
       notes.setAttachmentPages(mail.id, terms, 11);
+      notes.moveAttachment(mail.id, terms, bills.id);
+      notes.moveAttachment(bills.id, xlsx, letter.id);
+      final again = notes.capture(
+        'Boxes again',
+        files: [NewFile(name: 'again.csv', bytes: _bytesOf('box;room'))],
+      );
+      notes.moveAttachment(again.id, again.attachments.single.hash, target.id);
+      notes.noteOfAttachment(lease.id, md);
+      final ticket = notes.capture(
+        'Ticket',
+        files: [NewFile(name: 'ticket.txt', bytes: _bytesOf('Seat 12'))],
+      );
+      notes.merge(ticket.id, lease.id);
+      notes.noteOfAttachment(ticket.id, ticket.attachments.single.hash);
+      final secret = notes.capture(
+        'Secret',
+        files: [NewFile(name: 'secret.txt', bytes: _bytesOf('Not for AI'))],
+      );
+      store.setHiddenFromAi(secret.id, true);
+      notes.noteOfAttachment(secret.id, secret.attachments.single.hash);
     },
   ),
   (

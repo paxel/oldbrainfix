@@ -2670,7 +2670,11 @@ There are three kinds, and an action takes the first that fits.
   not read yet, of a kind with text and with its bytes here, has a third entry, Read text now
   (obf-1403), not in a Legacy space: the phone reads it because it was asked, never by itself;
   the line under the row says "Reading the text…" meanwhile, the text goes into the Note's text
-  as any file's, and a file without text or one that cannot be read is announced. A file held in
+  as any file's, and a file without text or one that cannot be read is announced. Where the Note may be
+  changed, Move to another Note… and Make a Note of it end the menu (obf-1404): the first opens
+  the Note picker with every Note that takes the file, a whole card picking, and says "Moved to
+  “…”" with Open; the second makes a Note in the same Area holding the file and says so with
+  Open. The file's text is read again in its new Note; what the old Note's text holds stays. A file held in
   Capture for a Note not saved yet has no menu, and on a Note of one file alone the long-press
   stays the card's, which opens the editor. While a computer is
   to read it (a PDF of more than ten pages or not counted, a larger
@@ -4456,7 +4460,10 @@ There are three kinds, and an action takes the first that fits.
   the card. A file whose bytes are not here or that cannot be written there is announced; a dialog
   left and a file saved say nothing. Save as Markdown… writes the Note's Attachments into the
   folder beside the file with its photos and recordings (obf-1402), each linked under the text,
-  and a Note of files alone can be saved. The computer
+  and a Note of files alone can be saved. Where the Note may be changed, the row's menu ends
+  with Move to another Note…, which opens the Note picker with every Note that takes the file,
+  and Make a Note of it, a new Note in the same Area holding the file (obf-1404); the file's
+  text is read again in its new Note, what the old Note's text holds stays. The computer
   reads the text of every file waiting, those left to it by a phone
   too, on a thread of its own, a PDF page by page with its scanned pages
   read as photos are; a file that does not read as its kind gets an

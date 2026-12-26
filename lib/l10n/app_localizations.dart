@@ -16829,7 +16829,7 @@ abstract class AppLocalizations {
   /// A Spotlight (obf-1043) on the ⋮ of an Attachment's row (obf-1401): one sentence of what it does. At most 15 words.
   ///
   /// In en, this message translates to:
-  /// **'The ⋮ of an attached file hands a copy of that file out of its Note.'**
+  /// **'The ⋮ of an attached file hands out a copy or moves it to another Note.'**
   String get spotAttachmentMenu;
 
   /// Entry in the menu of an Attachment's row on the phone (obf-1403), for a file left to a computer whose text was not read yet: reads its text on this phone now.
@@ -16873,6 +16873,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Reading the text…'**
   String get attachmentReadingNow;
+
+  /// Announcement at the top when Move to another Note… or Make a Note of it (obf-1404) was refused; its tap gives the reason.
+  ///
+  /// In en, this message translates to:
+  /// **'An Attachment was not moved.'**
+  String get attachmentNotMoved;
+
+  /// Title of the details of that announcement.
+  ///
+  /// In en, this message translates to:
+  /// **'Attachment not moved'**
+  String get attachmentNotMovedTitle;
+
+  /// Cause in those details: a Note went to the trash, or the file is no longer there, since the menu opened.
+  ///
+  /// In en, this message translates to:
+  /// **'The Attachment or one of the Notes was changed meanwhile.'**
+  String get attachmentNotMovedCause;
 }
 
 class _AppLocalizationsDelegate

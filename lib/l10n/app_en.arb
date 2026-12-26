@@ -5700,7 +5700,7 @@
   "@attachmentNotSavedCause": {"description": "Cause in the details when a copy of an Attachment could not be saved on the desktop (obf-1401)."},
   "attachmentNotSavedFix": "Pick another folder and save it again; the Attachment itself is untouched.",
   "@attachmentNotSavedFix": {"description": "Fix in the details of that announcement."},
-  "spotAttachmentMenu": "The ⋮ of an attached file hands a copy of that file out of its Note.",
+  "spotAttachmentMenu": "The ⋮ of an attached file hands out a copy or moves it to another Note.",
   "@spotAttachmentMenu": {"description": "A Spotlight (obf-1043) on the ⋮ of an Attachment's row (obf-1401): one sentence of what it does. At most 15 words."},
   "attachmentReadNow": "Read text now",
   "@attachmentReadNow": {"description": "Entry in the menu of an Attachment's row on the phone (obf-1403), for a file left to a computer whose text was not read yet: reads its text on this phone now."},
@@ -5715,5 +5715,11 @@
   "attachmentNoText": "No text was found in the Attachment.",
   "@attachmentNoText": {"description": "Announcement at the top after Read text now (obf-1403) read an attached file that holds no text."},
   "attachmentReadingNow": "Reading the text…",
-  "@attachmentReadingNow": {"description": "Dimmed line under an Attachment's row on the phone while its text is read because the user asked with Read text now (obf-1403)."}
+  "@attachmentReadingNow": {"description": "Dimmed line under an Attachment's row on the phone while its text is read because the user asked with Read text now (obf-1403)."},
+  "attachmentNotMoved": "An Attachment was not moved.",
+  "@attachmentNotMoved": {"description": "Announcement at the top when Move to another Note… or Make a Note of it (obf-1404) was refused; its tap gives the reason."},
+  "attachmentNotMovedTitle": "Attachment not moved",
+  "@attachmentNotMovedTitle": {"description": "Title of the details of that announcement."},
+  "attachmentNotMovedCause": "The Attachment or one of the Notes was changed meanwhile.",
+  "@attachmentNotMovedCause": {"description": "Cause in those details: a Note went to the trash, or the file is no longer there, since the menu opened."}
 }

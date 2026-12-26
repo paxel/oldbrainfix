@@ -1407,6 +1407,115 @@ class Notes {
     store.dropRemovedBlobs();
   }
 
+  /// Whether this Device may move the attached file [hash] of the Note
+  /// [noteId], a merged one included, to the Note [intoId] (obf-1404):
+  /// two Notes, the file there, the first Note and the one it is merged
+  /// into not in the trash, the second in the lists, both this Device's to
+  /// change ([SharedAreas.mayChange]), and Hidden from AI and a Shared
+  /// Area not meeting, as for a Merge ([merge]). What the apps offer under
+  /// Move to another Note….
+  bool mayMoveAttachment(String noteId, String hash, String intoId) {
+    if (!_mayPassAttachment(noteId, hash, intoId)) return false;
+    try {
+      refuseHiddenMerge([noteId], intoId);
+    } on HiddenFromAiRefused {
+      return false;
+    }
+    return true;
+  }
+
+  /// [mayMoveAttachment] but for Hidden from AI.
+  bool _mayPassAttachment(String noteId, String hash, String intoId) {
+    if (noteId == intoId || _leaving(noteId, hash) == null) return false;
+    final into = byId(intoId);
+    return into != null &&
+        !into.isTrashed &&
+        !into.isMerged &&
+        store.mayChange(intoId);
+  }
+
+  /// Moves the attached file [hash] from the Note [noteId], a merged one
+  /// included, to the Note [intoId] (obf-1404), in one batch: the second
+  /// holds it, its name, type, size and pages as they read, before the
+  /// first lets it go, so its bytes always have a Note. One that holds the
+  /// file already keeps it as it is, and the first only lets it go.
+  ///
+  /// The text read out of the file stays in the first Note's text: nothing
+  /// there says which file a block came from or where it ends (obf-1234).
+  /// In the second the file waits to be read as one just attached, unless
+  /// it was read there before. Refused unless [mayMoveAttachment], with
+  /// [HiddenFromAiRefused] where Hidden from AI and a Shared Area would
+  /// meet.
+  void moveAttachment(String noteId, String hash, String intoId) {
+    _requireAttached(noteId, hash);
+    final file = _leaving(noteId, hash)?.file;
+    if (file == null || !_mayPassAttachment(noteId, hash, intoId)) {
+      throw StateError(
+        'the file $hash of $noteId may not be moved to $intoId here',
+      );
+    }
+    refuseHiddenMerge([noteId], intoId);
+    final held = byId(intoId)?.attachments.any((a) => a.hash == hash) ?? false;
+    store.batch(() {
+      if (!held) store.append(intoId, NoteKeys.file(hash), file.value);
+      store.append(noteId, NoteKeys.file(hash), null);
+    });
+  }
+
+  /// Makes a Note of the attached file [hash] of the Note [noteId], a
+  /// merged one included (obf-1404), and gives its id: a Plain Note
+  /// captured now without a text, filed where the Note lies (the one it is
+  /// merged into), Unsorted when that is, which takes the file as
+  /// [moveAttachment] moves it, in the same batch. The file waits to be
+  /// read, and its text becomes the Note's. It carries the Hidden from AI
+  /// mark when the Note, or the one it is merged into, carries one of its
+  /// own, as [splitToOwnNote]. Refused for a Note in the trash or merged
+  /// into one, and unless [mayRemoveAttachment].
+  String noteOfAttachment(String noteId, String hash) {
+    _requireAttached(noteId, hash);
+    final leaving = _leaving(noteId, hash);
+    if (leaving == null) {
+      throw StateError('the file $hash of $noteId may not leave it here');
+    }
+    final (:file, :shown) = leaving;
+    final hidden = {noteId, shown.id}.any(store.isMarkedHiddenFromAi);
+    return store.batch(() {
+      final made = capture('', place: shown.place).id;
+      store.append(made, NoteKeys.file(hash), file.value);
+      if (hidden) {
+        store.append(
+          HiddenFromAiKeys.of(made),
+          HiddenFromAiKeys.hidden,
+          HiddenFromAiKeys.on,
+        );
+      }
+      store.append(noteId, NoteKeys.file(hash), null);
+      return made;
+    });
+  }
+
+  /// The attached file [hash] of the Note [noteId] and the Note that shows
+  /// it, the one [noteId] is merged into or itself; null when it is not
+  /// there or may not leave: neither Note may be in the trash, and
+  /// [noteId] is this Device's to change.
+  ({Attachment file, Note shown})? _leaving(String noteId, String hash) {
+    final note = byId(noteId);
+    final file = note?.attachments.where((a) => a.hash == hash).firstOrNull;
+    final shown = switch (note?.mergedInto) {
+      final into? => byId(into),
+      null => note,
+    };
+    if (note == null ||
+        file == null ||
+        shown == null ||
+        note.isTrashed ||
+        shown.isTrashed ||
+        !store.mayChange(noteId)) {
+      return null;
+    }
+    return (file: file, shown: shown);
+  }
+
   void _requireAttached(String noteId, String hash) {
     if (byId(noteId)?.attachments.any((a) => a.hash == hash) != true) {
       throw ArgumentError.value(hash, 'hash', 'not a file of $noteId');

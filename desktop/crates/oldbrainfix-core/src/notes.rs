@@ -1579,6 +1579,129 @@ impl<'a> Notes<'a> {
         self.store.drop_removed_blobs().map(drop)
     }
 
+    /// Whether this Device may move the attached file `hash` of the Note
+    /// `note_id`, a merged one included, to the Note `into_id` (obf-1404):
+    /// two Notes, the file there, the first Note and the one it is merged
+    /// into not in the trash, the second in the lists, both this Device's
+    /// to change ([`Store::may_change`]), and Hidden from AI and a Shared
+    /// Area not meeting, as for a Merge ([`Notes::merge`]). What the apps
+    /// offer under Move to another Note….
+    pub fn may_move_attachment(&self, note_id: &str, hash: &str, into_id: &str) -> Result<bool> {
+        if !self.may_pass_attachment(note_id, hash, into_id)? {
+            return Ok(false);
+        }
+        match self.refuse_hidden_merge(&[note_id.to_string()], into_id) {
+            Ok(()) => Ok(true),
+            Err(Error::HiddenFromAi(_)) => Ok(false),
+            Err(e) => Err(e),
+        }
+    }
+
+    /// [`Notes::may_move_attachment`] but for Hidden from AI.
+    fn may_pass_attachment(&self, note_id: &str, hash: &str, into_id: &str) -> Result<bool> {
+        if note_id == into_id || self.leaving(note_id, hash)?.is_none() {
+            return Ok(false);
+        }
+        let listed = self
+            .by_id(into_id)?
+            .is_some_and(|n| !n.is_trashed() && !n.is_merged());
+        Ok(listed && self.store.may_change(into_id)?)
+    }
+
+    /// Moves the attached file `hash` from the Note `note_id`, a merged
+    /// one included, to the Note `into_id` (obf-1404), in one batch: the
+    /// second holds it, its name, type, size and pages as they read,
+    /// before the first lets it go, so its bytes always have a Note. One
+    /// that holds the file already keeps it as it is, and the first only
+    /// lets it go.
+    ///
+    /// The text read out of the file stays in the first Note's text:
+    /// nothing there says which file a block came from or where it ends
+    /// (obf-1234). In the second the file waits to be read as one just
+    /// attached, unless it was read there before. Refused unless
+    /// [`Notes::may_move_attachment`], with [`Error::HiddenFromAi`] where
+    /// Hidden from AI and a Shared Area would meet.
+    pub fn move_attachment(&self, note_id: &str, hash: &str, into_id: &str) -> Result<()> {
+        self.require_attached(note_id, hash)?;
+        let refused = || {
+            Error::Invalid(format!(
+                "the file {hash} of {note_id} may not be moved to {into_id} here"
+            ))
+        };
+        let (file, _) = self.leaving(note_id, hash)?.ok_or_else(refused)?;
+        if !self.may_pass_attachment(note_id, hash, into_id)? {
+            return Err(refused());
+        }
+        self.refuse_hidden_merge(&[note_id.to_string()], into_id)?;
+        let held = self
+            .by_id(into_id)?
+            .is_some_and(|n| n.attachments.iter().any(|a| a.hash == hash));
+        self.store.batch(|| {
+            let s = self.store;
+            if !held {
+                s.append(into_id, &keys::file(hash), Some(&file.value()), None)?;
+            }
+            s.append(note_id, &keys::file(hash), None, None).map(drop)
+        })
+    }
+
+    /// Makes a Note of the attached file `hash` of the Note `note_id`, a
+    /// merged one included (obf-1404), and gives its id: a Plain Note
+    /// captured now without a text, filed where the Note lies (the one it
+    /// is merged into), Unsorted when that is, which takes the file as
+    /// [`Notes::move_attachment`] moves it, in the same batch. The file
+    /// waits to be read, and its text becomes the Note's. It carries the
+    /// Hidden from AI mark when the Note, or the one it is merged into,
+    /// carries one of its own, as [`Notes::split_to_own_note`]. Refused
+    /// for a Note in the trash or merged into one, and unless
+    /// [`Notes::may_remove_attachment`].
+    pub fn note_of_attachment(&self, note_id: &str, hash: &str) -> Result<String> {
+        self.require_attached(note_id, hash)?;
+        let Some((file, shown)) = self.leaving(note_id, hash)? else {
+            return Err(Error::Invalid(format!(
+                "the file {hash} of {note_id} may not leave it here"
+            )));
+        };
+        let hidden = self.store.is_marked_hidden_from_ai(note_id)?
+            || self.store.is_marked_hidden_from_ai(&shown.id)?;
+        self.store.batch(|| {
+            let s = self.store;
+            let made = self.capture("", shown.place.as_deref(), None)?.id;
+            s.append(&made, &keys::file(hash), Some(&file.value()), None)?;
+            if hidden {
+                s.append(
+                    &crate::hidden::keys::of(&made),
+                    crate::hidden::keys::HIDDEN,
+                    Some(crate::hidden::keys::ON),
+                    None,
+                )?;
+            }
+            s.append(note_id, &keys::file(hash), None, None)?;
+            Ok(made)
+        })
+    }
+
+    /// The attached file `hash` of the Note `note_id` and the Note that
+    /// shows it, the one `note_id` is merged into or itself; `None` when it
+    /// is not there or may not leave: neither Note may be in the trash, and
+    /// `note_id` is this Device's to change.
+    fn leaving(&self, note_id: &str, hash: &str) -> Result<Option<(Attachment, Note)>> {
+        let Some(note) = self.by_id(note_id)?.filter(|n| !n.is_trashed()) else {
+            return Ok(None);
+        };
+        let Some(file) = note.attachments.iter().find(|a| a.hash == hash).cloned() else {
+            return Ok(None);
+        };
+        let shown = match note.merged_into.clone() {
+            Some(into) => self.by_id(&into)?,
+            None => Some(note),
+        };
+        let Some(shown) = shown.filter(|n| !n.is_trashed()) else {
+            return Ok(None);
+        };
+        Ok(self.store.may_change(note_id)?.then_some((file, shown)))
+    }
+
     /// An error unless `hash` is a file attached to the Note `note_id`.
     fn require_attached(&self, note_id: &str, hash: &str) -> Result<()> {
         let held = self

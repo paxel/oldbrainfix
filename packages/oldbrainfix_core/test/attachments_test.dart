@@ -499,6 +499,249 @@ void main() {
     expect(second.attachmentTexts[pdf], 'Rent due');
   });
 
+  group(
+    'a file moves to another Note or gets a Note of its own (obf-1404)',
+    () {
+      List<(String, String, String?)> after(Store store, int mark) => [
+        for (final e in store.entriesAfter(mark)) (e.entity, e.field, e.value),
+      ];
+      Set<String> unread() => {
+        for (final b in notes.unreadAttachments(computer: true))
+          '${b.noteId} ${b.hash}',
+      };
+
+      test('moved it is held by the other Note before the first lets it go, as '
+          'written down; the text read out stays and it is read again', () {
+        final mail = notes.capture(
+          'Your invoice',
+          files: [
+            _file('Scan.pdf', '%PDF-1.4 scan', pages: 40),
+            _file('Bill.txt', 'bill'),
+          ],
+        );
+        final [scan, bill] = [for (final a in mail.attachments) a];
+        notes.setAttachmentText(mail.id, bill.hash, 'Power bill');
+        final into = notes.capture('Tax');
+        expect(notes.mayMoveAttachment(mail.id, scan.hash, into.id), isTrue);
+        final mark = ann.currentSeq();
+        notes.moveAttachment(mail.id, scan.hash, into.id);
+        expect(after(ann, mark), [
+          (
+            into.id,
+            NoteKeys.file(scan.hash),
+            '{"computer":true,"name":"Scan.pdf","pages":40,"size":13,'
+                '"type":"application/pdf"}',
+          ),
+          (mail.id, NoteKeys.file(scan.hash), null),
+        ]);
+        notes.moveAttachment(mail.id, bill.hash, into.id);
+        final left = notes.byId(mail.id)!;
+        expect(left.attachments, isEmpty);
+        expect(left.removedAttachments, isEmpty);
+        expect(left.text, 'Your invoice\n\n${extracted('Power bill')}');
+        final got = notes.byId(into.id)!;
+        expect(got.attachments, [scan, bill]);
+        expect(got.text, 'Tax');
+        expect(unread(), {
+          '${into.id} ${scan.hash}',
+          '${into.id} ${bill.hash}',
+        });
+        expect(ann.dropRemovedBlobs(), isEmpty);
+        expect(notes.fileBytes(scan.hash), _b('%PDF-1.4 scan'));
+        expect(notes.fileBytes(bill.hash), _b('bill'));
+
+        // Back where its text still stands, it is not read a second time.
+        notes.moveAttachment(into.id, bill.hash, mail.id);
+        expect(notes.byId(mail.id)!.attachments, [bill]);
+        expect(unread(), {'${into.id} ${scan.hash}'});
+      });
+
+      test('a Note that holds the file already keeps its own; the other only '
+          'lets it go', () {
+        final from = notes.capture('Mail', files: [_file('a.txt', 'same')]);
+        final into = notes.capture('Tax', files: [_file('b.txt', 'same')]);
+        final hash = from.attachments.single.hash;
+        final mark = ann.currentSeq();
+        notes.moveAttachment(from.id, hash, into.id);
+        expect(after(ann, mark), [(from.id, NoteKeys.file(hash), null)]);
+        expect(notes.byId(into.id)!.attachments.single.name, 'b.txt');
+        expect(notes.fileBytes(hash), _b('same'));
+      });
+
+      test('a Note of it lies where its Note lies, without a text, and the '
+          'text read out becomes its own', () {
+        final places = Places(ann);
+        final area = places.addArea('Papers').id;
+        final topic = places.addTopic(area, 'Tax').id;
+        final mail = notes.capture(
+          'Your invoice',
+          place: topic,
+          files: [_file('Bill.txt', 'bill')],
+        );
+        final bill = mail.attachments.single;
+        notes.setAttachmentText(mail.id, bill.hash, 'Power bill');
+        final id = notes.noteOfAttachment(mail.id, bill.hash);
+        final made = notes.byId(id)!;
+        expect((made.text, made.place), ('', topic));
+        expect(made.aloneFile, bill);
+        expect(NoteKinds(ann).of(id), NoteKind.plain);
+        expect(ann.isHiddenFromAi(id), isFalse);
+        final left = notes.byId(mail.id)!;
+        expect(left.attachments, isEmpty);
+        expect(left.text, 'Your invoice\n\n${extracted('Power bill')}');
+        expect(unread(), {'$id ${bill.hash}'});
+        expect(ann.dropRemovedBlobs(), isEmpty);
+        expect(notes.setAttachmentText(id, bill.hash, 'Power bill'), isTrue);
+        expect(notes.byId(id)!.text, extracted('Power bill'));
+      });
+
+      test("a Section's file goes to its Note, to another and to one of its "
+          'own', () {
+        final area = Places(ann).addArea('Papers').id;
+        final note = notes.capture('Lease', place: area);
+        final merged = notes.capture(
+          'Mail',
+          files: [
+            _file('a.txt', 'a'),
+            _file('b.txt', 'b'),
+            _file('c.txt', 'c'),
+          ],
+        );
+        final other = notes.capture('Other');
+        notes.merge(merged.id, note.id);
+        final [a, b, c] = [for (final f in merged.attachments) f.hash];
+        notes
+          ..moveAttachment(merged.id, a, note.id)
+          ..moveAttachment(merged.id, b, other.id);
+        final id = notes.noteOfAttachment(merged.id, c);
+        expect(notes.byId(note.id)!.attachments.single.hash, a);
+        expect(notes.byId(other.id)!.attachments.single.hash, b);
+        expect(notes.byId(id)!.attachments.single.hash, c);
+        expect(notes.byId(id)!.place, area, reason: "the Section's Note's");
+        expect(notes.sections(note.id).single.attachments, isEmpty);
+      });
+
+      test('refused, writing nothing: no such file or Note, the same Note, a '
+          'Section to move to, and the trash at either end', () {
+        final note = notes.capture('Lease', files: [_file('a.txt', 'a')]);
+        final hash = note.attachments.single.hash;
+        final into = notes.capture('Tax');
+        final merged = notes.capture('Old', files: [_file('m.txt', 'm')]);
+        final old = merged.attachments.single.hash;
+        final gone = notes.capture('Gone', files: [_file('g.txt', 'g')]);
+        final lost = gone.attachments.single.hash;
+        final under = notes.capture('Under');
+        notes
+          ..merge(merged.id, under.id)
+          ..trash(under.id)
+          ..trash(gone.id);
+        final section = notes.capture('Section');
+        notes.merge(section.id, into.id);
+        final mark = ann.currentSeq();
+        for (final (from, file, to) in [
+          (note.id, '0' * 64, into.id),
+          ('note:none', hash, into.id),
+          (note.id, hash, 'note:none'),
+          (note.id, hash, note.id),
+          (note.id, hash, section.id),
+          (note.id, hash, gone.id),
+          (gone.id, lost, into.id),
+          (merged.id, old, into.id),
+        ]) {
+          expect(notes.mayMoveAttachment(from, file, to), isFalse);
+          expect(
+            () => notes.moveAttachment(from, file, to),
+            throwsA(isA<Error>()),
+          );
+        }
+        for (final (from, file) in [
+          (note.id, '0' * 64),
+          ('note:none', hash),
+          (gone.id, lost),
+          (merged.id, old),
+        ]) {
+          expect(
+            () => notes.noteOfAttachment(from, file),
+            throwsA(isA<Error>()),
+          );
+        }
+        expect(ann.entriesAfter(mark), isEmpty);
+      });
+
+      test('Hidden from AI does not meet a Shared Area, and a Note made of a '
+          "hidden Note's file is hidden", () {
+        final area = ann.share(Places(ann).addArea('Household').id);
+        final shared = notes.capture(
+          'Shared',
+          place: area,
+          files: [_file('s.txt', 's')],
+        );
+        final hidden = notes.capture('Hidden', files: [_file('h.txt', 'h')]);
+        ann.setHiddenFromAi(hidden.id, true);
+        final mark = ann.currentSeq();
+        for (final (from, to) in [(hidden, shared), (shared, hidden)]) {
+          final hash = from.attachments.single.hash;
+          expect(notes.mayMoveAttachment(from.id, hash, to.id), isFalse);
+          expect(
+            () => notes.moveAttachment(from.id, hash, to.id),
+            throwsA(isA<HiddenFromAiRefused>()),
+          );
+        }
+        expect(ann.entriesAfter(mark), isEmpty);
+        final id = notes.noteOfAttachment(
+          hidden.id,
+          hidden.attachments.single.hash,
+        );
+        expect(ann.isMarkedHiddenFromAi(id), isTrue);
+      });
+
+      test("a Member moves no file from or to another's Note; one the owner "
+          'moves is no longer shown as added by the Member', () {
+        final ben = Store.inMemory(clock: clock)
+          ..applyProfileDefaults(name: 'Ben');
+        addTearDown(ben.close);
+        final area = ann.share(Places(ann).addArea('Household').id);
+        exchange(ben, ann, inviting: Invite(area, role: AreaRole.member));
+        final hers = notes.capture(
+          'Hers',
+          place: area,
+          files: [_file('hers.txt', 'hers')],
+        );
+        final his = Notes(ben)
+            .capture('His', place: area, files: [_file('his.txt', 'his')]);
+        syncAll(ben, ann);
+        final (a, b) = (
+          hers.attachments.single.hash,
+          his.attachments.single.hash,
+        );
+        final mark = ben.currentSeq();
+        for (final (from, hash, to) in [
+          (hers.id, a, his.id),
+          (his.id, b, hers.id),
+        ]) {
+          expect(Notes(ben).mayMoveAttachment(from, hash, to), isFalse);
+          expect(
+            () => Notes(ben).moveAttachment(from, hash, to),
+            throwsStateError,
+          );
+        }
+        expect(() => Notes(ben).noteOfAttachment(hers.id, a), throwsStateError);
+        expect(ben.entriesAfter(mark), isEmpty, reason: 'nothing written');
+
+        expect(ann.fileAddedBy(his.id, b)?.name, 'Ben');
+        notes.moveAttachment(his.id, b, hers.id);
+        expect(ann.fileAddedBy(hers.id, b), isNull);
+        syncAll(ben, ann);
+        expect(Notes(ben).byId(his.id)!.attachments, isEmpty);
+        expect(
+          [for (final f in Notes(ben).byId(hers.id)!.attachments) f.hash],
+          [a, b],
+        );
+        expect(ben.file(b), _b('his'));
+      });
+    },
+  );
+
   test('the local network carries a file as large as a bundle does', () {
     expect(maxBlobBytes, maxBundleBlobBytes);
     expect(maxBlobBytes, maxFileBytes);

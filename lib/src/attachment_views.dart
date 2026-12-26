@@ -15,6 +15,8 @@ import 'file_platform.dart';
 import 'found_marks.dart';
 import 'l10n.dart';
 import 'menu_groups.dart';
+import 'merge_into_screen.dart';
+import 'note_editor_screen.dart' show openNote;
 import 'pack_screen.dart' show packSizeText;
 import 'pdf_viewer.dart';
 import 'spotlight.dart';
@@ -70,17 +72,20 @@ String aloneFileTitle(BuildContext context, Attachment file) =>
 /// [large] draws the name as a card's title, for a Note made from the
 /// file alone. [noteId] names the Note that holds it, so the question
 /// before an app opens says who added it; null for a file held for a
-/// Note not saved yet, which has no menu.
+/// Note not saved yet, which has no menu. [onLeft] runs once its menu took
+/// it off that Note (obf-1404), for a page that does not follow the log.
 class AttachmentRow extends StatelessWidget {
   final Attachment file;
   final bool large;
   final String? noteId;
+  final VoidCallback? onLeft;
 
   const AttachmentRow({
     super.key,
     required this.file,
     this.large = false,
     this.noteId,
+    this.onLeft,
   });
 
   @override
@@ -208,7 +213,7 @@ class AttachmentRow extends StatelessWidget {
     final picked = await showMenuAt(
       context,
       at,
-      attachmentMenu(context, notes, file, noteId),
+      attachmentMenu(context, notes, file, noteId, onLeft: onLeft),
     );
     if (picked == null || !context.mounted) return;
     picked();
@@ -217,18 +222,22 @@ class AttachmentRow extends StatelessWidget {
 
 /// What can be done with [file] of the Note [noteId] (obf-1401), each
 /// entry doing what it says when picked: Open, as a tap on its row does,
-/// Share to an app, and Read text now for a file left to a computer that
-/// this phone may read ([AttachmentReader.mayReadNow], obf-1403), never in
-/// a Legacy space, whose store is not the reader's. [context] is where the
+/// Share to an app, Read text now for a file left to a computer that this
+/// phone may read ([AttachmentReader.mayReadNow], obf-1403), and, where
+/// the file may leave its Note, Move to another Note… and Make a Note of
+/// it (obf-1404), [onLeft] running once it did. Only the first two in a
+/// Legacy space, whose store is not the reader's. [context] is where the
 /// menu opens from.
 List<PopupMenuEntry<VoidCallback>> attachmentMenu(
   BuildContext context,
   Notes notes,
   Attachment file,
-  String noteId,
-) {
+  String noteId, {
+  VoidCallback? onLeft,
+}) {
   final t = context.t;
   final reader = AttachmentReaderScope.of(context);
+  final own = reader != null && identical(reader.notes.store, notes.store);
   PopupMenuItem<VoidCallback> item(
     String key,
     IconData icon,
@@ -258,17 +267,137 @@ List<PopupMenuEntry<VoidCallback>> attachmentMenu(
       t.shareToApp,
       () => unawaited(shareAttachment(context, notes, file)),
     ),
-    if (reader != null &&
-        identical(reader.notes.store, notes.store) &&
-        reader.mayReadNow(noteId, file.hash))
+    if (own && reader.mayReadNow(noteId, file.hash))
       item(
         'file-read-now',
         Icons.text_snippet_outlined,
         t.attachmentReadNow,
         () => unawaited(readAttachmentNow(context, noteId, file.hash)),
       ),
+    if (own && _mayLeave(notes, noteId, file.hash)) ...[
+      item(
+        'file-move',
+        Icons.drive_file_move_outline,
+        t.attachmentMoveTo,
+        () => unawaited(
+          moveAttachmentTo(context, notes, file, noteId, onLeft: onLeft),
+        ),
+      ),
+      item(
+        'file-make-note',
+        Icons.note_add_outlined,
+        t.attachmentMakeNote,
+        () =>
+            makeNoteOfAttachment(context, notes, file, noteId, onLeft: onLeft),
+      ),
+    ],
   ]);
 }
+
+/// Whether the file [hash] may leave the Note [noteId] here: it may be
+/// removed, and neither the Note nor the one it is merged into is in the
+/// trash.
+bool _mayLeave(Notes notes, String noteId, String hash) {
+  final note = notes.byId(noteId);
+  if (note == null || note.isTrashed) return false;
+  final into = note.mergedInto;
+  if (into != null && (notes.byId(into)?.isTrashed ?? true)) return false;
+  return notes.mayRemoveAttachment(noteId, hash);
+}
+
+/// Move to another Note… (obf-1404): the Note picked among every one that
+/// may take [file] of the Note [noteId] ([Notes.mayMoveAttachment]) gets
+/// it, and the top says so with Open. Nothing picked, nothing changes; a
+/// move refused after all is announced.
+Future<void> moveAttachmentTo(
+  BuildContext context,
+  Notes notes,
+  Attachment file,
+  String noteId, {
+  VoidCallback? onLeft,
+}) async {
+  final t = context.t;
+  final announcements = AnnouncementsScope.of(context);
+  final navigator = Navigator.of(context);
+  final intoId = await navigator.push(
+    MaterialPageRoute<String>(
+      builder: (_) => MergeIntoScreen(
+        notes: notes,
+        places: Places(notes.store),
+        noteId: noteId,
+        takes: (id) => notes.mayMoveAttachment(noteId, file.hash, id),
+        title: t.attachmentMoveTo,
+      ),
+    ),
+  );
+  if (intoId == null) return;
+  // Its title before the file is in it: one of files alone goes by them.
+  final into = notes.byId(intoId);
+  final title = into == null ? '' : noteText(t, into).split('\n').first.trim();
+  try {
+    notes.moveAttachment(noteId, file.hash, intoId);
+  } on Object catch (e) {
+    _announceNotMoved(t, announcements, navigator, 'move: $e');
+    return;
+  }
+  onLeft?.call();
+  announcements?.offer(
+    t.attachmentMoved(title),
+    t.splitOpen,
+    () => _openById(navigator, notes, intoId),
+  );
+}
+
+/// Make a Note of it (obf-1404): a new Note where the Note [noteId] lies
+/// takes [file] ([Notes.noteOfAttachment]), and the top says so with Open,
+/// as for a part split off. Refused, it is announced.
+void makeNoteOfAttachment(
+  BuildContext context,
+  Notes notes,
+  Attachment file,
+  String noteId, {
+  VoidCallback? onLeft,
+}) {
+  final t = context.t;
+  final announcements = AnnouncementsScope.of(context);
+  final navigator = Navigator.of(context);
+  final String made;
+  try {
+    made = notes.noteOfAttachment(noteId, file.hash);
+  } on Object catch (e) {
+    _announceNotMoved(t, announcements, navigator, 'make a Note: $e');
+    return;
+  }
+  onLeft?.call();
+  announcements?.offer(
+    t.splitDone,
+    t.splitOpen,
+    () => _openById(navigator, notes, made),
+  );
+}
+
+/// Opens the Note [id], unless it went meanwhile.
+void _openById(NavigatorState navigator, Notes notes, String id) {
+  final note = notes.byId(id);
+  if (note == null || note.isTrashed || note.isMerged) return;
+  if (!navigator.mounted) return;
+  unawaited(openNote(navigator.context, notes, Places(notes.store), note));
+}
+
+void _announceNotMoved(
+  AppLocalizations t,
+  Announcements? announcements,
+  NavigatorState navigator,
+  String details,
+) => announceFailureWith(
+  announcements,
+  navigator,
+  t.attachmentNotMoved,
+  title: t.attachmentNotMovedTitle,
+  cause: t.attachmentNotMovedCause,
+  fix: t.nothingLostFix,
+  details: details,
+);
 
 /// Under [file], while a computer is to read it and has not
 /// ([Attachment.computer]), [read] false: that its text follows from the

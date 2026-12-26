@@ -14,6 +14,7 @@ import 'package:oldbrainfix/src/attachment_views.dart';
 import 'package:oldbrainfix/src/capture_screen.dart';
 import 'package:oldbrainfix/src/file_platform.dart';
 import 'package:oldbrainfix/src/l10n.dart';
+import 'package:oldbrainfix/src/merge_into_screen.dart';
 import 'package:oldbrainfix/src/note_card.dart';
 import 'package:oldbrainfix/src/note_editor_screen.dart';
 import 'package:oldbrainfix/src/photo_platform.dart';
@@ -644,6 +645,16 @@ void main() {
             ? contains(const ValueKey('file-read-now'))
             : isNot(contains(const ValueKey('file-read-now'))),
       );
+      // Nor does a file leave its Note there (obf-1404).
+      expect(menu.map((entry) => entry.key), [
+        const ValueKey('file-open'),
+        const ValueKey('file-share'),
+        if (offered) ...[
+          const ValueKey('file-read-now'),
+          const ValueKey('file-move'),
+          const ValueKey('file-make-note'),
+        ],
+      ]);
     }
   });
 
@@ -673,6 +684,98 @@ void main() {
     expect(files.read.where((r) => r == 'pages'), hasLength(1));
     expect(notes.byId(id)!.text, 'Novel\n\n${block('By the computer')}');
     expect(reader.readsNow(id, hash), isFalse);
+  });
+
+  /// A Note [text] in [place] holding Plan.zip.
+  ({String id, String hash}) withPlan(String text, {String? place}) {
+    final note = notes.capture(
+      text,
+      place: place,
+      files: [NewFile(name: 'Plan.zip', bytes: bytesOf('plan'))],
+    );
+    return (id: note.id, hash: note.attachments.single.hash);
+  }
+
+  Finder inPicker(Finder finder) =>
+      find.descendant(of: find.byType(MergeIntoScreen), matching: finder);
+
+  testWidgets('Move to another Note… offers every other Note, of any Kind, '
+      'and puts the file on the one picked (obf-1404)', (tester) async {
+    final (:id, :hash) = withPlan('Trip');
+    final flat = notes.capture('Flat').id;
+    final packing = notes.capture('Packing').id;
+    Checklists(store).make(packing);
+    await allNotes(tester);
+    await tap(tester, key('file-menu:$hash'));
+    await tap(tester, find.text('Move to another Note…'));
+    expect(
+      tester
+          .widgetList<NoteCard>(inPicker(find.byType(NoteCard)))
+          .map((card) => card.note.id),
+      unorderedEquals([flat, packing]),
+    );
+    expect(inPicker(find.text('Move to another Note…')), findsOneWidget);
+
+    await tap(
+      tester,
+      inPicker(find.textContaining('Flat', findRichText: true)).first,
+    );
+    expect(find.byType(MergeIntoScreen), findsNothing);
+    expect(notes.byId(id)!.attachments, isEmpty);
+    expect(notes.byId(flat)!.attachments.single.name, 'Plan.zip');
+    expect(notes.fileBytes(hash), bytesOf('plan'));
+    expect(announcements.visible, 'Moved to “Flat”');
+    expect(announcements.visibleOffer, 'Open');
+  });
+
+  testWidgets('a Note picked that went to the trash meanwhile takes no '
+      'file, said at the top (obf-1404)', (tester) async {
+    final (:id, :hash) = withPlan('Trip');
+    final flat = notes.capture('Flat').id;
+    await allNotes(tester);
+    await tap(tester, key('file-menu:$hash'));
+    await tap(tester, key('file-move'));
+    notes.trash(flat);
+    await tester.pumpAndSettle();
+    await tap(
+      tester,
+      inPicker(find.textContaining('Flat', findRichText: true)).first,
+    );
+    expect(announcements.visible, 'An Attachment was not moved.');
+    expect(notes.byId(id)!.attachments.single.hash, hash);
+    expect(notes.byId(flat)!.attachments, isEmpty);
+  });
+
+  testWidgets('Make a Note of it in the editor makes a Note in the same '
+      'Area holding the file, whose row goes, and Open opens it '
+      '(obf-1404)', (tester) async {
+    final home = Places(store).addArea('Home').id;
+    final (:id, :hash) = withPlan('Trip', place: home);
+    await allNotes(tester);
+    await tester.longPress(find.text('Trip').first);
+    await tester.pumpAndSettle();
+    expect(find.byType(NoteEditorScreen), findsOneWidget);
+    await revealInEditor(tester, key('file-menu:$hash'));
+    await tap(tester, key('file-menu:$hash'));
+    await tap(tester, find.text('Make a Note of it'));
+
+    final made = notes.all().singleWhere((note) => note.id != id);
+    expect(made.place, home);
+    expect(made.text, isEmpty);
+    expect(made.attachments.single.hash, hash);
+    expect(notes.byId(id)!.attachments, isEmpty);
+    expect(notes.byId(id)!.text, 'Trip');
+    expect(key('file:$hash'), findsNothing);
+    expect(announcements.visible, 'Moved to its own Note');
+
+    announcements.visibleAction?.call();
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .widget<NoteEditorScreen>(find.byType(NoteEditorScreen).last)
+          .noteId,
+      made.id,
+    );
   });
 
   testWidgets('an app (.apk) asks before it opens, once, and Cancel '

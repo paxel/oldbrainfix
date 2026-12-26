@@ -128,7 +128,7 @@ use oldbrainfix_core::{
 use crate::about_view;
 use crate::account_view::{self, AccountAction, AccountShown, TransactionForm};
 use crate::activity_icon;
-use crate::add_to_note::{self, NoteAsk, NotePicker};
+use crate::add_to_note::{self, Adding, NoteAsk, NotePicker};
 use crate::ai_view::{self, AiAction, Client, ReviewShown};
 use crate::alerts::{AgendaWanted, CATCH_UP_KEY, CHANGES_KEY, Event, NUDGE_KEY, OccurrenceWanted};
 use crate::all_routines_view::{self, AllRoutinesAction};
@@ -291,6 +291,16 @@ struct MadeHidden {
 #[derive(Debug, Clone)]
 struct SplitOffer {
     made: String,
+    shown_since: Option<f64>,
+}
+
+/// What the top says after an Attachment left its Note by its menu
+/// (obf-1404), with Open: the Note `note` that holds it now, and since
+/// when the top says so, once it does.
+#[derive(Debug, Clone)]
+struct FileOffer {
+    said: String,
+    note: String,
     shown_since: Option<f64>,
 }
 
@@ -989,7 +999,7 @@ type DialogFound = oldbrainfix_core::Result<Vec<note_tree::Listed>>;
 /// given a Relation to (obf-1237).
 enum DialogOffer {
     Merge(Vec<String>),
-    AddTo(Vec<String>),
+    AddTo(Adding),
     Relate(String),
 }
 
@@ -1411,11 +1421,13 @@ struct UpdateNotice {
 
 /// What File into… files (#272): these Notes; and what Add to Note…
 /// adds (#308), also the question and answer at this place of the Ask
-/// panel (#316).
+/// panel (#316), and what Move to another Note… moves (obf-1404), the
+/// Attachment `hash` of the Note or Section `note`.
 #[derive(Debug, Clone, PartialEq)]
 enum Filing {
     Notes(Vec<String>),
     Answer(usize),
+    File { note: String, hash: String },
 }
 
 /// A dialog over the window.
@@ -2327,6 +2339,14 @@ enum Action {
     /// Saves a copy of the Attachment with this hash of the Note with
     /// this id where the user says (obf-1401).
     SaveAttachment(String, String),
+    /// Asks for the Note the Attachment with this hash of the Note or
+    /// Section with this id moves to (obf-1404).
+    AskMoveAttachment(String, String),
+    /// Makes a Note of the Attachment with this hash of the Note or
+    /// Section with this id (obf-1404).
+    NoteOfAttachment(String, String),
+    /// Open at the top after either: the Note that holds it now.
+    FileOfferOpen,
     /// Marks the Note or Area with this id Hidden from AI (`true`), where
     /// it may be marked, or takes the mark off (#267, ADR 0049).
     HideFromAi(String, bool),
@@ -3467,6 +3487,9 @@ pub struct App {
     /// The offer after Split to own Note (obf-1236), "Moved to its own
     /// Note" with Open and Undo, at the top for [`MADE_HIDDEN_LASTS`].
     split_offer: Option<SplitOffer>,
+    /// The offer after an Attachment moved or became a Note (obf-1404),
+    /// at the top as long.
+    file_offer: Option<FileOffer>,
     /// The section of the Settings an app link opened them at (#261),
     /// scrolled to for the frames it is kept, while the dialog finds its
     /// size.
@@ -4246,6 +4269,7 @@ impl App {
             notice_dialog: None,
             made_hidden: None,
             split_offer: None,
+            file_offer: None,
             settings_section: None,
             settings_query: String::new(),
             settings_find: false,
@@ -9265,7 +9289,7 @@ impl App {
             }
             Some(Dialog::AddToNote { picker, .. }) => (
                 picker.query().to_string(),
-                DialogOffer::AddTo(picker.adding().to_vec()),
+                DialogOffer::AddTo(picker.adding().clone()),
             ),
             Some(Dialog::Relate { note, query, .. }) => {
                 (query.clone(), DialogOffer::Relate(note.clone()))
@@ -9776,7 +9800,8 @@ impl App {
             }
             AskAsked::AddToNote(at) => {
                 if self.ask.exchanges.get(at).is_some() {
-                    let picker = NotePicker::read(&self.store, &self.t, &[])?;
+                    let none = Adding::Notes(Vec::new());
+                    let picker = NotePicker::read(&self.store, &self.t, none)?;
                     self.dialog = Some(Dialog::AddToNote {
                         adding: Filing::Answer(at),
                         picker: Box::new(picker),
@@ -12197,7 +12222,7 @@ impl App {
                 }
             }
             Action::AskAddToNote(ids) => {
-                let picker = NotePicker::read(&self.store, &self.t, &ids)?;
+                let picker = NotePicker::read(&self.store, &self.t, Adding::Notes(ids.clone()))?;
                 self.dialog = Some(Dialog::AddToNote {
                     adding: Filing::Notes(ids),
                     picker: Box::new(picker),
@@ -12397,6 +12422,24 @@ impl App {
             Action::ClosePhoto => self.viewer = None,
             Action::PhotoOut(hash, out) => self.photo_out(&hash, out),
             Action::SaveAttachment(note, hash) => self.save_attachment(&note, &hash),
+            Action::AskMoveAttachment(note, hash) => {
+                self.save_text()?;
+                let file = Adding::File {
+                    note: note.clone(),
+                    hash: hash.clone(),
+                };
+                let picker = NotePicker::read(&self.store, &self.t, file)?;
+                self.dialog = Some(Dialog::AddToNote {
+                    adding: Filing::File { note, hash },
+                    picker: Box::new(picker),
+                });
+            }
+            Action::NoteOfAttachment(note, hash) => self.note_of_attachment(&note, &hash)?,
+            Action::FileOfferOpen => {
+                if let Some(offer) = self.file_offer.take() {
+                    self.act(Action::FollowLink(AppLink::Note(offer.note)))?;
+                }
+            }
             Action::OpenTable(opening) => self.open_table(opening)?,
             // Copied says nothing (UI laws).
             Action::CopyTable(copy) => self.put_copy(copy.markdown, Some(&copy.html)),
@@ -17166,6 +17209,63 @@ impl App {
         }
     }
 
+    /// Moves the Attachment `hash` of the Note or Section `note` to the
+    /// Note `into` picked in Move to another Note… (obf-1404); the top
+    /// says so with Open, or that it was not moved.
+    fn move_attachment(
+        &mut self,
+        note: &str,
+        hash: &str,
+        into: &str,
+    ) -> oldbrainfix_core::Result<()> {
+        let notes = Notes::new(&self.store);
+        // Its title before the file is in it: a Note without words goes
+        // by its files.
+        let title = row_title(&self.t, notes.by_id(into)?.as_ref());
+        let said = self
+            .t
+            .attachment_moved(title.lines().next().unwrap_or_default());
+        let done = notes.move_attachment(note, hash, into);
+        self.file_left(done.map(|()| into.to_string()), said, hash);
+        Ok(())
+    }
+
+    /// Makes a Note of the Attachment `hash` of the Note or Section `note`
+    /// (obf-1404), what is typed kept first; the top says so with Open, as
+    /// after Split to own Note.
+    fn note_of_attachment(&mut self, note: &str, hash: &str) -> oldbrainfix_core::Result<()> {
+        self.save_text()?;
+        let made = Notes::new(&self.store).note_of_attachment(note, hash);
+        self.file_left(made, self.t.split_done().to_string(), hash);
+        Ok(())
+    }
+
+    /// After the Attachment `hash` went to the Note `done` names: `said` at
+    /// the top with Open, and the file read there; or that it was not
+    /// moved, such as after a sync changed one of the Notes.
+    fn file_left(&mut self, done: oldbrainfix_core::Result<String>, said: String, hash: &str) {
+        let t = self.t;
+        // The latest is what the top says.
+        self.split_offer = None;
+        self.file_offer = None;
+        match done {
+            Ok(note) => {
+                self.file_offer = Some(FileOffer {
+                    said,
+                    note,
+                    shown_since: None,
+                });
+                self.kick();
+            }
+            Err(e) => self.announce_failure(
+                t.attachment_not_moved(),
+                t.attachment_not_moved_title(),
+                (t.attachment_not_moved_cause(), t.nothing_lost_fix()),
+                format!("move file {hash}: {e}"),
+            ),
+        }
+    }
+
     /// The Notes the Notes `merging` can be merged into that the core's
     /// search finds for `query` ([`merge_candidates`]).
     fn merge_candidates(
@@ -18199,6 +18299,7 @@ impl App {
             text: stored,
             made: made.id.clone(),
         });
+        self.file_offer = None;
         self.split_offer = Some(SplitOffer {
             made: made.id,
             shown_since: None,
@@ -20855,6 +20956,23 @@ impl App {
                         }
                     });
                 });
+        } else if let Some(said) = self.file_offer_shows(ui) {
+            // An Attachment moved or made a Note (obf-1404): a click on
+            // it opens the Note that holds it now.
+            let t = self.t;
+            egui::Panel::top("announcement")
+                .frame(Frame::NONE.inner_margin(Margin::same(12)).fill(tones.card))
+                .show(ui, |ui| {
+                    let colour = ui.visuals().text_color();
+                    ui.horizontal(|ui| {
+                        let text = RichText::new(said).color(colour);
+                        let said = ui.add(egui::Label::new(text).sense(egui::Sense::click()));
+                        let open = crate::alt_keys::strong_button(ui, t.split_open(), colour);
+                        if said.clicked() || open.clicked() {
+                            actions.push(Action::FileOfferOpen);
+                        }
+                    });
+                });
         } else if self.made_hidden_shows(ui) {
             // A Note made that the filter hides, back in its list
             // (obf-1070), before what waits; the click shows it.
@@ -21095,6 +21213,22 @@ impl App {
         }
         ui.ctx().request_repaint_after_secs(left as f32);
         true
+    }
+
+    /// What the top says after an Attachment left its Note (obf-1404),
+    /// for [`MADE_HIDDEN_LASTS`] from when it first showed, after which it
+    /// goes by itself.
+    fn file_offer_shows(&mut self, ui: &Ui) -> Option<String> {
+        let offer = self.file_offer.as_mut()?;
+        let now = ui.input(|i| i.time);
+        let since = *offer.shown_since.get_or_insert(now);
+        let left = MADE_HIDDEN_LASTS - (now - since);
+        if left <= 0.0 {
+            self.file_offer = None;
+            return None;
+        }
+        ui.ctx().request_repaint_after_secs(left as f32);
+        Some(offer.said.clone())
     }
 
     /// Whether "Made, hidden by the filter" shows at the top (obf-1070):
@@ -21426,7 +21560,7 @@ impl App {
                 Some(note) => self.store.area_of(note)?,
                 None => None,
             },
-            Filing::Answer(_) => None,
+            Filing::Answer(_) | Filing::File { .. } => None,
         };
         let picker =
             FileIntoPicker::read(&self.store, &self.t, &self.view.areas)?.opened(area.as_deref());
@@ -21439,8 +21573,9 @@ impl App {
 
     /// Does what Add to Note… asked (#308): the Notes found again for
     /// what is typed, or the Note picked, kept as added to last, gets the
-    /// Ask panel's answer as a Section, or has the Notes from the card
-    /// merged into it, as Merge into… merges them.
+    /// Ask panel's answer as a Section, has the Notes from the card
+    /// merged into it, as Merge into… merges them, or takes the
+    /// Attachment to move (obf-1404).
     fn add_to_note_picked(&mut self, asked: NoteAsk) -> oldbrainfix_core::Result<()> {
         let into = match asked {
             // Searched once typing stops where the search has a thread
@@ -21472,6 +21607,13 @@ impl App {
             }) => {
                 add_to_note::picked(&self.store, &into)?;
                 self.answer_into_note(at, &into)?;
+            }
+            Some(Dialog::AddToNote {
+                adding: Filing::File { note, hash },
+                ..
+            }) => {
+                add_to_note::picked(&self.store, &into)?;
+                self.move_attachment(&note, &hash, &into)?;
             }
             other => self.dialog = other,
         }
@@ -26764,6 +26906,7 @@ impl App {
                     let heading = match adding {
                         Filing::Notes(_) => t.merge_into(),
                         Filing::Answer(_) => t.add_to_note(),
+                        Filing::File { .. } => t.attachment_move_to(),
                     };
                     title(ui, heading);
                     if let Some(asked) = picker.show(ui, (&t, tones)) {
@@ -34949,7 +35092,8 @@ fn editor_media(
     }
     // Its files after them (#267).
     let file_offers = |hash: &str| offering.offers(id, hash, Made::File);
-    match attachment_view::editor_files(ui, t, media.files, id, &file_offers) {
+    let leaves = |hash: &str| may_leave(store, id, hash);
+    match attachment_view::editor_files(ui, t, media.files, id, &file_offers, &leaves) {
         Some(attachment_view::Asked::Act(hash, act)) => {
             actions.push(file_action(act, id.to_string(), hash));
         }
@@ -34965,7 +35109,29 @@ fn file_action(act: FileAct, of: String, hash: String) -> Action {
     match act {
         FileAct::Open => Action::OpenAttachment(of, hash),
         FileAct::SaveAs => Action::SaveAttachment(of, hash),
+        FileAct::MoveTo => Action::AskMoveAttachment(of, hash),
+        FileAct::MakeNote => Action::NoteOfAttachment(of, hash),
     }
+}
+
+/// Whether the Attachment `hash` may leave the Note or Section `of` here
+/// (obf-1404), as the phone decides: this Device may remove it, neither
+/// the Note nor the one it is merged into is in the trash, and the store
+/// is no Legacy space. No where that cannot be read.
+fn may_leave(store: &Store, of: &str, hash: &str) -> bool {
+    let notes = Notes::new(store);
+    let read = || -> oldbrainfix_core::Result<bool> {
+        let Some(note) = notes.by_id(of)?.filter(|n| !n.is_trashed()) else {
+            return Ok(false);
+        };
+        if let Some(into) = &note.merged_into
+            && notes.by_id(into)?.is_none_or(|n| n.is_trashed())
+        {
+            return Ok(false);
+        }
+        Ok(!store.is_legacy_space()? && notes.may_remove_attachment(of, hash)?)
+    };
+    read().unwrap_or(false)
 }
 
 /// What a card needs to show its photos and recordings.
@@ -39105,7 +39271,8 @@ fn note_card(
             file_more = Some(at.more);
         }
         let id = Id::unique(("card file", &of, &file.hash));
-        if let Some(act) = attachment_view::row_clicks(ui, t, &file, at, id) {
+        let leaves = || may_leave(store, &of, &file.hash);
+        if let Some(act) = attachment_view::row_clicks(ui, t, &file, at, id, &leaves) {
             attachment = Some(file_action(act, of, file.hash));
         }
     }

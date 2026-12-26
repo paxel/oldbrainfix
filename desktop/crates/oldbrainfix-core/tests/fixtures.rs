@@ -6976,7 +6976,22 @@ fn write_attachments(store: &Store) -> Built {
         ],
     )?;
     notes.set_attachment_pages(&mail.id, &mail.attachments[0].hash, 3)?;
-    notes.set_attachment_pages(&mail.id, &mail.attachments[1].hash, 11)?;
+    let terms = &mail.attachments[1].hash;
+    notes.set_attachment_pages(&mail.id, terms, 11)?;
+    notes.move_attachment(&mail.id, terms, &bills.id)?;
+    notes.move_attachment(&bills.id, &xlsx, &letter.id)?;
+    let one = |text: &str, name: &'static str, bytes: &'static [u8]| {
+        notes.capture_with_files(text, None, None, &[], &[], &[file(name, "", bytes, None)])
+    };
+    let again = one("Boxes again", "again.csv", b"box;room")?;
+    notes.move_attachment(&again.id, &again.attachments[0].hash, &target.id)?;
+    notes.note_of_attachment(&lease.id, &md)?;
+    let ticket = one("Ticket", "ticket.txt", b"Seat 12")?;
+    notes.merge(&ticket.id, &lease.id)?;
+    notes.note_of_attachment(&ticket.id, &ticket.attachments[0].hash)?;
+    let secret = one("Secret", "secret.txt", b"Not for AI")?;
+    store.set_hidden_from_ai(&secret.id, true)?;
+    notes.note_of_attachment(&secret.id, &secret.attachments[0].hash)?;
     Ok(())
 }
 

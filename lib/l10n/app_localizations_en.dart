@@ -10704,7 +10704,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get spotAttachmentMenu =>
-      'The ⋮ of an attached file hands a copy of that file out of its Note.';
+      'The ⋮ of an attached file hands out a copy or moves it to another Note.';
 
   @override
   String get attachmentReadNow => 'Read text now';
@@ -10728,4 +10728,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get attachmentReadingNow => 'Reading the text…';
+
+  @override
+  String get attachmentNotMoved => 'An Attachment was not moved.';
+
+  @override
+  String get attachmentNotMovedTitle => 'Attachment not moved';
+
+  @override
+  String get attachmentNotMovedCause =>
+      'The Attachment or one of the Notes was changed meanwhile.';
 }

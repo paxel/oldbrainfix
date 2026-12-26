@@ -5,7 +5,8 @@
 //! system's program; its Attachment Text is read in the background, a
 //! PDF page by page with its scans through the OCR, into the Note's text
 //! (obf-1234), read again into one more block, and the file removed on
-//! its own, asked once. Driven headless by egui_kittest with a fake OCR
+//! its own, asked once; its row's menu moves it to another Note or makes
+//! a Note of it (obf-1404). Driven headless by egui_kittest with a fake OCR
 //! and a fake opener.
 
 // A test may unwrap, expect, panic and index, its helpers too (#229).
@@ -33,7 +34,7 @@ use egui::{Key, Modifiers};
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
 use oldbrainfix_core::extracted_text::HEADER;
-use oldbrainfix_core::{NewFile, Note, Notes, SigningKey, Store, parse_time};
+use oldbrainfix_core::{NewFile, Note, Notes, Places, Routines, SigningKey, Store, parse_time};
 use oldbrainfix_gui::enrich::{Engine, Enricher, Kind};
 use oldbrainfix_gui::{App, Page, Selection};
 
@@ -681,6 +682,9 @@ fn a_files_text_is_read_again_into_one_more_block_of_the_notes_text() -> TestRes
 /// The entries of a file's menu, in their order (obf-1401).
 const ENTRIES: [&str; 2] = ["Open", "Save as…"];
 
+/// Those after them where the file may leave its Note (obf-1404).
+const LEAVING: [&str; 2] = ["Move to another Note…", "Make a Note of it"];
+
 /// The Note `text` with the text file "milk.txt" holding "Milk".
 fn with_milk(store: &Store, text: &str) -> Result<Note, Box<dyn std::error::Error>> {
     let file = NewFile {
@@ -911,4 +915,184 @@ impl egui::DroppedFile for Dropped {
     fn bytes(&self) -> Result<Vec<u8>, String> {
         std::fs::read(&self.0).map_err(|e| e.to_string())
     }
+}
+
+/// The names of the files the Note `id` holds.
+fn files_of(store: &Store, id: &str) -> Result<Vec<String>, Box<dyn std::error::Error>> {
+    let note = Notes::new(store).by_id(id)?.ok_or("the Note")?;
+    Ok(note.attachments.into_iter().map(|a| a.name).collect())
+}
+
+/// Clicks Open in the line at the top, as the split's tests find it.
+fn open_at_the_top(harness: &mut Harness<'_, App>) -> TestResult {
+    harness
+        .query_all_by_role_and_label(Role::Button, "Open")
+        .last()
+        .ok_or("Open at the top")?
+        .click();
+    harness.run();
+    Ok(())
+}
+
+/// Clicks the last `label` drawn, the picker's row while it is open.
+fn click_last(harness: &mut Harness<'_, App>, label: &str) -> TestResult {
+    harness
+        .query_all_by_label(label)
+        .last()
+        .ok_or_else(|| format!("no {label:?}"))?
+        .click();
+    harness.run();
+    Ok(())
+}
+
+#[test]
+fn move_to_another_note_in_a_files_menu_puts_it_on_the_note_picked() -> TestResult {
+    let store = store()?;
+    let plumber = Notes::new(&store).capture("Plumber", None, None)?;
+    let shopping = with_milk(&store, "Shopping")?;
+    let opened = Opened::default();
+    let mut harness = window(store.clone(), Vec::new(), &opened);
+    let count = |harness: &Harness<'_, App>, label| harness.query_all_by_label(label).count();
+    let (sources, others) = (count(&harness, "Shopping"), count(&harness, "Plumber"));
+    open_file_menu(&mut harness, true)?;
+    for entry in LEAVING {
+        assert!(shows(&harness, entry), "{entry}");
+    }
+    pick(&mut harness, "Move to another Note…");
+    harness.run_steps(8);
+    // The picker lists every Note but the file's own.
+    assert_eq!(count(&harness, "Shopping"), sources);
+    assert_eq!(count(&harness, "Plumber"), others + 1);
+    assert_eq!(files_of(&store, &shopping.id)?, ["milk.txt"]);
+
+    click_last(&mut harness, "Plumber")?;
+    assert_eq!(files_of(&store, &plumber.id)?, ["milk.txt"]);
+    assert!(files_of(&store, &shopping.id)?.is_empty());
+    assert!(!shows(&harness, "Move to another Note…"));
+    // Said at the top, whose Open shows the Note it went to.
+    assert!(shows(&harness, "Moved to “Plumber”"));
+    open_at_the_top(&mut harness)?;
+    assert!(field_holds(&harness, "Plumber"));
+    assert!(!shows(&harness, "Moved to “Plumber”"));
+    Ok(())
+}
+
+#[test]
+fn a_file_whose_note_went_meanwhile_stays_and_is_announced() -> TestResult {
+    let store = store()?;
+    let plumber = Notes::new(&store).capture("Plumber", None, None)?;
+    let shopping = with_milk(&store, "Shopping")?;
+    let opened = Opened::default();
+    let mut harness = window(store.clone(), Vec::new(), &opened);
+    open_file_menu(&mut harness, true)?;
+    pick(&mut harness, "Move to another Note…");
+    harness.run_steps(8);
+    // A sync puts the Note in the trash while the picker shows.
+    Routines::new(&store).trash_note(&plumber.id)?;
+    click_last(&mut harness, "Plumber")?;
+    assert_eq!(
+        harness.state().notice(),
+        Some("An Attachment was not moved.")
+    );
+    assert_eq!(files_of(&store, &shopping.id)?, ["milk.txt"]);
+    assert!(files_of(&store, &plumber.id)?.is_empty());
+    Ok(())
+}
+
+#[test]
+fn a_file_moved_is_read_in_its_new_note() -> TestResult {
+    let store = store()?;
+    let notes = Notes::new(&store);
+    let plumber = notes.capture("Plumber", None, None)?;
+    let shopping = with_milk(&store, "Shopping")?;
+    let reader = Enricher::spawn(
+        store.clone(),
+        Kind::AttachmentTexts,
+        Box::new(FakeOcr),
+        Box::new(|| {}),
+    );
+    let holds = |id: &str| {
+        let note = notes.by_id(id).ok().flatten();
+        note.is_some_and(|n| n.text.contains(&format!("{HEADER}\nMilk")))
+    };
+    let opened = Opened::default();
+    let mut harness = window(store.clone(), Vec::new(), &opened);
+    // The reader starts with the window.
+    harness.state_mut().set_attachment_reader(Some(reader));
+    assert!(eventually(|| holds(&shopping.id)));
+    harness.run_steps(4);
+    open_file_menu(&mut harness, true)?;
+    pick(&mut harness, "Move to another Note…");
+    harness.run_steps(8);
+    click_last(&mut harness, "Plumber")?;
+    assert!(eventually(|| holds(&plumber.id)));
+    // What was read out of it before stays where it was.
+    assert!(holds(&shopping.id));
+    Ok(())
+}
+
+#[test]
+fn make_a_note_of_it_files_a_new_note_with_the_file_beside_its_note() -> TestResult {
+    let store = store()?;
+    let area = Places::new(&store).add_area("Household")?;
+    let shopping = with_milk(&store, "Shopping")?;
+    Notes::new(&store).file(&shopping.id, &area.id)?;
+    let opened = Opened::default();
+    let mut harness = window(store.clone(), Vec::new(), &opened);
+    // From the Note dialog, whose row goes with the file.
+    harness.state_mut().select_note(&shopping.id);
+    harness.run();
+    open_file_menu(&mut harness, false)?;
+    pick(&mut harness, "Make a Note of it");
+    let made = notes(&store)?
+        .into_iter()
+        .find(|n| n.id != shopping.id)
+        .ok_or("the Note made")?;
+    assert_eq!(made.place.as_deref(), Some(area.id.as_str()));
+    assert_eq!(made.text, "");
+    assert_eq!(files_of(&store, &made.id)?, ["milk.txt"]);
+    assert!(files_of(&store, &shopping.id)?.is_empty());
+    assert!(!shows(&harness, "Remove Attachment"));
+    // Its Note stays open, and the top's Open shows the one made.
+    assert!(field_holds(&harness, "Shopping"));
+    assert!(shows(&harness, "Moved to its own Note"));
+    open_at_the_top(&mut harness)?;
+    assert!(!field_holds(&harness, "Shopping"));
+    assert!(shows(&harness, "Remove Attachment"));
+    assert!(!shows(&harness, "Moved to its own Note"));
+    Ok(())
+}
+
+#[test]
+fn a_file_in_a_legacy_space_only_opens_and_saves() -> TestResult {
+    let store = store()?;
+    let note = with_milk(&store, "Shopping")?;
+    store.set_local_setting(oldbrainfix_core::store::LEGACY_SPACE_KEY, "yes")?;
+    let mut app = App::for_legacy_space(store, "en", "Ann");
+    let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("opened");
+    app.set_photo_opener(dir, Box::new(|_| Ok(())));
+    let mut harness = Harness::builder()
+        .with_accessibility_check(false)
+        .with_size(egui::vec2(1280.0, 900.0))
+        .build_ui_state(
+            |ui, app: &mut App| {
+                App::install(ui.ctx());
+                app.show(ui);
+            },
+            app,
+        );
+    harness.run();
+    // On the card, and in the Note dialog.
+    for in_dialog in [false, true] {
+        if in_dialog {
+            harness.state_mut().select_note(&note.id);
+            harness.run();
+        }
+        open_file_menu(&mut harness, true)?;
+        for entry in LEAVING {
+            assert!(!shows(&harness, entry), "{entry}");
+        }
+        pick(&mut harness, "Open");
+    }
+    Ok(())
 }

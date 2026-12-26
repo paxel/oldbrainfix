@@ -10817,7 +10817,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get spotAttachmentMenu =>
-      'Das ⋮ eines Anhangs gibt eine Kopie der Datei aus ihrer Notiz heraus.';
+      'Das ⋮ eines Anhangs gibt eine Kopie heraus oder verschiebt ihn in eine andere Notiz.';
 
   @override
   String get attachmentReadNow => 'Text jetzt lesen';
@@ -10841,4 +10841,14 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get attachmentReadingNow => 'Der Text wird gelesen …';
+
+  @override
+  String get attachmentNotMoved => 'Ein Anhang wurde nicht verschoben.';
+
+  @override
+  String get attachmentNotMovedTitle => 'Anhang nicht verschoben';
+
+  @override
+  String get attachmentNotMovedCause =>
+      'Der Anhang oder eine der Notizen wurde inzwischen geändert.';
 }

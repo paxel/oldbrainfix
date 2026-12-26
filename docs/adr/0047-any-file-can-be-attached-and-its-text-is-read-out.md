@@ -90,6 +90,14 @@ Amended by obf-1235 (Q30, Q31): the text of a `.docx`, an `.odt` and a PDF is fo
 
 Into a formatted Note the text goes as written (`ExtractedText.markdownBlock`, `extracted_text::markdown_block`). Into a plain or a code Note it goes as written too when it uses a format, and as it reads (`Markdown.plain`) when it uses none, so a document without formats shows no `\`. The Note editor on both apps then offers one tap "Show as formatted text" while the Note's text is plain and a block read out into it uses a format (`ExtractedText.offersFormatting`, `extracted_text::offers_formatting`); it makes the text formatted as the format bar does, the text kept as written (ADR 0033). The old `.doc` stays without text. The fixture `file_texts.json` holds the documents, the blocks and the offers.
 
+## A file moves to another Note or gets a Note of its own (obf-1404)
+
+Amended by obf-1404: `Notes.moveAttachment` / `Notes::move_attachment` moves a file to another Note, and `noteOfAttachment` / `note_of_attachment` makes a Note of it, filed where its Note lies (for a Section's file, the Note the Section belongs to). Both write in one batch the field `file:<hash>` on the Note that takes the file, as it reads on the first (name, type, size, `pages`, `computer`), and then null on the Note that lets it go, so the bytes always have a Note (ADR 0020). A Note that holds the same file already keeps its own field.
+
+- The text read out stays in the first Note, and the file waits to be read in the second as one just attached. The header of a block names no file and nothing marks its end, and the user may have written after it or changed it, so which words came from a file cannot be told. Moved back to a Note it was read in, a file is not read again, as its `fileText:` there is still null.
+- This Device must be allowed to change both Notes (ADR 0013), neither may be in the trash, and a file is moved to a Note in the lists, not to a Section. Hidden from AI and a Shared Area do not meet, as for a Merge; a Note made of a file carries the Hidden from AI mark of the Note it came from, as one split off does.
+- Who added the file (`fileAddedBy`) is not carried over: the Note that takes it names whoever moved it.
+
 ## A blob kind for a Routine's sound (obf-1258)
 
 Amended by obf-1258 (ADR 0086): `sound` joins `photo`, `audio` and `file` as a blob kind, named by the field `sound:<hash>` on a Routine rather than a Note, the bytes of a sound of one's own its Ring rings with. Everything above that is generic over the blob kinds, the local network, the shared folder, bundles, Backups, area offers, blocks and the letting go, carries it alike, and Backups take their kinds from the same list (`Sync.blobKinds`, `BLOB_KINDS`).
