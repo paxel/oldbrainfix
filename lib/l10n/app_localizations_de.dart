@@ -8927,6 +8927,12 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
+  String get secretShow => 'Eingabe anzeigen';
+
+  @override
+  String get secretHide => 'Eingabe verbergen';
+
+  @override
   String get importPasswordsReading => 'Die Passwörter werden gelesen …';
 
   @override

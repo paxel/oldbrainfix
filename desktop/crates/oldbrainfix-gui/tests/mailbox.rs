@@ -362,6 +362,29 @@ fn pop3_moves_the_port_and_imap_may_delete_what_it_fetched() -> TestResult {
 }
 
 #[test]
+fn the_eye_shows_the_password_typed_and_hides_it_again() -> TestResult {
+    let t = L10n::new("en");
+    let mut app = App::new(mem()?, "en");
+    app.open_mailbox();
+    let mut harness = window(app);
+    harness.run();
+    type_into(
+        &mut harness,
+        (Role::PasswordInput, t.mailbox_password()),
+        SECRET,
+    )?;
+    harness.run();
+    assert!(!anywhere(&harness, SECRET));
+    press(&mut harness, t.secret_show())?;
+    harness.run();
+    assert!(anywhere(&harness, SECRET));
+    press(&mut harness, t.secret_hide())?;
+    harness.run();
+    assert!(!anywhere(&harness, SECRET));
+    Ok(())
+}
+
+#[test]
 fn save_refused_says_so_and_keeps_nothing() -> TestResult {
     let t = L10n::new("en");
     let store = mem()?;

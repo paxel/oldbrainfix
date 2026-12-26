@@ -8831,6 +8831,12 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get secretShow => 'Show what is typed';
+
+  @override
+  String get secretHide => 'Hide what is typed';
+
+  @override
   String get importPasswordsReading => 'Reading the passwords…';
 
   @override

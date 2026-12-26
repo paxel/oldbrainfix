@@ -2359,6 +2359,8 @@
   "mailProblemLogin": "Der Server hat Benutzernamen oder Passwort abgelehnt.",
   "mailProblemServer": "Der Server hat einen Befehl abgelehnt.",
   "mailServerSaid": "Der Server meldet: {said}",
+  "secretShow": "Eingabe anzeigen",
+  "secretHide": "Eingabe verbergen",
   "importPasswordsReading": "Die Passwörter werden gelesen …",
   "importPasswordsSkipped": "{count, plural, =1{1 Zeile wurde übersprungen:} other{{count} Zeilen wurden übersprungen:}}",
   "importPasswordsSkippedDetails": "Kein Passwort und keine Adresse: {noSecret}\nKein Zugang, etwa eine Notiz: {notLogin}",

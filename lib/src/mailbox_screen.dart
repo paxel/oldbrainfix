@@ -10,6 +10,7 @@ import 'look.dart';
 import 'mail_fetch.dart';
 import 'page_bar.dart';
 import 'schedule_text.dart';
+import 'secret_field.dart';
 import 'system_bars.dart';
 import 'tap_mark.dart';
 
@@ -212,22 +213,34 @@ class _MailboxScreenState extends State<MailboxScreen> {
     String? helper,
     TextInputType? keyboard,
     bool obscure = false,
-  }) => TextField(
-    key: ValueKey(key),
-    controller: controller,
-    keyboardType: keyboard,
-    obscureText: obscure,
-    autocorrect: false,
-    enableSuggestions: false,
-    onChanged: (_) => _typed(),
-    decoration: InputDecoration(
+  }) {
+    final decoration = InputDecoration(
       labelText: label,
       hintText: hint,
       helperText: helper,
       helperMaxLines: 4,
       border: const OutlineInputBorder(),
-    ),
-  );
+    );
+    // A hidden one has the eye that shows it (obf-1398).
+    if (obscure) {
+      return SecretField(
+        name: key,
+        controller: controller,
+        keyboardType: keyboard,
+        onChanged: (_) => _typed(),
+        decoration: decoration,
+      );
+    }
+    return TextField(
+      key: ValueKey(key),
+      controller: controller,
+      keyboardType: keyboard,
+      autocorrect: false,
+      enableSuggestions: false,
+      onChanged: (_) => _typed(),
+      decoration: decoration,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {

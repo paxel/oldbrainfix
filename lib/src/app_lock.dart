@@ -5,6 +5,7 @@ import '../l10n/app_localizations.dart';
 import 'l10n.dart';
 import 'lock_platform.dart';
 import 'schedule_text.dart';
+import 'secret_field.dart';
 
 /// The names of the routes that show while the app is locked: Capture
 /// never needs unlocking, and neither does the full-screen alarm.
@@ -252,7 +253,8 @@ class _PinDialogState extends State<_PinDialog> {
   }
 }
 
-/// A field for a PIN: digits only, hidden, with the number keyboard.
+/// A field for a PIN: digits only, hidden until its eye shows them
+/// (obf-1398), with the number keyboard.
 class PinField extends StatelessWidget {
   final TextEditingController controller;
   final String label;
@@ -270,10 +272,9 @@ class PinField extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) => TextField(
+  Widget build(BuildContext context) => SecretField(
     controller: controller,
     autofocus: autofocus,
-    obscureText: true,
     keyboardType: TextInputType.number,
     maxLength: PinHash.maxLength,
     textInputAction: TextInputAction.done,

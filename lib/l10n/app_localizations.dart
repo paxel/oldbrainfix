@@ -14204,6 +14204,18 @@ abstract class AppLocalizations {
   /// **'The server says: {said}'**
   String mailServerSaid(String said);
 
+  /// Tooltip of the eye at the end of a field that hides what is typed: a password, a passphrase, a PIN, an API key (obf-1398). Shared with the desktop.
+  ///
+  /// In en, this message translates to:
+  /// **'Show what is typed'**
+  String get secretShow;
+
+  /// Tooltip of the eye of secretShow while the field shows what is typed (obf-1398). Shared with the desktop.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide what is typed'**
+  String get secretHide;
+
   /// Subtitle of 'importPasswords' while the picked file is read and imported. Shared with the desktop.
   ///
   /// In en, this message translates to:

@@ -15,6 +15,7 @@ use egui::{Id, RichText, Ui};
 use oldbrainfix_core::{MailAfterFetch, MailFetchSummary, MailProblem, MailProtocol, MailboxSetup};
 
 use crate::app::name_field;
+use crate::covered;
 use crate::l10n::L10n;
 use crate::mail_fetch::Fetched;
 use crate::theme::{self, Tones};
@@ -187,17 +188,12 @@ pub fn page(
                     form.pick_protocol(picked);
                 }
                 let host = (t.mailbox_host(), Some(t.mailbox_host_hint()));
-                field(ui, ("host", host), &mut form.host, false);
-                field(
-                    ui,
-                    ("port", (t.mailbox_port(), None)),
-                    &mut form.port,
-                    false,
-                );
+                field(ui, ("host", host), &mut form.host);
+                field(ui, ("port", (t.mailbox_port(), None)), &mut form.port);
                 let username = (t.mailbox_username(), None);
-                field(ui, ("username", username), &mut form.username, false);
+                field(ui, ("username", username), &mut form.username);
                 let password = (t.mailbox_password(), None);
-                field(ui, ("password", password), &mut form.password, true);
+                secret_field(ui, t, ("password", password), &mut form.password);
                 // That one is kept, never what it is.
                 let said = if form.kept {
                     t.mailbox_password_kept()
@@ -330,19 +326,12 @@ pub fn problem_sentence(t: &L10n, problem: MailProblem) -> &'static str {
 }
 
 /// One field of the page: its label over it with a `hint` in it where
-/// there is one, `name` its id; a `secret` one masks what is typed, to a
-/// screen reader too.
-fn field(
-    ui: &mut Ui,
-    (name, (label, hint)): (&str, (&str, Option<&str>)),
-    value: &mut String,
-    secret: bool,
-) {
+/// there is one, `name` its id.
+fn field(ui: &mut Ui, (name, (label, hint)): (&str, (&str, Option<&str>)), value: &mut String) {
     let text = ui.visuals().text_color();
     ui.label(RichText::new(label).color(text));
     let mut edit = theme::field(ui, value)
         .id(Id::unique(("mailbox", name)))
-        .password(secret)
         .text_color(text)
         .desired_width(ui.available_width());
     if let Some(hint) = hint {
@@ -350,6 +339,31 @@ fn field(
     }
     let edit = ui.add(edit);
     name_field(ui, &edit, label);
+}
+
+/// A [`field`] that masks what is typed, to a screen reader too, until
+/// the eye beside it shows it (obf-1398).
+fn secret_field(
+    ui: &mut Ui,
+    t: &L10n,
+    (name, (label, _)): (&str, (&str, Option<&str>)),
+    value: &mut String,
+) {
+    let text = ui.visuals().text_color();
+    ui.label(RichText::new(label).color(text));
+    let key = covered::secret_key(ui, ("mailbox", name));
+    let open = covered::secret_shown(ui.ctx(), key);
+    ui.horizontal(|ui| {
+        let edit = ui.add(
+            theme::field(ui, value)
+                .id(Id::unique(("mailbox", name)))
+                .password(!open)
+                .text_color(text)
+                .desired_width(ui.available_width() - covered::EYE_ROOM),
+        );
+        name_field(ui, &edit, label);
+        covered::eye(ui, t, key, open);
+    });
 }
 
 /// A card of the page, as the page Running's.
