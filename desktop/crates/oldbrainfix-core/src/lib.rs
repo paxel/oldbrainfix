@@ -30,6 +30,7 @@ pub mod blocks;
 pub mod box_keys;
 pub mod boxes;
 pub mod bundle;
+pub mod calendar_files;
 pub mod cards;
 pub mod changes_nudges;
 pub mod checklists;

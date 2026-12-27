@@ -54,7 +54,7 @@ use std::collections::{BTreeMap, HashSet};
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
 
-const SCENARIOS: [&str; 53] = [
+const SCENARIOS: [&str; 54] = [
     "account-categories",
     "account-statements",
     "accounts",
@@ -63,6 +63,7 @@ const SCENARIOS: [&str; 53] = [
     "area-order-shown",
     "attachments",
     "boxes",
+    "calendar-files",
     "checklist-agenda",
     "checklist-routines",
     "checklists",
@@ -325,6 +326,32 @@ fn attachment_json(a: &Attachment) -> Value {
     })
 }
 
+/// What a Note hands to another app in the shape of the generator's
+/// `_share`: its attached files (obf-1402) only when it has any.
+fn share_json(share: &oldbrainfix_core::share::NoteShare) -> Value {
+    let mut out = json!({
+        "html": share.html,
+        "photos": share.photos,
+        "recordings": share.recordings,
+        "text": share.text,
+    });
+    if let Some(all) = out.as_object_mut()
+        && !share.attachments.is_empty()
+    {
+        all.insert(
+            "attachments".into(),
+            json!(
+                share
+                    .attachments
+                    .iter()
+                    .map(attachment_json)
+                    .collect::<Vec<_>>()
+            ),
+        );
+    }
+    out
+}
+
 /// A Capture Context in the shape of the generator's `_context`.
 fn context_json(context: &CaptureContext) -> Value {
     json!({
@@ -492,15 +519,7 @@ fn read(store: &Store) -> Result<Value, Box<dyn std::error::Error>> {
     let mut shares = serde_json::Map::new();
     for note in all.iter().chain(trashed.iter()) {
         let share = oldbrainfix_core::share::note_share(note, &notes.sections(&note.id)?, dart_iso);
-        shares.insert(
-            note.id.clone(),
-            json!({
-                "html": share.html,
-                "photos": share.photos,
-                "recordings": share.recordings,
-                "text": share.text,
-            }),
-        );
+        shares.insert(note.id.clone(), share_json(&share));
     }
     let ids = |list: &[Note]| list.iter().map(|n| n.id.clone()).collect::<Vec<_>>();
     let mut searched = serde_json::Map::new();
@@ -674,6 +693,7 @@ fn attached_files_wait_are_found_and_go_in_a_pack_as_the_dart_core_has_them() ->
     let actual = json!({
         "unreadPhone": blobs_json(&notes.unread_attachments(false)?),
         "unreadComputer": blobs_json(&notes.unread_attachments(true)?),
+        "uncountedPdfs": blobs_json(&notes.uncounted_pdfs()?),
         "search": search,
         "missing": store.missing_blobs()?,
         "tree": pack_items(&pack.tree()),
@@ -4240,6 +4260,96 @@ fn bank_statements_read_and_import_as_the_dart_core_has_them() -> TestResult {
     Ok(())
 }
 
+/// Writes the generator's `calendar-files` scenario (obf-1407) into
+/// `store`, its files read from the fixture, and reads what its
+/// `_calendarFiles` reads, as `calendar_files.json` holds it.
+fn calendar_files_reads(store: &Store) -> Result<Value, Box<dyn std::error::Error>> {
+    use oldbrainfix_core::calendar_files::{CalendarFiles, is_calendar_file};
+    let dir = fixtures().join("calendar-files").join("inputs");
+    let notes = Notes::new(store);
+    let routines = Routines::new(store);
+    let files = CalendarFiles::new(store);
+    let work = Places::new(store).add_area("Work")?.id;
+    let trip = notes.capture("Trip", Some(&work), None)?.id;
+    let later = notes.capture("Later", None, None)?.id;
+    let daily = schedule(
+        Day::new(2026, 1, 1),
+        &[at(8, 0)?, at(20, 0)?],
+        Some("FREQ=DAILY"),
+    )?;
+    routines.create("Pills", &daily)?;
+    let mut steps: Vec<Value> = Vec::new();
+    let mut step = |file: &str, note: &str| -> Result<Vec<String>, Box<dyn std::error::Error>> {
+        let bytes = std::fs::read(dir.join(file))?;
+        let events = files.read(&bytes, &berlin)?;
+        let made = files.import_into(note, &bytes, &berlin)?;
+        let events = events.map(|events| {
+            events
+                .iter()
+                .map(|e| {
+                    json!({
+                        "rule": e.rule.as_ref().map(Recurrence::format),
+                        "skip": e.skip.map(|s| s.name()),
+                        "start": e.start.map(|s| s.key()),
+                        "text": e.text,
+                        "title": e.title,
+                        "uid": e.uid,
+                        "zone": e.zone,
+                    })
+                })
+                .collect::<Vec<Value>>()
+        });
+        steps.push(json!({
+            "entries": store.all_entries()?.len(),
+            "events": events,
+            "file": file,
+            "made": made,
+        }));
+        Ok(made)
+    };
+    step("google.ics", &trip)?;
+    step("google.ics", &trip)?;
+    let made = step("outlook.ics", &later)?;
+    routines.trash_note(made.first().ok_or("the dentist")?)?;
+    step("outlook.ics", &later)?;
+    step("own.ics", &trip)?;
+    step("no-calendar.ics", &trip)?;
+    let told: Vec<bool> = [
+        ("Trip.ICS", "application/octet-stream"),
+        ("invite", "Text/Calendar; method=REQUEST"),
+        ("ics", "application/octet-stream"),
+        ("trip.ics.pdf", "application/pdf"),
+    ]
+    .iter()
+    .map(|(name, media_type)| is_calendar_file(name, media_type))
+    .collect();
+    Ok(json!({ "calendarFiles": told, "steps": steps }))
+}
+
+/// The generator's `calendar-files` scenario (obf-1407).
+fn write_calendar_files(store: &Store) -> Built {
+    calendar_files_reads(store)?;
+    Ok(())
+}
+
+#[test]
+fn calendar_files_read_and_import_as_the_dart_core_has_them() -> TestResult {
+    let expected = read_json(
+        &fixtures()
+            .join("calendar-files")
+            .join("calendar_files.json"),
+    )?;
+    let ours = calendar_files_reads(&writer_store()?)?;
+    let steps = ours["steps"].as_array().ok_or("steps")?;
+    let theirs = expected["steps"].as_array().ok_or("steps")?;
+    assert_eq!(steps.len(), theirs.len());
+    for (ours, theirs) in steps.iter().zip(theirs) {
+        assert_eq!(ours, theirs);
+    }
+    assert_eq!(ours, expected);
+    Ok(())
+}
+
 /// The generator's `accounts` scenario (obf-1245).
 fn write_accounts(store: &Store) -> Built {
     accounts_reads(store)?;
@@ -6944,6 +7054,35 @@ fn write_attachments(store: &Store) -> Built {
         )),
         None,
     )?;
+    let mail = notes.capture_with_files(
+        "Your invoice",
+        None,
+        None,
+        &[],
+        &[],
+        &[
+            file("Invoice.pdf", "application/pdf", b"%PDF-1.4 Invoice", None),
+            file("Terms.pdf", "application/pdf", b"%PDF-1.4 Terms", None),
+            file("Report.pdf", "application/pdf", b"%PDF-1.4 Report", None),
+        ],
+    )?;
+    notes.set_attachment_pages(&mail.id, &mail.attachments[0].hash, 3)?;
+    let terms = &mail.attachments[1].hash;
+    notes.set_attachment_pages(&mail.id, terms, 11)?;
+    notes.move_attachment(&mail.id, terms, &bills.id)?;
+    notes.move_attachment(&bills.id, &xlsx, &letter.id)?;
+    let one = |text: &str, name: &'static str, bytes: &'static [u8]| {
+        notes.capture_with_files(text, None, None, &[], &[], &[file(name, "", bytes, None)])
+    };
+    let again = one("Boxes again", "again.csv", b"box;room")?;
+    notes.move_attachment(&again.id, &again.attachments[0].hash, &target.id)?;
+    notes.note_of_attachment(&lease.id, &md)?;
+    let ticket = one("Ticket", "ticket.txt", b"Seat 12")?;
+    notes.merge(&ticket.id, &lease.id)?;
+    notes.note_of_attachment(&ticket.id, &ticket.attachments[0].hash)?;
+    let secret = one("Secret", "secret.txt", b"Not for AI")?;
+    store.set_hidden_from_ai(&secret.id, true)?;
+    notes.note_of_attachment(&secret.id, &secret.attachments[0].hash)?;
     Ok(())
 }
 
@@ -7014,7 +7153,7 @@ fn photos_and_recordings_are_kept_as_the_dart_core_keeps_them() -> TestResult {
 
 #[test]
 fn every_scenario_written_here_is_the_dart_cores_log_byte_for_byte() -> TestResult {
-    let writers: [(&str, Writer); 53] = [
+    let writers: [(&str, Writer); 54] = [
         ("account-categories", write_account_categories),
         ("account-statements", write_account_statements),
         ("accounts", write_accounts),
@@ -7023,6 +7162,7 @@ fn every_scenario_written_here_is_the_dart_cores_log_byte_for_byte() -> TestResu
         ("area-order-shown", write_area_order_shown),
         ("attachments", write_attachments),
         ("boxes", write_boxes),
+        ("calendar-files", write_calendar_files),
         ("checklist-agenda", write_checklist_agenda),
         ("checklist-routines", write_checklist_routines),
         ("checklists", write_checklists),
@@ -17048,15 +17188,7 @@ fn logins_go_out_as_the_dart_core_exports_them() -> TestResult {
                 Some(text) => share::login_share(&note, text, &sections, date),
                 None => share::note_share(&note, &sections, date),
             };
-            shares.insert(
-                name.into(),
-                json!({
-                    "html": shared.html,
-                    "photos": shared.photos,
-                    "recordings": shared.recordings,
-                    "text": shared.text,
-                }),
-            );
+            shares.insert(name.into(), share_json(&shared));
             let record = ada
                 .axt_record_with(id, secrets)?
                 .map(|(t, v)| json!({"type": t, "value": axt_json(&v)}));

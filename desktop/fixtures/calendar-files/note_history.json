@@ -1,0 +1,214 @@
+{
+  "notes": [
+    {
+      "id": "note:00000000000000000000000000000002",
+      "history": [
+        {
+          "at": "2026-01-01T10:00:03.000Z",
+          "entity": "note:00000000000000000000000000000002",
+          "kind": "filed",
+          "before": null,
+          "after": "area:00000000000000000000000000000001",
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-01T10:00:03.000Z",
+          "entity": "note:00000000000000000000000000000002",
+          "kind": "captured",
+          "before": null,
+          "after": "Trip",
+          "format": "plain",
+          "by": null,
+          "mayUse": false
+        }
+      ]
+    },
+    {
+      "id": "note:00000000000000000000000000000003",
+      "history": [
+        {
+          "at": "2026-01-01T10:00:08.000Z",
+          "entity": "note:00000000000000000000000000000003",
+          "kind": "captured",
+          "before": null,
+          "after": "Later",
+          "format": "plain",
+          "by": null,
+          "mayUse": false
+        }
+      ]
+    },
+    {
+      "id": "note:00000000000000000000000000000004",
+      "history": [
+        {
+          "at": "2026-01-01T10:00:12.000Z",
+          "entity": "note:00000000000000000000000000000004",
+          "kind": "captured",
+          "before": null,
+          "after": "Pills",
+          "format": "plain",
+          "by": null,
+          "mayUse": false
+        }
+      ]
+    },
+    {
+      "id": "note:ics-1108e4f688e82596eb538c657b2f2e9c",
+      "history": [
+        {
+          "at": "2026-01-01T10:00:24.000Z",
+          "entity": "note:ics-1108e4f688e82596eb538c657b2f2e9c",
+          "kind": "filed",
+          "before": null,
+          "after": "area:00000000000000000000000000000001",
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-01T10:00:24.000Z",
+          "entity": "note:ics-1108e4f688e82596eb538c657b2f2e9c",
+          "kind": "captured",
+          "before": null,
+          "after": "Flight",
+          "format": "plain",
+          "by": null,
+          "mayUse": false
+        }
+      ]
+    },
+    {
+      "id": "note:ics-7b31241002b00b19fe809a05c4161d2d",
+      "history": [
+        {
+          "at": "2026-01-01T10:00:24.000Z",
+          "entity": "note:ics-7b31241002b00b19fe809a05c4161d2d",
+          "kind": "filed",
+          "before": null,
+          "after": "area:00000000000000000000000000000001",
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-01T10:00:24.000Z",
+          "entity": "note:ics-7b31241002b00b19fe809a05c4161d2d",
+          "kind": "captured",
+          "before": null,
+          "after": "Birthday of Ben",
+          "format": "plain",
+          "by": null,
+          "mayUse": false
+        }
+      ]
+    },
+    {
+      "id": "note:ics-9b238960ca126d496802bb889fb08fee",
+      "history": [
+        {
+          "at": "2026-01-01T10:01:00.000Z",
+          "entity": "note:ics-9b238960ca126d496802bb889fb08fee",
+          "kind": "captured",
+          "before": null,
+          "after": "No id",
+          "format": "plain",
+          "by": null,
+          "mayUse": false
+        }
+      ]
+    },
+    {
+      "id": "note:ics-acdf66d4ddc04f7cca2786dd1fbae581",
+      "history": [
+        {
+          "at": "2026-01-01T10:01:21.000Z",
+          "entity": "note:ics-acdf66d4ddc04f7cca2786dd1fbae581",
+          "kind": "trashed",
+          "before": null,
+          "after": null,
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-01T10:01:00.000Z",
+          "entity": "note:ics-acdf66d4ddc04f7cca2786dd1fbae581",
+          "kind": "captured",
+          "before": null,
+          "after": "Zahnarzt Dr. Mü",
+          "format": "plain",
+          "by": null,
+          "mayUse": false
+        }
+      ]
+    },
+    {
+      "id": "note:ics-b65f8e4c331039b552fe4fe5c7b3d7d4",
+      "history": [
+        {
+          "at": "2026-01-01T10:00:24.000Z",
+          "entity": "note:ics-b65f8e4c331039b552fe4fe5c7b3d7d4",
+          "kind": "filed",
+          "before": null,
+          "after": "area:00000000000000000000000000000001",
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-01T10:00:24.000Z",
+          "entity": "note:ics-b65f8e4c331039b552fe4fe5c7b3d7d4",
+          "kind": "captured",
+          "before": null,
+          "after": "Stand-up\nRoom 4, second floor\nBring the notes; and the coffee\nfrom C:\\coffee, the blue one ☐ milk",
+          "format": "plain",
+          "by": null,
+          "mayUse": false
+        }
+      ]
+    },
+    {
+      "id": "note:ics-c2d9fe2157eb5badfb12381a52a8d667",
+      "history": [
+        {
+          "at": "2026-01-01T10:01:37.000Z",
+          "entity": "note:ics-c2d9fe2157eb5badfb12381a52a8d667",
+          "kind": "filed",
+          "before": null,
+          "after": "area:00000000000000000000000000000001",
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-01T10:01:37.000Z",
+          "entity": "note:ics-c2d9fe2157eb5badfb12381a52a8d667",
+          "kind": "captured",
+          "before": null,
+          "after": "Party\nBring cake; and tea",
+          "format": "plain",
+          "by": null,
+          "mayUse": false
+        }
+      ]
+    },
+    {
+      "id": "note:ics-ed9247da570b084ffaf31076e095c257",
+      "history": [
+        {
+          "at": "2026-01-01T10:01:25.000Z",
+          "entity": "note:ics-ed9247da570b084ffaf31076e095c257",
+          "kind": "captured",
+          "before": null,
+          "after": "Zahnarzt Dr. Mü",
+          "format": "plain",
+          "by": null,
+          "mayUse": false
+        }
+      ]
+    }
+  ]
+}

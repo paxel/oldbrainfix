@@ -131,6 +131,24 @@ pub fn toggle_secret(ctx: &Context, key: Id) {
     toggle(ctx, key, 0);
 }
 
+/// The room a field leaves beside it for its [`eye`].
+pub const EYE_ROOM: f32 = 32.0;
+
+/// The eye beside a field that hides what is typed (obf-1398), as a
+/// Login's password has it: a click shows what the field at `key`
+/// holds, the next hides it again. `open` is [`secret_shown`], asked
+/// before the field was drawn.
+pub fn eye(ui: &mut Ui, t: &crate::l10n::L10n, key: Id, open: bool) {
+    let (icon, said) = match open {
+        true => (crate::icons::HIDE_SECRET, t.secret_hide()),
+        false => (crate::icons::SHOW_SECRET, t.secret_show()),
+    };
+    let text = ui.visuals().text_color();
+    if crate::app::icon_button(ui, icon, said, text).clicked() {
+        toggle_secret(ui.ctx(), key);
+    }
+}
+
 /// Uncovers the covered span starting at `start` of the text kept at
 /// `key`, or covers it again.
 pub fn toggle(ctx: &Context, key: Id, start: usize) {

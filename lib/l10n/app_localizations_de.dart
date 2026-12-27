@@ -5468,11 +5468,11 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get shareNotWrittenCause =>
-      'Die Fotos und Aufnahmen der Notiz konnten zum Teilen nicht geschrieben werden.';
+      'Die Fotos, Aufnahmen und Anhänge der Notiz konnten zum Teilen nicht geschrieben werden.';
 
   @override
   String get shareNothingCause =>
-      'Die Fotos und Aufnahmen der Notiz sind noch nicht auf diesem Gerät.';
+      'Die Fotos, Aufnahmen und Anhänge der Notiz sind noch nicht auf diesem Gerät.';
 
   @override
   String get shareNothingFix =>
@@ -7864,19 +7864,19 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get phoneAskUnreadyFix =>
-      'Richte ihn unter Einstellungen ▸ Fragen ▸ Anbieter ein.';
+      'Richte ihn unter Anbieter, dem Zahnrad oben in Fragen, ein.';
 
   @override
   String get phoneAskUnreadyModel =>
-      'Gib unter Einstellungen ▸ Fragen ▸ Anbieter ein Modell an.';
+      'Gib unter Anbieter, dem Zahnrad oben in Fragen, ein Modell an.';
 
   @override
   String get phoneAskUnreadyKey =>
-      'Gib unter Einstellungen ▸ Fragen ▸ Anbieter den API-Schlüssel ein.';
+      'Gib unter Anbieter, dem Zahnrad oben in Fragen, den API-Schlüssel ein.';
 
   @override
   String get phoneAskUnreadyUrl =>
-      'Nutze unter Einstellungen ▸ Fragen ▸ Anbieter eine https://-Adresse; http:// nur auf diesem Telefon oder im Heimnetz.';
+      'Nutze unter Anbieter, dem Zahnrad oben in Fragen, eine https://-Adresse; http:// nur auf diesem Telefon oder im Heimnetz.';
 
   @override
   String get phoneAskSwitch => 'Fragen (experimentell)';
@@ -8100,7 +8100,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get phoneAskKeyFix =>
-      'Prüfe den API-Schlüssel unter Einstellungen ▸ Fragen ▸ Anbieter.';
+      'Prüfe den API-Schlüssel unter Anbieter, dem Zahnrad oben in Fragen.';
 
   @override
   String phoneAskProviderFailed(String provider) {
@@ -8109,7 +8109,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get phoneAskProviderFix =>
-      'Prüfe den Namen des Modells unter Einstellungen ▸ Fragen ▸ Anbieter, oder frag später noch einmal.';
+      'Prüfe den Namen des Modells unter Anbieter, dem Zahnrad oben in Fragen, oder frag später noch einmal.';
 
   @override
   String phoneAskNoReply(String provider) {
@@ -8118,7 +8118,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get phoneAskNoReplyFix =>
-      'Prüfe das Netz dieses Telefons und die Adresse des Anbieters unter Einstellungen ▸ Fragen ▸ Anbieter, dann frag noch einmal.';
+      'Prüfe das Netz dieses Telefons und die Adresse des Anbieters unter Anbieter, dem Zahnrad oben in Fragen, dann frag noch einmal.';
 
   @override
   String phoneAskUnreadable(String provider) {
@@ -8127,7 +8127,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get phoneAskUnreadableFix =>
-      'Prüfe, ob die Basis-URL unter Einstellungen ▸ Fragen ▸ Anbieter zu einer OpenAI-kompatiblen API führt.';
+      'Prüfe, ob die Basis-URL unter Anbieter, dem Zahnrad oben in Fragen, zu einer OpenAI-kompatiblen API führt.';
 
   @override
   String get phoneAskTooManyRounds =>
@@ -8920,6 +8920,17 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get mailProblemServer => 'Der Server hat einen Befehl abgelehnt.';
+
+  @override
+  String mailServerSaid(String said) {
+    return 'Der Server meldet: $said';
+  }
+
+  @override
+  String get secretShow => 'Eingabe anzeigen';
+
+  @override
+  String get secretHide => 'Eingabe verbergen';
 
   @override
   String get importPasswordsReading => 'Die Passwörter werden gelesen …';
@@ -10762,4 +10773,151 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get spotFinancesAddCard =>
       'Karte hinzufügen… legt eine Zahlungskarte in einem Konto ab, Nummer und Prüfnummer verborgen.';
+
+  @override
+  String attachmentMenu(String name) {
+    return 'Mehr für $name';
+  }
+
+  @override
+  String get attachmentOpen => 'Öffnen';
+
+  @override
+  String get attachmentSaveAs => 'Speichern unter…';
+
+  @override
+  String get attachmentSaveTitle => 'Anhang speichern';
+
+  @override
+  String get attachmentNotShared => 'Ein Anhang wurde nicht geteilt.';
+
+  @override
+  String get attachmentNotSharedTitle => 'Anhang nicht geteilt';
+
+  @override
+  String get attachmentNotWrittenCause =>
+      'Die Datei konnte für die andere App nicht geschrieben werden.';
+
+  @override
+  String get attachmentNoAppCause => 'Keine App hier kann die Datei annehmen.';
+
+  @override
+  String get attachmentNotSaved => 'Ein Anhang wurde nicht gespeichert.';
+
+  @override
+  String get attachmentNotSavedTitle => 'Anhang nicht gespeichert';
+
+  @override
+  String get attachmentNotSavedCause =>
+      'Die Datei konnte dort nicht geschrieben werden.';
+
+  @override
+  String get attachmentNotSavedFix =>
+      'Wähle einen anderen Ordner und speichere erneut; der Anhang selbst ist unverändert.';
+
+  @override
+  String get spotAttachmentMenu =>
+      'Das ⋮ eines Anhangs gibt eine Kopie heraus oder verschiebt ihn in eine andere Notiz.';
+
+  @override
+  String get attachmentReadNow => 'Text jetzt lesen';
+
+  @override
+  String get attachmentMoveTo => 'In andere Notiz verschieben …';
+
+  @override
+  String get attachmentMakeNote => 'Eigene Notiz daraus machen';
+
+  @override
+  String attachmentMoved(String title) {
+    return 'Nach „$title“ verschoben';
+  }
+
+  @override
+  String get attachmentImport => 'Importieren …';
+
+  @override
+  String get attachmentNoText => 'Im Anhang wurde kein Text gefunden.';
+
+  @override
+  String get attachmentReadingNow => 'Der Text wird gelesen …';
+
+  @override
+  String get attachmentNotMoved => 'Ein Anhang wurde nicht verschoben.';
+
+  @override
+  String get attachmentNotMovedTitle => 'Anhang nicht verschoben';
+
+  @override
+  String get attachmentNotMovedCause =>
+      'Der Anhang oder eine der Notizen wurde inzwischen geändert.';
+
+  @override
+  String get attachmentImportPeopleTitle => 'Diese Kontakte importieren?';
+
+  @override
+  String attachmentImportPeople(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Die Datei enthält $count Kontakte. Jeder wird zu einer Person.',
+      one: 'Die Datei enthält 1 Kontakt. Er wird zu einer Person.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get attachmentImportNoPeople => 'Die Datei enthält keinen Kontakt.';
+
+  @override
+  String get attachmentImportEventsTitle => 'Diese Termine importieren?';
+
+  @override
+  String get attachmentImportEventsBecome => 'Jeder wird zu einer Erinnerung.';
+
+  @override
+  String get attachmentImportEventsSkipped => 'Nicht importiert';
+
+  @override
+  String get attachmentImportNoEvents =>
+      'Die Datei enthält keinen Termin, der sich importieren lässt.';
+
+  @override
+  String attachmentImportedEvents(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Erinnerungen angelegt.',
+      one: '1 Erinnerung angelegt.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get calendarSkipCancelled => 'Abgesagt';
+
+  @override
+  String get calendarSkipNoStart => 'Hat kein Datum';
+
+  @override
+  String get calendarSkipNoTitle => 'Hat keinen Titel';
+
+  @override
+  String get calendarSkipRepetition =>
+      'Wiederholt sich auf eine Art, die Old Brain Fix nicht wiederholen kann';
+
+  @override
+  String get calendarSkipPast => 'Ist schon vorbei';
+
+  @override
+  String get calendarSkipAlready => 'Ist schon da';
+
+  @override
+  String calendarEventZone(String zone) {
+    return 'Uhrzeit wie für $zone angegeben, nicht umgerechnet';
+  }
+
+  @override
+  String get calendarNotRead =>
+      'Die Datei ist keine Kalenderdatei, die Old Brain Fix lesen kann.';
 }

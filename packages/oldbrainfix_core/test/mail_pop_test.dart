@@ -196,6 +196,8 @@ void main() {
       ..password = 'other';
     final summary = await fetchMail(ann, trusting());
     expect((summary.taken, summary.problem), (0, MailProblem.login));
+    // The server's own sentence comes along (obf-1399).
+    expect(summary.said, 'wrong');
     expect(pop.inbox, hasLength(1));
   });
 

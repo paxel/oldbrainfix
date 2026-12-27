@@ -19,6 +19,7 @@ import 'l10n.dart';
 import 'legacy_screen.dart';
 import 'look.dart';
 import 'page_bar.dart';
+import 'secret_field.dart';
 import 'system_bars.dart';
 import 'tap_mark.dart';
 
@@ -383,13 +384,10 @@ class _BackupScreenState extends State<BackupScreen> {
   List<Widget> _setUpForm(AppLocalizations t) => [
     Text(t.backupSetUpElsewhere),
     const SizedBox(height: 12),
-    TextField(
-      key: const ValueKey('passphrase'),
+    SecretField(
+      name: 'passphrase',
       controller: _passphrase,
       enabled: !_settingUp,
-      obscureText: true,
-      autocorrect: false,
-      enableSuggestions: false,
       decoration: InputDecoration(
         labelText: t.backupPassphrase,
         helperText: t.backupPassphraseHint,
@@ -399,13 +397,10 @@ class _BackupScreenState extends State<BackupScreen> {
       ),
     ),
     const SizedBox(height: 12),
-    TextField(
-      key: const ValueKey('passphrase-again'),
+    SecretField(
+      name: 'passphrase-again',
       controller: _again,
       enabled: !_settingUp,
-      obscureText: true,
-      autocorrect: false,
-      enableSuggestions: false,
       decoration: InputDecoration(
         labelText: t.backupPassphraseAgain,
         errorText: _againError,

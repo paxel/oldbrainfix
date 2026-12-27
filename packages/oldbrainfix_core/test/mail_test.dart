@@ -102,6 +102,42 @@ class FakeServer implements MailServer {
   Future<void> close() async => calls.add('close');
 }
 
+/// A Mail of [id] holding the PDF "Scan.pdf".
+Uint8List scan(String id) => eml([
+  'From: Ben Example <ben@example.org>',
+  'Subject: Scan',
+  'Date: Mon, 15 Dec 2025 09:30:00 +0100',
+  'Message-ID: <$id>',
+  'Content-Type: multipart/mixed; boundary="b"',
+  '',
+  '--b',
+  'Content-Type: text/plain',
+  '',
+  'See the scan.',
+  '--b',
+  'Content-Type: application/pdf',
+  'Content-Disposition: attachment; filename="Scan.pdf"',
+  'Content-Transfer-Encoding: base64',
+  '',
+  'JVBERi0xLjQK',
+  '--b--',
+]);
+
+/// A calendar file of one event, each line ending CRLF.
+const invitation = [
+  'BEGIN:VCALENDAR',
+  'METHOD:REQUEST',
+  'BEGIN:VEVENT',
+  'UID:dinner@example.org',
+  'DTSTART:20260601T190000',
+  'SUMMARY:Dinner',
+  'END:VEVENT',
+  'END:VCALENDAR',
+];
+
+/// A contact file of one card, each line ending CRLF.
+const contact = ['BEGIN:VCARD', 'VERSION:3.0', 'FN:Ben Example', 'END:VCARD'];
+
 void main() {
   late DateTime Function() clock;
   late Store ann;
@@ -496,6 +532,28 @@ void main() {
     });
   });
 
+  group("a server's answer for the person (obf-1399)", () {
+    test('is one line without control characters', () {
+      expect(
+        mailServerSaid(' [AUTH]\tApplication-specific\r\n password required '),
+        '[AUTH] Application-specific password required',
+      );
+    });
+
+    test('is cut to its length', () {
+      final said = mailServerSaid('x' * (mailSaidLength + 50));
+      expect(said, hasLength(mailSaidLength));
+      expect(said, endsWith('…'));
+    });
+
+    test('is nothing when empty or when it holds the password', () {
+      expect(mailServerSaid(null), isNull);
+      expect(mailServerSaid(' \r\n'), isNull);
+      expect(mailServerSaid('no hunter2 here', password: 'hunter2'), isNull);
+      expect(mailServerSaid('refused', password: ''), 'refused');
+    });
+  });
+
   test('taking without a setup is refused', () {
     expect(
       () => Mail(ann).take(plain('one@x', 'A')),
@@ -659,6 +717,181 @@ void main() {
       expect(summary.taken, 1);
       expect(summary.problem, MailProblem.server);
       expect(server.calls.last, 'close');
+    });
+  });
+
+  group("a Mail's Attachments (obf-1404, obf-1407)", () {
+    setUp(setUpMailbox);
+
+    /// The Note the Mail [raw] became by a fetch.
+    Future<String> fetched(Uint8List raw) async {
+      expect((await fetchMail(ann, FakeServer(ann, {1: raw}))).taken, 1);
+      return Mail.noteIdOf(Mail(ann).setup!.area, read(raw).key);
+    }
+
+    /// The PDF [hash] is on [on] alone, its pages counted there, and
+    /// stays so when the Mail [raw] of [mailNote] is offered again.
+    Future<void> stays(
+      Uint8List raw,
+      String mailNote,
+      String hash,
+      String on,
+    ) async {
+      final notes = Notes(ann);
+      final before = ann.entitiesOfType(NoteKeys.typeNote).length;
+      Future<void> again() async {
+        final server = FakeServer(ann, {2: raw});
+        final summary = await fetchMail(ann, server);
+        expect((summary.taken, summary.held), (0, 1));
+        expect(server.moved, [2]);
+        ann.dropRemovedBlobs();
+        expect(ann.entitiesOfType(NoteKeys.typeNote), hasLength(before));
+        expect(notes.byId(mailNote)!.attachments, isEmpty);
+        expect(notes.byId(on)!.attachments.single.hash, hash);
+        expect(notes.byId(on)!.attachments.single.name, 'Scan.pdf');
+        expect(notes.fileBytes(hash), utf8.encode('%PDF-1.4\n'));
+      }
+
+      await again();
+      // The pass that counts a Mail's PDF (obf-1400).
+      expect(notes.uncountedPdfs(), [(noteId: on, hash: hash)]);
+      expect(notes.setAttachmentPages(mailNote, hash, 3), isFalse);
+      expect(notes.setAttachmentPages(on, hash, 3), isTrue);
+      expect(notes.uncountedPdfs(), isEmpty);
+      await again();
+      expect(notes.byId(on)!.attachments.single.pages, 3);
+    }
+
+    test('a PDF moved to another Note stays there when the Mail comes '
+        'again', () async {
+      final raw = scan('scan@example.org');
+      final note = await fetched(raw);
+      final hash = Notes(ann).byId(note)!.attachments.single.hash;
+      final other = Notes(ann).capture('Papers').id;
+      Notes(ann).moveAttachment(note, hash, other);
+      await stays(raw, note, hash, other);
+    });
+
+    test('a PDF made a Note of its own stays there when the Mail comes '
+        'again', () async {
+      final raw = scan('scan@example.org');
+      final note = await fetched(raw);
+      final hash = Notes(ann).byId(note)!.attachments.single.hash;
+      final made = Notes(ann).noteOfAttachment(note, hash);
+      expect(made, isNot(note));
+      await stays(raw, note, hash, made);
+    });
+
+    /// A Mail with a part of [type] without a file name: attached beside
+    /// its text, or a third form of it beside plain text and HTML. The
+    /// file ends in a line break of its own, before the delimiter's.
+    Uint8List nameless(String type, List<String> file, {required bool form}) =>
+        eml([
+          'From: Ben Example <ben@example.org>',
+          'Subject: Dinner',
+          'Message-ID: <nameless-$form@example.org>',
+          'Content-Type: multipart/${form ? 'alternative' : 'mixed'}; '
+              'boundary="b"',
+          '',
+          '--b',
+          'Content-Type: text/plain; charset=UTF-8',
+          '',
+          'Come to dinner.',
+          if (form) ...[
+            '--b',
+            'Content-Type: text/html; charset=UTF-8',
+            '',
+            '<p>Come to <b>dinner</b>.</p>',
+          ],
+          '--b',
+          'Content-Type: $type',
+          if (!form) 'Content-Disposition: attachment',
+          'Content-Transfer-Encoding: 7bit',
+          '',
+          ...file,
+          '',
+          '--b--',
+        ]);
+
+    test('an invitation without a file name is kept and imports', () async {
+      for (final form in [false, true]) {
+        final note = await fetched(
+          nameless(
+            'text/calendar; charset="UTF-8"; method=REQUEST',
+            invitation,
+            form: form,
+          ),
+        );
+        final shown = Notes(ann).byId(note)!;
+        expect(
+          shown.text,
+          endsWith(form ? 'Come to **dinner**.' : 'Come to dinner.'),
+        );
+        final file = shown.attachments.single;
+        expect((file.name, file.mediaType), ('', 'text/calendar'));
+        expect(CalendarFiles.isCalendarFile(file.name, file.mediaType), isTrue);
+        final bytes = Notes(ann).fileBytes(file.hash)!;
+        expect(
+          utf8.decode(bytes),
+          [for (final line in invitation) '$line\r\n'].join(),
+          reason: 'every line break of its own, none of the delimiter',
+        );
+        final calendars = CalendarFiles(ann);
+        final event = calendars.read(bytes, wallClock: (utc) => utc)!.single;
+        expect(event.title, 'Dinner');
+        expect(event.start!.key, '2026-06-01T19:00');
+        // The second Mail holds the event the first one brought.
+        expect(event.skip, form ? CalendarSkip.already : null);
+        expect(
+          calendars.importInto(note, bytes, wallClock: (utc) => utc),
+          hasLength(form ? 0 : 1),
+        );
+      }
+    });
+
+    test('a contact without a file name is kept with its media type', () async {
+      for (final form in [false, true]) {
+        final note = await fetched(
+          nameless('text/vcard; charset=utf-8', contact, form: form),
+        );
+        final file = Notes(ann).byId(note)!.attachments.single;
+        expect((file.name, file.mediaType), ('', 'text/vcard'));
+        expect(
+          utf8.decode(Notes(ann).fileBytes(file.hash)!),
+          [for (final line in contact) '$line\r\n'].join(),
+        );
+      }
+    });
+
+    test('a part loses the line break of its delimiter alone', () {
+      List<String> filesOf(String encoding) => [
+        for (final f in read(
+          eml([
+            'Subject: Files',
+            'Content-Type: multipart/mixed; boundary="b"',
+            '',
+            for (final ends in [false, true]) ...[
+              '--b',
+              'Content-Type: text/calendar',
+              if (encoding.isNotEmpty) 'Content-Transfer-Encoding: $encoding',
+              '',
+              'x',
+              if (ends) '',
+            ],
+            '--b--',
+          ]),
+        ).files)
+          utf8.decode(f.bytes),
+      ];
+      for (final encoding in [
+        '',
+        '7bit',
+        '8bit',
+        'quoted-printable',
+        'x-own',
+      ]) {
+        expect(filesOf(encoding), ['x', 'x\r\n'], reason: encoding);
+      }
     });
   });
 

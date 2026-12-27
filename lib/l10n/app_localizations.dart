@@ -8525,13 +8525,13 @@ abstract class AppLocalizations {
   /// Why a Note was not shared: its files could not be written.
   ///
   /// In en, this message translates to:
-  /// **'The photos and recordings of the Note could not be written for sharing.'**
+  /// **'The photos, recordings and Attachments of the Note could not be written for sharing.'**
   String get shareNotWrittenCause;
 
   /// Why a Note without words was not shared: none of its photos and recordings has arrived from another Device yet.
   ///
   /// In en, this message translates to:
-  /// **'The Note\'s photos and recordings are not on this Device yet.'**
+  /// **'The Note\'s photos, recordings and Attachments are not on this Device yet.'**
   String get shareNothingCause;
 
   /// The fix for 'shareNothingCause'.
@@ -12515,25 +12515,25 @@ abstract class AppLocalizations {
   /// Fix when the phone's provider is not set up.
   ///
   /// In en, this message translates to:
-  /// **'Set it up under Settings ▸ Ask ▸ Provider.'**
+  /// **'Set it up under Provider, the gear at the top of Ask.'**
   String get phoneAskUnreadyFix;
 
   /// Fix: the phone's provider has no model.
   ///
   /// In en, this message translates to:
-  /// **'Name a model under Settings ▸ Ask ▸ Provider.'**
+  /// **'Name a model under Provider, the gear at the top of Ask.'**
   String get phoneAskUnreadyModel;
 
   /// Fix: the phone's Anthropic provider has no key.
   ///
   /// In en, this message translates to:
-  /// **'Enter the API key under Settings ▸ Ask ▸ Provider.'**
+  /// **'Enter the API key under Provider, the gear at the top of Ask.'**
   String get phoneAskUnreadyKey;
 
   /// Fix: the phone's provider address may not be asked.
   ///
   /// In en, this message translates to:
-  /// **'Use an https:// address under Settings ▸ Ask ▸ Provider; http:// only on this phone or the home network.'**
+  /// **'Use an https:// address under Provider, the gear at the top of Ask; http:// only on this phone or the home network.'**
   String get phoneAskUnreadyUrl;
 
   /// The phone's switch for Ask in Settings, Advanced only (#333); off by default. Ask is the phone's Ask page (phoneAskTitle).
@@ -12923,7 +12923,7 @@ abstract class AppLocalizations {
   /// Fix for a refused key.
   ///
   /// In en, this message translates to:
-  /// **'Check the API key under Settings ▸ Ask ▸ Provider.'**
+  /// **'Check the API key under Provider, the gear at the top of Ask.'**
   String get phoneAskKeyFix;
 
   /// Why a question was not answered.
@@ -12935,7 +12935,7 @@ abstract class AppLocalizations {
   /// Fix for an error of the provider.
   ///
   /// In en, this message translates to:
-  /// **'Check the model\'s name under Settings ▸ Ask ▸ Provider, or ask again later.'**
+  /// **'Check the model\'s name under Provider, the gear at the top of Ask, or ask again later.'**
   String get phoneAskProviderFix;
 
   /// Why a question was not answered.
@@ -12947,7 +12947,7 @@ abstract class AppLocalizations {
   /// Fix for no reply from the provider.
   ///
   /// In en, this message translates to:
-  /// **'Check this phone\'s network and the provider\'s address under Settings ▸ Ask ▸ Provider, then ask again.'**
+  /// **'Check this phone\'s network and the provider\'s address under Provider, the gear at the top of Ask, then ask again.'**
   String get phoneAskNoReplyFix;
 
   /// Why a question was not answered.
@@ -12959,7 +12959,7 @@ abstract class AppLocalizations {
   /// Fix for an unreadable reply.
   ///
   /// In en, this message translates to:
-  /// **'Check that the base URL under Settings ▸ Ask ▸ Provider leads to an OpenAI-compatible API.'**
+  /// **'Check that the base URL under Provider, the gear at the top of Ask, leads to an OpenAI-compatible API.'**
   String get phoneAskUnreadableFix;
 
   /// Why a question was not answered.
@@ -14197,6 +14197,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The server refused a command.'**
   String get mailProblemServer;
+
+  /// Under mailProblemLogin or mailProblemServer on the Mailbox page (obf-1399): the mail server's own answer, as it sent it. Shared with the desktop.
+  ///
+  /// In en, this message translates to:
+  /// **'The server says: {said}'**
+  String mailServerSaid(String said);
+
+  /// Tooltip of the eye at the end of a field that hides what is typed: a password, a passphrase, a PIN, an API key (obf-1398). Shared with the desktop.
+  ///
+  /// In en, this message translates to:
+  /// **'Show what is typed'**
+  String get secretShow;
+
+  /// Tooltip of the eye of secretShow while the field shows what is typed (obf-1398). Shared with the desktop.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide what is typed'**
+  String get secretHide;
 
   /// Subtitle of 'importPasswords' while the picked file is read and imported. Shared with the desktop.
   ///
@@ -16735,6 +16753,240 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Add card… keeps a payment card in an Account, its number and code hidden.'**
   String get spotFinancesAddCard;
+
+  /// Tooltip and screen reader label of the ⋮ at the end of an Attachment's row (obf-1401): opens what can be done with the file.
+  ///
+  /// In en, this message translates to:
+  /// **'More for {name}'**
+  String attachmentMenu(String name);
+
+  /// Entry of an Attachment row's menu (obf-1401): opens the file, as a tap on the row does.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get attachmentOpen;
+
+  /// Entry of an Attachment row's menu on the desktop (obf-1401): saves a copy of the file where the user picks.
+  ///
+  /// In en, this message translates to:
+  /// **'Save as…'**
+  String get attachmentSaveAs;
+
+  /// Title of the desktop's file dialog that saves a copy of an Attachment (obf-1401).
+  ///
+  /// In en, this message translates to:
+  /// **'Save Attachment'**
+  String get attachmentSaveTitle;
+
+  /// Announcement at the top when an attached file could not be shared to another app (obf-1401); its tap gives the reason.
+  ///
+  /// In en, this message translates to:
+  /// **'An Attachment was not shared.'**
+  String get attachmentNotShared;
+
+  /// Title of the details of that announcement.
+  ///
+  /// In en, this message translates to:
+  /// **'Attachment not shared'**
+  String get attachmentNotSharedTitle;
+
+  /// Cause in the details when an Attachment could not be shared because its copy could not be written (obf-1401).
+  ///
+  /// In en, this message translates to:
+  /// **'The file could not be written for the other app.'**
+  String get attachmentNotWrittenCause;
+
+  /// Cause in the details when no app took a shared Attachment (obf-1401).
+  ///
+  /// In en, this message translates to:
+  /// **'No app here can take the file.'**
+  String get attachmentNoAppCause;
+
+  /// Announcement at the top of the desktop when a copy of an attached file could not be saved (obf-1401); its click gives the reason.
+  ///
+  /// In en, this message translates to:
+  /// **'An Attachment was not saved.'**
+  String get attachmentNotSaved;
+
+  /// Title of the details of that announcement.
+  ///
+  /// In en, this message translates to:
+  /// **'Attachment not saved'**
+  String get attachmentNotSavedTitle;
+
+  /// Cause in the details when a copy of an Attachment could not be saved on the desktop (obf-1401).
+  ///
+  /// In en, this message translates to:
+  /// **'The file could not be written there.'**
+  String get attachmentNotSavedCause;
+
+  /// Fix in the details of that announcement.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick another folder and save it again; the Attachment itself is untouched.'**
+  String get attachmentNotSavedFix;
+
+  /// A Spotlight (obf-1043) on the ⋮ of an Attachment's row (obf-1401): one sentence of what it does. At most 15 words.
+  ///
+  /// In en, this message translates to:
+  /// **'The ⋮ of an attached file hands out a copy or moves it to another Note.'**
+  String get spotAttachmentMenu;
+
+  /// Entry in the menu of an Attachment's row on the phone (obf-1403), for a file left to a computer whose text was not read yet: reads its text on this phone now.
+  ///
+  /// In en, this message translates to:
+  /// **'Read text now'**
+  String get attachmentReadNow;
+
+  /// Entry in the menu of an Attachment's row (obf-1404): opens the Note picker and moves this file to the Note picked.
+  ///
+  /// In en, this message translates to:
+  /// **'Move to another Note…'**
+  String get attachmentMoveTo;
+
+  /// Entry in the menu of an Attachment's row (obf-1404): makes a new Note in the same Area holding this file, its text the Note's text.
+  ///
+  /// In en, this message translates to:
+  /// **'Make a Note of it'**
+  String get attachmentMakeNote;
+
+  /// Announcement after an Attachment moved to another Note (obf-1404). {title} is that Note's title.
+  ///
+  /// In en, this message translates to:
+  /// **'Moved to “{title}”'**
+  String attachmentMoved(String title);
+
+  /// Entry in the menu of an Attachment's row for a contact file (obf-1405) or a calendar file (obf-1407): imports what the file holds.
+  ///
+  /// In en, this message translates to:
+  /// **'Import…'**
+  String get attachmentImport;
+
+  /// Announcement at the top after Read text now (obf-1403) read an attached file that holds no text.
+  ///
+  /// In en, this message translates to:
+  /// **'No text was found in the Attachment.'**
+  String get attachmentNoText;
+
+  /// Dimmed line under an Attachment's row on the phone while its text is read because the user asked with Read text now (obf-1403).
+  ///
+  /// In en, this message translates to:
+  /// **'Reading the text…'**
+  String get attachmentReadingNow;
+
+  /// Announcement at the top when Move to another Note… or Make a Note of it (obf-1404) was refused; its tap gives the reason.
+  ///
+  /// In en, this message translates to:
+  /// **'An Attachment was not moved.'**
+  String get attachmentNotMoved;
+
+  /// Title of the details of that announcement.
+  ///
+  /// In en, this message translates to:
+  /// **'Attachment not moved'**
+  String get attachmentNotMovedTitle;
+
+  /// Cause in those details: a Note went to the trash, or the file is no longer there, since the menu opened.
+  ///
+  /// In en, this message translates to:
+  /// **'The Attachment or one of the Notes was changed meanwhile.'**
+  String get attachmentNotMovedCause;
+
+  /// Title of the question asked before a contact file attached to a Note is imported (obf-1405).
+  ///
+  /// In en, this message translates to:
+  /// **'Import these contacts?'**
+  String get attachmentImportPeopleTitle;
+
+  /// Body of the question asked before a contact file attached to a Note is imported (obf-1405). {count} is the number of contacts the file holds.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{The file holds 1 contact. It becomes a Person.} other{The file holds {count} contacts. Each becomes a Person.}}'**
+  String attachmentImportPeople(int count);
+
+  /// Announcement when a contact file attached to a Note holds nothing to import (obf-1405).
+  ///
+  /// In en, this message translates to:
+  /// **'The file holds no contact.'**
+  String get attachmentImportNoPeople;
+
+  /// Title of the preview shown before a calendar file attached to a Note is imported (obf-1407).
+  ///
+  /// In en, this message translates to:
+  /// **'Import these events?'**
+  String get attachmentImportEventsTitle;
+
+  /// Line of the calendar file import's preview over the events that will be imported (obf-1407).
+  ///
+  /// In en, this message translates to:
+  /// **'Each becomes a Reminder.'**
+  String get attachmentImportEventsBecome;
+
+  /// Heading of the calendar file import's preview over the events that are skipped, each with its reason (obf-1407).
+  ///
+  /// In en, this message translates to:
+  /// **'Not imported'**
+  String get attachmentImportEventsSkipped;
+
+  /// Announcement or line when a calendar file attached to a Note holds nothing to import (obf-1407).
+  ///
+  /// In en, this message translates to:
+  /// **'The file holds no event that can be imported.'**
+  String get attachmentImportNoEvents;
+
+  /// Announcement after a calendar file attached to a Note was imported (obf-1407). {count} is the number of Reminders made.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 Reminder made.} other{{count} Reminders made.}}'**
+  String attachmentImportedEvents(int count);
+
+  /// Reason beside an event the calendar file import skips (obf-1407): the event is cancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled'**
+  String get calendarSkipCancelled;
+
+  /// Reason beside an event the calendar file import skips (obf-1407): the event has no start.
+  ///
+  /// In en, this message translates to:
+  /// **'Has no date'**
+  String get calendarSkipNoStart;
+
+  /// Reason beside an event the calendar file import skips (obf-1407): the event has no title.
+  ///
+  /// In en, this message translates to:
+  /// **'Has no title'**
+  String get calendarSkipNoTitle;
+
+  /// Reason beside an event the calendar file import skips (obf-1407): its repetition has no rule in the app, or leaves out single dates.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeats in a way Old Brain Fix cannot repeat'**
+  String get calendarSkipRepetition;
+
+  /// Reason beside an event the calendar file import skips (obf-1407): a one-time event in the past, or a series with no date left.
+  ///
+  /// In en, this message translates to:
+  /// **'Is already over'**
+  String get calendarSkipPast;
+
+  /// Reason beside an event the calendar file import skips (obf-1407): it was imported before, or is the app's own.
+  ///
+  /// In en, this message translates to:
+  /// **'Is already here'**
+  String get calendarSkipAlready;
+
+  /// Line under an event in the calendar file import's preview (obf-1407) whose time is given for a named time zone: the app takes the time as written. {zone} is the zone's name from the file, like Europe/Berlin.
+  ///
+  /// In en, this message translates to:
+  /// **'Time as written for {zone}, not converted'**
+  String calendarEventZone(String zone);
+
+  /// Announcement when a calendar file attached to a Note cannot be read (obf-1407).
+  ///
+  /// In en, this message translates to:
+  /// **'The file is not a calendar file Old Brain Fix can read.'**
+  String get calendarNotRead;
 }
 
 class _AppLocalizationsDelegate

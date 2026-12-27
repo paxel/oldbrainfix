@@ -8,7 +8,8 @@
 //! each is offered, the one picked taking the others in, as Merge into…
 //! does (#273). Notes added go only where they may merge by Kind, and an
 //! Ask answer, a Plain Note, only into a Plain Note (obf-1236). The pick is kept as added to last, added or not, as File
-//! into… keeps its pick.
+//! into… keeps its pick. Move to another Note… of an Attachment
+//! (obf-1404) picks with it too, among every Note that may take the file.
 //!
 //! The Notes found show as a tree of their Areas and Topics that fold
 //! ([`crate::note_tree`], obf-1371).
@@ -19,7 +20,7 @@
 use std::collections::HashSet;
 
 use egui::{Id, Key, RichText, Ui};
-use oldbrainfix_core::{DeviceSettings, Search, Store};
+use oldbrainfix_core::{DeviceSettings, Notes, Search, Store};
 
 use crate::app::{merge_row, merges_into, name_field};
 use crate::design;
@@ -43,12 +44,30 @@ pub enum NoteAsk {
     Close,
 }
 
+/// What the Note picked is to take.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Adding {
+    /// These Notes, none for an Ask answer: a single one is not offered,
+    /// several are (#273).
+    Notes(Vec<String>),
+    /// The Attachment `hash` of the Note or Section `note` (obf-1404).
+    File { note: String, hash: String },
+}
+
+impl Adding {
+    /// The Note whose Area and Topic show open at first.
+    fn source(&self) -> Option<&str> {
+        match self {
+            Adding::Notes(notes) => notes.first().map(String::as_str),
+            Adding::File { note, .. } => Some(note),
+        }
+    }
+}
+
 /// Add to Note… while it shows.
 #[derive(Debug, Clone, PartialEq)]
 pub struct NotePicker {
-    /// The Notes being added, none for an Ask answer: a single one is not
-    /// offered, several are (#273).
-    adding: Vec<String>,
+    adding: Adding,
     /// The Notes added to last that are offered, the latest first.
     recent: Vec<Listed>,
     /// The Notes found for what is typed.
@@ -61,26 +80,21 @@ pub struct NotePicker {
 }
 
 impl NotePicker {
-    /// Add to Note… for the Notes `adding`, none for a capture: every
-    /// Note this Device may add to but a single one being added, and those
-    /// added to last among them.
-    pub fn read(
-        store: &Store,
-        t: &L10n,
-        adding: &[String],
-    ) -> oldbrainfix_core::Result<NotePicker> {
-        let found = offered(store, t, "", adding)?;
+    /// Add to Note… for `adding`: every Note that can take it
+    /// ([`offered`]), and those added to last among them.
+    pub fn read(store: &Store, t: &L10n, adding: Adding) -> oldbrainfix_core::Result<NotePicker> {
+        let found = offered(store, t, "", &adding)?;
         let recent = DeviceSettings::new(store)
             .recently_added_to()?
             .iter()
             .filter_map(|id| found.iter().find(|note| note.id == *id).cloned())
             .collect();
         Ok(NotePicker {
-            adding: adding.to_vec(),
+            open: note_tree::opened(store, adding.source())?,
+            adding,
             recent,
             found,
             query: String::new(),
-            open: note_tree::opened(store, adding.first().map(String::as_str))?,
             focus: true,
         })
     }
@@ -115,8 +129,8 @@ impl NotePicker {
         &self.query
     }
 
-    /// The Notes being added, none for an Ask answer.
-    pub fn adding(&self) -> &[String] {
+    /// What the Note picked is to take.
+    pub fn adding(&self) -> &Adding {
         &self.adding
     }
 
@@ -207,27 +221,30 @@ pub fn picked(store: &Store, id: &str) -> oldbrainfix_core::Result<()> {
 /// by id and the title they show under: those this Device may write in
 /// (ADR 0013), but not a single Note being added, that the Notes
 /// `adding` may merge into, or for an Ask answer, `adding` empty, the
-/// Plain ones ([`merges_into`], obf-1236). The search leaves out the
-/// trash and the Notes merged into others.
+/// Plain ones ([`merges_into`], obf-1236); for an Attachment those that
+/// may take it, of any Kind ([`Notes::may_move_attachment`], obf-1404).
+/// The search leaves out the trash and the Notes merged into others.
 pub fn offered(
     store: &Store,
     t: &L10n,
     query: &str,
-    adding: &[String],
+    adding: &Adding,
 ) -> oldbrainfix_core::Result<Vec<Listed>> {
-    let alone = match adding {
-        [one] => Some(one.as_str()),
-        _ => None,
-    };
     let mut offered = Vec::new();
     for note in Search::new(store).notes(query, None)? {
-        if alone == Some(note.id.as_str())
-            || !store.may_write_in(&note.id)?
-            || !merges_into(store, adding, &note.id)?
-        {
-            continue;
+        if takes(store, adding, &note.id)? {
+            offered.push(listed(store, t, &note)?);
         }
-        offered.push(listed(store, t, &note)?);
     }
     Ok(offered)
+}
+
+/// Whether the Note `id` can take what is `adding`.
+fn takes(store: &Store, adding: &Adding, id: &str) -> oldbrainfix_core::Result<bool> {
+    match adding {
+        Adding::Notes(notes) => Ok(!matches!(notes.as_slice(), [one] if one == id)
+            && store.may_write_in(id)?
+            && merges_into(store, notes, id)?),
+        Adding::File { note, hash } => Notes::new(store).may_move_attachment(note, hash, id),
+    }
 }

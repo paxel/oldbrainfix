@@ -91,6 +91,21 @@ void main() {
     String typed(WidgetTester tester, String field) =>
         tester.widget<TextField>(key(field)).controller?.text ?? '';
 
+    testWidgets('the eye shows the password typed and hides it again '
+        '(obf-1398)', (tester) async {
+      await open(tester);
+      bool hidden() =>
+          tester.widget<TextField>(key('mailbox-password')).obscureText;
+      await tester.enterText(key('mailbox-password'), 'secret-123');
+      expect(hidden(), isTrue);
+      expect(find.byTooltip(en.secretShow), findsOneWidget);
+      await tap(tester, key('mailbox-password-show'));
+      expect(hidden(), isFalse);
+      expect(find.byTooltip(en.secretHide), findsOneWidget);
+      await tap(tester, key('mailbox-password-show'));
+      expect(hidden(), isTrue);
+    });
+
     testWidgets('Save sets the Mailbox up for every own Device and never '
         'shows the password', (tester) async {
       await open(tester);
@@ -281,6 +296,20 @@ void main() {
         en.mailFetchedTooLarge(2),
         en.mailFetchedFailed(1),
         '4 Mails wait for the next fetch.',
+      ],
+    );
+    // The server's own answer stands under the refusal (obf-1399).
+    expect(
+      mailFetchLines(
+        en,
+        const MailFetchSummary(
+          problem: MailProblem.login,
+          said: '[AUTH] Application-specific password required',
+        ),
+      ),
+      [
+        en.mailProblemLogin,
+        'The server says: [AUTH] Application-specific password required',
       ],
     );
     expect(mailFetchLines(en, const MailFetchSummary()), ['No new Mails.']);

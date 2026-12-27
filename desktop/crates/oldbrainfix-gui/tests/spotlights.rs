@@ -250,9 +250,12 @@ fn an_updated_device_counts_what_it_had_as_shown_and_keeps_the_new_tips() -> Tes
     // obf-1065's ⋮ of an Area or a Topic came after.
     assert_eq!(
         due(&store, spotlight::LIST)?,
-        ["list-place-more", "list-selection"]
+        ["list-place-more", "list-selection", "attachment-menu"]
     );
-    assert_eq!(due(&store, spotlight::UNSORTED)?, ["unsorted-selection"]);
+    assert_eq!(
+        due(&store, spotlight::UNSORTED)?,
+        ["unsorted-selection", "attachment-menu"]
+    );
     // 1.1.0's tip of the calendar file (obf-1248).
     assert_eq!(
         due(&store, spotlight::ALL_ROUTINES)?,
@@ -593,8 +596,51 @@ fn a_tip_whose_element_is_missing_stays_due() -> TestResult {
     click(&mut harness, "Skip")?;
     assert_eq!(
         due(&store, spotlight::LIST)?,
-        ["list-card", "list-selection"]
+        ["list-card", "list-selection", "attachment-menu"]
     );
+    Ok(())
+}
+
+/// An Area's and Unsorted's cards explain the ⋮ of an Attachment's row
+/// (obf-1401): of several files, the topmost one's lights.
+#[test]
+fn a_lists_tour_points_at_the_first_files_menu() -> TestResult {
+    let store = store()?;
+    let house = Places::new(&store).add_area("Household")?;
+    let places = [
+        (
+            Some(house.id.as_str()),
+            Selection::Place(house.id.clone()),
+            spotlight::LIST,
+        ),
+        (None, Selection::Unsorted, spotlight::UNSORTED),
+    ];
+    for (area, selection, screen) in places {
+        for name in ["Lease.pdf", "Deed.pdf"] {
+            let file = oldbrainfix_core::NewFile {
+                name,
+                media_type: "application/pdf",
+                bytes: name.as_bytes(),
+                pages: Some(1),
+            };
+            Notes::new(&store).capture_with_files("", area, None, &[], &[], &[file])?;
+        }
+        let mut harness = window(&store, selection)?;
+        next_to(&mut harness, "attachment-menu")?;
+        let more = harness
+            .query_all_by(|n| {
+                // The ⋮ of a file, not that of the Area's band.
+                n.role() == Role::Button
+                    && n.label()
+                        .is_some_and(|l| l.starts_with("More for ") && l.ends_with(".pdf"))
+            })
+            .map(|n| n.rect())
+            .min_by(|a, b| a.top().total_cmp(&b.top()))
+            .ok_or("no ⋮ of a file")?;
+        let lit = harness.state().spotlight_lit().ok_or("nothing lit")?;
+        assert!(lit.contains_rect(more), "{lit:?} {more:?}");
+        assert!(!due(&store, screen)?.contains(&"attachment-menu"));
+    }
     Ok(())
 }
 
@@ -1007,7 +1053,10 @@ fn the_selection_bars_tip_shows_once_two_cards_are_selected() -> TestResult {
     }
     let mut harness = window(&store, Selection::Place(house.id))?;
     click(&mut harness, "Skip")?;
-    assert_eq!(due(&store, spotlight::LIST)?, ["list-selection"]);
+    assert_eq!(
+        due(&store, spotlight::LIST)?,
+        ["list-selection", "attachment-menu"]
+    );
     for (text, modifiers) in [
         ("Buy milk", Modifiers::NONE),
         ("Water the roses", Modifiers::COMMAND),

@@ -168,6 +168,37 @@ void main() {
     expect(recording.type, 'audio/wav');
   });
 
+  testWidgets('Attachments go along under their own names; a second file of '
+      'one name goes by its hash too, and a Note of one file alone is '
+      'shared (obf-1402)', (tester) async {
+    Uint8List bytes(String text) => Uint8List.fromList(text.codeUnits);
+    notes.capture(
+      '',
+      files: [
+        NewFile(
+          name: 'Lease.txt',
+          bytes: bytes('one'),
+          mediaType: 'text/plain',
+        ),
+        NewFile(
+          name: 'lease.txt',
+          bytes: bytes('two'),
+          mediaType: 'text/plain',
+        ),
+      ],
+    );
+    await shareFromCard(tester);
+
+    expect(announcements.visible, isNull);
+    final [first, second] = files.texts.single.files;
+    expect(first.path, endsWith('/Lease.txt'));
+    expect(first.type, 'text/plain');
+    expect(files.fileBytes[first.path], bytes('one'));
+    expect(second.path, isNot(first.path));
+    expect(second.path, endsWith('-lease.txt'));
+    expect(files.fileBytes[second.path], bytes('two'));
+  });
+
   testWidgets('a Note without words hands its Transcript, in its text', (
     tester,
   ) async {

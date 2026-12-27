@@ -10,6 +10,7 @@ import 'look.dart';
 import 'mail_fetch.dart';
 import 'page_bar.dart';
 import 'schedule_text.dart';
+import 'secret_field.dart';
 import 'system_bars.dart';
 import 'tap_mark.dart';
 
@@ -212,22 +213,34 @@ class _MailboxScreenState extends State<MailboxScreen> {
     String? helper,
     TextInputType? keyboard,
     bool obscure = false,
-  }) => TextField(
-    key: ValueKey(key),
-    controller: controller,
-    keyboardType: keyboard,
-    obscureText: obscure,
-    autocorrect: false,
-    enableSuggestions: false,
-    onChanged: (_) => _typed(),
-    decoration: InputDecoration(
+  }) {
+    final decoration = InputDecoration(
       labelText: label,
       hintText: hint,
       helperText: helper,
       helperMaxLines: 4,
       border: const OutlineInputBorder(),
-    ),
-  );
+    );
+    // A hidden one has the eye that shows it (obf-1398).
+    if (obscure) {
+      return SecretField(
+        name: key,
+        controller: controller,
+        keyboardType: keyboard,
+        onChanged: (_) => _typed(),
+        decoration: decoration,
+      );
+    }
+    return TextField(
+      key: ValueKey(key),
+      controller: controller,
+      keyboardType: keyboard,
+      autocorrect: false,
+      enableSuggestions: false,
+      onChanged: (_) => _typed(),
+      decoration: decoration,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -409,7 +422,8 @@ class _MailboxScreenState extends State<MailboxScreen> {
 }
 
 /// How a fetch went, in plain words, a line each (obf-1323): why it did
-/// not run or ended early, then the Mails taken, those already Notes,
+/// not run or ended early, what the server answered when it refused
+/// (obf-1399), then the Mails taken, those already Notes,
 /// too large, unread and left for the next one; "No new Mails." for
 /// none. Without a [summary] the fetch itself failed.
 List<String> mailFetchLines(AppLocalizations t, MailFetchSummary? summary) {
@@ -425,6 +439,8 @@ List<String> mailFetchLines(AppLocalizations t, MailFetchSummary? summary) {
   };
   final lines = [
     ?problem,
+    // The server's own answer to a refusal (obf-1399).
+    if (summary.said case final said?) t.mailServerSaid(said),
     if (summary.taken > 0) t.mailFetchedTaken(summary.taken),
     if (summary.held > 0) t.mailFetchedHeld(summary.held),
     if (summary.tooLarge > 0) t.mailFetchedTooLarge(summary.tooLarge),

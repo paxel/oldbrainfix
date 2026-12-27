@@ -91,18 +91,24 @@ impl Passphrase {
     }
 }
 
-/// A password field with its hint, as wide as the card.
+/// A password field with its hint, as wide as the card but for the eye
+/// beside it that shows what is typed (obf-1398).
 fn secret(ui: &mut Ui, t: &L10n, id: &str, hint: &str, value: &mut String) {
     let text = ui.visuals().text_color();
-    let field = ui.add(
-        crate::theme::field(ui, value)
-            .id(Id::unique(id))
-            .password(true)
-            .hint_text(hint)
-            .text_color(text)
-            .desired_width(f32::INFINITY),
-    );
-    crate::text_menu::secret(ui, t, &field, value);
+    let key = crate::covered::secret_key(ui, id);
+    let open = crate::covered::secret_shown(ui.ctx(), key);
+    ui.horizontal(|ui| {
+        let field = ui.add(
+            crate::theme::field(ui, value)
+                .id(Id::unique(id))
+                .password(!open)
+                .hint_text(hint)
+                .text_color(text)
+                .desired_width(ui.available_width() - crate::covered::EYE_ROOM),
+        );
+        crate::text_menu::secret(ui, t, &field, value);
+        crate::covered::eye(ui, t, key, open);
+    });
 }
 
 /// How the last Backup went, in words, and whether that is a failure.

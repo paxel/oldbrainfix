@@ -10,12 +10,20 @@ import '../l10n/app_localizations.dart';
 import 'announcements.dart';
 import 'attachment_reader.dart';
 import 'bundle_platform.dart';
+import 'calendar_import_screen.dart' show importCalendarBytes;
+import 'contacts_platform.dart' show isVcardFile;
 import 'failure_dialog.dart';
 import 'file_platform.dart';
 import 'found_marks.dart';
 import 'l10n.dart';
+import 'menu_groups.dart';
+import 'merge_into_screen.dart';
+import 'note_editor_screen.dart' show openNote;
 import 'pack_screen.dart' show packSizeText;
 import 'pdf_viewer.dart';
+import 'people_cards.dart' show importVcardBytes;
+import 'spotlight.dart';
+import 'tap_mark.dart';
 
 /// Keeps the bytes of the file at [path] on this Device among the attached
 /// [files] of the store ([Blobs.putFrom]), copied and hashed off the UI
@@ -62,21 +70,25 @@ String aloneFileTitle(BuildContext context, Attachment file) =>
 
 /// An Attachment of a Note (#267, ADR 0047): the icon of its kind, its
 /// name and size; a tap opens it ([openAttachment]), a PDF full screen
-/// (#286).
+/// (#286). Its ⋮, and a long press on it, open its menu
+/// ([attachmentMenu], obf-1401).
 /// [large] draws the name as a card's title, for a Note made from the
 /// file alone. [noteId] names the Note that holds it, so the question
 /// before an app opens says who added it; null for a file held for a
-/// Note not saved yet.
+/// Note not saved yet, which has no menu. [onLeft] runs once its menu took
+/// it off that Note (obf-1404), for a page that does not follow the log.
 class AttachmentRow extends StatelessWidget {
   final Attachment file;
   final bool large;
   final String? noteId;
+  final VoidCallback? onLeft;
 
   const AttachmentRow({
     super.key,
     required this.file,
     this.large = false,
     this.noteId,
+    this.onLeft,
   });
 
   @override
@@ -85,81 +97,400 @@ class AttachmentRow extends StatelessWidget {
     final theme = Theme.of(context);
     final name = aloneFileTitle(context, file);
     final notes = AttachmentScope.of(context);
-    return Semantics(
+    final noteId = this.noteId;
+    final open = notes == null
+        ? null
+        : () => unawaited(openAttachment(context, notes, file, noteId: noteId));
+    // A node of its own, as the ⋮ beside it is one.
+    Widget row(Widget child) => Semantics(
+      container: true,
       button: notes != null,
       label: t.openFile(name),
+      onTap: open,
       excludeSemantics: true,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(8),
-        onTap: notes == null
-            ? null
-            : () => unawaited(
-                openAttachment(context, notes, file, noteId: noteId),
+      child: child,
+    );
+    final ink = InkWell(
+      borderRadius: BorderRadius.circular(8),
+      onTap: open,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 48),
+          child: Row(
+            children: [
+              Icon(
+                attachmentIcon(file.kind),
+                size: large ? 36 : 28,
+                color: theme.colorScheme.primary,
               ),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 4),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 48),
-            child: Row(
-              children: [
-                Icon(
-                  attachmentIcon(file.kind),
-                  size: large ? 36 : 28,
-                  color: theme.colorScheme.primary,
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      // The places a search or the find bar found in its
-                      // name (obf-1047), where it shows as it is.
-                      foundText(
-                        context,
-                        name,
-                        name == file.name
-                            ? FindScope.ofKey(
-                                context,
-                                FindingPart.fileName,
-                                file.hash,
-                              )
-                            : null,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: large
-                            ? theme.textTheme.titleMedium
-                            : theme.textTheme.bodyLarge,
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    // The places a search or the find bar found in its
+                    // name (obf-1047), where it shows as it is.
+                    foundText(
+                      context,
+                      name,
+                      name == file.name
+                          ? FindScope.ofKey(
+                              context,
+                              FindingPart.fileName,
+                              file.hash,
+                            )
+                          : null,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: large
+                          ? theme.textTheme.titleMedium
+                          : theme.textTheme.bodyLarge,
+                    ),
+                    Text(
+                      attachmentFacts(context, file),
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
                       ),
-                      Text(
-                        attachmentFacts(context, file),
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),
     );
+    if (notes == null || noteId == null) return row(ink);
+    return Row(
+      children: [
+        Expanded(
+          // A Note of one file alone is that file as its card: there a
+          // long press stays the card's, which opens the editor.
+          child: row(
+            large
+                ? ink
+                : GestureDetector(
+                    onLongPressStart: (details) => unawaited(
+                      _openMenu(context, notes, noteId, details.globalPosition),
+                    ),
+                    child: ink,
+                  ),
+          ),
+        ),
+        // Its tip shows once, on one row, however many there are.
+        Spotlight(
+          id: 'attachment-menu',
+          child: Builder(
+            builder: (button) => IconButton(
+              key: ValueKey('file-menu:${file.hash}'),
+              tooltip: t.attachmentMenu(name),
+              icon: const Icon(Icons.more_vert),
+              onPressed: () {
+                final box = button.findRenderObject() as RenderBox?;
+                if (box == null) return;
+                unawaited(
+                  _openMenu(
+                    button,
+                    notes,
+                    noteId,
+                    box.localToGlobal(box.size.center(Offset.zero)),
+                  ),
+                );
+              },
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// Opens the file's menu at [at] (global) and does what is picked.
+  Future<void> _openMenu(
+    BuildContext context,
+    Notes notes,
+    String noteId,
+    Offset at,
+  ) async {
+    final picked = await showMenuAt(
+      context,
+      at,
+      attachmentMenu(context, notes, file, noteId, onLeft: onLeft),
+    );
+    if (picked == null || !context.mounted) return;
+    picked();
   }
 }
 
+/// What can be done with [file] of the Note [noteId] (obf-1401), each
+/// entry doing what it says when picked: Open, as a tap on its row does,
+/// Share to an app, Read text now for a file left to a computer that this
+/// phone may read ([AttachmentReader.mayReadNow], obf-1403), Import… for
+/// one an importer takes ([attachmentImportOf], obf-1405), and, where the
+/// file may leave its Note, Move to another Note… and Make a Note of
+/// it (obf-1404), [onLeft] running once it did. Only the first two in a
+/// Legacy space, whose store is not the reader's. [context] is where the
+/// menu opens from.
+List<PopupMenuEntry<VoidCallback>> attachmentMenu(
+  BuildContext context,
+  Notes notes,
+  Attachment file,
+  String noteId, {
+  VoidCallback? onLeft,
+}) {
+  final t = context.t;
+  final reader = AttachmentReaderScope.of(context);
+  final own = reader != null && identical(reader.notes.store, notes.store);
+  PopupMenuItem<VoidCallback> item(
+    String key,
+    IconData icon,
+    String label,
+    VoidCallback run,
+  ) => PopupMenuItem(
+    key: ValueKey(key),
+    value: run,
+    child: Row(
+      children: [
+        Icon(icon),
+        const SizedBox(width: 12),
+        Flexible(child: Text(label)),
+      ],
+    ),
+  );
+  return cappedMenu(context, [
+    item(
+      'file-open',
+      Icons.open_in_new,
+      t.attachmentOpen,
+      () => unawaited(openAttachment(context, notes, file, noteId: noteId)),
+    ),
+    item(
+      'file-share',
+      Icons.share_outlined,
+      t.shareToApp,
+      () => unawaited(shareAttachment(context, notes, file)),
+    ),
+    if (own && reader.mayReadNow(noteId, file.hash))
+      item(
+        'file-read-now',
+        Icons.text_snippet_outlined,
+        t.attachmentReadNow,
+        () => unawaited(readAttachmentNow(context, noteId, file.hash)),
+      ),
+    if (own &&
+        _mayImport(notes, noteId, file) &&
+        notes.store.hasFile(file.hash))
+      item(
+        'file-import',
+        Icons.file_download_outlined,
+        t.attachmentImport,
+        () => unawaited(importAttachment(context, notes, file, noteId)),
+      ),
+    if (own && _mayLeave(notes, noteId, file.hash)) ...[
+      item(
+        'file-move',
+        Icons.drive_file_move_outline,
+        t.attachmentMoveTo,
+        () => unawaited(
+          moveAttachmentTo(context, notes, file, noteId, onLeft: onLeft),
+        ),
+      ),
+      item(
+        'file-make-note',
+        Icons.note_add_outlined,
+        t.attachmentMakeNote,
+        () =>
+            makeNoteOfAttachment(context, notes, file, noteId, onLeft: onLeft),
+      ),
+    ],
+  ]);
+}
+
+/// What an attached file can be imported as.
+enum AttachmentImport {
+  /// Persons, of a contact file (obf-1405).
+  people,
+
+  /// Reminders, of a calendar file (obf-1407).
+  events,
+}
+
+/// What [file] can be imported as, by its name and type, or null: a
+/// contact file by the test the vCard Import has ([isVcardFile]), a
+/// calendar file by the core's ([CalendarFiles.isCalendarFile]).
+AttachmentImport? attachmentImportOf(Attachment file) {
+  final asPicked = DeviceFile(path: '', name: file.name, type: file.mediaType);
+  if (isVcardFile(asPicked)) return AttachmentImport.people;
+  if (CalendarFiles.isCalendarFile(file.name, file.mediaType)) {
+    return AttachmentImport.events;
+  }
+  return null;
+}
+
+/// Whether [file] of the Note [noteId] can be imported here. Events go
+/// where the Note lies, a merged one standing for the one it went into:
+/// not from the trash, nor where this Device may make no Reminder.
+bool _mayImport(Notes notes, String noteId, Attachment file) {
+  switch (attachmentImportOf(file)) {
+    case AttachmentImport.people:
+      return true;
+    case AttachmentImport.events:
+      final note = notes.byId(noteId);
+      final holder = switch (note?.mergedInto) {
+        final into? => notes.byId(into),
+        null => note,
+      };
+      final store = notes.store;
+      return holder != null &&
+          !holder.isTrashed &&
+          !(note?.isTrashed ?? true) &&
+          store.mayManage(store.areaOf(holder.id));
+    case null:
+      return false;
+  }
+}
+
+/// Import… (obf-1405, obf-1407): runs the Import that takes [file] of [notes] on
+/// its bytes, after it asked; the Attachment stays on its Note [noteId].
+Future<void> importAttachment(
+  BuildContext context,
+  Notes notes,
+  Attachment file,
+  String noteId,
+) async {
+  final bytes = notes.fileBytes(file.hash);
+  // The menu offers it only while the bytes are here.
+  if (bytes == null) return;
+  switch (attachmentImportOf(file)) {
+    case AttachmentImport.people:
+      await importVcardBytes(context, notes.store, bytes, file.name);
+    case AttachmentImport.events:
+      await importCalendarBytes(context, notes.store, noteId, bytes);
+    case null:
+      return;
+  }
+}
+
+/// Whether the file [hash] may leave the Note [noteId] here: it may be
+/// removed, and neither the Note nor the one it is merged into is in the
+/// trash.
+bool _mayLeave(Notes notes, String noteId, String hash) {
+  final note = notes.byId(noteId);
+  if (note == null || note.isTrashed) return false;
+  final into = note.mergedInto;
+  if (into != null && (notes.byId(into)?.isTrashed ?? true)) return false;
+  return notes.mayRemoveAttachment(noteId, hash);
+}
+
+/// Move to another Note… (obf-1404): the Note picked among every one that
+/// may take [file] of the Note [noteId] ([Notes.mayMoveAttachment]) gets
+/// it, and the top says so with Open. Nothing picked, nothing changes; a
+/// move refused after all is announced.
+Future<void> moveAttachmentTo(
+  BuildContext context,
+  Notes notes,
+  Attachment file,
+  String noteId, {
+  VoidCallback? onLeft,
+}) async {
+  final t = context.t;
+  final announcements = AnnouncementsScope.of(context);
+  final navigator = Navigator.of(context);
+  final intoId = await navigator.push(
+    MaterialPageRoute<String>(
+      builder: (_) => MergeIntoScreen(
+        notes: notes,
+        places: Places(notes.store),
+        noteId: noteId,
+        takes: (id) => notes.mayMoveAttachment(noteId, file.hash, id),
+        title: t.attachmentMoveTo,
+      ),
+    ),
+  );
+  if (intoId == null) return;
+  // Its title before the file is in it: one of files alone goes by them.
+  final into = notes.byId(intoId);
+  final title = into == null ? '' : noteText(t, into).split('\n').first.trim();
+  try {
+    notes.moveAttachment(noteId, file.hash, intoId);
+  } on Object catch (e) {
+    _announceNotMoved(t, announcements, navigator, 'move: $e');
+    return;
+  }
+  onLeft?.call();
+  announcements?.offer(
+    t.attachmentMoved(title),
+    t.splitOpen,
+    () => _openById(navigator, notes, intoId),
+  );
+}
+
+/// Make a Note of it (obf-1404): a new Note where the Note [noteId] lies
+/// takes [file] ([Notes.noteOfAttachment]), and the top says so with Open,
+/// as for a part split off. Refused, it is announced.
+void makeNoteOfAttachment(
+  BuildContext context,
+  Notes notes,
+  Attachment file,
+  String noteId, {
+  VoidCallback? onLeft,
+}) {
+  final t = context.t;
+  final announcements = AnnouncementsScope.of(context);
+  final navigator = Navigator.of(context);
+  final String made;
+  try {
+    made = notes.noteOfAttachment(noteId, file.hash);
+  } on Object catch (e) {
+    _announceNotMoved(t, announcements, navigator, 'make a Note: $e');
+    return;
+  }
+  onLeft?.call();
+  announcements?.offer(
+    t.splitDone,
+    t.splitOpen,
+    () => _openById(navigator, notes, made),
+  );
+}
+
+/// Opens the Note [id], unless it went meanwhile.
+void _openById(NavigatorState navigator, Notes notes, String id) {
+  final note = notes.byId(id);
+  if (note == null || note.isTrashed || note.isMerged) return;
+  if (!navigator.mounted) return;
+  unawaited(openNote(navigator.context, notes, Places(notes.store), note));
+}
+
+void _announceNotMoved(
+  AppLocalizations t,
+  Announcements? announcements,
+  NavigatorState navigator,
+  String details,
+) => announceFailureWith(
+  announcements,
+  navigator,
+  t.attachmentNotMoved,
+  title: t.attachmentNotMovedTitle,
+  cause: t.attachmentNotMovedCause,
+  fix: t.nothingLostFix,
+  details: details,
+);
+
 /// Under [file], while a computer is to read it and has not
 /// ([Attachment.computer]), [read] false: that its text follows from the
-/// computer, dimmed; nothing otherwise. Its Attachment Text goes into the
+/// computer, dimmed, or, once the user asked for it here ([noteId] names
+/// its Note, obf-1403), that it is being read; nothing otherwise. Its Attachment Text goes into the
 /// Note's text (obf-1234), not under it.
 class AttachmentTextLater extends StatelessWidget {
   final Attachment file;
+  final String noteId;
   final bool read;
 
   const AttachmentTextLater({
     super.key,
     required this.file,
+    required this.noteId,
     required this.read,
   });
 
@@ -168,18 +499,37 @@ class AttachmentTextLater extends StatelessWidget {
     if (read || !file.computer || !file.kind.hasText) {
       return const SizedBox.shrink();
     }
+    final reader = AttachmentReaderScope.of(context);
+    if (reader == null) return _line(context, reading: false);
+    return ListenableBuilder(
+      listenable: reader,
+      // Read here meanwhile, also without any text found: no line.
+      builder: (context, _) => reader.wasRead(noteId, file.hash)
+          ? const SizedBox.shrink()
+          : _line(context, reading: reader.readsNow(noteId, file.hash)),
+    );
+  }
+
+  Widget _line(BuildContext context, {required bool reading}) {
+    final t = context.t;
     final theme = Theme.of(context);
     final dimmed = theme.colorScheme.onSurfaceVariant;
     return Padding(
-      key: ValueKey('file-text-later:${file.hash}'),
+      key: ValueKey(
+        '${reading ? 'file-reading' : 'file-text-later'}:${file.hash}',
+      ),
       padding: const EdgeInsets.only(top: 4),
       child: Row(
         children: [
-          Icon(Icons.computer_outlined, size: 16, color: dimmed),
+          Icon(
+            reading ? Icons.hourglass_top_outlined : Icons.computer_outlined,
+            size: 16,
+            color: dimmed,
+          ),
           const SizedBox(width: 6),
           Flexible(
             child: Text(
-              context.t.attachmentTextFromComputer,
+              reading ? t.attachmentReadingNow : t.attachmentTextFromComputer,
               style: theme.textTheme.bodyMedium?.copyWith(
                 color: dimmed,
                 fontStyle: FontStyle.italic,
@@ -294,7 +644,9 @@ Future<void> openAttachment(
       'file ${file.hash}: its bytes are not on this Device yet',
     );
   }
-  final path = await bundles.exportPath(file.name.isEmpty ? 'file' : file.name);
+  final path = await bundles.exportPath(
+    file.name.isEmpty ? '${t.attachment}${attachmentEnding(file)}' : file.name,
+  );
   if (path == null) {
     return failed(
       t.fileNoAppCause,
@@ -438,15 +790,143 @@ Future<bool> readAttachmentAgain(
   final navigator = Navigator.of(context, rootNavigator: true);
   final read = await reader.readAgain(noteId, hash);
   if (!read) {
-    announceFailureWith(
+    _announceNotRead(
+      t,
       announcements,
       navigator,
-      t.fileReadAgainFailed,
-      title: t.fileReadAgainFailedTitle,
-      cause: t.fileReadAgainCause,
-      fix: t.generatedTextAgainFix,
-      details: 'read again: no Attachment Text for $hash',
+      'read again: no Attachment Text for $hash',
     );
   }
   return read;
+}
+
+/// Reads the file [hash] of the Note [noteId], left to a computer, on
+/// this phone (obf-1403), its text going into the Note's text; the line
+/// under its row says so meanwhile ([AttachmentTextLater]). A file that
+/// holds no text, or that could not be read, is announced at the top.
+Future<void> readAttachmentNow(
+  BuildContext context,
+  String noteId,
+  String hash,
+) async {
+  final reader = AttachmentReaderScope.of(context);
+  if (reader == null) return;
+  final t = context.t;
+  final announcements = AnnouncementsScope.of(context);
+  final navigator = Navigator.of(context, rootNavigator: true);
+  // Its end marks the tap that began it once more (obf-1204).
+  final tap = TapMarks.work(context);
+  final reading = await reader.readNow(noteId, hash);
+  tap.done(failed: reading == AttachmentReading.failed);
+  switch (reading) {
+    case AttachmentReading.taken:
+      break;
+    case AttachmentReading.empty:
+      announcements?.announce(t.attachmentNoText);
+    case AttachmentReading.failed:
+      _announceNotRead(
+        t,
+        announcements,
+        navigator,
+        'read now: no Attachment Text for $hash',
+      );
+  }
+}
+
+void _announceNotRead(
+  AppLocalizations t,
+  Announcements? announcements,
+  NavigatorState navigator,
+  String details,
+) => announceFailureWith(
+  announcements,
+  navigator,
+  t.fileReadAgainFailed,
+  title: t.fileReadAgainFailedTitle,
+  cause: t.fileReadAgainCause,
+  fix: t.generatedTextAgainFix,
+  details: details,
+);
+
+/// Offers [file] of [notes] to the app the user picks (obf-1401), written
+/// where the app hands files to other apps first. A share sheet left
+/// without an app says nothing; a file whose bytes are not on this Device
+/// yet, one that cannot be written, or one no app takes, is announced at
+/// the top.
+Future<void> shareAttachment(
+  BuildContext context,
+  Notes notes,
+  Attachment file,
+) async {
+  final t = context.t;
+  final announcements = AnnouncementsScope.of(context);
+  final navigator = Navigator.of(context, rootNavigator: true);
+  final bundles = BundleScope.of(context);
+  void failed(String cause, String fix, String details) => announceFailureWith(
+    announcements,
+    navigator,
+    t.attachmentNotShared,
+    title: t.attachmentNotSharedTitle,
+    cause: cause,
+    fix: fix,
+    details: details,
+  );
+  final bytes = notes.fileBytes(file.hash);
+  if (bytes == null) {
+    return failed(
+      t.fileNotHereCause,
+      t.fileNotHereFix,
+      'file ${file.hash}: its bytes are not on this Device yet',
+    );
+  }
+  final path = await bundles.exportPath(
+    file.name.isEmpty ? '${t.attachment}${attachmentEnding(file)}' : file.name,
+  );
+  if (path == null) {
+    return failed(
+      t.attachmentNotWrittenCause,
+      t.nothingLostFix,
+      'file ${file.hash}: no path to write it to',
+    );
+  }
+  try {
+    await writeOpenedFile(path, bytes);
+  } on FileSystemException catch (e) {
+    return failed(
+      t.attachmentNotWrittenCause,
+      t.nothingLostFix,
+      'file ${file.hash}: $e',
+    );
+  }
+  if (await bundles.share(path, type: file.mediaType) == ShareOutcome.noApp) {
+    failed(
+      t.attachmentNoAppCause,
+      t.shareNoAppFix,
+      'file ${file.hash}: no app took ${file.mediaType}',
+    );
+  }
+}
+
+/// The ending, with its dot, of [file] by its kind, else its media type,
+/// for one without a name, as the desktop names it; empty for a type not
+/// known.
+String attachmentEnding(Attachment file) {
+  final ending = switch ((file.kind, file.mediaType)) {
+    (FileKind.pdf, _) => 'pdf',
+    (FileKind.docx, _) => 'docx',
+    (FileKind.xlsx, _) => 'xlsx',
+    (FileKind.odt, _) => 'odt',
+    (FileKind.ods, _) => 'ods',
+    (FileKind.text, 'text/markdown') => 'md',
+    (FileKind.text, 'text/csv') => 'csv',
+    (FileKind.text, 'text/tab-separated-values') => 'tsv',
+    (FileKind.text, _) => 'txt',
+    (_, 'image/jpeg') => 'jpg',
+    (_, 'image/png') => 'png',
+    (_, 'application/zip') => 'zip',
+    (_, 'text/calendar') => 'ics',
+    (_, 'text/vcard' || 'text/x-vcard' || 'text/directory') => 'vcf',
+    _ => null,
+  };
+  return ending == null ? '' : '.$ending';
 }

@@ -133,8 +133,12 @@ fn told(e: ::imap::Error) -> MailServerError {
         ::imap::Error::ConnectionLost => {
             MailServerError::new(MailProblem::Unreachable, "the connection broke")
         }
-        ::imap::Error::No(why) => MailServerError::new(MailProblem::Server, &why.information),
-        ::imap::Error::Bad(why) => MailServerError::new(MailProblem::Server, &why.information),
+        ::imap::Error::No(why) => {
+            MailServerError::refused(MailProblem::Server, &why.information, &why.information)
+        }
+        ::imap::Error::Bad(why) => {
+            MailServerError::refused(MailProblem::Server, &why.information, &why.information)
+        }
         _ => MailServerError::new(MailProblem::Server, "an answer that does not read"),
     }
 }
@@ -180,8 +184,11 @@ impl MailServer for ImapMailServer {
         let mut session = client
             .login(&setup.username, password)
             .map_err(|(e, _)| match e {
-                ::imap::Error::No(_) | ::imap::Error::Bad(_) => {
-                    MailServerError::new(MailProblem::Login, "login refused")
+                ::imap::Error::No(why) => {
+                    MailServerError::refused(MailProblem::Login, "login refused", &why.information)
+                }
+                ::imap::Error::Bad(why) => {
+                    MailServerError::refused(MailProblem::Login, "login refused", &why.information)
                 }
                 other => told(other),
             })?;

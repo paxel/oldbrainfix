@@ -61,6 +61,9 @@ Future<bool> mergeNote(
 /// as added to last. A capture [hidden] from AI is offered no Note of a
 /// Shared Area (#267). Its title is "Merge into…" for a Note picked to
 /// merge and "Add to Note…" for an answer of Ask (obf-1014).
+///
+/// With [takes], for an Attachment to move (obf-1404), every Note but
+/// [noteId] that [takes] says yes to, under [title].
 class MergeIntoScreen extends StatefulWidget {
   final Notes notes;
   final Places places;
@@ -68,6 +71,8 @@ class MergeIntoScreen extends StatefulWidget {
   final List<String> ticked;
   final bool adding;
   final bool hidden;
+  final bool Function(String intoId)? takes;
+  final String? title;
 
   const MergeIntoScreen({
     super.key,
@@ -77,6 +82,8 @@ class MergeIntoScreen extends StatefulWidget {
     this.ticked = const [],
     this.adding = false,
     this.hidden = false,
+    this.takes,
+    this.title,
   });
 
   @override
@@ -151,6 +158,7 @@ class _MergeIntoScreenState extends State<MergeIntoScreen>
   /// Note, or each other ticked Note, by [_fits]; an answer of Ask is a
   /// Plain Note.
   bool _takes(String intoId) {
+    if (widget.takes case final takes?) return takes(intoId);
     final notes = widget.notes;
     if (widget.noteId case final id?) return _fits(id, intoId);
     if (widget.ticked.isEmpty) {
@@ -195,9 +203,11 @@ class _MergeIntoScreenState extends State<MergeIntoScreen>
         context,
         // A Note picked to merge is Merge into… also from an Unsorted
         // Note's card (obf-1014); an answer of Ask is added.
-        title: widget.adding && widget.noteId == null
-            ? t.addToNote
-            : t.mergeInto,
+        title:
+            widget.title ??
+            (widget.adding && widget.noteId == null
+                ? t.addToNote
+                : t.mergeInto),
         background: searchHeaderColour(context),
       ),
       body: Column(
@@ -222,7 +232,7 @@ class _MergeIntoScreenState extends State<MergeIntoScreen>
                       BrowserEmpty(
                         text: _searched.trim().isNotEmpty
                             ? t.nothingFound
-                            : widget.adding
+                            : widget.adding || widget.takes != null
                             ? t.noNoteToAddTo
                             : t.noOtherNotes,
                       ),
@@ -363,16 +373,24 @@ class _MergeIntoScreenState extends State<MergeIntoScreen>
   Widget _card(PlacedNote placed, DateFormat when) {
     final (:note, :area, :topic, changes: _, schedules: _, amends: _, :author) =
         placed;
+    // The whole card picks: a tap on a file's row, its menu or a photo
+    // must not open that here (obf-1404).
     return TagSearchScope(
       onSearch: null,
-      child: NoteCard(
-        note: note,
-        when: when,
-        area: area,
-        topic: topic,
-        author: author,
-        showPlace: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
         onTap: () => _pick(note.id),
+        child: AbsorbPointer(
+          child: NoteCard(
+            note: note,
+            when: when,
+            area: area,
+            topic: topic,
+            author: author,
+            showPlace: true,
+            onTap: () => _pick(note.id),
+          ),
+        ),
       ),
     );
   }

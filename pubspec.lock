@@ -165,18 +165,18 @@ packages:
     dependency: transitive
     description:
       name: enough_convert
-      sha256: "65bff24436f4da878435e80ba24a6f762870751a6f5fd4ea51cdec232d90a936"
+      sha256: "732ad8361c99b269e0b919d3ec512b2917ad2593167223774d81dabef87a4dfd"
       url: "https://pub.dev"
     source: hosted
-    version: "1.7.1"
+    version: "1.7.2"
   enough_mail:
     dependency: transitive
     description:
       name: enough_mail
-      sha256: "30de0159049954e51605933154cfc85037a94b347022c94c5bcf859dc5449323"
+      sha256: eed8771d7511310289bb75f7460fc84791b116ec760c5b80d395317e99a2bbf6
       url: "https://pub.dev"
     source: hosted
-    version: "3.0.2"
+    version: "3.0.4"
   fake_async:
     dependency: transitive
     description:

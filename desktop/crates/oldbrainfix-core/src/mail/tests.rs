@@ -844,6 +844,261 @@ fn without_a_setup_or_password_nothing_is_asked() -> TestResult {
     Ok(())
 }
 
+// ------------------------------------------------- a Mail's Attachments
+
+/// A Mail of `id` holding the PDF "Scan.pdf".
+fn scan(id: &str) -> Vec<u8> {
+    eml(&[
+        "From: Ben Example <ben@example.org>",
+        "Subject: Scan",
+        "Date: Mon, 15 Dec 2025 09:30:00 +0100",
+        &format!("Message-ID: <{id}>"),
+        "Content-Type: multipart/mixed; boundary=\"b\"",
+        "",
+        "--b",
+        "Content-Type: text/plain",
+        "",
+        "See the scan.",
+        "--b",
+        "Content-Type: application/pdf",
+        "Content-Disposition: attachment; filename=\"Scan.pdf\"",
+        "Content-Transfer-Encoding: base64",
+        "",
+        "JVBERi0xLjQK",
+        "--b--",
+    ])
+}
+
+/// The Note the Mail `raw` became by a fetch.
+fn fetched(store: &Store, raw: &[u8]) -> Made<String> {
+    let mut server = Fake::new(store, vec![(1, raw.to_vec())]);
+    let summary = fetch_mail(store, &mut server, &MailFetch::default())?;
+    assert_eq!(summary.taken, 1);
+    let area = Mail::new(store).setup()?.ok_or("a setup")?.area;
+    let key = MailNote::read(raw).ok_or("a Mail")?.key;
+    Ok(note_id_of(&area, &key))
+}
+
+/// The one Attachment of the Note `id`.
+fn attached(store: &Store, id: &str) -> Made<Attachment> {
+    let note = Notes::new(store).by_id(id)?.ok_or("the Note")?;
+    assert_eq!(note.attachments.len(), 1);
+    Ok(note.attachments.into_iter().next().ok_or("a file")?)
+}
+
+/// The Mail `raw` of `mail_note`, offered again, brings nothing: the PDF
+/// `hash` is on `on` alone.
+fn offered_again(store: &Store, raw: &[u8], mail_note: &str, hash: &str, on: &str) -> TestResult {
+    let before = store.entities_of_type(note_keys::TYPE_NOTE)?.len();
+    let mut server = Fake::new(store, vec![(2, raw.to_vec())]);
+    let summary = fetch_mail(store, &mut server, &MailFetch::default())?;
+    assert_eq!((summary.taken, summary.held), (0, 1));
+    assert_eq!(server.moved, [2]);
+    store.drop_removed_blobs()?;
+    assert_eq!(
+        store.entities_of_type(note_keys::TYPE_NOTE)?.len(),
+        before,
+        "no second Note"
+    );
+    let left = Notes::new(store).by_id(mail_note)?.ok_or("the Note")?;
+    assert!(left.attachments.is_empty(), "not back on the Mail's Note");
+    let file = attached(store, on)?;
+    assert_eq!((file.hash.as_str(), file.name.as_str()), (hash, "Scan.pdf"));
+    assert_eq!(store.file(hash), Some(b"%PDF-1.4\n".to_vec()));
+    Ok(())
+}
+
+/// The PDF `hash` that left the Note `mail_note` of the Mail `raw` stays
+/// on `on` when the Mail is offered again, before and after its pages are
+/// counted (obf-1400).
+fn stays(store: &Store, raw: &[u8], mail_note: &str, hash: &str, on: &str) -> TestResult {
+    let notes = Notes::new(store);
+    offered_again(store, raw, mail_note, hash, on)?;
+    let uncounted: Vec<(String, String)> = notes
+        .uncounted_pdfs()?
+        .into_iter()
+        .map(|b| (b.note_id, b.hash))
+        .collect();
+    assert_eq!(uncounted, [(on.to_string(), hash.to_string())]);
+    assert!(!notes.set_attachment_pages(mail_note, hash, 3)?);
+    assert!(notes.set_attachment_pages(on, hash, 3)?);
+    assert!(notes.uncounted_pdfs()?.is_empty());
+    offered_again(store, raw, mail_note, hash, on)?;
+    assert_eq!(attached(store, on)?.pages, Some(3));
+    Ok(())
+}
+
+#[test]
+fn a_pdf_moved_to_another_note_stays_there_when_the_mail_comes_again() -> TestResult {
+    let store = ann()?;
+    let raw = scan("scan@example.org");
+    let note = fetched(&store, &raw)?;
+    let hash = attached(&store, &note)?.hash;
+    let other = Notes::new(&store).capture("Papers", None, None)?.id;
+    Notes::new(&store).move_attachment(&note, &hash, &other)?;
+    stays(&store, &raw, &note, &hash, &other)
+}
+
+#[test]
+fn a_pdf_made_a_note_of_its_own_stays_there_when_the_mail_comes_again() -> TestResult {
+    let store = ann()?;
+    let raw = scan("scan@example.org");
+    let note = fetched(&store, &raw)?;
+    let hash = attached(&store, &note)?.hash;
+    let made = Notes::new(&store).note_of_attachment(&note, &hash)?;
+    assert_ne!(made, note);
+    stays(&store, &raw, &note, &hash, &made)
+}
+
+/// A Mail with a part of `media_type` without a file name: attached
+/// beside its text, or a third `form` of it beside plain text and HTML.
+/// The file ends in a line break of its own, before the delimiter's.
+fn nameless(media_type: &str, file: &[&str], form: bool) -> Vec<u8> {
+    let id = format!("Message-ID: <nameless-{form}@example.org>");
+    let kind = if form { "alternative" } else { "mixed" };
+    let outer = format!("Content-Type: multipart/{kind}; boundary=\"b\"");
+    let inner = format!("Content-Type: {media_type}");
+    let mut lines = vec![
+        "From: Ben Example <ben@example.org>",
+        "Subject: Dinner",
+        id.as_str(),
+        outer.as_str(),
+        "",
+        "--b",
+        "Content-Type: text/plain; charset=UTF-8",
+        "",
+        "Come to dinner.",
+    ];
+    if form {
+        lines.extend([
+            "--b",
+            "Content-Type: text/html; charset=UTF-8",
+            "",
+            "<p>Come to <b>dinner</b>.</p>",
+        ]);
+    }
+    lines.extend(["--b", inner.as_str()]);
+    if !form {
+        lines.push("Content-Disposition: attachment");
+    }
+    lines.extend(["Content-Transfer-Encoding: 7bit", ""]);
+    lines.extend(file);
+    lines.extend(["", "--b--"]);
+    eml(&lines)
+}
+
+#[test]
+fn an_invitation_without_a_file_name_is_kept_and_imports() -> TestResult {
+    use crate::calendar_files::{CalendarFiles, CalendarSkip, is_calendar_file};
+    let store = ann()?;
+    let invitation = [
+        "BEGIN:VCALENDAR",
+        "METHOD:REQUEST",
+        "BEGIN:VEVENT",
+        "UID:dinner@example.org",
+        "DTSTART:20260601T190000",
+        "SUMMARY:Dinner",
+        "END:VEVENT",
+        "END:VCALENDAR",
+    ];
+    let utc = |at: DateTime<Utc>| at.naive_utc();
+    for form in [false, true] {
+        let note = fetched(
+            &store,
+            &nameless(
+                "text/calendar; charset=\"UTF-8\"; method=REQUEST",
+                &invitation,
+                form,
+            ),
+        )?;
+        let text = Notes::new(&store).by_id(&note)?.ok_or("the Note")?.text;
+        let end = if form {
+            "Come to **dinner**."
+        } else {
+            "Come to dinner."
+        };
+        assert!(text.ends_with(end), "{text}");
+        let file = attached(&store, &note)?;
+        assert_eq!(
+            (file.name.as_str(), file.media_type.as_str()),
+            ("", "text/calendar")
+        );
+        assert!(is_calendar_file(&file.name, &file.media_type));
+        let bytes = store.file(&file.hash).ok_or("its bytes")?;
+        assert_eq!(
+            String::from_utf8(bytes.clone())?,
+            format!("{}\r\n", invitation.join("\r\n")),
+            "every line break of its own, none of the delimiter"
+        );
+        let calendars = CalendarFiles::new(&store);
+        let events = calendars.read(&bytes, &utc)?.ok_or("a calendar file")?;
+        let [event] = events.as_slice() else {
+            return Err("one event".into());
+        };
+        assert_eq!(event.title, "Dinner");
+        assert_eq!(
+            event.start.map(|s| s.key()).as_deref(),
+            Some("2026-06-01T19:00")
+        );
+        // The second Mail holds the event the first one brought.
+        assert_eq!(event.skip, form.then_some(CalendarSkip::Already));
+        assert_eq!(
+            calendars.import_into(&note, &bytes, &utc)?.len(),
+            usize::from(!form)
+        );
+    }
+    Ok(())
+}
+
+#[test]
+fn a_contact_without_a_file_name_is_kept_with_its_media_type() -> TestResult {
+    let store = ann()?;
+    let contact = ["BEGIN:VCARD", "VERSION:3.0", "FN:Ben Example", "END:VCARD"];
+    for form in [false, true] {
+        let note = fetched(
+            &store,
+            &nameless("text/vcard; charset=utf-8", &contact, form),
+        )?;
+        let file = attached(&store, &note)?;
+        assert_eq!(
+            (file.name.as_str(), file.media_type.as_str()),
+            ("", "text/vcard")
+        );
+        assert_eq!(
+            store.file(&file.hash),
+            Some(format!("{}\r\n", contact.join("\r\n")).into_bytes())
+        );
+    }
+    Ok(())
+}
+
+#[test]
+fn a_part_loses_the_line_break_of_its_delimiter_alone() -> TestResult {
+    for encoding in ["", "7bit", "8bit", "quoted-printable", "x-own"] {
+        let named = format!("Content-Transfer-Encoding: {encoding}");
+        let mut lines = vec![
+            "Subject: Files",
+            "Content-Type: multipart/mixed; boundary=\"b\"",
+            "",
+        ];
+        for ends in [false, true] {
+            lines.extend(["--b", "Content-Type: text/calendar"]);
+            if !encoding.is_empty() {
+                lines.push(&named);
+            }
+            lines.extend(["", "x"]);
+            if ends {
+                lines.push("");
+            }
+        }
+        lines.push("--b--");
+        let mail = MailNote::read(&eml(&lines)).ok_or("a Mail")?;
+        let files: Vec<&[u8]> = mail.files.iter().map(|f| f.bytes.as_slice()).collect();
+        assert_eq!(files, [b"x".as_slice(), b"x\r\n".as_slice()], "{encoding}");
+    }
+    Ok(())
+}
+
 // ---------------------------------------------------------- a real one
 
 /// Trusts the first certificate it is shown and that one alone, as a test
@@ -980,6 +1235,39 @@ fn a_real_mailbox_is_fetched_and_its_mails_moved() -> TestResult {
 /// `fetch_mail` through the real [`ImapMailServer`] against a scripted
 /// IMAPS server on 127.0.0.1, in every test run: just enough IMAP4rev1
 /// for the client, and every command line it got kept.
+#[test]
+fn a_servers_answer_is_one_line_without_control_characters() {
+    assert_eq!(
+        mail_server_said(
+            Some(" [AUTH]\tApplication-specific\r\n password required "),
+            None
+        )
+        .as_deref(),
+        Some("[AUTH] Application-specific password required")
+    );
+}
+
+#[test]
+fn a_servers_answer_is_cut_to_its_length() {
+    let said = mail_server_said(Some(&"x".repeat(MAIL_SAID_LENGTH + 50)), None).unwrap_or_default();
+    assert_eq!(said.chars().count(), MAIL_SAID_LENGTH);
+    assert!(said.ends_with('…'));
+}
+
+#[test]
+fn a_servers_answer_is_nothing_when_empty_or_when_it_holds_the_password() {
+    assert_eq!(mail_server_said(None, None), None);
+    assert_eq!(mail_server_said(Some(" \r\n"), None), None);
+    assert_eq!(
+        mail_server_said(Some("no hunter2 here"), Some("hunter2")),
+        None
+    );
+    assert_eq!(
+        mail_server_said(Some("refused"), Some("")).as_deref(),
+        Some("refused")
+    );
+}
+
 mod scripted {
     use super::*;
     use std::io::{BufRead, BufReader, Write};
@@ -1530,6 +1818,13 @@ mod scripted {
             (summary.taken, summary.problem),
             (0, Some(MailProblem::Login))
         );
+        // The server's own sentence comes along (obf-1399).
+        assert!(
+            summary
+                .said
+                .as_deref()
+                .is_some_and(|said| said.contains("Invalid credentials"))
+        );
         assert_eq!(notes(&store)?, 0);
         let commands = server.script.lock().commands();
         assert!(
@@ -1895,6 +2190,8 @@ mod scripted_pop {
             (summary.taken, summary.problem),
             (0, Some(MailProblem::Login))
         );
+        // The server's own sentence comes along (obf-1399).
+        assert_eq!(summary.said.as_deref(), Some("wrong"));
         assert_eq!(server.script.lock().inbox.len(), 1);
         Ok(())
     }

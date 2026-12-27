@@ -1,16 +1,56 @@
 {
   "unreadPhone": [
     {
+      "noteId": "note:0000000000000000000000000000000e",
+      "hash": "c21aaf9eb06631f7de40878e320bffbb8358a54d9fdaea27863fae0764a38590"
+    },
+    {
+      "noteId": "note:0000000000000000000000000000000c",
+      "hash": "1f696d3e849873332da9e350a4305d3fc11509cc5121dac90e4e61d2966ae0a2"
+    },
+    {
+      "noteId": "note:0000000000000000000000000000000a",
+      "hash": "e745bc10bab62e45b77074b22a7d6cc19dcfd44c4fb1fe55c3529ce5227597b1"
+    },
+    {
+      "noteId": "note:00000000000000000000000000000008",
+      "hash": "a52a85d94704b7b8a48ebcf79564607fa463f3f2d20e8e1f7da215ef86097047"
+    },
+    {
       "noteId": "note:00000000000000000000000000000006",
       "hash": "c5438fd1551955a50d7d268278e4f0d9dce14fb42d58c1ed9095657cd77b7f39"
     },
     {
       "noteId": "note:00000000000000000000000000000005",
       "hash": "f5bf2db642f8f7bb0c39837e6fa8f70f7fb55f034e4e9c825847007d13fb35a4"
+    },
+    {
+      "noteId": "note:00000000000000000000000000000003",
+      "hash": "a9992dc9369f7d851e444df60a18b825b9445115974d92e8899577bb7c22ee8b"
     }
   ],
   "unreadComputer": [
     {
+      "noteId": "note:0000000000000000000000000000000e",
+      "hash": "c21aaf9eb06631f7de40878e320bffbb8358a54d9fdaea27863fae0764a38590"
+    },
+    {
+      "noteId": "note:0000000000000000000000000000000c",
+      "hash": "1f696d3e849873332da9e350a4305d3fc11509cc5121dac90e4e61d2966ae0a2"
+    },
+    {
+      "noteId": "note:0000000000000000000000000000000a",
+      "hash": "e745bc10bab62e45b77074b22a7d6cc19dcfd44c4fb1fe55c3529ce5227597b1"
+    },
+    {
+      "noteId": "note:00000000000000000000000000000008",
+      "hash": "a52a85d94704b7b8a48ebcf79564607fa463f3f2d20e8e1f7da215ef86097047"
+    },
+    {
+      "noteId": "note:00000000000000000000000000000008",
+      "hash": "bf13de795c1fb114f45064d2d386ba141986666acde83e0310452283c5ac3c38"
+    },
+    {
       "noteId": "note:00000000000000000000000000000006",
       "hash": "c5438fd1551955a50d7d268278e4f0d9dce14fb42d58c1ed9095657cd77b7f39"
     },
@@ -19,8 +59,22 @@
       "hash": "f5bf2db642f8f7bb0c39837e6fa8f70f7fb55f034e4e9c825847007d13fb35a4"
     },
     {
+      "noteId": "note:00000000000000000000000000000004",
+      "hash": "755d77657debc1ecbac9587143761fcdf864103237c66eb8f47ad89a640dd3cd"
+    },
+    {
+      "noteId": "note:00000000000000000000000000000003",
+      "hash": "a9992dc9369f7d851e444df60a18b825b9445115974d92e8899577bb7c22ee8b"
+    },
+    {
       "noteId": "note:00000000000000000000000000000002",
       "hash": "00d5228c923a31c458518926ae2f123193a2925bf0fe66ec0dcd719302c05060"
+    }
+  ],
+  "uncountedPdfs": [
+    {
+      "noteId": "note:00000000000000000000000000000008",
+      "hash": "bf13de795c1fb114f45064d2d386ba141986666acde83e0310452283c5ac3c38"
     }
   ],
   "search": {
@@ -49,7 +103,8 @@
       "note:00000000000000000000000000000004"
     ],
     "costs": [
-      "note:00000000000000000000000000000004"
+      "note:00000000000000000000000000000004",
+      "note:00000000000000000000000000000003"
     ],
     "invfdp": [
       "note:00000000000000000000000000000002"
@@ -68,12 +123,12 @@
         {
           "key": "n0",
           "kind": "note",
-          "size": 154,
+          "size": 37,
           "children": [
             {
               "key": "n0.d0",
               "kind": "file",
-              "size": 1712,
+              "size": 12,
               "children": []
             }
           ]
@@ -81,34 +136,54 @@
         {
           "key": "n1",
           "kind": "note",
-          "size": 161,
+          "size": 37,
           "children": [
             {
               "key": "n1.d0",
+              "kind": "file",
+              "size": 28,
+              "children": []
+            }
+          ]
+        },
+        {
+          "key": "n2",
+          "kind": "note",
+          "size": 154,
+          "children": [
+            {
+              "key": "n2.d0",
+              "kind": "file",
+              "size": 20,
+              "children": []
+            }
+          ]
+        },
+        {
+          "key": "n3",
+          "kind": "note",
+          "size": 209,
+          "children": [
+            {
+              "key": "n3.d0",
               "kind": "file",
               "size": 24,
               "children": []
             },
             {
-              "key": "n1.d1",
+              "key": "n3.d1",
               "kind": "file",
               "size": 20,
               "children": []
             },
             {
-              "key": "n1.d2",
-              "kind": "file",
-              "size": 28,
-              "children": []
-            },
-            {
-              "key": "n1.d3",
+              "key": "n3.d2",
               "kind": "file",
               "size": 16,
               "children": []
             },
             {
-              "key": "n1.d4",
+              "key": "n3.d3",
               "kind": "file",
               "size": 200,
               "children": []
@@ -123,14 +198,19 @@
     "n0.d0",
     "n1",
     "n1.d0",
-    "n1.d1",
-    "n1.d2",
-    "n1.d3",
-    "n1.d4"
+    "n2",
+    "n2.d0",
+    "n3",
+    "n3.d0",
+    "n3.d1",
+    "n3.d2",
+    "n3.d3"
   ],
   "start": [
     "n0",
-    "n1"
+    "n1",
+    "n2",
+    "n3"
   ],
-  "size": 2315
+  "size": 757
 }

@@ -1,8 +1,9 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
-import 'dart:typed_data';
+import 'dart:isolate';
 
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
@@ -24,6 +25,7 @@ import 'password_import.dart';
 import 'place_names.dart';
 import 'run_over.dart';
 import 'system_bars.dart';
+import 'tap_mark.dart';
 
 /// The type of a vCard file handed to another app.
 const vcardMimeType = 'text/x-vcard';
@@ -133,6 +135,85 @@ Future<void> importVcards(
       unawaited(dropPickedCopy(file.path));
     }
   }
+}
+
+/// Counts the cards of a vCard file off the UI isolate, as one may hold
+/// thousands with their pictures; tests count in place.
+@visibleForTesting
+Future<R> Function<R>(FutureOr<R> Function() work) cardsWork = Isolate.run;
+
+/// The text of the vCard file [bytes] and how many cards it holds. On its
+/// own, so what crosses into the isolate holds the bytes alone.
+Future<({String text, int count})> _cardsOf(Uint8List bytes) => cardsWork(() {
+  final text = VCards.decode(bytes);
+  return (text: text, count: VCards.read(text).cards.length);
+});
+
+/// Makes Persons of the vCard file [bytes] named [name], attached to a
+/// Note (obf-1405), after asking once with how many cards it holds; one
+/// without any is only said at the top. Works on the bytes alone, so the
+/// Attachment stays as it is, and goes on as every People Import does
+/// ([addPeople]).
+Future<void> importVcardBytes(
+  BuildContext context,
+  Store store,
+  Uint8List bytes,
+  String name,
+) async {
+  final t = context.t;
+  final announcements = AnnouncementsScope.of(context);
+  final navigator = Navigator.of(context, rootNavigator: true);
+  final trail = BigScreen.scopeOf(context)?.trail;
+  if (bytes.length > VCards.maxBytes) {
+    announceFailureWith(
+      announcements,
+      navigator,
+      t.vcardsFailed,
+      title: t.importFailedTitle,
+      cause: t.vcardsFailedCause,
+      fix: t.vcardsFailedFix,
+      details: 'vcard: larger than the largest read, ${bytes.length} bytes',
+    );
+    return;
+  }
+  final (:text, :count) = await _cardsOf(bytes);
+  if (runOver(store) || !navigator.mounted) return;
+  if (count == 0) {
+    announcements?.announce(t.attachmentImportNoPeople);
+    return;
+  }
+  final yes = await showDialog<bool>(
+    context: navigator.context,
+    builder: (context) => AlertDialog(
+      title: Text(t.attachmentImportPeopleTitle),
+      content: Text(t.attachmentImportPeople(count)),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(false),
+          child: Text(t.cancel),
+        ),
+        FilledButton(
+          key: const ValueKey('file-import-yes'),
+          onPressed: () => Navigator.of(context).pop(true),
+          child: Text(t.statementImport),
+        ),
+      ],
+    ),
+  );
+  if (yes != true || runOver(store) || !navigator.mounted) return;
+  // Long work, marked again at its end (UI laws).
+  await TapMarks.track(
+    navigator.context,
+    addPeople(
+      navigator,
+      announcements,
+      t,
+      store,
+      trail,
+      text: text,
+      name: name.isEmpty ? null : name,
+    ),
+  );
 }
 
 /// A vCard file a People Import could not read (obf-1266): larger than

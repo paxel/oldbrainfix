@@ -89,6 +89,7 @@ use oldbrainfix_core::axt::profile::{
 };
 use oldbrainfix_core::backup;
 use oldbrainfix_core::bundle::BundleResult;
+use oldbrainfix_core::calendar_files::CalendarFiles;
 use oldbrainfix_core::cards::{self, CardOpened};
 use oldbrainfix_core::checklists::keys as checklist_keys;
 use oldbrainfix_core::findings::{self, Finding, FindingPart};
@@ -112,7 +113,7 @@ use oldbrainfix_core::sent::{
 use oldbrainfix_core::settings::RECORDING_PAUSE_CHOICES;
 use oldbrainfix_core::share::{self, NoteShare};
 use oldbrainfix_core::sync::SETTINGS_SOURCE;
-use oldbrainfix_core::vcards::{self, PersonCards};
+use oldbrainfix_core::vcards::{self, PersonCards, VCardsRead};
 use oldbrainfix_core::{
     AREA_ICON_GROUPS, AgendaRow, Alarms, Area, AreaAccess, AreaRole, Attachment, Blob, BoxState,
     Boxes, CaptureContext, CapturedDetail, CardTaken, Checklist, ChecklistAgendaRow, Checklists,
@@ -128,14 +129,14 @@ use oldbrainfix_core::{
 use crate::about_view;
 use crate::account_view::{self, AccountAction, AccountShown, TransactionForm};
 use crate::activity_icon;
-use crate::add_to_note::{self, NoteAsk, NotePicker};
+use crate::add_to_note::{self, Adding, NoteAsk, NotePicker};
 use crate::ai_view::{self, AiAction, Client, ReviewShown};
 use crate::alerts::{AgendaWanted, CATCH_UP_KEY, CHANGES_KEY, Event, NUDGE_KEY, OccurrenceWanted};
 use crate::all_routines_view::{self, AllRoutinesAction};
 use crate::app_links;
 use crate::area_deletion::AreaDeletions;
 use crate::ask_view::{self, AskAsked, AskFields, AskPanel, AskSetting};
-use crate::attachment_view::{self, HeldFile};
+use crate::attachment_view::{self, FileAct, HeldFile, ImportAs, RowMay};
 use crate::auto_sync::Syncing;
 use crate::autostart::Autostart;
 use crate::axt_nearby::{self, SendAsk, SendShown, TakeAsk, TakeShown};
@@ -146,6 +147,7 @@ use crate::backup_view::{
 };
 use crate::backups;
 use crate::bank_account_view;
+use crate::calendar_preview::Preview;
 use crate::capture_choices::{self, CaptureChoices, Captured, Held, ListTitle, QuickNote};
 use crate::card_glance;
 use crate::card_occurrences::{self, CardOccurrence, OpenAsked};
@@ -277,6 +279,10 @@ struct Left {
 /// (obf-1070), as the phone's offers do.
 const MADE_HIDDEN_LASTS: f64 = 10.0;
 
+/// Why a vCard file past [`vcards::MAX_BYTES`] is not read, for the
+/// details of its announcement.
+const VCARDS_TOO_LARGE: &str = "larger than the largest read";
+
 /// A Note made in a list whose person filter hides it (obf-1070): the
 /// list it was made in, and since when the top says so, once it does.
 #[derive(Debug, Clone)]
@@ -291,6 +297,16 @@ struct MadeHidden {
 #[derive(Debug, Clone)]
 struct SplitOffer {
     made: String,
+    shown_since: Option<f64>,
+}
+
+/// What the top says after an Attachment left its Note by its menu
+/// (obf-1404), with Open: the Note `note` that holds it now, and since
+/// when the top says so, once it does.
+#[derive(Debug, Clone)]
+struct FileOffer {
+    said: String,
+    note: String,
     shown_since: Option<f64>,
 }
 
@@ -989,7 +1005,7 @@ type DialogFound = oldbrainfix_core::Result<Vec<note_tree::Listed>>;
 /// given a Relation to (obf-1237).
 enum DialogOffer {
     Merge(Vec<String>),
-    AddTo(Vec<String>),
+    AddTo(Adding),
     Relate(String),
 }
 
@@ -1411,11 +1427,13 @@ struct UpdateNotice {
 
 /// What File into… files (#272): these Notes; and what Add to Note…
 /// adds (#308), also the question and answer at this place of the Ask
-/// panel (#316).
+/// panel (#316), and what Move to another Note… moves (obf-1404), the
+/// Attachment `hash` of the Note or Section `note`.
 #[derive(Debug, Clone, PartialEq)]
 enum Filing {
     Notes(Vec<String>),
     Answer(usize),
+    File { note: String, hash: String },
 }
 
 /// A dialog over the window.
@@ -1559,6 +1577,19 @@ enum Dialog {
         hash: String,
         name: String,
         by: String,
+    },
+    /// "Import these contacts?" (obf-1405): those `read` out of the
+    /// attached vCard file `name`.
+    ImportPeople {
+        name: String,
+        read: VCardsRead,
+    },
+    /// "Import these events?" (obf-1407): what the attached calendar file
+    /// `hash` of the Note or Section `note` holds.
+    ImportEvents {
+        note: String,
+        hash: String,
+        preview: Preview,
     },
     /// A custom Heads-up for the Routine editor (obf-1087): the number
     /// typed and its unit, days and weeks only on an all-day schedule.
@@ -2324,6 +2355,30 @@ enum Action {
     /// Opens it as [`Action::OpenAttachment`] does, once its question was
     /// answered "Open anyway" (#267).
     OpenAttachmentAnyway(String, String),
+    /// Saves a copy of the Attachment with this hash of the Note with
+    /// this id where the user says (obf-1401).
+    SaveAttachment(String, String),
+    /// Asks before what the Attachment with this hash of the Note or
+    /// Section with this id holds is imported (obf-1405).
+    AskImportAttachment(String, String),
+    /// Makes a Person of each card `read` out of the vCard file `name`,
+    /// once that was answered Import.
+    ImportPeople {
+        name: String,
+        read: VCardsRead,
+    },
+    /// Makes Notes with Reminders of the events of the calendar file with
+    /// this hash of the Note or Section with this id, once that was
+    /// answered Import (obf-1407).
+    ImportEvents(String, String),
+    /// Asks for the Note the Attachment with this hash of the Note or
+    /// Section with this id moves to (obf-1404).
+    AskMoveAttachment(String, String),
+    /// Makes a Note of the Attachment with this hash of the Note or
+    /// Section with this id (obf-1404).
+    NoteOfAttachment(String, String),
+    /// Open at the top after either: the Note that holds it now.
+    FileOfferOpen,
     /// Marks the Note or Area with this id Hidden from AI (`true`), where
     /// it may be marked, or takes the mark off (#267, ADR 0049).
     HideFromAi(String, bool),
@@ -3443,6 +3498,8 @@ pub struct App {
     markdown_saver: FileSaver,
     /// Asks where to save a photo (#149).
     photo_saver: FileSaver,
+    /// Asks where to save a copy of an Attachment (obf-1401).
+    file_saver: FileSaver,
     /// Opens a file in the system's program for it, and the folder the
     /// copies of photos to open are written to (#149).
     photo_opener: (FileOpener, std::path::PathBuf),
@@ -3462,6 +3519,9 @@ pub struct App {
     /// The offer after Split to own Note (obf-1236), "Moved to its own
     /// Note" with Open and Undo, at the top for [`MADE_HIDDEN_LASTS`].
     split_offer: Option<SplitOffer>,
+    /// The offer after an Attachment moved or became a Note (obf-1404),
+    /// at the top as long.
+    file_offer: Option<FileOffer>,
     /// The section of the Settings an app link opened them at (#261),
     /// scrolled to for the frames it is kept, while the dialog finds its
     /// size.
@@ -3899,8 +3959,8 @@ fn item_dialog(title: &str) -> rfd::FileDialog {
         .add_filter(oldbrainfix_core::APP_NAME, &[sent::EXTENSION])
 }
 
-/// The save dialog for the photo to be saved as `name`, filtered by its
-/// ending (#149).
+/// The save dialog for the photo or Attachment to be saved as `name`,
+/// filtered by its ending (#149, obf-1401).
 fn photo_dialog(title: &str, name: &str) -> rfd::FileDialog {
     let dialog = rfd::FileDialog::new().set_title(title).set_file_name(name);
     match std::path::Path::new(name)
@@ -4228,6 +4288,7 @@ impl App {
                     .saved_file()
             }),
             photo_saver: Box::new(|title, name| photo_dialog(title, name).saved_file()),
+            file_saver: Box::new(|title, name| photo_dialog(title, name).saved_file()),
             photo_opener: (
                 Box::new(photo_out::open_with_system),
                 directories::ProjectDirs::from("io.github", "paxel", "oldbrainfix").map_or_else(
@@ -4240,6 +4301,7 @@ impl App {
             notice_dialog: None,
             made_hidden: None,
             split_offer: None,
+            file_offer: None,
             settings_section: None,
             settings_query: String::new(),
             settings_find: false,
@@ -5386,6 +5448,12 @@ impl App {
         self.photo_saver = saver;
     }
 
+    /// Hands in the dialog asking where to save a copy of an Attachment
+    /// (obf-1401).
+    pub fn set_file_saver(&mut self, saver: FileSaver) {
+        self.file_saver = saver;
+    }
+
     /// Opens photos with `opener` instead of the system's program, their
     /// copies written to `dir` (#149).
     pub fn set_photo_opener(&mut self, dir: std::path::PathBuf, opener: FileOpener) {
@@ -5539,10 +5607,10 @@ impl App {
     }
 
     /// Saves the Note `id` as a Markdown file where the user says, with
-    /// its photos and recordings beside it (#129). Saved says nothing (UI
-    /// laws); a failure, or nothing of the Note here, is announced, the
-    /// latter before the dialog. A Login's password and one-time code go
-    /// with `secrets`.
+    /// its photos, recordings and Attachments beside it (#129, obf-1402).
+    /// Saved says nothing (UI laws); a failure, or nothing of the Note
+    /// here, is announced, the latter before the dialog. A Login's
+    /// password and one-time code go with `secrets`.
     fn save_as_markdown(&mut self, id: &str, secrets: bool) -> oldbrainfix_core::Result<()> {
         let Some(share) = self.note_share(id, secrets)? else {
             return Ok(());
@@ -5553,7 +5621,7 @@ impl App {
                 t.note_not_shared(),
                 t.note_not_shared_title(),
                 (t.share_nothing_cause(), t.share_nothing_fix()),
-                "markdown: no words and no photo or recording here".to_string(),
+                "markdown: no words and no photo, recording or Attachment here".to_string(),
             );
         };
         // Said before the dialog, so no place is picked for nothing.
@@ -5569,9 +5637,9 @@ impl App {
     }
 
     /// Saves `share` as a Markdown file where the user says, proposed as
-    /// `name`, with its photos and recordings beside it; false when there
-    /// was nothing to write. A failure is announced; backing out of the
-    /// dialog writes nothing.
+    /// `name`, with its photos, recordings and Attachments beside it;
+    /// false when there was nothing to write. A failure is announced;
+    /// backing out of the dialog writes nothing.
     fn save_share(&mut self, share: &NoteShare, name: &str) -> oldbrainfix_core::Result<bool> {
         let t = self.t;
         let Some(mut path) = (self.markdown_saver)(t.save_markdown_title(), name) else {
@@ -6676,17 +6744,13 @@ impl App {
     }
 
     /// Makes a Person of each card of the vCard file at `path` (obf-1242),
-    /// filed into the Area for people, made as "People" when there is
-    /// none, beside the window as the other Imports run
-    /// ([`FolderImport::start_people`]); its end says how many went
-    /// where ([`App::announce_people_imported`]). A file of no card
-    /// naming anybody, too large or not to be read is announced as failed
-    /// at once.
+    /// as [`App::start_people`] does. A file of no card naming anybody,
+    /// too large or not to be read is announced as failed at once.
     fn import_vcards(&mut self, path: &std::path::Path) {
         let t = self.t;
         let bytes = std::fs::metadata(path).and_then(|m| {
             if m.len() > vcards::MAX_BYTES as u64 {
-                Err(std::io::Error::other("larger than the largest read"))
+                Err(std::io::Error::other(VCARDS_TOO_LARGE))
             } else {
                 std::fs::read(path)
             }
@@ -6694,12 +6758,7 @@ impl App {
         let bytes = match bytes {
             Ok(bytes) => bytes,
             Err(e) => {
-                self.announce_failure(
-                    t.vcards_failed(),
-                    t.import_failed_title(),
-                    (t.vcards_failed_cause(), t.vcards_failed_fix()),
-                    format!("vcard: {e}"),
-                );
+                self.vcards_not_read(&e.to_string());
                 return;
             }
         };
@@ -6713,11 +6772,136 @@ impl App {
             );
             return;
         }
-        let area = t.desk_people_area_name().to_string();
+        self.start_people(folder_name(path), read);
+    }
+
+    /// Announces that a vCard file was not read, as `why` says.
+    fn vcards_not_read(&mut self, why: &str) {
+        let t = self.t;
+        self.announce_failure(
+            t.vcards_failed(),
+            t.import_failed_title(),
+            (t.vcards_failed_cause(), t.vcards_failed_fix()),
+            format!("vcard: {why}"),
+        );
+    }
+
+    /// Makes a Person of each card `read` out of the vCard file `name`,
+    /// filed into the Area for people, made as "People" when there is
+    /// none, beside the window as the other Imports run
+    /// ([`FolderImport::start_people`]); its end says how many went where
+    /// ([`App::announce_people_imported`]). From a Note window the main
+    /// window does it. One Import at a time: while one runs, only that is
+    /// said.
+    fn start_people(&mut self, name: String, read: VCardsRead) {
+        if self.alone.is_some() {
+            self.for_main.push(Action::ImportPeople { name, read });
+            return;
+        }
+        if self.import.running() {
+            self.notice = Some(self.t.import_running().to_string());
+            return;
+        }
+        let area = self.t.desk_people_area_name().to_string();
         let open = self.import_store();
         self.import
-            .start_people(open, read.cards, (folder_name(path), read.skipped), area);
+            .start_people(open, read.cards, (name, read.skipped), area);
         self.slow_started(Slow::Import);
+    }
+
+    /// Import… of the Attachment `hash` of the Note or Section `note`
+    /// (obf-1405): asks once before it makes a Person of each contact it
+    /// holds, or a Reminder of each event to come, listed first (obf-1407);
+    /// the file stays where it is. One without a contact, that is no
+    /// calendar, too large or whose bytes are not here is announced.
+    fn ask_import_attachment(&mut self, note: &str, hash: &str) {
+        let t = self.t;
+        let Some(file) = self.attachment(note, hash) else {
+            return;
+        };
+        let Some(kind) = attachment_view::imports_as(&file) else {
+            return;
+        };
+        let Some(bytes) = Notes::new(&self.store).file_bytes(hash) else {
+            let said = match kind {
+                ImportAs::People => t.vcards_failed(),
+                ImportAs::Events => t.desk_markdown_import_failed(),
+            };
+            self.announce_failure(
+                said,
+                t.import_failed_title(),
+                (t.file_not_here_cause(), t.file_not_here_fix()),
+                format!("file {hash}: its bytes are not on this computer yet"),
+            );
+            return;
+        };
+        match kind {
+            ImportAs::People => {
+                if bytes.len() > vcards::MAX_BYTES {
+                    self.vcards_not_read(VCARDS_TOO_LARGE);
+                    return;
+                }
+                let read = vcards::read(&vcards::decode(&bytes));
+                if read.cards.is_empty() {
+                    self.notice = Some(t.attachment_import_no_people().to_string());
+                    return;
+                }
+                self.dialog = Some(Dialog::ImportPeople {
+                    name: attachment_view::save_name(&t, &file),
+                    read,
+                });
+            }
+            ImportAs::Events => match CalendarFiles::new(&self.store).read(&bytes, &*self.wall) {
+                Ok(Some(events)) => {
+                    self.dialog = Some(Dialog::ImportEvents {
+                        note: note.to_string(),
+                        hash: hash.to_string(),
+                        preview: Preview::of(&t, &events),
+                    });
+                }
+                Ok(None) => self.notice = Some(t.calendar_not_read().to_string()),
+                Err(e) => {
+                    eprintln!("oldbrainfix: calendar file: {e}");
+                    self.notice = Some(t.calendar_not_read().to_string());
+                }
+            },
+        }
+    }
+
+    /// Imports the events of the calendar file `hash` of the Note or
+    /// Section `note` (obf-1407), each a Note with a Reminder beside it,
+    /// and says how many; the file stays where it is. From a Note window
+    /// the main window does it, as an Import of People.
+    fn import_events(&mut self, note: &str, hash: &str) {
+        if self.alone.is_some() {
+            let asked = Action::ImportEvents(note.to_string(), hash.to_string());
+            self.for_main.push(asked);
+            return;
+        }
+        let t = self.t;
+        let Some(bytes) = Notes::new(&self.store).file_bytes(hash) else {
+            self.announce_failure(
+                t.desk_markdown_import_failed(),
+                t.import_failed_title(),
+                (t.file_not_here_cause(), t.file_not_here_fix()),
+                format!("file {hash}: its bytes are not on this computer"),
+            );
+            return;
+        };
+        match CalendarFiles::new(&self.store).import_into(note, &bytes, &*self.wall) {
+            // Here meanwhile, by a sync, or over.
+            Ok(made) if made.is_empty() => {
+                self.notice = Some(t.attachment_import_no_events().to_string());
+            }
+            Ok(made) => self.notice = Some(t.attachment_imported_events(made.len() as i64)),
+            // Such as a Note trashed meanwhile.
+            Err(e) => self.announce_failure(
+                t.desk_markdown_import_failed(),
+                t.import_failed_title(),
+                (t.attachment_not_moved_cause(), t.nothing_lost_fix()),
+                format!("calendar file {hash}: {e}"),
+            ),
+        }
     }
 
     /// Announces how an Import of People ended (obf-1242): "Import
@@ -9253,7 +9437,7 @@ impl App {
             }
             Some(Dialog::AddToNote { picker, .. }) => (
                 picker.query().to_string(),
-                DialogOffer::AddTo(picker.adding().to_vec()),
+                DialogOffer::AddTo(picker.adding().clone()),
             ),
             Some(Dialog::Relate { note, query, .. }) => {
                 (query.clone(), DialogOffer::Relate(note.clone()))
@@ -9764,7 +9948,8 @@ impl App {
             }
             AskAsked::AddToNote(at) => {
                 if self.ask.exchanges.get(at).is_some() {
-                    let picker = NotePicker::read(&self.store, &self.t, &[])?;
+                    let none = Adding::Notes(Vec::new());
+                    let picker = NotePicker::read(&self.store, &self.t, none)?;
                     self.dialog = Some(Dialog::AddToNote {
                         adding: Filing::Answer(at),
                         picker: Box::new(picker),
@@ -12185,7 +12370,7 @@ impl App {
                 }
             }
             Action::AskAddToNote(ids) => {
-                let picker = NotePicker::read(&self.store, &self.t, &ids)?;
+                let picker = NotePicker::read(&self.store, &self.t, Adding::Notes(ids.clone()))?;
                 self.dialog = Some(Dialog::AddToNote {
                     adding: Filing::Notes(ids),
                     picker: Box::new(picker),
@@ -12384,6 +12569,40 @@ impl App {
             Action::ViewPhoto(hash) => self.viewer = Some(Viewer::new(hash)),
             Action::ClosePhoto => self.viewer = None,
             Action::PhotoOut(hash, out) => self.photo_out(&hash, out),
+            Action::SaveAttachment(note, hash) => self.save_attachment(&note, &hash),
+            Action::AskImportAttachment(note, hash) => self.ask_import_attachment(&note, &hash),
+            Action::ImportPeople { name, read } => {
+                // Its question; one another window asks for leaves this
+                // window's dialog.
+                if matches!(self.dialog, Some(Dialog::ImportPeople { .. })) {
+                    self.dialog = None;
+                }
+                self.start_people(name, read);
+            }
+            Action::ImportEvents(note, hash) => {
+                if matches!(self.dialog, Some(Dialog::ImportEvents { .. })) {
+                    self.dialog = None;
+                }
+                self.import_events(&note, &hash);
+            }
+            Action::AskMoveAttachment(note, hash) => {
+                self.save_text()?;
+                let file = Adding::File {
+                    note: note.clone(),
+                    hash: hash.clone(),
+                };
+                let picker = NotePicker::read(&self.store, &self.t, file)?;
+                self.dialog = Some(Dialog::AddToNote {
+                    adding: Filing::File { note, hash },
+                    picker: Box::new(picker),
+                });
+            }
+            Action::NoteOfAttachment(note, hash) => self.note_of_attachment(&note, &hash)?,
+            Action::FileOfferOpen => {
+                if let Some(offer) = self.file_offer.take() {
+                    self.act(Action::FollowLink(AppLink::Note(offer.note)))?;
+                }
+            }
             Action::OpenTable(opening) => self.open_table(opening)?,
             // Copied says nothing (UI laws).
             Action::CopyTable(copy) => self.put_copy(copy.markdown, Some(&copy.html)),
@@ -16304,6 +16523,7 @@ impl App {
         swap(&mut self.calendar_saver, &mut to.calendar_saver);
         swap(&mut self.markdown_saver, &mut to.markdown_saver);
         swap(&mut self.photo_saver, &mut to.photo_saver);
+        swap(&mut self.file_saver, &mut to.file_saver);
         swap(&mut self.photo_opener, &mut to.photo_opener);
     }
 
@@ -17067,12 +17287,8 @@ impl App {
     /// here yet, or that no program opens, is announced at the top.
     fn open_attachment(&mut self, note: &str, hash: &str, asked: bool) {
         let t = self.t;
-        let notes = Notes::new(&self.store);
-        let name = notes
-            .by_id(note)
-            .ok()
-            .flatten()
-            .and_then(|n| n.attachments.into_iter().find(|a| a.hash == hash))
+        let name = self
+            .attachment(note, hash)
             .map(|a| a.name)
             .unwrap_or_default();
         if !asked && !attachment_view::opens_safely(&name) {
@@ -17093,7 +17309,7 @@ impl App {
             return;
         }
         let said = (t.file_not_opened(), t.file_not_opened_title());
-        let Some(bytes) = notes.file_bytes(hash) else {
+        let Some(bytes) = Notes::new(&self.store).file_bytes(hash) else {
             self.announce_failure(
                 said.0,
                 said.1,
@@ -17112,6 +17328,104 @@ impl App {
                 (t.file_no_program_cause(), t.file_no_program_fix()),
                 format!("file {hash}: {e}"),
             );
+        }
+    }
+
+    /// The Attachment `hash` of the Note or Section `note`, `None` when it
+    /// is gone.
+    fn attachment(&self, note: &str, hash: &str) -> Option<Attachment> {
+        let held = Notes::new(&self.store).by_id(note).ok().flatten()?;
+        held.attachments.into_iter().find(|a| a.hash == hash)
+    }
+
+    /// Saves a copy of the Attachment `hash` of the Note `note` where the
+    /// user says (obf-1401), as its bytes are. Saved, or backed out of the
+    /// dialog, says nothing (UI laws); a file that could not be written
+    /// there, or whose bytes are not here yet, is announced, the latter
+    /// before the dialog.
+    fn save_attachment(&mut self, note: &str, hash: &str) {
+        let t = self.t;
+        let (said, title) = (t.attachment_not_saved(), t.attachment_not_saved_title());
+        let Some(bytes) = Notes::new(&self.store).file_bytes(hash) else {
+            self.announce_failure(
+                said,
+                title,
+                (t.file_not_here_cause(), t.file_not_here_fix()),
+                format!("file {hash}: its bytes are not on this computer yet"),
+            );
+            return;
+        };
+        let name = self.attachment(note, hash).map_or_else(
+            || t.attachment().to_string(),
+            |a| attachment_view::save_name(&t, &a),
+        );
+        let Some(path) = (self.file_saver)(t.attachment_save_title(), &name) else {
+            return;
+        };
+        if let Err(e) = std::fs::write(&path, &bytes) {
+            self.announce_failure(
+                said,
+                title,
+                (t.attachment_not_saved_cause(), t.attachment_not_saved_fix()),
+                format!("save file {hash}: {e}"),
+            );
+        }
+    }
+
+    /// Moves the Attachment `hash` of the Note or Section `note` to the
+    /// Note `into` picked in Move to another Note… (obf-1404); the top
+    /// says so with Open, or that it was not moved.
+    fn move_attachment(
+        &mut self,
+        note: &str,
+        hash: &str,
+        into: &str,
+    ) -> oldbrainfix_core::Result<()> {
+        let notes = Notes::new(&self.store);
+        // Its title before the file is in it: a Note without words goes
+        // by its files.
+        let title = row_title(&self.t, notes.by_id(into)?.as_ref());
+        let said = self
+            .t
+            .attachment_moved(title.lines().next().unwrap_or_default());
+        let done = notes.move_attachment(note, hash, into);
+        self.file_left(done.map(|()| into.to_string()), said, hash);
+        Ok(())
+    }
+
+    /// Makes a Note of the Attachment `hash` of the Note or Section `note`
+    /// (obf-1404), what is typed kept first; the top says so with Open, as
+    /// after Split to own Note.
+    fn note_of_attachment(&mut self, note: &str, hash: &str) -> oldbrainfix_core::Result<()> {
+        self.save_text()?;
+        let made = Notes::new(&self.store).note_of_attachment(note, hash);
+        self.file_left(made, self.t.split_done().to_string(), hash);
+        Ok(())
+    }
+
+    /// After the Attachment `hash` went to the Note `done` names: `said` at
+    /// the top with Open, and the file read there; or that it was not
+    /// moved, such as after a sync changed one of the Notes.
+    fn file_left(&mut self, done: oldbrainfix_core::Result<String>, said: String, hash: &str) {
+        let t = self.t;
+        // The latest is what the top says.
+        self.split_offer = None;
+        self.file_offer = None;
+        match done {
+            Ok(note) => {
+                self.file_offer = Some(FileOffer {
+                    said,
+                    note,
+                    shown_since: None,
+                });
+                self.kick();
+            }
+            Err(e) => self.announce_failure(
+                t.attachment_not_moved(),
+                t.attachment_not_moved_title(),
+                (t.attachment_not_moved_cause(), t.nothing_lost_fix()),
+                format!("move file {hash}: {e}"),
+            ),
         }
     }
 
@@ -18148,6 +18462,7 @@ impl App {
             text: stored,
             made: made.id.clone(),
         });
+        self.file_offer = None;
         self.split_offer = Some(SplitOffer {
             made: made.id,
             shown_since: None,
@@ -20804,6 +21119,23 @@ impl App {
                         }
                     });
                 });
+        } else if let Some(said) = self.file_offer_shows(ui) {
+            // An Attachment moved or made a Note (obf-1404): a click on
+            // it opens the Note that holds it now.
+            let t = self.t;
+            egui::Panel::top("announcement")
+                .frame(Frame::NONE.inner_margin(Margin::same(12)).fill(tones.card))
+                .show(ui, |ui| {
+                    let colour = ui.visuals().text_color();
+                    ui.horizontal(|ui| {
+                        let text = RichText::new(said).color(colour);
+                        let said = ui.add(egui::Label::new(text).sense(egui::Sense::click()));
+                        let open = crate::alt_keys::strong_button(ui, t.split_open(), colour);
+                        if said.clicked() || open.clicked() {
+                            actions.push(Action::FileOfferOpen);
+                        }
+                    });
+                });
         } else if self.made_hidden_shows(ui) {
             // A Note made that the filter hides, back in its list
             // (obf-1070), before what waits; the click shows it.
@@ -21044,6 +21376,22 @@ impl App {
         }
         ui.ctx().request_repaint_after_secs(left as f32);
         true
+    }
+
+    /// What the top says after an Attachment left its Note (obf-1404),
+    /// for [`MADE_HIDDEN_LASTS`] from when it first showed, after which it
+    /// goes by itself.
+    fn file_offer_shows(&mut self, ui: &Ui) -> Option<String> {
+        let offer = self.file_offer.as_mut()?;
+        let now = ui.input(|i| i.time);
+        let since = *offer.shown_since.get_or_insert(now);
+        let left = MADE_HIDDEN_LASTS - (now - since);
+        if left <= 0.0 {
+            self.file_offer = None;
+            return None;
+        }
+        ui.ctx().request_repaint_after_secs(left as f32);
+        Some(offer.said.clone())
     }
 
     /// Whether "Made, hidden by the filter" shows at the top (obf-1070):
@@ -21375,7 +21723,7 @@ impl App {
                 Some(note) => self.store.area_of(note)?,
                 None => None,
             },
-            Filing::Answer(_) => None,
+            Filing::Answer(_) | Filing::File { .. } => None,
         };
         let picker =
             FileIntoPicker::read(&self.store, &self.t, &self.view.areas)?.opened(area.as_deref());
@@ -21388,8 +21736,9 @@ impl App {
 
     /// Does what Add to Note… asked (#308): the Notes found again for
     /// what is typed, or the Note picked, kept as added to last, gets the
-    /// Ask panel's answer as a Section, or has the Notes from the card
-    /// merged into it, as Merge into… merges them.
+    /// Ask panel's answer as a Section, has the Notes from the card
+    /// merged into it, as Merge into… merges them, or takes the
+    /// Attachment to move (obf-1404).
     fn add_to_note_picked(&mut self, asked: NoteAsk) -> oldbrainfix_core::Result<()> {
         let into = match asked {
             // Searched once typing stops where the search has a thread
@@ -21421,6 +21770,13 @@ impl App {
             }) => {
                 add_to_note::picked(&self.store, &into)?;
                 self.answer_into_note(at, &into)?;
+            }
+            Some(Dialog::AddToNote {
+                adding: Filing::File { note, hash },
+                ..
+            }) => {
+                add_to_note::picked(&self.store, &into)?;
+                self.move_attachment(&note, &hash, &into)?;
             }
             other => self.dialog = other,
         }
@@ -23541,6 +23897,7 @@ impl App {
                     from..=to
                 });
             self.cards_laid_out = 0;
+            let mut file_lit = false;
             for (at, placed) in self.view.notes.iter().enumerate() {
                 let id = &placed.note.id;
                 let top = ui.cursor().top();
@@ -23663,6 +24020,14 @@ impl App {
                 if order.first() == Some(id) {
                     spotlight::anchor(ui, "first-card", clicks.card.rect);
                 }
+                // Its tip points at the first file's ⋮ in view alone
+                // (obf-1401).
+                if let Some(more) = clicks.file_more
+                    && !file_lit
+                {
+                    file_lit = true;
+                    spotlight::anchor(ui, "attachment-menu", more);
+                }
                 // Dragged, the card takes the cards selected with it when
                 // it is one of them (#148).
                 if draggable && clicks.dragged {
@@ -23735,8 +24100,8 @@ impl App {
                     }
                 } else if let Some(hash) = clicks.photo {
                     actions.push(Action::ViewPhoto(hash));
-                } else if let Some((of, hash)) = clicks.attachment {
-                    actions.push(Action::OpenAttachment(of, hash));
+                } else if let Some(asked) = clicks.attachment {
+                    actions.push(asked);
                 } else if let (Some(author), Some(profile)) = (clicks.author, &placed.author)
                     && author.clicked()
                 {
@@ -26029,6 +26394,41 @@ impl App {
                         }
                     });
                 }
+                // An attached vCard file's contacts (obf-1405): Cancel, Esc
+                // and a click beside it make nothing.
+                Dialog::ImportPeople { name, read } => {
+                    title(ui, t.attachment_import_people_title());
+                    let text = ui.visuals().text_color();
+                    let body = t.attachment_import_people(read.cards.len() as i64);
+                    ui.label(RichText::new(body).color(text));
+                    dialog_box::buttons(ui, |ui| {
+                        cancel(ui, &t, actions);
+                        if theme::main_action(ui, true, t.statement_import()) {
+                            actions.push(Action::ImportPeople {
+                                name: name.clone(),
+                                read: read.clone(),
+                            });
+                        }
+                    });
+                }
+                // An attached calendar file's events (obf-1407), the same;
+                // with none to import there is only Cancel.
+                Dialog::ImportEvents {
+                    note,
+                    hash,
+                    preview,
+                } => {
+                    title(ui, t.attachment_import_events_title());
+                    preview.show(ui, &t);
+                    dialog_box::buttons(ui, |ui| {
+                        cancel(ui, &t, actions);
+                        if preview.becoming > 0
+                            && theme::main_action(ui, true, t.statement_import())
+                        {
+                            actions.push(Action::ImportEvents(note.clone(), hash.clone()));
+                        }
+                    });
+                }
                 Dialog::CustomHeadsUp {
                     count,
                     unit,
@@ -26704,6 +27104,7 @@ impl App {
                     let heading = match adding {
                         Filing::Notes(_) => t.merge_into(),
                         Filing::Answer(_) => t.add_to_note(),
+                        Filing::File { .. } => t.attachment_move_to(),
                     };
                     title(ui, heading);
                     if let Some(asked) = picker.show(ui, (&t, tones)) {
@@ -34889,14 +35290,81 @@ fn editor_media(
     }
     // Its files after them (#267).
     let file_offers = |hash: &str| offering.offers(id, hash, Made::File);
-    match attachment_view::editor_files(ui, t, media.files, id, &file_offers) {
-        Some(attachment_view::Asked::Open(hash)) => {
-            actions.push(Action::OpenAttachment(id.to_string(), hash));
+    let may = |file: &Attachment| row_may(store, id, file);
+    match attachment_view::editor_files(ui, t, media.files, id, &file_offers, &may) {
+        Some(attachment_view::Asked::Act(hash, act)) => {
+            actions.push(file_action(act, id.to_string(), hash));
         }
         Some(attachment_view::Asked::Remove(hash)) => actions.push(ask(hash, Made::File)),
         Some(attachment_view::Asked::Again(hash)) => actions.push(again(hash, Made::File)),
         None => {}
     }
+}
+
+/// What `act` asks of the file `hash` of the Note or Section `of`
+/// (obf-1401).
+fn file_action(act: FileAct, of: String, hash: String) -> Action {
+    match act {
+        FileAct::Open => Action::OpenAttachment(of, hash),
+        FileAct::SaveAs => Action::SaveAttachment(of, hash),
+        FileAct::Import => Action::AskImportAttachment(of, hash),
+        FileAct::MoveTo => Action::AskMoveAttachment(of, hash),
+        FileAct::MakeNote => Action::NoteOfAttachment(of, hash),
+    }
+}
+
+/// What the menu of the Attachment `file` of the Note or Section `of` may
+/// offer here: Import… for a file that can be imported, its bytes on this
+/// computer, in no Legacy space (obf-1405), a calendar file's only where
+/// Reminders may go beside it (obf-1407); and [`may_leave`].
+fn row_may(store: &Store, of: &str, file: &Attachment) -> RowMay {
+    let imports = match attachment_view::imports_as(file) {
+        Some(ImportAs::People) => true,
+        Some(ImportAs::Events) => may_import_events(store, of).unwrap_or(false),
+        None => false,
+    };
+    RowMay {
+        import: imports
+            && Notes::new(store).has_file(&file.hash)
+            && store.is_legacy_space().is_ok_and(|legacy| !legacy),
+        leave: may_leave(store, of, &file.hash),
+    }
+}
+
+/// Whether [`CalendarFiles::import_into`] takes a file of the Note or
+/// Section `of`: neither it nor the Note it is merged into is in the
+/// trash, and this Device may manage the Area.
+fn may_import_events(store: &Store, of: &str) -> oldbrainfix_core::Result<bool> {
+    let Some(note) = untrashed(store, of)? else {
+        return Ok(false);
+    };
+    store.may_manage(store.area_of(&note.id)?.as_deref())
+}
+
+/// The Note that shows the Note or Section `of`, the one it is merged into
+/// or itself; `None` when either is in the trash or gone.
+fn untrashed(store: &Store, of: &str) -> oldbrainfix_core::Result<Option<Note>> {
+    let notes = Notes::new(store);
+    let Some(note) = notes.by_id(of)?.filter(|n| !n.is_trashed()) else {
+        return Ok(None);
+    };
+    match note.merged_into.clone() {
+        Some(into) => Ok(notes.by_id(&into)?.filter(|n| !n.is_trashed())),
+        None => Ok(Some(note)),
+    }
+}
+
+/// Whether the Attachment `hash` may leave the Note or Section `of` here
+/// (obf-1404), as the phone decides: this Device may remove it, neither
+/// the Note nor the one it is merged into is in the trash, and the store
+/// is no Legacy space. No where that cannot be read.
+fn may_leave(store: &Store, of: &str, hash: &str) -> bool {
+    let read = || -> oldbrainfix_core::Result<bool> {
+        Ok(untrashed(store, of)?.is_some()
+            && !store.is_legacy_space()?
+            && Notes::new(store).may_remove_attachment(of, hash)?)
+    };
+    read().unwrap_or(false)
 }
 
 /// What a card needs to show its photos and recordings.
@@ -35063,9 +35531,11 @@ struct CardClicks {
     /// description, and whether it is open now (#189).
     folded: Option<(String, bool)>,
     photo: Option<String>,
-    /// The file clicked, by the Note or Section holding it and its hash
-    /// (#267).
-    attachment: Option<(String, String)>,
+    /// What a click on a file or a pick in its menu asked (#267,
+    /// obf-1401).
+    attachment: Option<Action>,
+    /// Where the ⋮ of its first file in view lies (obf-1401).
+    file_more: Option<egui::Rect>,
     check: Option<(String, bool)>,
     /// The box of today's Occurrence clicked, by its Routine (#215).
     occurrence: Option<(String, Occurrence)>,
@@ -38166,7 +38636,7 @@ fn note_card(
     let mut shown = Vec::new();
     // Its files and its Sections', by the Note or Section holding them,
     // with where their rows lie (#267).
-    let mut files_shown: Vec<(String, Attachment, egui::Rect)> = Vec::new();
+    let mut files_shown: Vec<(String, Attachment, attachment_view::RowAt)> = Vec::new();
     let alone = note.alone_file().is_some();
     let mut boxes = Vec::new();
     let mut marks = Spots::default();
@@ -39025,12 +39495,18 @@ fn note_card(
             photo = Some(hash);
         }
     }
-    // A click on a file opens it with the system's program (#267).
+    // A click on a file opens it with the system's program (#267); its ⋮
+    // and a right-click offer the rest (obf-1401).
     let mut attachment = None;
-    for (of, file, rect) in files_shown {
+    let mut file_more = None;
+    for (of, file, at) in files_shown {
+        if file_more.is_none() && ui.clip_rect().contains_rect(at.more) {
+            file_more = Some(at.more);
+        }
         let id = Id::unique(("card file", &of, &file.hash));
-        if attachment_view::open_click(ui, t, &file, rect, id) {
-            attachment = Some((of, file.hash));
+        let may = || row_may(store, &of, &file);
+        if let Some(act) = attachment_view::row_clicks(ui, t, &file, at, id, &may) {
+            attachment = Some(file_action(act, of, file.hash));
         }
     }
     let checks = look.checklist.is_some_and(|(_, checks)| checks)
@@ -39118,6 +39594,7 @@ fn note_card(
         folded,
         photo,
         attachment,
+        file_more,
         check,
         occurrence,
         tick,

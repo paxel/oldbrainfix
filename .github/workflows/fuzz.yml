@@ -14,7 +14,7 @@ permissions:
 
 jobs:
   fuzz:
-    uses: paxel/gates/.github/workflows/fuzz.yml@5933c5f4ec6466db19d5531f8fc34b34dbab698e # v1.6.1
+    uses: paxel/gates/.github/workflows/fuzz.yml@ce6f8cab970bcdd591311f0f3e5010be75109695 # v1.7.0
     with:
       stack: dart
       targets: |

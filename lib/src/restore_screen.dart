@@ -15,6 +15,7 @@ import 'look.dart';
 import 'page_bar.dart';
 import 'pairing_platform.dart';
 import 'photo_platform.dart';
+import 'secret_field.dart';
 import 'system_bars.dart';
 import 'tap_mark.dart';
 
@@ -513,13 +514,10 @@ class _BackupUnlockFormState extends State<BackupUnlockForm> {
           style: sectionHeading(context),
         ),
         const SizedBox(height: 16),
-        TextField(
-          key: const ValueKey('restore-passphrase'),
+        SecretField(
+          name: 'restore-passphrase',
           controller: _passphrase,
           enabled: !busy,
-          obscureText: true,
-          autocorrect: false,
-          enableSuggestions: false,
           decoration: InputDecoration(
             labelText: t.backupPassphrase,
             border: const OutlineInputBorder(),

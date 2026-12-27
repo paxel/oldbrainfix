@@ -1,0 +1,461 @@
+{
+  "now": "2026-01-02T10:01:49.000Z",
+  "device": "65b60673d6ed884bf01c2c222d82ada0",
+  "areas": [
+    {
+      "id": "area:00000000000000000000000000000001",
+      "name": "Work",
+      "starter": null,
+      "colour": null,
+      "icon": null,
+      "topics": []
+    }
+  ],
+  "notes": [
+    {
+      "id": "note:00000000000000000000000000000002",
+      "text": "Trip",
+      "textFormat": "plain",
+      "textVersion": 1,
+      "textEditable": true,
+      "captured": "2026-01-01T10:00:03.000Z",
+      "context": {
+        "location": null,
+        "namedPlace": null,
+        "sourceApp": null,
+        "calendarEvents": [],
+        "bluetoothDevices": [],
+        "hasMore": false
+      },
+      "place": "area:00000000000000000000000000000001",
+      "importance": "normal",
+      "trashed": null,
+      "mergedInto": null,
+      "spawned": false,
+      "photos": [],
+      "recordings": [],
+      "transcripts": {},
+      "photoTexts": {},
+      "removedPhotos": [],
+      "removedRecordings": [],
+      "removedTranscripts": [],
+      "removedPhotoTexts": []
+    },
+    {
+      "id": "note:00000000000000000000000000000003",
+      "text": "Later",
+      "textFormat": "plain",
+      "textVersion": 1,
+      "textEditable": true,
+      "captured": "2026-01-01T10:00:08.000Z",
+      "context": {
+        "location": null,
+        "namedPlace": null,
+        "sourceApp": null,
+        "calendarEvents": [],
+        "bluetoothDevices": [],
+        "hasMore": false
+      },
+      "place": null,
+      "importance": "normal",
+      "trashed": null,
+      "mergedInto": null,
+      "spawned": false,
+      "photos": [],
+      "recordings": [],
+      "transcripts": {},
+      "photoTexts": {},
+      "removedPhotos": [],
+      "removedRecordings": [],
+      "removedTranscripts": [],
+      "removedPhotoTexts": []
+    },
+    {
+      "id": "note:00000000000000000000000000000004",
+      "text": "Pills",
+      "textFormat": "plain",
+      "textVersion": 1,
+      "textEditable": true,
+      "captured": "2026-01-01T10:00:12.000Z",
+      "context": {
+        "location": null,
+        "namedPlace": null,
+        "sourceApp": null,
+        "calendarEvents": [],
+        "bluetoothDevices": [],
+        "hasMore": false
+      },
+      "place": null,
+      "importance": "normal",
+      "trashed": null,
+      "mergedInto": null,
+      "spawned": true,
+      "photos": [],
+      "recordings": [],
+      "transcripts": {},
+      "photoTexts": {},
+      "removedPhotos": [],
+      "removedRecordings": [],
+      "removedTranscripts": [],
+      "removedPhotoTexts": []
+    },
+    {
+      "id": "note:ics-1108e4f688e82596eb538c657b2f2e9c",
+      "text": "Flight",
+      "textFormat": "plain",
+      "textVersion": 1,
+      "textEditable": true,
+      "captured": "2026-01-01T10:00:24.000Z",
+      "context": {
+        "location": null,
+        "namedPlace": null,
+        "sourceApp": null,
+        "calendarEvents": [],
+        "bluetoothDevices": [],
+        "hasMore": false
+      },
+      "place": "area:00000000000000000000000000000001",
+      "importance": "normal",
+      "trashed": null,
+      "mergedInto": null,
+      "spawned": true,
+      "photos": [],
+      "recordings": [],
+      "transcripts": {},
+      "photoTexts": {},
+      "removedPhotos": [],
+      "removedRecordings": [],
+      "removedTranscripts": [],
+      "removedPhotoTexts": []
+    },
+    {
+      "id": "note:ics-7b31241002b00b19fe809a05c4161d2d",
+      "text": "Birthday of Ben",
+      "textFormat": "plain",
+      "textVersion": 1,
+      "textEditable": true,
+      "captured": "2026-01-01T10:00:24.000Z",
+      "context": {
+        "location": null,
+        "namedPlace": null,
+        "sourceApp": null,
+        "calendarEvents": [],
+        "bluetoothDevices": [],
+        "hasMore": false
+      },
+      "place": "area:00000000000000000000000000000001",
+      "importance": "normal",
+      "trashed": null,
+      "mergedInto": null,
+      "spawned": true,
+      "photos": [],
+      "recordings": [],
+      "transcripts": {},
+      "photoTexts": {},
+      "removedPhotos": [],
+      "removedRecordings": [],
+      "removedTranscripts": [],
+      "removedPhotoTexts": []
+    },
+    {
+      "id": "note:ics-9b238960ca126d496802bb889fb08fee",
+      "text": "No id",
+      "textFormat": "plain",
+      "textVersion": 1,
+      "textEditable": true,
+      "captured": "2026-01-01T10:01:00.000Z",
+      "context": {
+        "location": null,
+        "namedPlace": null,
+        "sourceApp": null,
+        "calendarEvents": [],
+        "bluetoothDevices": [],
+        "hasMore": false
+      },
+      "place": null,
+      "importance": "normal",
+      "trashed": null,
+      "mergedInto": null,
+      "spawned": true,
+      "photos": [],
+      "recordings": [],
+      "transcripts": {},
+      "photoTexts": {},
+      "removedPhotos": [],
+      "removedRecordings": [],
+      "removedTranscripts": [],
+      "removedPhotoTexts": []
+    },
+    {
+      "id": "note:ics-acdf66d4ddc04f7cca2786dd1fbae581",
+      "text": "Zahnarzt Dr. Mü",
+      "textFormat": "plain",
+      "textVersion": 1,
+      "textEditable": true,
+      "captured": "2026-01-01T10:01:00.000Z",
+      "context": {
+        "location": null,
+        "namedPlace": null,
+        "sourceApp": null,
+        "calendarEvents": [],
+        "bluetoothDevices": [],
+        "hasMore": false
+      },
+      "place": null,
+      "importance": "normal",
+      "trashed": "2026-01-01T10:01:20.000Z",
+      "mergedInto": null,
+      "spawned": true,
+      "photos": [],
+      "recordings": [],
+      "transcripts": {},
+      "photoTexts": {},
+      "removedPhotos": [],
+      "removedRecordings": [],
+      "removedTranscripts": [],
+      "removedPhotoTexts": []
+    },
+    {
+      "id": "note:ics-b65f8e4c331039b552fe4fe5c7b3d7d4",
+      "text": "Stand-up\nRoom 4, second floor\nBring the notes; and the coffee\nfrom C:\\coffee, the blue one ☐󠁳󠁦󠁡󠁩󠁿 milk",
+      "textFormat": "plain",
+      "textVersion": 1,
+      "textEditable": true,
+      "captured": "2026-01-01T10:00:24.000Z",
+      "context": {
+        "location": null,
+        "namedPlace": null,
+        "sourceApp": null,
+        "calendarEvents": [],
+        "bluetoothDevices": [],
+        "hasMore": false
+      },
+      "place": "area:00000000000000000000000000000001",
+      "importance": "normal",
+      "trashed": null,
+      "mergedInto": null,
+      "spawned": true,
+      "photos": [],
+      "recordings": [],
+      "transcripts": {},
+      "photoTexts": {},
+      "removedPhotos": [],
+      "removedRecordings": [],
+      "removedTranscripts": [],
+      "removedPhotoTexts": []
+    },
+    {
+      "id": "note:ics-c2d9fe2157eb5badfb12381a52a8d667",
+      "text": "Party\nBring cake; and tea",
+      "textFormat": "plain",
+      "textVersion": 1,
+      "textEditable": true,
+      "captured": "2026-01-01T10:01:37.000Z",
+      "context": {
+        "location": null,
+        "namedPlace": null,
+        "sourceApp": null,
+        "calendarEvents": [],
+        "bluetoothDevices": [],
+        "hasMore": false
+      },
+      "place": "area:00000000000000000000000000000001",
+      "importance": "normal",
+      "trashed": null,
+      "mergedInto": null,
+      "spawned": true,
+      "photos": [],
+      "recordings": [],
+      "transcripts": {},
+      "photoTexts": {},
+      "removedPhotos": [],
+      "removedRecordings": [],
+      "removedTranscripts": [],
+      "removedPhotoTexts": []
+    },
+    {
+      "id": "note:ics-ed9247da570b084ffaf31076e095c257",
+      "text": "Zahnarzt Dr. Mü",
+      "textFormat": "plain",
+      "textVersion": 1,
+      "textEditable": true,
+      "captured": "2026-01-01T10:01:25.000Z",
+      "context": {
+        "location": null,
+        "namedPlace": null,
+        "sourceApp": null,
+        "calendarEvents": [],
+        "bluetoothDevices": [],
+        "hasMore": false
+      },
+      "place": null,
+      "importance": "normal",
+      "trashed": null,
+      "mergedInto": null,
+      "spawned": true,
+      "photos": [],
+      "recordings": [],
+      "transcripts": {},
+      "photoTexts": {},
+      "removedPhotos": [],
+      "removedRecordings": [],
+      "removedTranscripts": [],
+      "removedPhotoTexts": []
+    }
+  ],
+  "all": [
+    "note:ics-c2d9fe2157eb5badfb12381a52a8d667",
+    "note:ics-ed9247da570b084ffaf31076e095c257",
+    "note:ics-9b238960ca126d496802bb889fb08fee",
+    "note:ics-b65f8e4c331039b552fe4fe5c7b3d7d4",
+    "note:ics-7b31241002b00b19fe809a05c4161d2d",
+    "note:ics-1108e4f688e82596eb538c657b2f2e9c",
+    "note:00000000000000000000000000000004",
+    "note:00000000000000000000000000000003",
+    "note:00000000000000000000000000000002"
+  ],
+  "unsorted": [
+    "note:00000000000000000000000000000003"
+  ],
+  "trashed": [
+    "note:ics-acdf66d4ddc04f7cca2786dd1fbae581"
+  ],
+  "inside": {
+    "area:00000000000000000000000000000001": [
+      "note:ics-c2d9fe2157eb5badfb12381a52a8d667",
+      "note:ics-b65f8e4c331039b552fe4fe5c7b3d7d4",
+      "note:ics-7b31241002b00b19fe809a05c4161d2d",
+      "note:ics-1108e4f688e82596eb538c657b2f2e9c",
+      "note:00000000000000000000000000000002"
+    ]
+  },
+  "sections": {
+    "note:ics-c2d9fe2157eb5badfb12381a52a8d667": [],
+    "note:ics-ed9247da570b084ffaf31076e095c257": [],
+    "note:ics-9b238960ca126d496802bb889fb08fee": [],
+    "note:ics-b65f8e4c331039b552fe4fe5c7b3d7d4": [],
+    "note:ics-7b31241002b00b19fe809a05c4161d2d": [],
+    "note:ics-1108e4f688e82596eb538c657b2f2e9c": [],
+    "note:00000000000000000000000000000004": [],
+    "note:00000000000000000000000000000003": [],
+    "note:00000000000000000000000000000002": [],
+    "note:ics-acdf66d4ddc04f7cca2786dd1fbae581": []
+  },
+  "untranscribed": [],
+  "unreadPhotos": [],
+  "removable": {},
+  "shares": {
+    "note:ics-c2d9fe2157eb5badfb12381a52a8d667": {
+      "html": null,
+      "photos": [],
+      "recordings": [],
+      "text": "Party\nBring cake; and tea"
+    },
+    "note:ics-ed9247da570b084ffaf31076e095c257": {
+      "html": null,
+      "photos": [],
+      "recordings": [],
+      "text": "Zahnarzt Dr. Mü"
+    },
+    "note:ics-9b238960ca126d496802bb889fb08fee": {
+      "html": null,
+      "photos": [],
+      "recordings": [],
+      "text": "No id"
+    },
+    "note:ics-b65f8e4c331039b552fe4fe5c7b3d7d4": {
+      "html": null,
+      "photos": [],
+      "recordings": [],
+      "text": "Stand-up\nRoom 4, second floor\nBring the notes; and the coffee\nfrom C:\\coffee, the blue one ☐ milk"
+    },
+    "note:ics-7b31241002b00b19fe809a05c4161d2d": {
+      "html": null,
+      "photos": [],
+      "recordings": [],
+      "text": "Birthday of Ben"
+    },
+    "note:ics-1108e4f688e82596eb538c657b2f2e9c": {
+      "html": null,
+      "photos": [],
+      "recordings": [],
+      "text": "Flight"
+    },
+    "note:00000000000000000000000000000004": {
+      "html": null,
+      "photos": [],
+      "recordings": [],
+      "text": "Pills"
+    },
+    "note:00000000000000000000000000000003": {
+      "html": null,
+      "photos": [],
+      "recordings": [],
+      "text": "Later"
+    },
+    "note:00000000000000000000000000000002": {
+      "html": null,
+      "photos": [],
+      "recordings": [],
+      "text": "Trip"
+    },
+    "note:ics-acdf66d4ddc04f7cca2786dd1fbae581": {
+      "html": null,
+      "photos": [],
+      "recordings": [],
+      "text": "Zahnarzt Dr. Mü"
+    }
+  },
+  "search": {
+    "": [
+      "note:ics-c2d9fe2157eb5badfb12381a52a8d667",
+      "note:ics-ed9247da570b084ffaf31076e095c257",
+      "note:ics-9b238960ca126d496802bb889fb08fee",
+      "note:ics-b65f8e4c331039b552fe4fe5c7b3d7d4",
+      "note:ics-7b31241002b00b19fe809a05c4161d2d",
+      "note:ics-1108e4f688e82596eb538c657b2f2e9c",
+      "note:00000000000000000000000000000004",
+      "note:00000000000000000000000000000003",
+      "note:00000000000000000000000000000002"
+    ],
+    "sauce": [],
+    "MILK": [
+      "note:ics-b65f8e4c331039b552fe4fe5c7b3d7d4"
+    ],
+    "receipt": [],
+    "dentist": [],
+    "x-ray": [],
+    "müller": [],
+    "MULLER": [],
+    "called": [],
+    "loop": [],
+    " e ": [
+      "note:ics-c2d9fe2157eb5badfb12381a52a8d667",
+      "note:ics-b65f8e4c331039b552fe4fe5c7b3d7d4",
+      "note:ics-7b31241002b00b19fe809a05c4161d2d",
+      "note:00000000000000000000000000000003"
+    ],
+    "heading": [],
+    "format": [],
+    "**": [],
+    "milk #code": [],
+    "4711": []
+  },
+  "searchWithin": {
+    "area:00000000000000000000000000000001": [
+      "note:ics-c2d9fe2157eb5badfb12381a52a8d667",
+      "note:ics-b65f8e4c331039b552fe4fe5c7b3d7d4",
+      "note:ics-7b31241002b00b19fe809a05c4161d2d"
+    ]
+  },
+  "findings": {
+    "MULLER": {},
+    "dentist": {},
+    "receipt": {},
+    "called": {},
+    "loop": {},
+    "lease": {},
+    "rent due": {}
+  },
+  "conflicts": []
+}

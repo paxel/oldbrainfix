@@ -280,7 +280,7 @@ void main() {
         (
           AskProvider.entered(AskProtocol.anthropic),
           'Anthropic has no API key on this phone. Enter the API key under '
-              'Settings ▸ Ask ▸ Provider.',
+              'Provider, the gear at the top of Ask.',
         ),
         (
           AskProvider.entered(
@@ -288,7 +288,7 @@ void main() {
             url: 'https://llm.example.org/v1',
           ),
           'No model is named for Ask on this phone. Name a model under '
-              'Settings ▸ Ask ▸ Provider.',
+              'Provider, the gear at the top of Ask.',
         ),
         (
           AskProvider.entered(
@@ -297,8 +297,8 @@ void main() {
             model: 'qwen2.5:3b',
           ),
           'This phone may not ask llm.example.org at its address. Use an '
-              'https:// address under Settings ▸ Ask ▸ Provider; http:// '
-              'only on this phone or the home network.',
+              'https:// address under Provider, the gear at the top of Ask; '
+              'http:// only on this phone or the home network.',
         ),
       ]) {
         final fake = FakeProvider();
@@ -1324,7 +1324,7 @@ void main() {
             'error': {'message': 'invalid x-api-key'},
           }),
           'Anthropic refused the API key.',
-          'Check the API key under Settings ▸ Ask ▸ Provider.',
+          'Check the API key under Provider, the gear at the top of Ask.',
           'the API key was refused: invalid x-api-key',
         ),
         (
