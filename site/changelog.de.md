@@ -7,22 +7,22 @@ Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `
 ## [1.3.1] - 2026-12-27
 
 ### Hinzugefügt
-- Ein Anhang hat ein eigenes Menü: Mit einer App teilen am Handy, Speichern unter… am Desktop. ([obf-1401](https://github.com/paxel/oldbrainfix/issues/743))
-- Ein Anhang lässt sich über sein Menü in eine andere Notiz verschieben oder zu einer eigenen Notiz machen. ([obf-1404](https://github.com/paxel/oldbrainfix/issues/746))
-- Eine Kontaktdatei im Anhang einer Notiz lässt sich über ihr Menü nach einer Rückfrage als Personen importieren. ([obf-1405](https://github.com/paxel/oldbrainfix/issues/747))
-- Eine Kalenderdatei im Anhang einer Notiz lässt sich über ihr Menü importieren: Eine Vorschau listet die Termine, und jeder wird zu einer Erinnerung. ([obf-1407](https://github.com/paxel/oldbrainfix/issues/749))
+- Eine einzelne angehängte Datei lässt sich an eine andere App geben oder am Computer in einen Ordner speichern, ohne die ganze Notiz zu teilen. ([obf-1401](https://github.com/paxel/oldbrainfix/issues/743))
+- Eine angehängte Datei kann in eine andere Notiz umziehen oder eine eigene Notiz werden. ([obf-1404](https://github.com/paxel/oldbrainfix/issues/746))
+- Aus einer Kontaktdatei an einer Notiz, etwa aus einer E-Mail, werden Personen, also die Leute, die du in der App speicherst. ([obf-1405](https://github.com/paxel/oldbrainfix/issues/747))
+- Aus einer Kalenderdatei an einer Notiz, etwa einer Einladung, werden Erinnerungen; vorher siehst du ihre Termine. ([obf-1407](https://github.com/paxel/oldbrainfix/issues/749))
 
 ### Geändert
-- Die Seite Postfach zeigt die eigene Antwort des Mailservers, wenn er die Anmeldung oder einen Befehl ablehnt, etwa bei fehlendem App-Passwort. ([obf-1399](https://github.com/paxel/oldbrainfix/issues/740))
-- Jedes Feld, das die Eingabe verbirgt, hat ein Auge, das sie anzeigt: Postfach-Passwort, Backup-Passphrase, Sperr-PIN und der API-Schlüssel am Computer. ([obf-1398](https://github.com/paxel/oldbrainfix/issues/739))
-- Der Text eines PDFs aus einer Mail mit bis zu zehn Seiten wird am Handy gelesen; bisher wartete jedes Mail-PDF auf einen Computer. ([obf-1400](https://github.com/paxel/oldbrainfix/issues/742))
-- Eine geteilte Notiz nimmt ihre Anhänge mit: Mit einer App teilen am Handy, Als Markdown speichern am Desktop. ([obf-1402](https://github.com/paxel/oldbrainfix/issues/744))
-- Das Handy liest einen großen Anhang selbst, wenn man im Menü der Datei Text jetzt lesen wählt, statt wie bisher auf einen Computer zu warten. ([obf-1403](https://github.com/paxel/oldbrainfix/issues/745))
+- Kann die App deine E-Mails nicht abholen, zeigt sie, was der E-Mail-Anbieter geantwortet hat, damit du siehst, was nicht stimmt. ([obf-1399](https://github.com/paxel/oldbrainfix/issues/740))
+- Überall, wo du ein Passwort oder eine PIN eingibst, kannst du dir die Eingabe zeigen lassen und sie prüfen. ([obf-1398](https://github.com/paxel/oldbrainfix/issues/739))
+- Das Handy liest den Text eines PDFs mit bis zu zehn Seiten aus einer E-Mail, sodass du es ohne Computer durchsuchen kannst. ([obf-1400](https://github.com/paxel/oldbrainfix/issues/742))
+- Eine Notiz, die du teilst, nimmt ihre angehängten Dateien mit, am Handy und am Computer. ([obf-1402](https://github.com/paxel/oldbrainfix/issues/744))
+- Das Handy liest den Text einer großen angehängten Datei, wenn du es darum bittest; bisher konnte das nur ein Computer. ([obf-1403](https://github.com/paxel/oldbrainfix/issues/745))
 
 ### Behoben
-- Die Meldungen von Fragen am Handy schicken dich zu Anbieter, dem Zahnrad oben in Fragen, nicht mehr zu einer Einstellungsseite, die es nicht mehr gibt. ([obf-1397](https://github.com/paxel/oldbrainfix/issues/738))
-- Die PDF-Ansicht am Handy zoomt: Zwei Finger wirken, egal wie sie aufsetzen, und ein Doppeltipp zoomt zur getippten Stelle und zurück. ([obf-1406](https://github.com/paxel/oldbrainfix/issues/748))
-- Am Handy behält eine Textdatei aus einer Mail, etwa eine Einladung, ihren letzten Zeilenumbruch und ist so auf jedem Gerät dieselbe Datei. ([obf-1408](https://github.com/paxel/oldbrainfix/issues/750))
+- Am Handy führt der Hinweis, dass die KI für Fragen zu deinen Notizen nicht eingerichtet ist, jetzt zu der Seite, auf der du sie einrichtest. ([obf-1397](https://github.com/paxel/oldbrainfix/issues/738))
+- Am Handy vergrößerst du ein PDF mit zwei Fingern oder einem Doppeltipp. ([obf-1406](https://github.com/paxel/oldbrainfix/issues/748))
+- Eine Textdatei aus einer E-Mail, etwa eine Einladung, ist jetzt auf allen deinen Handys und Computern genau dieselbe. ([obf-1408](https://github.com/paxel/oldbrainfix/issues/750))
 
 ## [1.3.0] - 2026-12-25
 

@@ -1,29 +1,29 @@
-Anhänge können mehr. Jede Datei an einer Notiz hat ein eigenes ⋮: Mit einer App teilen gibt diese eine Datei an eine andere App, In andere Notiz verschieben … bringt sie dorthin, wo sie hingehört, und Eigene Notiz daraus machen gibt ihr eine eigene Notiz. Eine geteilte Notiz nimmt ihre Anhänge mit.
+Mit den Dateien an einer Notiz geht jetzt mehr. Gib eine einzelne Datei an eine andere App, verschiebe sie in eine andere Notiz oder mach eine eigene Notiz daraus. Eine Notiz, die du teilst, nimmt ihre angehängten Dateien mit.
 
-Eine Kontaktdatei an einer Notiz hat Importieren …: Die App sagt, wie viele Kontakte sie enthält, fragt einmal, und jeder wird zu einer Person. Auch eine Kalenderdatei, etwa eine Einladung in einer Mail, hat Importieren …: Eine Vorschau listet ihre Termine, und jeder importierte wird zu einer Erinnerung.
+Aus einer Kontaktdatei an einer Notiz, etwa aus einer E-Mail, werden Personen, also die Leute, die du in der App speicherst: Die App sagt, wie viele Kontakte die Datei enthält, und fragt einmal. Aus einer Kalenderdatei, etwa einer Einladung, werden Erinnerungen: Du siehst ihre Termine, bevor etwas dazukommt.
 
-Das Handy liest den Text eines PDFs aus einer Mail mit bis zu zehn Seiten selbst. Bei einer größeren Datei liest Text jetzt lesen im Menü der Datei ihren Text auf Wunsch, sodass du sie ohne Computer durchsuchen kannst.
+Das Handy liest jetzt den Text in einem PDF mit bis zu zehn Seiten, das per E-Mail kommt, sodass die Suche ihn findet. Bei einer größeren angehängten Datei kannst du das Handy bitten, den Text zu lesen, ganz ohne Computer.
 
-Jedes Feld, das die Eingabe verbirgt, hat ein Auge, das sie anzeigt, etwa das Passwort des Postfachs und die Sperr-PIN. Lehnt der Mailserver die Anmeldung ab, zeigt die Seite Postfach seine eigene Antwort.
+Überall, wo du ein Passwort oder eine PIN eingibst, kannst du dir die Eingabe zeigen lassen. Und kann die App deine E-Mails nicht abholen, zeigt sie, was dein E-Mail-Anbieter geantwortet hat, damit du siehst, was fehlt.
 
-Mails, die du an ein eigenes Postfach weiterleitest, kommen als Notizen in den Bereich „Mail“. Das Postfach richtest du einmal unter Importe, Mail ein, mit einem App-Passwort, wo dein Anbieter eines anbietet. Die Mails werden bei jedem Öffnen der App abgeholt, und Jetzt abholen holt sie sofort.
+Aus E-Mails werden Notizen. Leite eine E-Mail an eine Adresse weiter, die nur für die App da ist, und sie kommt als Notiz in einem Bereich namens „Mail“ an. Die Adresse richtest du einmal ein; die App holt neue E-Mails bei jedem Öffnen ab.
 
-Ein Widget auf dem Startbildschirm öffnet Bereich, Thema oder Notiz mit einem Tipp. Auch Fragen ist einen Tipp entfernt: Wähle Fragen im Widget „Erfassen“, oder füge es als Steuerelement hinzu.
+Auf den Startbildschirm des Handys kannst du einen Knopf legen, der einen Bereich oder eine Notiz mit einem Tipp öffnet. Ein weiterer öffnet Fragen, die Seite, auf der du deinen Notizen Fragen stellst.
 
-Später kann länger warten: Unter Einstellungen, Agenda und Alarme bieten die Später-Zeiten bis zu 8 Std., für eine Routine, die du auf später am Tag verschiebst.
+Später kann länger warten: bis zu 8 Stunden, für etwas, das du auf später am Tag verschiebst.
 
-Du bist weg? Pausieren… im Editor einer Routine hält sie an, bis zu einem Tag deiner Wahl oder bis Fortsetzen: kein Alarm, nichts in der Agenda, nichts Verpasst.
+Du bist weg? Pausiere eine Routine, also eine Erinnerung, die sich wiederholt, bis zu einem Tag deiner Wahl: Sie klingelt nicht, und nichts zählt als verpasst.
 
-Persönlich austauschen ist eine Seite, aus deinem Profil und von der Seite einer Person: dein QR-Code über der Kamera, und wer zuerst scannt, beginnt.
+Kontaktdaten persönlich auszutauschen ist einfacher: Eine Seite zeigt deinen QR-Code über der Kamera, und sobald einer von euch den Code des anderen scannt, beginnt der Austausch.
 
-Gekoppelte Geräte synchronisieren etwa einmal pro Minute, während die App offen ist. Die Seite Im Hintergrund zeigt jede Synchronisierung in einer eigenen Zeile, mit Pausieren und Fortsetzen, und ein kleiner Ring in der Leiste dreht sich, solange etwas läuft.
+Deine Handys und Computer, die deine Notizen teilen, gleichen sich jetzt etwa einmal pro Minute ab, solange die App offen ist. Du kannst jeden Abgleich sehen und anhalten.
 
-Bankkonto hinzufügen… bei einer Person hält IBAN, BIC und Kontoinhaber eines Kontos fest. Karte hinzufügen… auf der Seite Finanzen legt eine Zahlungskarte ab, Kartennummer und Prüfnummer verdeckt, bis du das Auge tippst.
+Eine Person kann ein Bankkonto mit IBAN, BIC und Kontoinhaber haben. Auch eine Zahlungskarte kannst du ablegen; Kartennummer und die Prüfnummer von der Rückseite bleiben verdeckt, bis du sie sehen willst.
 
-Einstellungen, Aussehen hat ein Datumsformat und Erster Tag der Woche. Das Abhakfeld einer Strichliste zeigt seine letzten drei Wochen als Raster.
+Du wählst, wie ein Datum geschrieben wird und mit welchem Tag die Woche beginnt. Etwas, das du täglich abhakst, etwa eine Tablette, zeigt seine letzten drei Wochen als Raster aus Tagen.
 
-Die Suche ist genauer: Tippe + oder -, um eine Art, einen Bereich, ein Thema oder ein #Wort zu zeigen oder auszulassen, etwa -bereich:Arbeit.
+Die Suche ist genauer: Setze - vor einen Bereich, um ihn auszulassen, etwa -bereich:Arbeit, oder +, um nur diesen Bereich zu zeigen.
 
-Einkaufslisten: Neue Zeilen stehen auf Einmal, eine Plakette an der Liste ändert das. Eine einfache Notiz, eine Checkliste oder eine Einkaufsliste lässt sich in eine Liste zusammenführen; ihre Zeilen werden Zeilen der Liste. Jeder Abschnitt einer Notiz hat ein ⋮, um ihn zu löschen oder das Zusammenführen aufzuheben.
+Einkaufslisten: Eine neue Zeile verschwindet, sobald du sie abhakst, wenn du nicht einstellst, dass sie wiederkommt. Eine Notiz oder eine andere Liste lässt sich in eine Einkaufsliste übernehmen; ihre Zeilen werden Zeilen dieser Liste, und du kannst es rückgängig machen.
 
-Behoben: Die PDF-Ansicht zoomt mit zwei Fingern und mit einem Doppeltipp. Die Meldungen von Fragen schicken dich zu Anbieter, dem Zahnrad oben in Fragen. Eine Textdatei in einer Mail behält ihren letzten Zeilenumbruch. Jedes Handy liest den QR-Code des Profils, wie lang der Name auch ist. „Noch eine“ in der Agenda zeigt die neue Wahl sofort. Das Verlassen der App wartet nicht mehr auf Geräte, die nicht da sind.
+Behoben: Ein PDF vergrößerst du mit zwei Fingern und mit einem Doppeltipp. Ist die KI für Fragen zu deinen Notizen noch nicht eingerichtet, führt der Hinweis zu der Seite, auf der du sie einrichtest. Jedes Handy liest deinen QR-Code, wie lang dein Name auch ist. Das Schließen der App wartet nicht mehr auf deine anderen Handys und Computer, wenn sie nicht erreichbar sind.
