@@ -233,18 +233,45 @@ fn the_window_draws_on_while_its_thread_reads_a_long_agenda() -> TestResult {
     here.set_region(None);
     let read = started.elapsed();
 
-    let gate = Gate::new(open(&path)?);
+    assert!(read > Duration::from_millis(50), "a long read: {read:?}");
+    // A frame that waits for the read does so in every window; a frame
+    // the machine held up does not, so one quiet window of three proves
+    // it (a loaded runner stalled one frame for 171 ms).
+    let mut longest = Duration::MAX;
+    for name in ["tea", "soup", "rice"] {
+        let (took, frame) = longest_frame(&path, &shown, name)?;
+        assert!(took > read / 2, "read there as long: {took:?} {read:?}");
+        longest = longest.min(frame);
+        if longest < read / 3 {
+            break;
+        }
+    }
+    assert!(
+        longest < read / 3,
+        "no frame waits for it: {longest:?} of {read:?}"
+    );
+    Ok(())
+}
+
+/// A new window whose thread reads the Agenda once a Routine `name` is
+/// added: how long until it shows, and the longest frame drawn meanwhile.
+fn longest_frame(
+    path: &Path,
+    shown: &Arc<Store>,
+    name: &str,
+) -> Result<(Duration, Duration), Box<dyn std::error::Error>> {
+    let gate = Gate::new(open(path)?);
     let mut app = App::new(shown.clone(), "en");
     gate.hand(&mut app);
     let mut harness = window(app);
-    Routines::new(&shown).create("tea", &daily(0)?)?;
+    Routines::new(shown).create(name, &daily(0)?)?;
     let mut longest = Duration::ZERO;
     let started = Instant::now();
     harness.state_mut().set_region(None);
     longest = longest.max(started.elapsed());
     gate.go.send(())?;
     let took = Instant::now();
-    while !shows(&harness, "tea") {
+    while !shows(&harness, name) {
         if took.elapsed() > Duration::from_secs(120) {
             return Err("the read never showed".into());
         }
@@ -253,14 +280,7 @@ fn the_window_draws_on_while_its_thread_reads_a_long_agenda() -> TestResult {
         longest = longest.max(frame.elapsed());
         std::thread::sleep(Duration::from_millis(2));
     }
-    let took = took.elapsed();
-    assert!(read > Duration::from_millis(50), "a long read: {read:?}");
-    assert!(took > read / 2, "read there as long: {took:?} {read:?}");
-    assert!(
-        longest < read / 3,
-        "no frame waits for it: {longest:?} of {read:?}"
-    );
-    Ok(())
+    Ok((took.elapsed(), longest))
 }
 
 /// Where the ring of the activity icon in the menu bar starts, as drawn
