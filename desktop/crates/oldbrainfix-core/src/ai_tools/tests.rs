@@ -2661,7 +2661,7 @@ fn read_guide_lists_the_pages_gives_a_pages_outline_and_a_box_in_full() -> TestR
     let outline = read(json!({"page": "getting-started"}), "en")?;
     let text = outline["text"].as_str().ok_or("text")?;
     assert!(text.contains(
-        "## Start new (oldbrainfix://guide/getting-started#start-new)\nBegin with an empty app and the Areas you pick from the Starter Set.\n## Set up this Device from another of yours"
+        "## Start new (oldbrainfix://guide/getting-started#start-new)\nBegin with an empty app. It offers the Starter Set, a list of ready-made Areas. Areas are groups for your Notes; you keep the ones you want.\n## Set up this Device from another of yours"
     ));
     assert!(!text.contains("1. Tap New to Old Brain Fix."));
     let full = read(json!({"page": "getting-started", "box": "start-new"}), "en")?;
@@ -2673,7 +2673,7 @@ fn read_guide_lists_the_pages_gives_a_pages_outline_and_a_box_in_full() -> TestR
         Some(
             &[
                 "## Start new (oldbrainfix://guide/getting-started#start-new)",
-                "Begin with an empty app and the Areas you pick from the Starter Set.",
+                "Begin with an empty app. It offers the Starter Set, a list of ready-made Areas. Areas are groups for your Notes; you keep the ones you want.",
                 "Phone:",
             ][..]
         )

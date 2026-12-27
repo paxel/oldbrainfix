@@ -35,7 +35,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Start new (oldbrainfix://guide/getting-started#start-new)",
-      "Begin with an empty app and the Areas you pick from the Starter Set.",
+      "Begin with an empty app. It offers the Starter Set, a list of ready-made Areas. Areas are groups for your Notes; you keep the ones you want.",
       "Phone:",
       "1. Tap New to Old Brain Fix.",
       "2. Pick Simple or Advanced.",
@@ -64,7 +64,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Set up this Device from another of yours (oldbrainfix://guide/getting-started#add-a-device-of-mine)",
-      "Pair this Device with one that already runs Old Brain Fix, and everything comes over.",
+      "Connect this phone or computer with another one of yours that already has your Notes. This one then gets them all. The app calls each of them a Device.",
       "Phone:",
       "1. Tap Add a Device of mine.",
       "2. Open Sync on your other Device and show its code.",
@@ -94,7 +94,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Restore everything from a Backup (oldbrainfix://guide/getting-started#restore-from-a-backup)",
-      "Bring back your Notes and settings from a Backup file, onto a Device that holds nothing yet.",
+      "Bring back your Notes and settings from a Backup file, onto a phone or computer that holds nothing yet.",
       "Phone:",
       "1. Tap Restore from a Backup.",
       "2. Choose the Backup file.",
@@ -148,7 +148,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Import notes from another app (oldbrainfix://guide/getting-started#import-notes-from-another-app)",
-      "Turn a folder of Markdown, text, AsciiDoc, Org, reStructuredText or HTML files into Notes.",
+      "Turn a folder of text files from another notes app into Notes. “All about it, with examples” lists the kinds of files that work.",
       "Phone:",
       "1. Tap Imports on the Dashboard.",
       "2. Tap Import a folder.",
@@ -188,7 +188,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Import notes from Google Keep (oldbrainfix://guide/getting-started#import-notes-from-google-keep)",
-      "Turn your notes from Google Keep into Notes, from an export you make with Google Takeout.",
+      "Turn your notes from Google Keep into Notes. You first download them from Google as one file.",
       "Phone:",
       "1. Export only Keep on takeout.google.com.",
       "2. Tap Imports on the Dashboard.",
@@ -229,7 +229,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Keep emails as Notes (oldbrainfix://guide/getting-started#keep-mails-as-notes)",
-      "Forward emails to a mailbox of your own, and the app fetches each Mail into a Note.",
+      "For you if you want to keep an email with your Notes. You need a second email address, used only for the app. Forward the email there, and the app collects it from there.",
       "Phone:",
       "1. Forward the Mails you want to keep to your mailbox.",
       "2. Tap Imports on the Dashboard, then Mail.",
@@ -266,7 +266,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Set up alarms and voice Notes (oldbrainfix://guide/getting-started#set-up-alarms-and-voice-notes)",
-      "Let Routines and Reminders ring on time, and turn voice Notes into text.",
+      "For you if the app should remind you, or if you want to speak a Note instead of typing it. Give the app what it needs to ring on time and to write down what you say.",
       "Phone:",
       "1. Tap Download for the speech model, or Not now.",
       "2. Tap Allow for each access the alarms need.",
@@ -298,7 +298,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Find your way from the Dashboard (oldbrainfix://guide/getting-started#find-your-way-from-the-dashboard)",
-      "Start every task from one page, with a button for each place in the app.",
+      "The Dashboard is the page you see when you open the app. Each of its buttons takes you to one part of the app, such as People or Settings.",
       "Phone:",
       "1. Open the app: the Dashboard shows first.",
       "2. Tap a button, such as Agenda or Settings.",
@@ -322,7 +322,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Find a person (oldbrainfix://guide/getting-started#find-a-person)",
-      "Search, add and import your Persons, all on one page.",
+      "For you if you want to keep people in the app. A Person is someone you saved here, like a contact on your phone. Find and add them on one page; contacts you already have elsewhere can come in too.",
       "Phone:",
       "1. Tap People on the Dashboard.",
       "2. Type a name into the search, or tap All.",
@@ -347,7 +347,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Join two Persons (oldbrainfix://guide/getting-started#join-two-persons)",
-      "Make one Person of two that are the same person.",
+      "When the same human is in the app twice, make one Person of the two. You choose which details to keep.",
       "Phone:",
       "1. Tap People on the Dashboard, then Select.",
       "2. Tick the two Persons that are one.",
@@ -365,9 +365,9 @@ const guideJson = r'''
     }
    ],
    "intro": [
-    "The first time you open Old Brain Fix, it asks how to start on this Device: new, as another Device of yours, or from a Backup. The boxes below show each way, then how to bring in what you already have and how to find your way around. Each box has the steps for the phone and for the desktop app.",
-    "The desktop app offers the same three choices on its first start, each as a button under a short explanation. It adds a fourth, Rebuild from a vault. It brings back the Notes that Old Brain Fix wrote out as Markdown files for another app (see Take your Notes to another app).",
-    "Old Brain Fix for the iPhone needs iOS 26 or newer and comes from the App Store. It works as on an Android phone. Where the iPhone differs, the compendium says so."
+    "The first time you open Old Brain Fix, it asks how you want to start. Everything you write down in the app is called a Note. There are three ways: begin with an empty app, copy your Notes from another phone or computer of yours that already has the app, or bring your Notes back from a Backup, which is a copy you saved earlier. This page shows each way in short steps, once for the phone and once for the computer. After that it shows how to bring in notes from other apps and how to find your way around.",
+    "On the computer, the first start has a fourth choice, Rebuild from a vault. It is for one case only: you once let Old Brain Fix write your Notes into a folder for another app, and now you want them back from that folder. The app calls such a folder a vault. If you never did that, this choice is not for you (see Take your Notes to another app).",
+    "On the iPhone the app works as on an Android phone. Where the iPhone differs, the compendium says so. The compendium is the detailed manual; every box here links to its part of it under “All about it, with examples”."
    ],
    "page": "getting-started",
    "title": "Getting started"
@@ -5059,7 +5059,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Neu anfangen (oldbrainfix://guide/getting-started#neu-anfangen)",
-      "Beginne mit einer leeren App und den Bereichen, die du aus der Startauswahl wählst.",
+      "Beginne mit einer leeren App. Sie bietet die Startauswahl an, eine Liste fertiger Bereiche. Bereiche sind Gruppen für deine Notizen; du behältst, welche du willst.",
       "Handy:",
       "1. Tippe Neu bei Old Brain Fix.",
       "2. Wähle Einfach oder Erweitert.",
@@ -5088,7 +5088,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Dieses Gerät von einem anderen eigenen einrichten (oldbrainfix://guide/getting-started#ein-geraet-von-mir-hinzufuegen)",
-      "Kopple dieses Gerät mit einem, auf dem Old Brain Fix schon läuft, und alles kommt herüber.",
+      "Verbinde dieses Handy oder diesen Computer mit einem anderen von dir, das deine Notizen schon hat. Dieses hier bekommt dann alle. Die App nennt jedes davon ein Gerät.",
       "Handy:",
       "1. Tippe Ein Gerät von mir hinzufügen.",
       "2. Öffne auf dem anderen Gerät „Synchronisieren“ und lass seinen Code zeigen.",
@@ -5118,7 +5118,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Alles aus einer Sicherung wiederherstellen (oldbrainfix://guide/getting-started#aus-einer-sicherung-wiederherstellen)",
-      "Hol deine Notizen und Einstellungen aus einer Sicherungsdatei zurück, auf ein Gerät, das noch nichts enthält.",
+      "Hol deine Notizen und Einstellungen aus einer Sicherungsdatei zurück, auf ein Handy oder einen Computer, der noch nichts enthält.",
       "Handy:",
       "1. Tippe Aus einer Sicherung wiederherstellen.",
       "2. Wähle die Sicherungsdatei.",
@@ -5172,7 +5172,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Notizen aus einer anderen App importieren (oldbrainfix://guide/getting-started#notizen-aus-einer-anderen-app-importieren)",
-      "Mach aus einem Ordner mit Markdown-, Text-, AsciiDoc-, Org-, reStructuredText- oder HTML-Dateien Notizen.",
+      "Mach aus einem Ordner mit Textdateien aus einer anderen Notiz-App Notizen. „Alles dazu, mit Beispielen“ nennt die Dateiarten, die gehen.",
       "Handy:",
       "1. Tippe auf der Startseite Importe.",
       "2. Tippe Ordner importieren.",
@@ -5212,7 +5212,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Notizen aus Google Keep importieren (oldbrainfix://guide/getting-started#notizen-aus-google-keep-importieren)",
-      "Mach aus deinen Notizen in Google Keep (Google Notizen) Notizen, über einen Export aus Google Takeout.",
+      "Mach aus deinen Notizen in Google Keep (Google Notizen) Notizen. Du lädst sie dafür zuerst bei Google als eine Datei herunter.",
       "Handy:",
       "1. Exportiere auf takeout.google.com nur Keep.",
       "2. Tippe auf der Startseite Importe.",
@@ -5253,7 +5253,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## E-Mails als Notizen behalten (oldbrainfix://guide/getting-started#mails-als-notizen-behalten)",
-      "Leite E-Mails an ein eigenes Postfach weiter, und die App holt jede Mail als Notiz ab.",
+      "Für dich, wenn du eine E-Mail bei deinen Notizen aufheben willst. Du brauchst eine zweite E-Mail-Adresse nur für die App. Leite die E-Mail dorthin weiter, und die App holt sie dort ab.",
       "Handy:",
       "1. Leite die Mails, die du behalten willst, an dein Postfach weiter.",
       "2. Tippe auf der Startseite Importe, dann Mail.",
@@ -5290,7 +5290,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Alarme und Sprachnotizen einrichten (oldbrainfix://guide/getting-started#alarme-und-sprachnotizen-einrichten)",
-      "Lass Routinen und Erinnerungen pünktlich klingeln, und mach aus Sprachnotizen Text.",
+      "Für dich, wenn die App dich erinnern soll oder du Notizen sprechen willst, statt sie zu tippen. Gib ihr, was sie braucht, um pünktlich zu klingeln und mitzuschreiben.",
       "Handy:",
       "1. Tippe Herunterladen für das Sprachmodell, oder Jetzt nicht.",
       "2. Tippe Erlauben für jedes Recht, das die Alarme brauchen.",
@@ -5322,7 +5322,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Von der Startseite aus zurechtfinden (oldbrainfix://guide/getting-started#von-der-startseite-aus-zurechtfinden)",
-      "Beginne jede Aufgabe auf einer Seite, mit einem Knopf für jeden Ort der App.",
+      "Die Startseite siehst du, wenn du die App öffnest. Jeder ihrer Knöpfe führt zu einem Teil der App, etwa Personen oder Einstellungen.",
       "Handy:",
       "1. Öffne die App: Die Startseite erscheint zuerst.",
       "2. Tippe auf einen Knopf, etwa Agenda oder Einstellungen.",
@@ -5346,7 +5346,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Eine Person finden (oldbrainfix://guide/getting-started#eine-person-finden)",
-      "Suche, lege an und importiere deine Personen, alles auf einer Seite.",
+      "Für dich, wenn du Leute in der App speichern willst. Die App nennt jeden davon eine Person; das ist wie ein Kontakt im Handy. Suche und lege sie auf einer Seite an; auch Kontakte, die du schon woanders hast, kannst du übernehmen.",
       "Handy:",
       "1. Tippe auf der Startseite auf Personen.",
       "2. Tippe einen Namen in die Suche, oder tippe auf Alle.",
@@ -5371,7 +5371,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Zwei Personen vereinen (oldbrainfix://guide/getting-started#zwei-personen-vereinen)",
-      "Mach aus zwei Personen, die derselbe Mensch sind, eine.",
+      "Steht derselbe Mensch zweimal in der App, mach aus den beiden eine Person. Du wählst, welche Angaben bleiben.",
       "Handy:",
       "1. Tippe auf der Startseite auf Personen, dann auf Auswählen.",
       "2. Hake die zwei Personen an, die eine sind.",
@@ -5389,9 +5389,9 @@ const guideJson = r'''
     }
    ],
    "intro": [
-    "Wenn du Old Brain Fix zum ersten Mal öffnest, fragt es, wie es auf diesem Gerät beginnt: neu, als weiteres Gerät von dir oder aus einer Sicherung. Die Kästen unten zeigen jeden Weg, dann, wie du hereinholst, was du schon hast, und wie du dich zurechtfindest. Jeder Kasten hat die Schritte für das Handy und für die Desktop-App.",
-    "Die Desktop-App bietet beim ersten Start dieselben drei Wahlmöglichkeiten, jede als Knopf unter einer kurzen Erklärung. Dazu kommt eine vierte, Aus einem Markdown-Ordner neu aufbauen. Sie holt die Notizen zurück, die Old Brain Fix als Markdown-Dateien für eine andere App geschrieben hat (siehe Deine Notizen in eine andere App mitnehmen).",
-    "Old Brain Fix für das iPhone braucht iOS 26 oder neuer und kommt aus dem App Store. Es arbeitet wie auf einem Android-Handy. Wo das iPhone abweicht, sagt es das Kompendium."
+    "Wenn du Old Brain Fix zum ersten Mal öffnest, fragt es, wie du anfangen willst. Alles, was du in der App aufschreibst, heißt Notiz. Es gibt drei Wege: mit einer leeren App beginnen, deine Notizen von einem anderen Handy oder Computer von dir kopieren, auf dem die App schon läuft, oder deine Notizen aus einer Sicherung zurückholen, also aus einer Kopie, die du früher gespeichert hast. Diese Seite zeigt jeden Weg in kurzen Schritten, einmal für das Handy und einmal für den Computer. Danach zeigt sie, wie du Notizen aus anderen Apps hereinholst und wie du dich zurechtfindest.",
+    "Am Computer hat der erste Start eine vierte Wahl, Aus einem Markdown-Ordner neu aufbauen. Sie ist nur für einen Fall: Du hast Old Brain Fix deine Notizen früher für eine andere App in einen Ordner schreiben lassen und willst sie jetzt aus diesem Ordner zurückholen. Die App nennt so einen Ordner Markdown-Ordner. Hast du das nie getan, ist diese Wahl nichts für dich (siehe Deine Notizen in eine andere App mitnehmen).",
+    "Auf dem iPhone arbeitet die App wie auf einem Android-Handy. Wo das iPhone abweicht, sagt es das Kompendium. Das Kompendium ist das ausführliche Handbuch; jeder Kasten hier führt unter „Alles dazu, mit Beispielen“ zu seinem Teil davon."
    ],
    "page": "getting-started",
    "title": "Erste Schritte"

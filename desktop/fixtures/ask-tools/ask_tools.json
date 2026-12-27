@@ -1308,7 +1308,7 @@
         "page": "getting-started",
         "box": "neu-anfangen"
       },
-      "output": "{\"box\":\"neu-anfangen\",\"page\":\"getting-started\",\"text\":\"## Neu anfangen (oldbrainfix://guide/getting-started#neu-anfangen)\\nBeginne mit einer leeren App und den Bereichen, die du aus der Startauswahl wählst.\\nHandy:\\n1. Tippe Neu bei Old Brain Fix.\\n2. Wähle Einfach oder Erweitert.\\n3. Nimm die Haken bei Bereichen und Themen weg, die du nicht brauchst.\\n4. Tippe Los geht's.\\nDesktop:\\n1. Klicke Neu bei Old Brain Fix.\\n2. Wähle Einfach oder Erweitert.\\n3. Nimm die Haken bei Bereichen und Themen weg, die du nicht brauchst.\\n4. Klicke Los geht's.\",\"title\":\"Erste Schritte\"}",
+      "output": "{\"box\":\"neu-anfangen\",\"page\":\"getting-started\",\"text\":\"## Neu anfangen (oldbrainfix://guide/getting-started#neu-anfangen)\\nBeginne mit einer leeren App. Sie bietet die Startauswahl an, eine Liste fertiger Bereiche. Bereiche sind Gruppen für deine Notizen; du behältst, welche du willst.\\nHandy:\\n1. Tippe Neu bei Old Brain Fix.\\n2. Wähle Einfach oder Erweitert.\\n3. Nimm die Haken bei Bereichen und Themen weg, die du nicht brauchst.\\n4. Tippe Los geht's.\\nDesktop:\\n1. Klicke Neu bei Old Brain Fix.\\n2. Wähle Einfach oder Erweitert.\\n3. Nimm die Haken bei Bereichen und Themen weg, die du nicht brauchst.\\n4. Klicke Los geht's.\",\"title\":\"Erste Schritte\"}",
       "isError": false
     },
     {

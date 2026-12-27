@@ -28,7 +28,7 @@ test("both languages hold the same pages and boxes in the same order, the start 
   assert.equal(start.summary, undefined);
   const box = start.boxes.find((b) => b.box === "start-new");
   assert.equal(box.lines[0], "## Start new (oldbrainfix://guide/getting-started#start-new)");
-  assert.equal(box.lines[1], "Begin with an empty app and the Areas you pick from the Starter Set.");
+  assert.equal(box.lines[1], "Begin with an empty app. It offers the Starter Set, a list of ready-made Areas. Areas are groups for your Notes; you keep the ones you want.");
   assert.ok(box.lines.includes("Phone:") && box.lines.includes("Desktop:"));
   assert.equal(box.lines[box.lines.indexOf("Phone:") + 1], "1. Tap New to Old Brain Fix.");
   assert.match(box.lines.at(-1), /^\d+\. /, "the desktop's last step ends the box");
