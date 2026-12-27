@@ -146,6 +146,7 @@ void main() {
       final first = sendNote(ann, note.id);
       final text = utf8.decode(first);
       expect(text, contains('Dentist on Friday'), reason: 'signed only');
+      expect(text, contains('Ann'), reason: 'and names its sender');
       final ben = device(clock, 'Ben');
       final opened = openSentItem(ben, first);
       expect(opened.encrypted, isFalse);
@@ -215,9 +216,12 @@ void main() {
       final note = Notes(ann).capture('Secret plan');
       final file = sendNote(ann, note.id, to: recipients.single);
       expect(utf8.decode(file), isNot(contains('Secret')));
-      // With its quotes, as a name would stand in the file: the sealed
-      // part is random base64 and holds the bare letters now and then.
-      expect(utf8.decode(file), isNot(contains('"Ann"')));
+      // Outside the sealed parts: they are random base64 and hold the
+      // bare letters now and then. A signed-only file names her (above).
+      final clear = utf8
+          .decode(file)
+          .replaceAll(RegExp(r'"(sealed|eph|key)":"[A-Za-z0-9+/=]*"'), '');
+      expect(clear, '{,"to":[{,}]}', reason: 'nothing else is in the file');
       expect(looksLikeSentItem(file), isTrue);
 
       // A key met in person no longer verifies the sender: only the
