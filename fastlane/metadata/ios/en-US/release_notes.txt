@@ -12,7 +12,7 @@ You can put a button on the phone's home screen that opens an Area or a Note wit
 
 Snooze can wait longer: up to 8 hours, for something you put off until later in the day.
 
-Going away? Pause a Routine, which is a Reminder that repeats, until a day you pick: it does not ring, and nothing counts as missed.
+Going away? Pause a Routine, something you do again and again such as taking pills, until a day you pick: it does not ring, and nothing counts as missed.
 
 Swapping contact details in person is simpler: one page shows your QR code above the camera, and as soon as one of you scans the other's code, the swap begins.
 

@@ -26,14 +26,14 @@ The same text is the in-app What's new Note on every platform.
 Added
 • Hand one attached file to another app.
 • Move an attached file to another Note.
-• Add contacts and invitations from attached files.
+• Contacts and events from files become people and Reminders in the app.
 • Emails you forward become Notes.
 • Open a Note from the home screen.
 • Pause a repeating Reminder while you are away.
 • Keep bank accounts and payment cards.
 Changed
-• Show a password while you type it.
-• Search also finds words inside big files, when you ask.
+• Show a password as you type.
+• On request the phone pulls text out of big files for search.
 Fixed
 • Zoom into a PDF with two fingers.
 • Email errors say what is wrong.
@@ -44,14 +44,14 @@ Fixed
 Neu
 • Angehängte Datei an andere App geben.
 • Anhänge in andere Notizen verschieben.
-• Kontakte und Termine aus Dateien übernehmen.
+• Kontakte und Termine aus Dateien werden Personen und Erinnerungen.
 • Weitergeleitete E-Mails werden Notizen.
 • Vom Startbildschirm eine Notiz öffnen.
 • Wiederkehrende Erinnerungen pausieren.
-• Bankkonten und Zahlungskarten speichern.
+• Bankkonten und Karten speichern.
 Geändert
-• Passwort beim Eintippen anzeigen.
-• Auf Wunsch findet die Suche auch Wörter in großen Dateien.
+• Passwort beim Tippen anzeigen.
+• Auf Wunsch holt das Handy Text aus großen Dateien für die Suche.
 Behoben
 • PDFs mit zwei Fingern vergrößern.
 • E-Mail-Fehler nennen den Grund.
@@ -75,7 +75,7 @@ You can put a button on the phone's home screen that opens an Area or a Note wit
 
 Snooze can wait longer: up to 8 hours, for something you put off until later in the day.
 
-Going away? Pause a Routine, which is a Reminder that repeats, until a day you pick: it does not ring, and nothing counts as missed.
+Going away? Pause a Routine, something you do again and again such as taking pills, until a day you pick: it does not ring, and nothing counts as missed.
 
 Swapping contact details in person is simpler: one page shows your QR code above the camera, and as soon as one of you scans the other's code, the swap begins.
 
@@ -108,7 +108,7 @@ Auf den Startbildschirm des Handys kannst du einen Knopf legen, der einen Bereic
 
 Später kann länger warten: bis zu 8 Stunden, für etwas, das du auf später am Tag verschiebst.
 
-Du bist weg? Pausiere eine Routine, also eine Erinnerung, die sich wiederholt, bis zu einem Tag deiner Wahl: Sie klingelt nicht, und nichts zählt als verpasst.
+Du bist weg? Pausiere eine Routine, also etwas, das du immer wieder tust, etwa Tabletten nehmen, bis zu einem Tag deiner Wahl: Sie klingelt nicht, und nichts zählt als verpasst.
 
 Kontaktdaten persönlich auszutauschen ist einfacher: Eine Seite zeigt deinen QR-Code über der Kamera, und sobald einer von euch den Code des anderen scannt, beginnt der Austausch.
 
