@@ -26,14 +26,12 @@ The same text is the in-app What's new Note on every platform.
 Added
 • Hand one attached file to another app.
 • Move an attached file to another Note.
-• Contacts and events from files become people and Reminders in the app.
 • Emails you forward become Notes.
 • Open a Note from the home screen.
 • Pause a repeating Reminder while you are away.
 • Keep bank accounts and payment cards.
 Changed
 • Show a password as you type.
-• On request the phone pulls text out of big files for search.
 Fixed
 • Zoom into a PDF with two fingers.
 • Email errors say what is wrong.

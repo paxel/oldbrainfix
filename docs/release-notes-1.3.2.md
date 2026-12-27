@@ -26,10 +26,8 @@ The same text is the in-app What's new Note on every platform.
 Added
 • Hand one attached file to another app.
 • Move an attached file to another Note.
-• Contacts and events from files become people and Reminders in the app.
 Changed
 • Show a password as you type.
-• On request the phone pulls text out of big files for search.
 • A Note you share takes its attached files along.
 • The Getting started guide explains app names in plain words.
 Fixed
