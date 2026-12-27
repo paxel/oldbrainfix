@@ -243,7 +243,7 @@ Old Brain Fix
 
 <!-- block id=appstore_subtitle_en limit=30 lang=en title="Subtitle, English" where="App information" -->
 ```
-Notes and reminders that nag
+Notes and persistent reminders
 ```
 
 <!-- block id=appstore_subtitle_de limit=30 lang=de title="Untertitel, Deutsch" where="App information" -->
@@ -612,12 +612,12 @@ Notizen, Erinnerungen und Routinen für alles, was du täglich tust. Ohne Konto.
 ```
 
 <!-- edit block=appstore_subtitle_en status=accepted -->
-Reader test (obf-1413): both readers stopped at "routines". The new text has no word a reader could not explain; in 30 characters no wording let both readers tell whether the app is for them.
+Reader test (obf-1413): both readers stopped at "routines". "Persistent reminders" is the usual term in apps and was chosen by the user on 2026-12-27, although both readers could not explain "persistent"; in 30 characters no wording let both readers tell whether the app is for them.
 ```
 Notes, reminders and routines
 ```
 ```
-Notes and reminders that nag
+Notes and persistent reminders
 ```
 
 <!-- edit block=appstore_promo_de status=accepted -->
