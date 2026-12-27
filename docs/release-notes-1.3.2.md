@@ -4,7 +4,7 @@ Paste source for the Google Play Console and App Store Connect: the release's Wh
 
 ## Summary
 
-Version 1.3.2. Live: 1.3.0 on Google Play and on the App Store; 1.3.1 was tagged but is live on neither. So every text here describes the `## [1.3.1]` section of `OLDER_CHANGES.md` and the `## [1.3.2]` section of the changelog against 1.3.0. From 1.3.2: the Getting started guide and the start of each section of its manual explain the app's names in plain words (obf-1411); the site's start pages say what the app is for first (obf-1410), which is on the site and in no store text; the README was rewritten for a new reader (obf-1409), also in no store text. From 1.3.1: one attached file goes to another app (obf-1401), moves to another Note or becomes a Note of its own (obf-1404); a contact file becomes Persons (obf-1405) and a calendar file Reminders after a preview (obf-1407); the phone reads a big file's text on request (obf-1403) and a Mail's PDF of up to ten pages by itself (obf-1400); a shared Note takes its attached files along (obf-1402); a password or PIN can be shown while typing (obf-1398); the mail server's own answer is shown (obf-1399); fixed, the PDF viewer's zoom (obf-1406) and the Ask hint that named a Settings page (obf-1397). The store texts name no control or menu (obf-1412): each line says what a person can now do. The listings are unchanged against the 1.3.1 record; their accepted edits from 1.3.0 are not in the Play Console yet, where the live description is still the older one.
+Version 1.3.2. Live: 1.3.0 on Google Play and on the App Store; 1.3.1 was tagged but is live on neither. So every text here describes the `## [1.3.1]` section of `OLDER_CHANGES.md` and the `## [1.3.2]` section of the changelog against 1.3.0. From 1.3.2: the Getting started guide and the start of each section of its manual explain the app's names in plain words (obf-1411); the site's start pages say what the app is for first (obf-1410), which is on the site and in no store text; the README was rewritten for a new reader (obf-1409), also in no store text. From 1.3.1: one attached file goes to another app (obf-1401), moves to another Note or becomes a Note of its own (obf-1404); a contact file becomes Persons (obf-1405) and a calendar file Reminders after a preview (obf-1407); the phone reads a big file's text on request (obf-1403) and a Mail's PDF of up to ten pages by itself (obf-1400); a shared Note takes its attached files along (obf-1402); a password or PIN can be shown while typing (obf-1398); the mail server's own answer is shown (obf-1399); fixed, the PDF viewer's zoom (obf-1406) and the Ask hint that named a Settings page (obf-1397). The store texts name no control or menu (obf-1412): each line says what a person can now do. The listings were read by cold readers who have never seen the app (obf-1413), and the lines they failed are reworded, see Edits; the accepted edits from 1.3.0 are not in the Play Console yet, where the live description is still the older one.
 
 - [Play Kit](https://claude.ai/artifact/Ds5iewxVwTLoPwAWFbpWiJ)
 - [App Store Kit](https://claude.ai/artifact/PvZUte3cRrwyoHg2feLj1T)
@@ -113,12 +113,12 @@ Old Brain Fix
 
 <!-- block id=play_short_en limit=80 lang=en title="Short description, en-US" where="Main store listing" -->
 ```
-Notes, reminders and routines with exact alarms. No account, no server.
+Notes, reminders and routines for things you do every day. No account needed.
 ```
 
 <!-- block id=play_short_de limit=80 lang=de title="Kurzbeschreibung, de-DE" where="Main store listing" -->
 ```
-Notizen, Erinnerungen und Routinen mit exakten Alarmen. Ohne Konto, ohne Server.
+Notizen, Erinnerungen und Routinen für alles, was du täglich tust. Ohne Konto.
 ```
 
 <!-- block id=play_full_en limit=4000 lang=en title="Full description, en-US" where="Main store listing · b i u br count" -->
@@ -132,7 +132,7 @@ Old Brain Fix: notes, reminders and routines for Android, iPhone, Linux, Windows
 • Mail as Notes: set up an email account just for the app, enter it in the app and forward important mail to it. The app fetches it and turns each mail into a Note.
 • Stores meta information with each Note: date, source, place and connected Bluetooth devices
 • Speech to text on the device: downloads the Whisper speech model from a trusted source onto your device. Your audio stays on the device.
-• Text in photos is recognised automatically with RustO
+• Text in photos is recognised automatically, on the device
 • All text is searchable
 • Supports many file formats for text recognition
 
@@ -140,8 +140,8 @@ Old Brain Fix: notes, reminders and routines for Android, iPhone, Linux, Windows
 • Everything lands in Unsorted first and speaks up at intervals until it is filed. Nothing gets forgotten.
 • Sort your Notes into Areas and Topics. Mark them with tags.
 • Notes can be edited, merged, deleted and moved
-• A Note can be more: a Checklist, a Shopping List whose items come back by themselves after a while, a Tally for counting, with charts, a Person with contact details, or an Account as a household book
-• Sessions for training: each time, the app picks a few exercises from your list
+• A Note can be more: a Checklist, a Shopping List whose items come back by themselves after a while, a Tally for counting, with charts, a Person with contact details, or an Account, a household book for the money you spend and receive
+• Sessions for sport or practice: at each set time, the app picks a few exercises from your list
 • Format text as in a document: headings, lists, tables, boxes to tick and links that open other Notes
 • A home-screen widget opens an Area, a Topic or a Note with one tap
 
@@ -185,7 +185,7 @@ Old Brain Fix: Notizen, Erinnerungen und Routinen für Android, iPhone, Linux, W
 • Mails als Notizen: Lege ein E-Mail-Konto nur für die App an, trage es in der App ein und leite wichtige Mails dorthin weiter. Die App holt sie ab und macht aus jeder Mail eine Notiz.
 • Speichert Metainformationen zur Notiz: Datum, Quelle, Ort und verbundene Bluetooth-Geräte
 • Sprache zu Text auf dem Gerät: Lädt das Whisper-Sprachmodell aus einer verlässlichen Quelle auf dein Gerät. Dein Audio bleibt auf dem Gerät.
-• Text aus Fotos wird mit RustO automatisch erkannt
+• Text aus Fotos wird automatisch auf dem Gerät erkannt
 • Alle Texte sind durchsuchbar
 • Unterstützt viele Dateiformate für die Texterkennung
 
@@ -243,7 +243,7 @@ Old Brain Fix
 
 <!-- block id=appstore_subtitle_en limit=30 lang=en title="Subtitle, English" where="App information" -->
 ```
-Notes, reminders and routines
+Notes and reminders that nag
 ```
 
 <!-- block id=appstore_subtitle_de limit=30 lang=de title="Untertitel, Deutsch" where="App information" -->
@@ -258,7 +258,7 @@ Text, photo and voice Notes, with Routines and Reminders that come back until th
 
 <!-- block id=appstore_promo_de limit=170 lang=de title="Werbetext, Deutsch" where="Changeable without a build" -->
 ```
-Text-, Foto- und Sprachnotizen mit Routinen und Erinnerungen, die wiederkommen, bis sie erledigt sind. Ohne Konto, ohne Server: Die Daten bleiben auf deinen Geräten.
+Notizen als Text, Foto oder Sprache. Erinnerungen und Routinen für Tägliches kommen wieder, bis sie erledigt sind. Ohne Konto: Die Daten bleiben auf deinen Geräten.
 ```
 
 <!-- block id=appstore_keywords_en limit=100 lang=en title="Keywords, English" where="Comma separated, no spaces" -->
@@ -282,7 +282,7 @@ Capture
 • Mail as Notes: set up an email account just for the app, enter it in the app and forward important mail to it. When you open the app, it fetches the mail and turns each one into a Note.
 • Stores meta information with each Note: date, source, place and the car or headphones the sound plays through
 • Speech to text on the device: downloads the Whisper speech model from a trusted source onto your device. Your audio stays on the device.
-• Text in photos is recognised automatically with RustO
+• Text in photos is recognised automatically, on the device
 • All text is searchable
 • Supports many file formats for text recognition
 
@@ -290,8 +290,8 @@ Organising
 • Everything lands in Unsorted first and speaks up at intervals until it is filed. Nothing gets forgotten.
 • Sort your Notes into Areas and Topics. Mark them with tags.
 • Notes can be edited, merged, deleted and moved
-• A Note can be more: a Checklist, a Shopping List whose items come back by themselves after a while, a Tally for counting, a Person with contact details, or an Account as a household book
-• Sessions for training: each time, the app picks a few exercises from your list
+• A Note can be more: a Checklist, a Shopping List whose items come back by themselves after a while, a Tally for counting, a Person with contact details, or an Account, a household book for the money you spend and receive
+• Sessions for sport or practice: at each set time, the app picks a few exercises from your list
 • Format text as in a document: headings, lists, tables, boxes to tick and links that open other Notes
 • A home-screen widget opens an Area, a Topic or a Note with one tap
 
@@ -334,7 +334,7 @@ Erfassen
 • Mails als Notizen: Lege ein E-Mail-Konto nur für die App an, trage es in der App ein und leite wichtige Mails dorthin weiter. Beim Öffnen holt die App sie ab und macht aus jeder Mail eine Notiz.
 • Speichert Metainformationen zur Notiz: Datum, Quelle, Ort und das Auto oder die Kopfhörer, über die der Ton läuft
 • Sprache zu Text auf dem Gerät: Lädt das Whisper-Sprachmodell aus einer verlässlichen Quelle auf dein Gerät. Dein Audio bleibt auf dem Gerät.
-• Text aus Fotos wird mit RustO automatisch erkannt
+• Text aus Fotos wird automatisch auf dem Gerät erkannt
 • Alle Texte sind durchsuchbar
 • Unterstützt viele Dateiformate für die Texterkennung
 
@@ -387,7 +387,7 @@ https://paxel.github.io/oldbrainfix/de/reference/privacy-policy.html
 
 ## Edits
 
-The user first took only the privacy line (the Mailbox, obf-1323, made it untrue) and rejected the Mail and place widget (obf-1329) bullets, which did not fit within 4000. The user then asked for the descriptions as short keyword bullets instead of sentences, for readers who skim. All four descriptions are rewritten that way, every live fact kept, with the corrected privacy line and the Mail and widget bullets, which now fit. The user then adapted the German Play text (all platforms in the opening, the printer and mail as reasons, the audio staying on the device); the English Play text is translated from it. The App Store texts follow the same wording, adapted for the iPhone: no Android, no printer, no Quick Settings, no hardware button, the iPhone's own capture, alarm and sync facts kept. Then every bullet not of the user's own was rewritten for a reader who has never seen the app: what each thing is and why one would want it, the Mail bullet saying to set up an email account just for the app and forward mail to it. Before is the live text; after is the block above. Asked whether the Play listing should name payment cards, which Android now fills into payment forms (obf-1379), the user answered that there is no edit: the descriptions are within a few characters of 4000 and the cards are named in the release notes. For 1.3.1, asked whether the listings should name the menu of an attached file (obf-1401, obf-1404) and the import of contact and calendar files (obf-1405, obf-1407), the user answered that there is no edit: no line became untrue, and the features are named in the release notes.
+The user first took only the privacy line (the Mailbox, obf-1323, made it untrue) and rejected the Mail and place widget (obf-1329) bullets, which did not fit within 4000. The user then asked for the descriptions as short keyword bullets instead of sentences, for readers who skim. All four descriptions are rewritten that way, every live fact kept, with the corrected privacy line and the Mail and widget bullets, which now fit. The user then adapted the German Play text (all platforms in the opening, the printer and mail as reasons, the audio staying on the device); the English Play text is translated from it. The App Store texts follow the same wording, adapted for the iPhone: no Android, no printer, no Quick Settings, no hardware button, the iPhone's own capture, alarm and sync facts kept. Then every bullet not of the user's own was rewritten for a reader who has never seen the app: what each thing is and why one would want it, the Mail bullet saying to set up an email account just for the app and forward mail to it. Before is the live text; after is the block above. Asked whether the Play listing should name payment cards, which Android now fills into payment forms (obf-1379), the user answered that there is no edit: the descriptions are within a few characters of 4000 and the cards are named in the release notes. For 1.3.1, asked whether the listings should name the menu of an attached file (obf-1401, obf-1404) and the import of contact and calendar files (obf-1405, obf-1407), the user answered that there is no edit: no line became untrue, and the features are named in the release notes. For 1.3.2, asked whether the listing needs an edit, the user chose to have the listing texts read by cold readers who have never seen the app (obf-1413). Only lines a reader failed were changed: the short descriptions, the English subtitle and the German promotional text, which named Routines without saying what they are, and three description bullets: the photo text bullet, where readers stopped at the name RustO, now says "on the device" as the live text does; the Account and the Sessions bullets say in plain words what they are for.
 
 <!-- edit block=play_full_en status=accepted -->
 Changelog 1.3.0, Added: Mails forwarded to a mailbox of your own come in as Notes (obf-1323); a home screen widget opens an Area, Topic or Note (obf-1329). The user asked for keyword bullets instead of sentences.
@@ -591,6 +591,42 @@ Sonstiges
 ```
 ```
 The whole block above, in keyword bullets.
+```
+
+<!-- edit block=play_short_en status=accepted -->
+Reader test for a person who has never seen the app (obf-1413): both readers stopped at "routines", "exact alarms" and "server" and could not tell whether the app is for them. With the new text both could.
+```
+Notes, reminders and routines with exact alarms. No account, no server.
+```
+```
+Notes, reminders and routines for things you do every day. No account needed.
+```
+
+<!-- edit block=play_short_de status=accepted -->
+Reader test for a person who has never seen the app (obf-1413): both readers stopped at „Routinen“, „exakte Alarme“ and „Server“ and could not tell whether the app is for them. With the new text both could.
+```
+Notizen, Erinnerungen und Routinen mit exakten Alarmen. Ohne Konto, ohne Server.
+```
+```
+Notizen, Erinnerungen und Routinen für alles, was du täglich tust. Ohne Konto.
+```
+
+<!-- edit block=appstore_subtitle_en status=accepted -->
+Reader test (obf-1413): both readers stopped at "routines". The new text has no word a reader could not explain; in 30 characters no wording let both readers tell whether the app is for them.
+```
+Notes, reminders and routines
+```
+```
+Notes and reminders that nag
+```
+
+<!-- edit block=appstore_promo_de status=accepted -->
+Reader test (obf-1413): one of two readers stopped at „Routinen“ and could not tell whether the app is for them. With the new text both could.
+```
+Text-, Foto- und Sprachnotizen mit Routinen und Erinnerungen, die wiederkommen, bis sie erledigt sind. Ohne Konto, ohne Server: Die Daten bleiben auf deinen Geräten.
+```
+```
+Notizen als Text, Foto oder Sprache. Erinnerungen und Routinen für Tägliches kommen wieder, bis sie erledigt sind. Ohne Konto: Die Daten bleiben auf deinen Geräten.
 ```
 
 ## Screenshots: Play
