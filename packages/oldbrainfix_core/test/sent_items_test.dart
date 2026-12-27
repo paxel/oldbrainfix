@@ -215,7 +215,9 @@ void main() {
       final note = Notes(ann).capture('Secret plan');
       final file = sendNote(ann, note.id, to: recipients.single);
       expect(utf8.decode(file), isNot(contains('Secret')));
-      expect(utf8.decode(file), isNot(contains('Ann')));
+      // With its quotes, as a name would stand in the file: the sealed
+      // part is random base64 and holds the bare letters now and then.
+      expect(utf8.decode(file), isNot(contains('"Ann"')));
       expect(looksLikeSentItem(file), isTrue);
 
       // A key met in person no longer verifies the sender: only the
