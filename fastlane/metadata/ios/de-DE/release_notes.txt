@@ -6,24 +6,6 @@ Das Handy liest jetzt den Text in einem PDF mit bis zu zehn Seiten, das per E-Ma
 
 Überall, wo du ein Passwort oder eine PIN eingibst, kannst du dir die Eingabe zeigen lassen. Und kann die App deine E-Mails nicht abholen, zeigt sie, was dein E-Mail-Anbieter geantwortet hat, damit du siehst, was fehlt.
 
-Aus E-Mails werden Notizen. Leite eine E-Mail an eine Adresse weiter, die nur für die App da ist, und sie kommt als Notiz in einem Bereich namens „Mail“ an. Die Adresse richtest du einmal ein; die App holt neue E-Mails bei jedem Öffnen ab.
+Die Anleitung „Erste Schritte“ und der Anfang jedes Abschnitts ihres Handbuchs erklären Namen der App wie „Bereich“ jetzt in einfachen Worten.
 
-Auf den Startbildschirm des Handys kannst du einen Knopf legen, der einen Bereich oder eine Notiz mit einem Tipp öffnet. Ein weiterer öffnet Fragen, die Seite, auf der du deinen Notizen Fragen stellst.
-
-Später kann länger warten: bis zu 8 Stunden, für etwas, das du auf später am Tag verschiebst.
-
-Du bist weg? Pausiere eine Routine, also etwas, das du immer wieder tust, etwa Tabletten nehmen, bis zu einem Tag deiner Wahl: Sie klingelt nicht, und nichts zählt als verpasst.
-
-Kontaktdaten persönlich auszutauschen ist einfacher: Eine Seite zeigt deinen QR-Code über der Kamera, und sobald einer von euch den Code des anderen scannt, beginnt der Austausch.
-
-Deine Handys und Computer, die deine Notizen teilen, gleichen sich jetzt etwa einmal pro Minute ab, solange die App offen ist. Du kannst jeden Abgleich sehen und anhalten.
-
-Eine Person kann ein Bankkonto mit IBAN, BIC und Kontoinhaber haben. Auch eine Zahlungskarte kannst du ablegen; Kartennummer und die Prüfnummer von der Rückseite bleiben verdeckt, bis du sie sehen willst.
-
-Du wählst, wie ein Datum geschrieben wird und mit welchem Tag die Woche beginnt. Etwas, das du täglich abhakst, etwa eine Tablette, zeigt seine letzten drei Wochen als Raster aus Tagen.
-
-Die Suche ist genauer: Setze - vor einen Bereich, um ihn auszulassen, etwa -bereich:Arbeit, oder +, um nur diesen Bereich zu zeigen.
-
-Einkaufslisten: Eine neue Zeile verschwindet, sobald du sie abhakst, wenn du nicht einstellst, dass sie wiederkommt. Eine Notiz oder eine andere Liste lässt sich in eine Einkaufsliste übernehmen; ihre Zeilen werden Zeilen dieser Liste, und du kannst es rückgängig machen.
-
-Behoben: Ein PDF vergrößerst du mit zwei Fingern und mit einem Doppeltipp. Ist die KI für Fragen zu deinen Notizen noch nicht eingerichtet, führt der Hinweis zu der Seite, auf der du sie einrichtest. Jedes Handy liest deinen QR-Code, wie lang dein Name auch ist. Das Schließen der App wartet nicht mehr auf deine anderen Handys und Computer, wenn sie nicht erreichbar sind.
+Behoben: Ein PDF vergrößerst du mit zwei Fingern und mit einem Doppeltipp. Ist die KI für Fragen zu deinen Notizen noch nicht eingerichtet, führt der Hinweis zu der Seite, auf der du sie einrichtest.

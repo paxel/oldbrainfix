@@ -6,24 +6,6 @@ The phone now reads the text inside a PDF of up to ten pages that arrives by ema
 
 Wherever you type a password or a PIN, you can show what you typed. And when the app cannot collect your emails, it shows what your email provider answered, so you see what is missing.
 
-Emails can become Notes. Forward an email to an address that is only for the app, and it arrives as a Note in an Area called Mail. You set the address up once; the app collects new emails each time you open it.
+The Getting started guide and the start of each section of its manual now explain app names such as Area in plain words.
 
-You can put a button on the phone's home screen that opens an Area or a Note with one tap. Another one opens Ask, the page where you put questions to your Notes.
-
-Snooze can wait longer: up to 8 hours, for something you put off until later in the day.
-
-Going away? Pause a Routine, something you do again and again such as taking pills, until a day you pick: it does not ring, and nothing counts as missed.
-
-Swapping contact details in person is simpler: one page shows your QR code above the camera, and as soon as one of you scans the other's code, the swap begins.
-
-Your phones and computers that share your Notes now sync about once a minute while the app is open. You can watch each sync and pause it.
-
-A Person can hold a bank account with its IBAN, BIC and holder. You can also keep a payment card; its number and security code stay covered until you ask to see them.
-
-You choose how dates are written and which day starts the week. Something you tick off every day, such as taking a pill, shows its last three weeks as a grid of days.
-
-Search is finer: put - before an Area to leave it out, like -area:Work, or + to show only that Area.
-
-Shopping Lists: a new line is gone once you check it off, unless you set it to come back. You can add a whole Note or another list to a Shopping List; its lines become lines of that list, and you can undo it.
-
-Fixed: you can zoom into a PDF with two fingers and with a double-tap. When the AI that answers questions about your Notes is not set up yet, the hint leads to the page where you set it up. Any phone reads your QR code, however long your name is. Closing the app no longer waits for your other phones and computers when they cannot be reached.
+Fixed: you can zoom into a PDF with two fingers and with a double-tap. When the AI that answers questions about your Notes is not set up yet, the hint leads to the page where you set it up.
