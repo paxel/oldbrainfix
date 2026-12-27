@@ -9,6 +9,10 @@ Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `
 - Die Anleitung „Erste Schritte“ und der Anfang jedes Abschnitts ihres Handbuchs erklären Namen der App wie „Bereich“ in einfachen Worten, für neue Nutzer. ([obf-1411](https://github.com/paxel/oldbrainfix/issues/753))
 - Die Startseiten der Website sagen, wofür die App da ist, bevor sie ihre Teile nennen. ([obf-1410](https://github.com/paxel/oldbrainfix/issues/752))
 
+### Sicherheit
+
+- Am Handy ändert sich nichts; auf einem Computer mit Linux kann ein anderes Programm Symbol und Benachrichtigungen der App nicht mehr abschalten (RUSTSEC-2026-0724). ([obf-1414](https://github.com/paxel/oldbrainfix/issues/757))
+
 ## [1.3.1] - 2026-12-27
 
 ### Hinzugefügt
