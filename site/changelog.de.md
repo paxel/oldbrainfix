@@ -7,6 +7,7 @@ Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `
 ### Geändert
 
 - Die Anleitung „Erste Schritte“ und ihr Handbuch erklären jeden Namen der App in einfachen Worten, für alle, die neu sind. ([obf-1411](https://github.com/paxel/oldbrainfix/issues/753))
+- Die Startseiten der Website sagen, wofür die App da ist, bevor sie ihre Teile nennen. ([obf-1410](https://github.com/paxel/oldbrainfix/issues/752))
 
 ## [1.3.1] - 2026-12-27
 

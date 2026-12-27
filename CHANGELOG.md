@@ -8,6 +8,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 ### Changed
 
 - The Getting started guide and its manual explain every name of the app in plain words, for someone new to it. ([obf-1411](https://github.com/paxel/oldbrainfix/issues/753))
+- The site's start pages say what the app is for before they name its parts. ([obf-1410](https://github.com/paxel/oldbrainfix/issues/752))
 
 ---
 
