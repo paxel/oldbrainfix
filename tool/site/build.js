@@ -15,6 +15,7 @@ import http from "node:http";
 import { fileURLToPath } from "node:url";
 import { REPO_ROOT, decodeEntities, escapeHtml, readVersion, slugify, stripTags } from "./common.js";
 import { glossaryTerms, voiceProblems } from "./voice.js";
+import { glossaryHovers, markTerms } from "./glossary-terms.js";
 import { generatedPages } from "./generated.js";
 export const REPO_URL = "https://github.com/paxel/oldbrainfix";
 export const SITE_URL = "https://paxel.github.io/oldbrainfix/";
@@ -710,12 +711,20 @@ ${toc}</div>
 `;
 }
 
-export function renderPage(page, { navs, version, pages, url = page.url }) {
+/** The pages the build writes itself keep their text as it is: no glossary term is marked on them. */
+const UNMARKED = new Set(["reference/glossary.html", "reference/whats-new.html"]);
+
+export function renderPage(page, { navs, version, pages, url = page.url, terms = {} }) {
   const rel = relPrefix(url);
   const ui = UI[page.lang];
   const { html, headings } = processHeadings(page.body, ui);
   // An alias at the root sees the page's relative links from one level up.
-  const body = (url === page.url ? html : html.replace(/(href|src)="\.\.\//g, `$1="${page.lang}/`))
+  const linked = url === page.url ? html : html.replace(/(href|src)="\.\.\//g, `$1="${page.lang}/`);
+  // Glossary hovers (obf-1415, glossary-terms.js).
+  const marked = UNMARKED.has(page.path)
+    ? linked
+    : markTerms(linked, terms[page.lang] ?? [], `${rel}${page.lang}/reference/glossary.html`);
+  const body = marked
     .replace(/<table(\s[^>]*)?>[\s\S]*?<\/table>/g, (t) => `<div class="table-wrap">${t}</div>`);
   const track = TRACKS.find((t) => t.id === page.track);
   const main = `<h1>${escapeHtml(page.title)}</h1>\n${body}`;
@@ -936,7 +945,9 @@ export function buildSite({
   guardOutDir(outDir, srcDir);
   if (!pages) pages = collectPages({ srcDir, generated });
   const navs = Object.fromEntries(LANGS.map((l) => [l.id, buildNav(pages, l.id)]));
-  const ctx = { navs, version, pages, base };
+  // The hovers need both glossaries, which a test site may leave out.
+  const terms = fs.existsSync(path.join(srcDir, "glossary.de.md")) ? glossaryHovers(REPO_ROOT, srcDir) : {};
+  const ctx = { navs, version, pages, base, terms };
 
   fs.rmSync(outDir, { recursive: true, force: true });
   fs.mkdirSync(outDir, { recursive: true });

@@ -4,6 +4,10 @@ Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `
 
 ## [1.3.3]
 
+### Geändert
+
+- Auf der Website der Anleitung zeigt ein Wort, das die App auf ihre eigene Art benutzt, eine kurze Erklärung, wenn der Mauszeiger darauf ruht. ([obf-1415](https://github.com/paxel/oldbrainfix/issues/758))
+
 ## [1.3.2] - 2026-12-28
 
 ### Geändert
