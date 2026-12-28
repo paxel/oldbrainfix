@@ -122,7 +122,7 @@ Text mit Fettschrift, Farben, Überschriften, Listen und Links statt nur normale
 _Avoid_: Rich Text, gestalteter Text
 
 **Code-Text** [Code text]:
-Eine Notiz, die in Schreibmaschinenschrift genau so gezeigt wird, wie du sie getippt hast, wie Programmierer sie für Code brauchen. Der ganze Text einer einfachen Notiz als Code: in der Schrift fester Breite genau so gezeigt, wie er geschrieben ist, ohne Zeilenumbruch, nichts darin als Markdown, Statuskästchen oder #Wort gelesen; im Notiz-Editor lässt er sich seitwärts schieben. Er wird an der Plakette „Textformat“ im Notiz-Editor eingestellt, die ihn auch wieder zu einem unformatierten oder formatierten Text macht, und der Editor bietet ihn an, wenn ein eingefügter Text wie ein Skript oder Code aussieht. Die Suche findet seine Wörter; Teilen und Text kopieren geben ihn, wie er ist. Ein Code-Text ist keine Checkliste oder Einkaufsliste und wird zu keiner anderen Art.
+Eine Notiz, die in Schreibmaschinenschrift genau so gezeigt wird, wie du sie getippt hast; so brauchen es Programmierer für ihren Programmcode. Der ganze Text einer einfachen Notiz als Code: in der Schrift fester Breite genau so gezeigt, wie er geschrieben ist, ohne Zeilenumbruch, nichts darin als Markdown, Statuskästchen oder #Wort gelesen; im Notiz-Editor lässt er sich seitwärts schieben. Er wird an der Plakette „Textformat“ im Notiz-Editor eingestellt, die ihn auch wieder zu einem unformatierten oder formatierten Text macht, und der Editor bietet ihn an, wenn ein eingefügter Text wie ein Skript oder Code aussieht. Die Suche findet seine Wörter; Teilen und Text kopieren geben ihn, wie er ist. Ein Code-Text ist keine Checkliste oder Einkaufsliste und wird zu keiner anderen Art.
 _Avoid_: Skript, Schnipsel, Codeblock (ein Codeblock ist Teil eines formatierten Texts)
 
 **Grammatik** [Grammar]:
@@ -134,7 +134,7 @@ Die Reihe von Knöpfen, mit denen du Text fett oder farbig machst oder in eine �
 _Avoid_: Werkzeugleiste, Symbolleiste
 
 **Absturzkopie** [Crash copy]:
-Eine Kopie, die die App am Computer von eingetipptem, noch nicht gespeichertem Text behält, damit bei einem Absturz nichts verloren geht. Was der Computer vom Text einer Notiz und den Texten ihrer Abschnitte behält, die im Notiz-Dialog oder im eigenen Fenster einer Notiz getippt und noch nicht gespeichert sind, damit ein Absturz nichts davon verliert (obf-1178): eine Datei neben der Datenbank auf diesem Computer, geschrieben, sobald das Tippen zwei Sekunden ruht, außerhalb des Logs, also nie synchronisiert, nicht im Verlauf und kein Schritt von Rückgängig. Sie verschwindet, sobald der Text gespeichert oder die Notiz verlassen ist. Findet ein Start eine, fragt er Wiederherstellen, das die Notiz mit ihr getippt und noch nicht gespeichert öffnet, oder Verwerfen; eine von einer Notiz, die fehlt, im Papierkorb liegt oder zusammengeführt ist, wird ohne Frage gelöscht.
+Eine Kopie, die die App am Computer von Text behält, den du gerade tippst und noch nicht gespeichert hast, damit ein Absturz nichts löscht. Was der Computer vom Text einer Notiz und den Texten ihrer Abschnitte behält, die im Notiz-Dialog oder im eigenen Fenster einer Notiz getippt und noch nicht gespeichert sind, damit ein Absturz nichts davon verliert (obf-1178): eine Datei neben der Datenbank auf diesem Computer, geschrieben, sobald das Tippen zwei Sekunden ruht, außerhalb des Logs, also nie synchronisiert, nicht im Verlauf und kein Schritt von Rückgängig. Sie verschwindet, sobald der Text gespeichert oder die Notiz verlassen ist. Findet ein Start eine, fragt er Wiederherstellen, das die Notiz mit ihr getippt und noch nicht gespeichert öffnet, oder Verwerfen; eine von einer Notiz, die fehlt, im Papierkorb liegt oder zusammengeführt ist, wird ohne Frage gelöscht.
 _Avoid_: Entwurf (ein Entwurf ist eine Änderung der Ausstehenden Änderungen, ADR 0022), automatisches Speichern, Sicherung (eine Sicherung ist die verschlüsselte Datei von allem)
 
 **Tabelle** [Table]:
@@ -166,7 +166,7 @@ Die Liste am Ende einer Notiz, die zeigt, welche anderen Notizen auf sie verlink
 _Avoid_: Backlink, Rückverweis, Erwähnung
 
 **Beziehung** [Relation]:
-Eine Verbindung von einer Notiz zu einer anderen, die sagt, wie sie zusammenhängen, etwa „Teil von“. Eine Verbindung mit Bedeutung von einer Notiz zu einer anderen: eine Art und eine freie Anmerkung, gehalten von der Notiz, an der sie angelegt wurde, und auf beiden gezeigt. Die Arten sind „Hängt zusammen mit“ (in beide Richtungen), „Teil von“ / „Hat als Teil“, „Über“ / „Behandelt in“, „Getroffen“ (in beide Richtungen), „Folgt auf“ / „Gefolgt von“ und „Hält“ / „Gehalten von“, eine Person, die ein Konto hält, das ein Bankkonto ist (obf-1363); eine Art aus einer anderen App bleibt erhalten und wird mit ihrem Namen gezeigt. „Beziehung zu …“ im Notiz-Editor, im Notiz-Dialog und im eigenen Fenster einer Notiz wählt die andere Notiz, dann Art und Anmerkung. Eine Notiz mit Teilen zeigt sie unter sich als ein Dokument, jeden Teil mit seiner eigenen Art und seinen Knöpfen, in einer Reihenfolge zum Ziehen, die bei ihr bleibt (obf-1238); ihre übrigen Beziehungen nennt sie unter „Zusammenhänge“, vor „Verlinkt von“. Eine Beziehung zu einer Notiz im Papierkorb, einer zusammengeführten, einer in einem gesperrten Bereich, solange er zu ist, oder einer, die dieser Leser nicht sehen darf, wird nicht gezeigt.
+Eine Verbindung zwischen zwei Notizen, die sagt, wie sie zusammenhängen, etwa „Teil von“. Eine Verbindung mit Bedeutung von einer Notiz zu einer anderen: eine Art und eine freie Anmerkung, gehalten von der Notiz, an der sie angelegt wurde, und auf beiden gezeigt. Die Arten sind „Hängt zusammen mit“ (in beide Richtungen), „Teil von“ / „Hat als Teil“, „Über“ / „Behandelt in“, „Getroffen“ (in beide Richtungen), „Folgt auf“ / „Gefolgt von“ und „Hält“ / „Gehalten von“, eine Person, die ein Konto hält, das ein Bankkonto ist (obf-1363); eine Art aus einer anderen App bleibt erhalten und wird mit ihrem Namen gezeigt. „Beziehung zu …“ im Notiz-Editor, im Notiz-Dialog und im eigenen Fenster einer Notiz wählt die andere Notiz, dann Art und Anmerkung. Eine Notiz mit Teilen zeigt sie unter sich als ein Dokument, jeden Teil mit seiner eigenen Art und seinen Knöpfen, in einer Reihenfolge zum Ziehen, die bei ihr bleibt (obf-1238); ihre übrigen Beziehungen nennt sie unter „Zusammenhänge“, vor „Verlinkt von“. Eine Beziehung zu einer Notiz im Papierkorb, einer zusammengeführten, einer in einem gesperrten Bereich, solange er zu ist, oder einer, die dieser Leser nicht sehen darf, wird nicht gezeigt.
 _Avoid_: Link, Verweis, Verknüpfung (Verknüpfen meidet das Zusammenführen)
 
 ## Sortieren
@@ -295,7 +295,7 @@ Die Seite, die zeigt, was heute und in der kommenden Woche ansteht. Die Fälligk
 _Avoid_: Tagesansicht
 
 **Kalenderseite** [Calendar page]:
-Die Seite am Handy, auf der du die App mit deinem Kalender verbindest, damit deine Termine angezeigt und deine Aufgaben eingetragen werden. Die Seite des Telefons für seine Kalender: „Aus deinem Kalender lesen“, das die Termine der gewählten Kalender auf der Agenda zeigt und beim Erfassen den laufenden Termin festhält, und „In deinen Kalender schreiben“, das die Routinen und Erinnerungen in einen Kalender schreibt. Nur auf dem Telefon: Der Desktop hat keine Kalenderseite und zeigt keine Termine.
+Die Seite am Handy, auf der du die App mit deinem Kalender verbindest, damit du deine Termine siehst und die App deine Aufgaben dort einträgt. Die Seite des Telefons für seine Kalender: „Aus deinem Kalender lesen“, das die Termine der gewählten Kalender auf der Agenda zeigt und beim Erfassen den laufenden Termin festhält, und „In deinen Kalender schreiben“, das die Routinen und Erinnerungen in einen Kalender schreibt. Nur auf dem Telefon: Der Desktop hat keine Kalenderseite und zeigt keine Termine.
 
 ## Strichlisten
 
@@ -350,11 +350,11 @@ Wofür Geld ausgegeben oder eingenommen wurde, etwa Essen oder Miete. Wofür das
 _Avoid_: Schlagwort (das steht im Text einer Notiz), Etikett, Budget
 
 **Zahlungspartnerregel** [Payee rule]:
-Die App merkt sich, wofür du an ein Geschäft oder einen Menschen zahlst, etwa Essen, und trägt das bei späteren Zahlungen selbst ein. Die Kategorie eines Zahlungspartners, gemerkt, wenn du eine Buchung mit diesem Zahlungspartner und einer Kategorie speicherst (obf-1246): Jede spätere Buchung dieses Zahlungspartners, getippt oder importiert, bekommt sie, solange ihre Kategorie noch leer ist, und du kannst sie ändern. Ein Zahlungspartner passt ohne Leerzeichen am Rand und in jeder Schreibung. Eine Einstellung von dir, auf der Seite Finanzen unter Zahlungspartnerregeln mit Entfernen aufgeführt; eine Kategorie zu entfernen entfernt ihre Regeln. Regeln ändern keine schon geschriebene Buchung, und die KI liest sie nie.
+Die App merkt sich, wofür du an ein Geschäft oder einen Menschen zahlst, etwa Essen, und trägt es bei späteren Zahlungen selbst ein. Die Kategorie eines Zahlungspartners, gemerkt, wenn du eine Buchung mit diesem Zahlungspartner und einer Kategorie speicherst (obf-1246): Jede spätere Buchung dieses Zahlungspartners, getippt oder importiert, bekommt sie, solange ihre Kategorie noch leer ist, und du kannst sie ändern. Ein Zahlungspartner passt ohne Leerzeichen am Rand und in jeder Schreibung. Eine Einstellung von dir, auf der Seite Finanzen unter Zahlungspartnerregeln mit Entfernen aufgeführt; eine Kategorie zu entfernen entfernt ihre Regeln. Regeln ändern keine schon geschriebene Buchung, und die KI liest sie nie.
 _Avoid_: Automatik, Filter, Zuordnung
 
 **Kontoauszug** [Statement]:
-Eine Datei deiner Bank, die auflistet, welches Geld auf ein Konto kam und davon abging; die App liest sie auf einmal ein. Der Export der Bank mit den Buchungen eines Kontos, eine CAMT.053-Datei oder eine CSV-Datei, den „Kontoauszug importieren“ einem Konto in einem Schritt als Buchungen hinzufügt (obf-1247). Jeder gebuchte Umsatz oder jede Datenzeile wird eine Buchung, ihre Kategorie aus der Zahlungspartnerregel ihres Zahlungspartners; eine Zeile, die das Konto schon als nicht entfernte Buchung mit demselben Tag, Betrag, Zahlungspartner und derselben Referenz hält, wird übersprungen, sodass ein überlappender Kontoauszug nur die neuen Zeilen hinzufügt. Der Import sagt, wie viele hinzugefügt, übersprungen und abgelehnt wurden, und bietet Rückgängig an, das die hinzugefügten entfernt.
+Eine Datei deiner Bank, die auflistet, welches Geld auf das Konto kam und wieder abging; die App liest sie auf einmal ein. Der Export der Bank mit den Buchungen eines Kontos, eine CAMT.053-Datei oder eine CSV-Datei, den „Kontoauszug importieren“ einem Konto in einem Schritt als Buchungen hinzufügt (obf-1247). Jeder gebuchte Umsatz oder jede Datenzeile wird eine Buchung, ihre Kategorie aus der Zahlungspartnerregel ihres Zahlungspartners; eine Zeile, die das Konto schon als nicht entfernte Buchung mit demselben Tag, Betrag, Zahlungspartner und derselben Referenz hält, wird übersprungen, sodass ein überlappender Kontoauszug nur die neuen Zeilen hinzufügt. Der Import sagt, wie viele hinzugefügt, übersprungen und abgelehnt wurden, und bietet Rückgängig an, das die hinzugefügten entfernt.
 _Avoid_: Bankabgleich, Hochladen, CSV-Import (ein Kontoauszug kann CAMT sein), Sicherung
 
 **Importspalten** [Import columns]:
@@ -446,7 +446,7 @@ Einen Menschen aussperren: Alles, was er geschrieben hat, wird von deinen Gerät
 _Avoid_: Sperren, Stummschalten, Ignorieren
 
 **Konflikt** [Conflict]:
-Zwei verschiedene Fassungen derselben Notiz, auf zwei Geräten geändert, bevor die Geräte sich abgeglichen haben; du wählst, welche bleibt. Zwei Fassungen desselben von Hand bearbeiteten Feldes, auf verschiedenen Geräten geschrieben, ohne dass eines das andere gesehen hatte. Bis dahin zeigt sich die neueste; du wählst, welche bleibt.
+Zwei verschiedene Fassungen derselben Notiz: Du hast sie auf zwei Geräten geändert, bevor eines die Änderung des anderen bekommen hatte; du wählst, welche bleibt. Zwei Fassungen desselben von Hand bearbeiteten Feldes, auf verschiedenen Geräten geschrieben, ohne dass eines das andere gesehen hatte. Bis dahin zeigt sich die neueste; du wählst, welche bleibt.
 _Avoid_: Zusammenstoß, Merge-Konflikt
 
 **Ausstehende Änderungen** [Pending Changes]:
@@ -464,7 +464,7 @@ _Avoid_: Chat, Assistent, Copilot, KI-Suche
 ## Privatsphäre
 
 **App-Sperre** [App Lock]:
-Eine Sperre für die App, die du einschalten kannst: Zum Lesen deiner Notizen musst du entsperren; eine neue Notiz hältst du ohne Entsperren fest. Eine optionale Sperre vor dem Stöbern in der App. Das Erfassen braucht sie nie.
+Eine Sperre für die App, die du einschalten kannst: Zum Lesen deiner Notizen musst du entsperren; eine neue Notiz schreibst du ohne Entsperren. Eine optionale Sperre vor dem Stöbern in der App. Das Erfassen braucht sie nie.
 
 **Bereichssperre** [Area Lock]:
 Eine wählbare Sperre für eine Gruppe von Notizen, die auch bei geöffneter App verschlossen bleibt. Eine optionale Sperre auf einem einzelnen Bereich, die zu bleibt, auch während die App offen ist.
