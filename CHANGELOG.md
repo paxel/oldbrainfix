@@ -7,7 +7,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 
 ### Changed
 
-- On the guide's website, a word the app uses in its own way shows a short explanation when the pointer rests on it. ([obf-1415](https://github.com/paxel/oldbrainfix/issues/758))
+- The website's guide now explains each of the app's own words: hold the mouse over it on a computer, or tap it on a phone. ([obf-1415](https://github.com/paxel/oldbrainfix/issues/758))
 
 ---
 
