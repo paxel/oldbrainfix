@@ -57,10 +57,10 @@ Ein Ort, dem du einen Namen gegeben hast, etwa „Zuhause“ oder „Arbeit“. 
 _Avoid_: Standort, Geofence, Favorit
 
 **Transkript** [Transcript]:
-Der Text, den die App aus einer Sprachaufnahme mitschreibt. Der aus der Sprachaufnahme einer Notiz erkannte Text, neben der Aufnahme aufbewahrt, nie an ihrer Stelle. Aufnahme und Transkript werden jedes für sich entfernt; ohne seine Aufnahme bleibt das Transkript, wie es war.
+Der Text, den die App aus einer Sprachaufnahme mitschreibt. Der aus der Sprachaufnahme einer Notiz erkannte Text. Sobald er entsteht, kommt er ganz in den eigenen Text der Notiz, als eigener Block unter den Zeilen `-----8<--------` und `# Extracted text`, und wird wie getippter Text bearbeitet; neben der Aufnahme bleibt nichts. Eine Aufnahme, in der keine Wörter erkannt wurden, fügt nichts hinzu. Solange die Aufnahme da ist, lässt sie sich erneut mitschreiben; das fügt einen weiteren Block hinzu. Die Aufnahme zu entfernen betrifft nur die Aufnahme.
 
 **Fototext** [Photo Text]:
-Der Text, den die App aus einem Foto oder einem Bildschirmfoto liest. Der in einem Foto oder Bildschirmfoto einer Notiz erkannte Text, neben dem Foto aufbewahrt, nie an seiner Stelle.
+Der Text, den die App aus einem Foto oder einem Bildschirmfoto liest. Der in einem Foto oder Bildschirmfoto einer Notiz erkannte Text. Er kommt wie ein Transkript in den eigenen Text der Notiz, und neben dem Foto bleibt nichts. Solange das Foto da ist, lässt sich der Text erneut lesen. Das Foto zu entfernen betrifft nur das Foto.
 _Avoid_: OCR (in der App), Bildunterschrift
 
 **Anhang** [Attachment]:
