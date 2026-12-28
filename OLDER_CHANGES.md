@@ -2,6 +2,26 @@
 
 Changes of versions before the current one, moved here from [CHANGELOG.md](CHANGELOG.md) on each version bump.
 
+## [1.3.1] - 2026-12-27
+
+### Added
+- You can hand one attached file to another app, or save it to a folder on the computer, without sharing the whole Note. ([obf-1401](https://github.com/paxel/oldbrainfix/issues/743))
+- An attached file can move to another Note or become a Note of its own. ([obf-1404](https://github.com/paxel/oldbrainfix/issues/746))
+- A contact file attached to a Note, as from an email, can become Persons, the people you keep in the app. ([obf-1405](https://github.com/paxel/oldbrainfix/issues/747))
+- A calendar file attached to a Note, such as an invitation, can become Reminders; you see its events first. ([obf-1407](https://github.com/paxel/oldbrainfix/issues/749))
+
+### Changed
+- When the app cannot collect your emails, it shows what the email provider answered, so you see what is wrong. ([obf-1399](https://github.com/paxel/oldbrainfix/issues/740))
+- Wherever you type a password or a PIN, you can show what you typed and check it. ([obf-1398](https://github.com/paxel/oldbrainfix/issues/739))
+- The phone reads the text of an email's PDF of up to ten pages, so you can search it without a computer. ([obf-1400](https://github.com/paxel/oldbrainfix/issues/742))
+- A Note you share takes its attached files along, on the phone and on the computer. ([obf-1402](https://github.com/paxel/oldbrainfix/issues/744))
+- The phone reads the text of a big attached file when you ask it to; before, only a computer could. ([obf-1403](https://github.com/paxel/oldbrainfix/issues/745))
+
+### Fixed
+- On the phone, a hint that the AI for questions about your Notes is not set up now opens the page to set it up. ([obf-1397](https://github.com/paxel/oldbrainfix/issues/738))
+- On the phone you can zoom into a PDF with two fingers or a double-tap. ([obf-1406](https://github.com/paxel/oldbrainfix/issues/748))
+- A text file that came with an email, such as an invitation, is now exactly the same on all your phones and computers. ([obf-1408](https://github.com/paxel/oldbrainfix/issues/750))
+
 ## [1.3.0] - 2026-12-25
 
 ### Added

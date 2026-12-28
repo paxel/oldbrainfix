@@ -25,17 +25,16 @@ ignoreUntil = 2027-04-27
 reason = """zbus_names is unmaintained because it moved into zbus 6; no \
 vulnerability is described. It is part of zbus 5, which talks to the user's own \
 session bus (accessibility through accesskit_unix and atspi, the tray, \
-notifications, the portals). zbus 5 is used directly by oldbrainfix-gui and by \
-accesskit_unix 0.24.1, atspi 0.30.0, ashpd 0.13.13, ksni 0.3.7 and \
-notify-rust 4.18.2, all their latest releases, so no update drops it yet."""
+notifications, the portals). zbus 5 is used by accesskit_unix 0.24.1 and \
+atspi 0.13 (accessibility); their latest releases, accesskit_unix 0.24.2 and \
+atspi 0.14.0, still require zbus 5, so no update drops it yet."""
 
 [[IgnoredVulns]]
 id = "RUSTSEC-2026-0370"
 ignoreUntil = 2027-04-27
 reason = """zvariant is unmaintained because it moved into zbus 6; no \
 vulnerability is described. Same as RUSTSEC-2026-0371: part of zbus 5, which \
-oldbrainfix-gui and the latest accesskit_unix, atspi, ashpd, ksni and \
-notify-rust still use."""
+the latest accesskit_unix and atspi still use."""
 
 [[IgnoredVulns]]
 id = "RUSTSEC-2026-0372"
@@ -43,6 +42,19 @@ ignoreUntil = 2027-04-27
 reason = """zvariant_derive is unmaintained because it moved into zbus 6; no \
 vulnerability is described. A proc macro of zbus 5, run at compile time only. \
 Same as RUSTSEC-2026-0371."""
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2026-0724"
+ignoreUntil = 2027-04-27
+reason = """zbus before 6.9.0 stops reading from the connection at a message \
+whose header has an unknown field, so one message from a peer cuts the program \
+off from the bus. Fixed only in zbus 6.9.0, which oldbrainfix-gui, ashpd, ksni \
+and notify-rust use. zbus 5.19.0 stays through accesskit_unix 0.24.1 and \
+atspi 0.13 (accessibility); their latest releases still require zbus 5 and \
+there is no fixed 5.x. It talks only to the user's own session bus: another \
+program of the same user could stop the screen-reader support until the app \
+is started again; no data is read or changed. Accepted by the user on \
+2026-12-27."""
 
 [[IgnoredVulns]]
 id = "RUSTSEC-2024-0436"

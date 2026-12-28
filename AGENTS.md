@@ -18,6 +18,10 @@ Navigation, capture, Agenda, cards, look and notifications. See `docs/agents/ui-
 
 The user guide's short boxes with Phone and Desktop tabs. See `docs/agents/guide-writing.md`. Check every guide change against it.
 
+### Readers
+
+Who reads the README, the site, the changelog and the store texts, and which files those are. See `docs/agents/readers.md`. Every change to such a text is written and tested with the `agent-skills:plain-docs` skill.
+
 ### Ask end to end
 
 Every Ask change is checked against a real local model with `tool/ask-e2e.sh`. See `docs/agents/ask-e2e.md`.

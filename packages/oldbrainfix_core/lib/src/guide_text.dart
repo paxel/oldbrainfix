@@ -16,7 +16,7 @@ const guideJson = r'''
     {
      "box": "start-new",
      "deep": [
-      "On its first start the app shows \"Welcome to Old Brain Fix\" and asks \"How does Old Brain Fix start on this Device?\" New to Old Brain Fix starts with an empty app and a set of Areas to pick from, the Starter Set. The next page, \"Pick your Areas\", says: \"Here is a start. Untick what you don't need — you can change everything later.\"",
+      "On its first start the app shows \"Welcome to Old Brain Fix\" and asks \"How does Old Brain Fix start on this Device?\" A Device is the phone or computer the app runs on. New to Old Brain Fix starts with an empty app. It then offers the Starter Set, a list of ready-made Areas. An Area is a group for your Notes, such as Household or Work. The next page, \"Pick your Areas\", says: \"Here is a start. Untick what you don't need — you can change everything later.\"",
       "At the top of that page you pick Simple or Advanced:",
       "- Simple offers making Notes, Checklists, Shopping Lists, Reminders and Routines.",
       "- Advanced adds Tallies, Sessions, Frogs, Topics, the format bar and roles in Shared Areas.",
@@ -35,7 +35,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Start new (oldbrainfix://guide/getting-started#start-new)",
-      "Begin with an empty app and the Areas you pick from the Starter Set.",
+      "Begin with an empty app. It offers the Starter Set, a list of ready-made Areas. Areas are groups for your Notes; you keep the ones you want.",
       "Phone:",
       "1. Tap New to Old Brain Fix.",
       "2. Pick Simple or Advanced.",
@@ -52,7 +52,7 @@ const guideJson = r'''
     {
      "box": "add-a-device-of-mine",
      "deep": [
-      "Add a Device of mine is for a second Device of your own, when Old Brain Fix already runs on another. The first screen says: \"Old Brain Fix runs on another Device of yours. Pair with it, and everything comes over.\" Pairing means the two Devices meet once by a code and from then on sync with each other (see Pairing).",
+      "Add a Device of mine is for a second phone or computer of your own, when Old Brain Fix already runs on another one. The first screen says: \"Old Brain Fix runs on another Device of yours. Pair with it, and everything comes over.\" Pairing means the two Devices get to know each other once, by a code. From then on each passes its changes to the other, so both hold the same Notes (see Pairing).",
       "Scan the QR code with the phone, or type the code the phone shows into the field below.",
       "Both Devices need to be on the same Wi-Fi. A Device that is on no Wi-Fi when it should show its code says so: \"Connect it to the same Wi-Fi as the other Device, then try again.\"",
       "The two Devices pair either way round:",
@@ -64,7 +64,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Set up this Device from another of yours (oldbrainfix://guide/getting-started#add-a-device-of-mine)",
-      "Pair this Device with one that already runs Old Brain Fix, and everything comes over.",
+      "Connect this phone or computer with another one of yours that already has your Notes. This one then gets them all. The app calls each of them a Device.",
       "Phone:",
       "1. Tap Add a Device of mine.",
       "2. Open Sync on your other Device and show its code.",
@@ -80,7 +80,7 @@ const guideJson = r'''
     {
      "box": "restore-from-a-backup",
      "deep": [
-      "A Backup is an encrypted file of everything the app holds. Restore from a Backup brings it onto a new Device. The row shows only on a Device that holds nothing yet and can pick a file. The screen says: \"Choose the Backup file, then open it with your passphrase or with the recovery key from the Recovery Sheet.\"",
+      "A Backup is a file that holds a copy of everything in the app. It is encrypted: nobody can read it without your passphrase, which is the password you chose for Backups, or your recovery key. Restore from a Backup brings that copy onto a new Device. This choice shows only on a Device that holds nothing yet and can pick a file. The screen says: \"Choose the Backup file, then open it with your passphrase or with the recovery key from the Recovery Sheet.\" The Recovery Sheet is a page with that key, made to be printed and kept.",
       "The passphrase is the one you chose when you set up Backups. The recovery key is printed on the Recovery Sheet. It opens the Backup when the passphrase is forgotten. On the phone you can also tap Scan the Recovery Sheet and scan its key. A wrong one shows: \"This passphrase or recovery key does not open the Backup.\"",
       "A Backup goes only onto a Device that holds no Notes yet. Otherwise the app says: \"This Device holds Notes already, so nothing was restored.\" The Starter Set is not offered afterwards: the Areas come with the Backup.",
       "A Backup file brings the Device back completely: its settings, Simple or Advanced, the Trash setting, the App Lock with its PIN, the Area Locks, the shared folder, the Backup folder and the paired Devices. Your other Devices take the restored one in the old one's place at their next sync, without a new code. Two things are set again by hand: the alarm sound, and the speech model, which is offered for download again (see Backups, locks and privacy).",
@@ -94,7 +94,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Restore everything from a Backup (oldbrainfix://guide/getting-started#restore-from-a-backup)",
-      "Bring back your Notes and settings from a Backup file, onto a Device that holds nothing yet.",
+      "Bring back your Notes and settings from a Backup file, onto a phone or computer that holds nothing yet.",
       "Phone:",
       "1. Tap Restore from a Backup.",
       "2. Choose the Backup file.",
@@ -112,7 +112,7 @@ const guideJson = r'''
     {
      "box": "import-notes-from-another-app",
      "deep": [
-      "An Import turns the files of a folder into Notes. Many note apps can save their notes as such files. On the phone, Imports on the Dashboard opens the Import page; in the desktop app it is File ▸ Import…. The button shows only where the Device can pick a folder.",
+      "An Import turns the text files of a folder into Notes, for example files ending in .txt; all kinds are listed below. Many note apps can save their notes as such files. On the phone, Imports on the Dashboard opens the Import page; in the desktop app it is File ▸ Import…. The button shows only where the Device can pick a folder.",
       "After an import, a click on Import finished. shows what went where.",
       "Each file ending in .md, .markdown or .txt becomes one Note. This holds for the folder and all its folders, except hidden ones. Markdown stays formatted, and a text file stays plain. The file's name becomes the Note's first line, unless the text already begins with it. Each Note is dated when its file was last changed.",
       "Files of other tools become formatted Notes too: AsciiDoc (.adoc, .asciidoc, .asc), Org (.org), reStructuredText (.rst) and HTML (.html, .htm). Their headings, bold, italic and struck-through text, code, links, lists, quotes, code blocks and tables come over. Only the first two heading levels and one level of indented lists show as such. What formatted text cannot show stays as it is written, such as deeper headings, notes, comments and settings of the document. A web page keeps its text, and its own title under the file's name. Its scripts and styles are left out, and an image becomes its description. Nothing of a file is run: an include stays the line it is, no other file is read, and nothing is loaded from the internet. One folder may hold all these kinds at once.",
@@ -148,7 +148,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Import notes from another app (oldbrainfix://guide/getting-started#import-notes-from-another-app)",
-      "Turn a folder of Markdown, text, AsciiDoc, Org, reStructuredText or HTML files into Notes.",
+      "Turn a folder of text files from another notes app into Notes. “All about it, with examples” lists the kinds of files that work.",
       "Phone:",
       "1. Tap Imports on the Dashboard.",
       "2. Tap Import a folder.",
@@ -188,7 +188,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Import notes from Google Keep (oldbrainfix://guide/getting-started#import-notes-from-google-keep)",
-      "Turn your notes from Google Keep into Notes, from an export you make with Google Takeout.",
+      "Turn your notes from Google Keep into Notes. You first download them from Google as one file.",
       "Phone:",
       "1. Export only Keep on takeout.google.com.",
       "2. Tap Imports on the Dashboard.",
@@ -205,7 +205,7 @@ const guideJson = r'''
     {
      "box": "keep-mails-as-notes",
      "deep": [
-      "Most mail apps cannot share an email with another app. So Old Brain Fix fetches the emails from a Mailbox of yours, the way a mail program does. That can be a mailbox you forward to, or a second address of your provider. The app calls each email it fetches a Mail.",
+      "Most mail apps cannot hand an email to another app. So Old Brain Fix collects the emails itself, the way a mail program does, from a Mailbox of yours. A Mailbox is an email address with its inbox. The app makes a Note of every email that arrives there and takes it out of the inbox: the email goes into a folder of its own, or is deleted if you choose that or if the Mailbox has no folders. So use a Mailbox that is only for the app: an address you forward emails to, or a second address from your email provider. The app calls each email it collects a Mail.",
       "The Mailbox page first asks how the Mailbox is reached: IMAP or POP3, the two ways mail programs fetch mail. Then it asks for Server, Port, Username and Password. Your provider names the server. The port is 993 for IMAP and 995 for POP3 unless your provider says otherwise. Where your provider offers an app password, use one; the page says so too. Save keeps the setup, and the page says \"Saved.\" Once a password is kept, the field stays empty: \"A password is kept. Leave this empty to keep it.\"",
       "The setup goes to all your own Devices, the password with it, and to nobody else. The AI never sees the password. Each Device fetches for itself.",
       "Each Mail becomes a Note in the Area \"Mail\", made with the first one. The Note's first line is the subject, then a line \"From:\" with the sender, then the text of the Mail. Its pictures become the Note's photos, and its other files become attachments, whose text is read as for a file you attach yourself: the phone reads a PDF of up to ten pages, your computer a longer one. Over IMAP the Mail then moves into the folder \"Old Brain Fix\" of the Mailbox, made with the first fetch, so nothing is deleted. Set After fetching to Delete and each Mail is deleted from the Mailbox instead, once its Note is kept. POP3 has no folders: over POP3 each Mail is always deleted once its Note is kept. A Mail is taken once: a Note you throw away does not come back.",
@@ -229,7 +229,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Keep emails as Notes (oldbrainfix://guide/getting-started#keep-mails-as-notes)",
-      "Forward emails to a mailbox of your own, and the app fetches each Mail into a Note.",
+      "For you if you want to keep an email with your Notes. You need a second email address, used only for the app. Forward the email there, and the app collects it from there.",
       "Phone:",
       "1. Forward the Mails you want to keep to your mailbox.",
       "2. Tap Imports on the Dashboard, then Mail.",
@@ -246,7 +246,7 @@ const guideJson = r'''
     {
      "box": "set-up-alarms-and-voice-notes",
      "deep": [
-      "After the Starter Set, a restore or an added Device, the phone asks \"Transcribe voice Notes on the phone?\" The speech model turns voice recordings into a Transcript you can read and search. It is downloaded once (148 MB) from Old Brain Fix's own release on GitHub and runs on the phone. Download starts the download in the background, and the setup goes on at once. On mobile data the screen says how much of it the download uses. Not now skips it. Recordings are kept either way.",
+      "The app can write down what you say in a voice recording. For that it needs a speech model, a file that turns speech into text and works on the phone itself. After the Starter Set, after restoring a Backup or after adding a Device, the phone asks \"Transcribe voice Notes on the phone?\" Download fetches the speech model once (148 MB) in the background, and the setup goes on at once. The text it writes is called a Transcript; you can read and search it. On mobile data the screen says how much of it the download uses. Not now skips it; you can still get the speech model later in Settings. Recordings are kept either way.",
       "Each step names the access, says why, and shows when it is allowed.",
       "The offer comes only once, and only where the speech model can run and none is in place yet. After a restore it offers the model the Backup names, base or small. For a model taken from a file it offers Pick the file again. When that model is in use here already, there is no offer. Later, Settings, Speech model offers it any time, with a choice between the base and the small model, or a file of your own.",
       "Last, \"Set up alarms\" walks through the access that Routines and Reminders need, one step at a time (\"Step 1 of 3\", for example):",
@@ -266,7 +266,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Set up alarms and voice Notes (oldbrainfix://guide/getting-started#set-up-alarms-and-voice-notes)",
-      "Let Routines and Reminders ring on time, and turn voice Notes into text.",
+      "For you if the app should remind you, or if you want to speak a Note instead of typing it. Give the app what it needs to ring on time and to write down what you say.",
       "Phone:",
       "1. Tap Download for the speech model, or Not now.",
       "2. Tap Allow for each access the alarms need.",
@@ -282,7 +282,7 @@ const guideJson = r'''
     {
      "box": "find-your-way-from-the-dashboard",
      "deep": [
-      "The Dashboard is the first page the app shows. On the phone, its top bar shows the brain picture and Old Brain Fix, and at its right end Profile, your picture. The Agenda's top bar says Agenda instead. On the desktop the Dashboard is first in the sidebar.",
+      "The Dashboard is the first page the app shows. On the phone, its top bar shows the brain picture and Old Brain Fix, and at its right end Profile, your picture. Swipe left and the next page comes: the Agenda, which shows what is due today; its top bar says Agenda instead. On the desktop the Dashboard is first in the sidebar, the list at the side of the window.",
       "On top, the section Quick captures a Note in one tap: Text, Voice, Photo, Gallery, Paste and File where the Device has them, Editor, and Reminder, which opens the editor of a new Reminder (see Capture a thought). On the desktop it has Text, File, Editor and Reminder. Under it the Dashboard lists your Favourites: the Areas, Topics and Notes you starred (see Find what you use most at once).",
       "Under them, under Go to, is a button for each place: Agenda, Areas, People, Finances, Logins, Tallies, Shopping Lists and Checklists. Then come Frogs, on the phone only, Grooming and Imports. On the phone, Imports shows only where it can pick a folder. The phone adds Running, which lists what runs in the background. Then come Settings, and Ask while it is switched on. The desktop ends with Profile.",
       "Some buttons show a count of what waits:",
@@ -298,7 +298,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Find your way from the Dashboard (oldbrainfix://guide/getting-started#find-your-way-from-the-dashboard)",
-      "Start every task from one page, with a button for each place in the app.",
+      "The Dashboard is the page you see when you open the app. Each of its buttons takes you to one part of the app, such as People or Settings.",
       "Phone:",
       "1. Open the app: the Dashboard shows first.",
       "2. Tap a button, such as Agenda or Settings.",
@@ -322,7 +322,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Find a person (oldbrainfix://guide/getting-started#find-a-person)",
-      "Search, add and import your Persons, all on one page.",
+      "For you if you want to keep people in the app. A Person is someone you saved here, like a contact on your phone. Find and add them on one page; contacts you already have elsewhere can come in too.",
       "Phone:",
       "1. Tap People on the Dashboard.",
       "2. Type a name into the search, or tap All.",
@@ -337,7 +337,7 @@ const guideJson = r'''
     {
      "box": "join-two-persons",
      "deep": [
-      "Sometimes the same person comes in twice, for example from a vCard file and from the phone's contacts. Join makes one Person of the two. On the phone, tap Select, tick both and tap Join two Persons. If not exactly two are ticked, the app says \"Tick the two Persons to join, then tap Join two Persons.\" On the desktop, select one and Ctrl+click the other.",
+      "Sometimes the same person comes in twice, for example once from a file with contacts and once from the phone's contacts. Join makes one Person of the two. On the phone, tap Select, tick both and tap Join two Persons. If not exactly two are ticked, the app says \"Tick the two Persons to join, then tap Join two Persons.\" On the desktop, click one, then hold the Ctrl key, at the bottom left of the keyboard, and click the other.",
       "The first of the two by name is kept, on the left; the other goes to the trash. The page shows the fields where they differ side by side. For each you pick Left, the kept one's value, or Right, the other's. Both on the Name keeps the other name as the first line of the description. Both on the description keeps both texts. Two Persons that differ in nothing else are joined at once, without the page.",
       "Where only one of them has a value, it is taken. The phone numbers, email and postal addresses of both are kept, each once. A phone number counts as the same by its digits, an email address whatever its case. A tag of either text that the joined one lacks goes on a last line of the description.",
       "The other Person's Routines and Reminders, its relations to other Notes and the app links to it in your Notes move to the kept one. Its birthday Routine goes to the trash with it. The kept Person's birthday Routine follows the birthday you picked. The other Person's photos stay with it in the trash.",
@@ -347,7 +347,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Join two Persons (oldbrainfix://guide/getting-started#join-two-persons)",
-      "Make one Person of two that are the same person.",
+      "When the same human is in the app twice, make one Person of the two. You choose which details to keep.",
       "Phone:",
       "1. Tap People on the Dashboard, then Select.",
       "2. Tick the two Persons that are one.",
@@ -365,9 +365,9 @@ const guideJson = r'''
     }
    ],
    "intro": [
-    "The first time you open Old Brain Fix, it asks how to start on this Device: new, as another Device of yours, or from a Backup. The boxes below show each way, then how to bring in what you already have and how to find your way around. Each box has the steps for the phone and for the desktop app.",
-    "The desktop app offers the same three choices on its first start, each as a button under a short explanation. It adds a fourth, Rebuild from a vault. It brings back the Notes that Old Brain Fix wrote out as Markdown files for another app (see Take your Notes to another app).",
-    "Old Brain Fix for the iPhone needs iOS 26 or newer and comes from the App Store. It works as on an Android phone. Where the iPhone differs, the compendium says so."
+    "The first time you open Old Brain Fix, it asks how you want to start. Everything you write down in the app is called a Note. There are three ways: begin with an empty app, copy your Notes from another phone or computer of yours that already has the app, or bring your Notes back from a Backup, which is a copy you saved earlier. This page shows each way in short steps, once for the phone and once for the computer. After that it shows how to bring in notes from other apps and how to find your way around.",
+    "On the computer, the first start has a fourth choice, Rebuild from a vault. It is for one case only: you once let Old Brain Fix write your Notes into a folder for another app, and now you want them back from that folder. The app calls such a folder a vault. If you never did that, this choice is not for you (see Take your Notes to another app).",
+    "On the iPhone the app works as on an Android phone. Where the iPhone differs, the compendium says so. The compendium is the detailed manual; every box here links to its part of it under “All about it, with examples”."
    ],
    "page": "getting-started",
    "title": "Getting started"
@@ -5040,7 +5040,7 @@ const guideJson = r'''
     {
      "box": "neu-anfangen",
      "deep": [
-      "Beim ersten Start zeigt die App „Willkommen bei Old Brain Fix“ und fragt „Wie beginnt Old Brain Fix auf diesem Gerät?“ Neu bei Old Brain Fix beginnt mit einer leeren App und einer Auswahl an Bereichen, der Startauswahl. Die nächste Seite, „Wähle deine Bereiche“, sagt: „Hier ist ein Anfang. Nimm die Haken weg bei allem, was du nicht brauchst – du kannst später alles ändern.“",
+      "Beim ersten Start zeigt die App „Willkommen bei Old Brain Fix“ und fragt „Wie beginnt Old Brain Fix auf diesem Gerät?“ Ein Gerät ist das Handy oder der Computer, auf dem die App läuft. Neu bei Old Brain Fix beginnt mit einer leeren App. Dann bietet sie die Startauswahl an, eine Liste fertiger Bereiche. Ein Bereich ist eine Gruppe für deine Notizen, etwa Haushalt oder Arbeit. Die nächste Seite, „Wähle deine Bereiche“, sagt: „Hier ist ein Anfang. Nimm die Haken weg bei allem, was du nicht brauchst – du kannst später alles ändern.“",
       "Oben auf dieser Seite wählst du Einfach oder Erweitert:",
       "- Einfach bietet an, Notizen, Checklisten, Einkaufslisten, Erinnerungen und Routinen anzulegen.",
       "- Erweitert fügt Strichlisten, Einheiten, Frösche, Themen, die Formatleiste und Rollen in geteilten Bereichen hinzu.",
@@ -5059,7 +5059,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Neu anfangen (oldbrainfix://guide/getting-started#neu-anfangen)",
-      "Beginne mit einer leeren App und den Bereichen, die du aus der Startauswahl wählst.",
+      "Beginne mit einer leeren App. Sie bietet die Startauswahl an, eine Liste fertiger Bereiche. Bereiche sind Gruppen für deine Notizen; du behältst, welche du willst.",
       "Handy:",
       "1. Tippe Neu bei Old Brain Fix.",
       "2. Wähle Einfach oder Erweitert.",
@@ -5076,7 +5076,7 @@ const guideJson = r'''
     {
      "box": "ein-geraet-von-mir-hinzufuegen",
      "deep": [
-      "Ein Gerät von mir hinzufügen ist für ein zweites eigenes Gerät, wenn Old Brain Fix schon auf einem anderen läuft. Der erste Bildschirm sagt: „Old Brain Fix läuft schon auf einem anderen Gerät von dir. Kopple es, und alles kommt herüber.“ Koppeln heißt: Die beiden Geräte lernen sich einmal über einen Code kennen und synchronisieren sich danach miteinander (siehe Koppeln).",
+      "Ein Gerät von mir hinzufügen ist für ein zweites eigenes Handy oder einen zweiten eigenen Computer, wenn Old Brain Fix schon auf einem anderen läuft. Der erste Bildschirm sagt: „Old Brain Fix läuft schon auf einem anderen Gerät von dir. Kopple es, und alles kommt herüber.“ Koppeln heißt: Die beiden Geräte lernen sich einmal über einen Code kennen. Danach gibt jedes seine Änderungen an das andere weiter, sodass beide dieselben Notizen haben (siehe Koppeln).",
       "Scanne den QR-Code mit dem Handy, oder tippe den Code, den das Handy zeigt, in das Feld darunter.",
       "Beide Geräte müssen im selben WLAN sein. Ist ein Gerät in keinem WLAN, wenn es seinen Code zeigen soll, sagt es: „Verbinde es mit demselben WLAN wie das andere Gerät und versuch es dann noch einmal.“",
       "Die beiden Geräte koppeln in beide Richtungen:",
@@ -5088,7 +5088,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Dieses Gerät von einem anderen eigenen einrichten (oldbrainfix://guide/getting-started#ein-geraet-von-mir-hinzufuegen)",
-      "Kopple dieses Gerät mit einem, auf dem Old Brain Fix schon läuft, und alles kommt herüber.",
+      "Verbinde dieses Handy oder diesen Computer mit einem anderen von dir, das deine Notizen schon hat. Dieses hier bekommt dann alle. Die App nennt jedes davon ein Gerät.",
       "Handy:",
       "1. Tippe Ein Gerät von mir hinzufügen.",
       "2. Öffne auf dem anderen Gerät „Synchronisieren“ und lass seinen Code zeigen.",
@@ -5104,7 +5104,7 @@ const guideJson = r'''
     {
      "box": "aus-einer-sicherung-wiederherstellen",
      "deep": [
-      "Eine Sicherung ist eine verschlüsselte Datei mit allem, was die App enthält. Aus einer Sicherung wiederherstellen bringt sie auf ein neues Gerät. Die Zeile steht nur auf einem Gerät, das noch nichts enthält und eine Datei wählen kann. Der Bildschirm sagt: „Wähle die Sicherungsdatei und öffne sie mit deiner Passphrase oder mit dem Wiederherstellungsschlüssel vom Wiederherstellungsblatt.“",
+      "Eine Sicherung ist eine Datei mit einer Kopie von allem, was die App enthält. Sie ist verschlüsselt: Niemand kann sie ohne deine Passphrase, also das Passwort, das du für Sicherungen gewählt hast, oder deinen Wiederherstellungsschlüssel lesen. Aus einer Sicherung wiederherstellen bringt diese Kopie auf ein neues Gerät. Diese Wahl steht nur auf einem Gerät, das noch nichts enthält und eine Datei wählen kann. Der Bildschirm sagt: „Wähle die Sicherungsdatei und öffne sie mit deiner Passphrase oder mit dem Wiederherstellungsschlüssel vom Wiederherstellungsblatt.“ Das Wiederherstellungsblatt ist eine Seite mit diesem Schlüssel, zum Ausdrucken und Aufbewahren.",
       "Die Passphrase ist die, die du beim Einrichten der Sicherungen gewählt hast. Der Wiederherstellungsschlüssel steht auf dem Wiederherstellungsblatt. Er öffnet die Sicherung, wenn die Passphrase vergessen ist. Auf dem Handy kannst du auch Wiederherstellungsblatt scannen tippen und den Schlüssel scannen. Ein falscher zeigt: „Diese Passphrase oder dieser Wiederherstellungsschlüssel öffnet die Sicherung nicht.“",
       "Eine Sicherung kommt nur auf ein Gerät, das noch keine Notizen enthält. Sonst sagt die App: „Auf diesem Gerät gibt es schon Notizen, deshalb wurde nichts wiederhergestellt.“ Die Startauswahl wird danach nicht angeboten: Die Bereiche kommen mit der Sicherung.",
       "Eine Sicherungsdatei bringt das Gerät ganz zurück: seine Einstellungen, Einfach oder Erweitert, die Papierkorb-Einstellung, die App-Sperre mit ihrer PIN, die Bereichssperren, den geteilten Ordner, den Sicherungsordner und die gekoppelten Geräte. Deine anderen Geräte nehmen das wiederhergestellte beim nächsten Synchronisieren an die Stelle des alten, ohne neuen Code. Zwei Dinge stellst du von Hand neu ein: den Alarmton und das Sprachmodell, das wieder zum Herunterladen angeboten wird (siehe Sicherungen, Sperren und Privatsphäre).",
@@ -5118,7 +5118,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Alles aus einer Sicherung wiederherstellen (oldbrainfix://guide/getting-started#aus-einer-sicherung-wiederherstellen)",
-      "Hol deine Notizen und Einstellungen aus einer Sicherungsdatei zurück, auf ein Gerät, das noch nichts enthält.",
+      "Hol deine Notizen und Einstellungen aus einer Sicherungsdatei zurück, auf ein Handy oder einen Computer, der noch nichts enthält.",
       "Handy:",
       "1. Tippe Aus einer Sicherung wiederherstellen.",
       "2. Wähle die Sicherungsdatei.",
@@ -5136,7 +5136,7 @@ const guideJson = r'''
     {
      "box": "notizen-aus-einer-anderen-app-importieren",
      "deep": [
-      "Ein Import macht aus den Dateien eines Ordners Notizen. Viele Notiz-Apps können ihre Notizen als solche Dateien speichern. Auf dem Handy öffnet Importe auf der Startseite die Seite Import; in der Desktop-App ist es Datei ▸ Importieren …. Der Knopf erscheint nur, wo das Gerät einen Ordner wählen kann.",
+      "Ein Import macht aus den Textdateien eines Ordners Notizen, zum Beispiel aus Dateien, die auf .txt enden; alle Arten stehen unten. Viele Notiz-Apps können ihre Notizen als solche Dateien speichern. Auf dem Handy öffnet Importe auf der Startseite die Seite Import; in der Desktop-App ist es Datei ▸ Importieren …. Der Knopf erscheint nur, wo das Gerät einen Ordner wählen kann.",
       "Nach einem Import zeigt ein Klick auf „Import abgeschlossen.“, was wohin kam.",
       "Jede Datei mit der Endung .md, .markdown oder .txt wird eine Notiz. Das gilt für den Ordner und alle seine Unterordner, außer versteckten. Markdown bleibt formatiert, eine Textdatei bleibt schlicht. Der Name der Datei wird die erste Zeile der Notiz, außer ihr Text beginnt schon damit. Jede Notiz ist auf die Zeit datiert, zu der ihre Datei zuletzt geändert wurde.",
       "Dateien anderer Werkzeuge werden ebenfalls formatierte Notizen: AsciiDoc (.adoc, .asciidoc, .asc), Org (.org), reStructuredText (.rst) und HTML (.html, .htm). Ihre Überschriften, fetter, kursiver und durchgestrichener Text, Code, Links, Listen, Zitate, Codeblöcke und Tabellen kommen mit. Nur die ersten zwei Überschriftenebenen und eine Ebene eingerückter Listen erscheinen als solche. Was formatierter Text nicht zeigen kann, bleibt, wie es geschrieben ist, etwa tiefere Überschriften, Hinweise, Kommentare und Einstellungen des Dokuments. Eine Webseite behält ihren Text und ihren eigenen Titel unter dem Namen der Datei. Ihre Skripte und Stile bleiben weg, und ein Bild wird seine Beschreibung. Nichts einer Datei wird ausgeführt: Ein Include bleibt die Zeile, die es ist, keine andere Datei wird gelesen, und nichts wird aus dem Internet geladen. Ein Ordner darf alle diese Arten zugleich enthalten.",
@@ -5172,7 +5172,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Notizen aus einer anderen App importieren (oldbrainfix://guide/getting-started#notizen-aus-einer-anderen-app-importieren)",
-      "Mach aus einem Ordner mit Markdown-, Text-, AsciiDoc-, Org-, reStructuredText- oder HTML-Dateien Notizen.",
+      "Mach aus einem Ordner mit Textdateien aus einer anderen Notiz-App Notizen. „Alles dazu, mit Beispielen“ nennt die Dateiarten, die gehen.",
       "Handy:",
       "1. Tippe auf der Startseite Importe.",
       "2. Tippe Ordner importieren.",
@@ -5212,7 +5212,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Notizen aus Google Keep importieren (oldbrainfix://guide/getting-started#notizen-aus-google-keep-importieren)",
-      "Mach aus deinen Notizen in Google Keep (Google Notizen) Notizen, über einen Export aus Google Takeout.",
+      "Mach aus deinen Notizen in Google Keep (Google Notizen) Notizen. Du lädst sie dafür zuerst bei Google als eine Datei herunter.",
       "Handy:",
       "1. Exportiere auf takeout.google.com nur Keep.",
       "2. Tippe auf der Startseite Importe.",
@@ -5229,7 +5229,7 @@ const guideJson = r'''
     {
      "box": "mails-als-notizen-behalten",
      "deep": [
-      "Die meisten Mail-Apps können eine E-Mail nicht mit einer anderen App teilen. Darum holt Old Brain Fix die E-Mails wie ein Mailprogramm aus einem Postfach von dir ab. Das kann ein Postfach sein, an das du weiterleitest, oder eine zweite Adresse deines Anbieters. Jede E-Mail, die die App abholt, nennt sie eine Mail.",
+      "Die meisten Mail-Apps können eine E-Mail nicht an eine andere App weitergeben. Darum holt Old Brain Fix die E-Mails selbst ab, wie ein Mailprogramm, aus einem Postfach von dir. Ein Postfach ist eine E-Mail-Adresse mit ihrem Posteingang. Die App macht aus jeder E-Mail, die dort ankommt, eine Notiz und nimmt sie aus dem Posteingang: Die E-Mail kommt in einen eigenen Ordner, oder sie wird gelöscht, wenn du das wählst oder das Postfach keine Ordner hat. Nimm darum ein Postfach, das nur für die App da ist: eine Adresse, an die du E-Mails weiterleitest, oder eine zweite Adresse deines E-Mail-Anbieters. Jede E-Mail, die die App abholt, nennt sie eine Mail.",
       "Die Seite Postfach fragt zuerst, wie das Postfach erreicht wird: IMAP oder POP3, die beiden Wege, auf denen Mailprogramme Mails abholen. Dann fragt sie nach Server, Port, Benutzername und Passwort. Dein Anbieter nennt den Server. Der Port ist 993 für IMAP und 995 für POP3, außer dein Anbieter sagt etwas anderes. Wo dein Anbieter App-Passwörter anbietet, nimm eines; das sagt auch die Seite. Speichern behält die Einrichtung, und die Seite sagt „Gespeichert.“ Ist ein Passwort gespeichert, bleibt das Feld leer: „Ein Passwort ist gespeichert. Lass das Feld leer, um es zu behalten.“",
       "Die Einrichtung geht an alle deine eigenen Geräte, das Passwort mit ihr, und an niemanden sonst. Die KI sieht das Passwort nie. Jedes Gerät holt selbst ab.",
       "Jede Mail wird eine Notiz im Bereich „Mail“, der mit der ersten angelegt wird. Die erste Zeile der Notiz ist der Betreff, dann kommt eine Zeile „From:“ mit dem Absender, dann der Text der Mail. Ihre Bilder werden die Fotos der Notiz, ihre anderen Dateien Anhänge, deren Text gelesen wird wie bei einer Datei, die du selbst anhängst: ein PDF mit bis zu zehn Seiten am Handy, ein längeres am Computer. Über IMAP wandert die Mail danach in den Ordner „Old Brain Fix“ des Postfachs, der beim ersten Abholen angelegt wird; gelöscht wird nichts. Steht Nach dem Abholen auf Löschen, wird jede Mail stattdessen aus dem Postfach gelöscht, sobald ihre Notiz gespeichert ist. POP3 kennt keine Ordner: Über POP3 wird jede Mail immer gelöscht, sobald ihre Notiz gespeichert ist. Jede Mail wird einmal genommen: Eine Notiz, die du wegwirfst, kommt nicht wieder.",
@@ -5253,7 +5253,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## E-Mails als Notizen behalten (oldbrainfix://guide/getting-started#mails-als-notizen-behalten)",
-      "Leite E-Mails an ein eigenes Postfach weiter, und die App holt jede Mail als Notiz ab.",
+      "Für dich, wenn du eine E-Mail bei deinen Notizen aufheben willst. Du brauchst eine zweite E-Mail-Adresse nur für die App. Leite die E-Mail dorthin weiter, und die App holt sie dort ab.",
       "Handy:",
       "1. Leite die Mails, die du behalten willst, an dein Postfach weiter.",
       "2. Tippe auf der Startseite Importe, dann Mail.",
@@ -5270,7 +5270,7 @@ const guideJson = r'''
     {
      "box": "alarme-und-sprachnotizen-einrichten",
      "deep": [
-      "Nach der Startauswahl, einer Wiederherstellung oder einem hinzugefügten Gerät fragt das Handy „Sprachnotizen auf dem Telefon transkribieren?“. Das Sprachmodell macht aus Sprachaufnahmen ein Transkript, das du lesen und durchsuchen kannst. Es wird einmal (148 MB) aus der eigenen Veröffentlichung von Old Brain Fix auf GitHub heruntergeladen und läuft auf dem Handy. Herunterladen startet den Download im Hintergrund, und die Einrichtung geht sofort weiter. Mit mobilen Daten sagt der Bildschirm, wie viel davon der Download verbraucht. Jetzt nicht lässt ihn aus. Die Aufnahmen bleiben in jedem Fall.",
+      "Die App kann aufschreiben, was du in einer Sprachaufnahme sagst. Dafür braucht sie ein Sprachmodell, eine Datei, die Sprache in Text verwandelt und auf dem Handy selbst arbeitet. Nach der Startauswahl, nach dem Wiederherstellen einer Sicherung oder nach dem Hinzufügen eines Geräts fragt das Handy „Sprachnotizen auf dem Telefon transkribieren?“. Herunterladen holt das Sprachmodell einmal (148 MB) im Hintergrund, und die Einrichtung geht sofort weiter. Der Text, den es schreibt, heißt Transkript; du kannst ihn lesen und durchsuchen. Mit mobilen Daten sagt der Bildschirm, wie viel davon der Download verbraucht. Jetzt nicht überspringt den Download; du kannst das Sprachmodell später in den Einstellungen holen. Die Aufnahmen bleiben in jedem Fall.",
       "Jeder Schritt nennt den Zugriff, sagt warum und zeigt, wenn er erlaubt ist.",
       "Das Angebot kommt nur einmal und nur, wo das Sprachmodell laufen kann und noch keines da ist. Nach einer Wiederherstellung bietet es das Modell an, das die Sicherung nennt, Basis oder Klein. Für ein Modell aus einer Datei bietet es Datei noch einmal wählen an. Ist dieses Modell hier schon in Gebrauch, kommt kein Angebot. Später gibt es das Sprachmodell jederzeit unter Einstellungen, Sprachmodell, mit der Wahl zwischen dem Basis- und dem kleinen Modell oder einer eigenen Datei.",
       "Zuletzt geht „Alarme einrichten“ Schritt für Schritt die Rechte durch, die Routinen und Erinnerungen brauchen (etwa „Schritt 1 von 3“):",
@@ -5290,7 +5290,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Alarme und Sprachnotizen einrichten (oldbrainfix://guide/getting-started#alarme-und-sprachnotizen-einrichten)",
-      "Lass Routinen und Erinnerungen pünktlich klingeln, und mach aus Sprachnotizen Text.",
+      "Für dich, wenn die App dich erinnern soll oder du Notizen sprechen willst, statt sie zu tippen. Gib ihr, was sie braucht, um pünktlich zu klingeln und mitzuschreiben.",
       "Handy:",
       "1. Tippe Herunterladen für das Sprachmodell, oder Jetzt nicht.",
       "2. Tippe Erlauben für jedes Recht, das die Alarme brauchen.",
@@ -5306,7 +5306,7 @@ const guideJson = r'''
     {
      "box": "von-der-startseite-aus-zurechtfinden",
      "deep": [
-      "Die Startseite ist die erste Seite, die die App zeigt. Auf dem Handy zeigt ihre obere Leiste das Gehirn-Bild und Old Brain Fix, rechts außen Profil, dein Bild. Die obere Leiste der Agenda sagt stattdessen Agenda. Auf dem Desktop steht die Startseite zuerst in der Seitenleiste.",
+      "Die Startseite ist die erste Seite, die die App zeigt. Auf dem Handy zeigt ihre obere Leiste das Gehirn-Bild und Old Brain Fix, rechts außen Profil, dein Bild. Wischst du nach links, kommt die nächste Seite, die Agenda; sie zeigt, was heute ansteht, und ihre obere Leiste sagt stattdessen Agenda. Auf dem Desktop steht die Startseite zuerst in der Seitenleiste, der Liste am Rand des Fensters.",
       "Oben erfasst der Abschnitt Schnell eine Notiz mit einem Tippen: Text, Sprache, Foto, Galerie, Einfügen und Datei, wo das Gerät sie hat, Editor und Erinnerung, die den Editor einer neuen Erinnerung öffnet (siehe Einen Gedanken erfassen). Am Desktop hat er Text, Datei, Editor und Erinnerung. Darunter zeigt die Startseite deine Favoriten: die Bereiche, Themen und Notizen, die du markiert hast (siehe Das Meistgebrauchte sofort finden).",
       "Darunter, unter Gehe zu, steht ein Knopf für jeden Ort: Agenda, Bereiche, Personen, Finanzen, Zugänge, Strichlisten, Einkaufslisten und Checklisten. Dann kommen Frösche, nur auf dem Handy, Aufräumen und Importe. Auf dem Handy erscheint Importe nur, wo es einen Ordner wählen kann. Das Handy hat dazu Im Hintergrund, das zeigt, was im Hintergrund läuft. Dann kommen Einstellungen und Fragen, solange es eingeschaltet ist. Auf dem Desktop folgt am Ende Profil.",
       "Manche Knöpfe zeigen eine Zahl dessen, was wartet:",
@@ -5322,7 +5322,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Von der Startseite aus zurechtfinden (oldbrainfix://guide/getting-started#von-der-startseite-aus-zurechtfinden)",
-      "Beginne jede Aufgabe auf einer Seite, mit einem Knopf für jeden Ort der App.",
+      "Die Startseite siehst du, wenn du die App öffnest. Jeder ihrer Knöpfe führt zu einem Teil der App, etwa Personen oder Einstellungen.",
       "Handy:",
       "1. Öffne die App: Die Startseite erscheint zuerst.",
       "2. Tippe auf einen Knopf, etwa Agenda oder Einstellungen.",
@@ -5346,7 +5346,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Eine Person finden (oldbrainfix://guide/getting-started#eine-person-finden)",
-      "Suche, lege an und importiere deine Personen, alles auf einer Seite.",
+      "Für dich, wenn du Leute in der App speichern willst. Die App nennt jeden davon eine Person; das ist wie ein Kontakt im Handy. Suche und lege sie auf einer Seite an; auch Kontakte, die du schon woanders hast, kannst du übernehmen.",
       "Handy:",
       "1. Tippe auf der Startseite auf Personen.",
       "2. Tippe einen Namen in die Suche, oder tippe auf Alle.",
@@ -5361,7 +5361,7 @@ const guideJson = r'''
     {
      "box": "zwei-personen-vereinen",
      "deep": [
-      "Manchmal kommt derselbe Mensch zweimal herein, etwa aus einer vCard-Datei und aus den Kontakten des Handys. Vereinen macht aus den beiden eine Person. Tippe auf dem Handy Auswählen, hake beide an und tippe Zwei Personen vereinen. Sind nicht genau zwei angehakt, sagt die App „Hake die zwei Personen an, die du vereinen willst, dann tippe auf Zwei Personen vereinen.“ Auf dem Desktop wählst du eine aus und klickst die andere mit Strg+Klick an.",
+      "Manchmal kommt derselbe Mensch zweimal herein, etwa einmal aus einer Kontaktdatei und einmal aus den Kontakten des Handys. Vereinen macht aus den beiden eine Person. Tippe auf dem Handy Auswählen, hake beide an und tippe Zwei Personen vereinen. Sind nicht genau zwei angehakt, sagt die App „Hake die zwei Personen an, die du vereinen willst, dann tippe auf Zwei Personen vereinen.“ Auf dem Desktop klickst du eine an, hältst dann die Strg-Taste unten links auf der Tastatur und klickst die andere an.",
       "Die erste der beiden nach Namen bleibt, links; die andere kommt in den Papierkorb. Die Seite zeigt die Felder, in denen sie sich unterscheiden, nebeneinander. Für jedes wählst du Links, den Wert der bleibenden, oder Rechts, den der anderen. Beide beim Namen behält den anderen Namen als erste Zeile der Beschreibung. Beide bei der Beschreibung behält beide Texte. Zwei Personen, die sich sonst in nichts unterscheiden, werden sofort vereint, ohne die Seite.",
       "Hat nur eine von beiden einen Wert, wird er übernommen. Die Telefonnummern, E-Mail-Adressen und Anschriften beider bleiben, jede einmal. Eine Telefonnummer gilt nach ihren Ziffern als dieselbe, eine E-Mail-Adresse unabhängig von Groß- und Kleinschreibung. Ein #Wort aus einem der Texte, das der vereinten fehlt, kommt in eine letzte Zeile der Beschreibung.",
       "Die Routinen und Erinnerungen der anderen Person, ihre Beziehungen zu anderen Notizen und die App-Links auf sie in deinen Notizen gehen auf die bleibende über. Ihre Geburtstagsroutine kommt mit ihr in den Papierkorb. Die Geburtstagsroutine der bleibenden Person folgt dem gewählten Geburtstag. Die Fotos der anderen Person bleiben bei ihr im Papierkorb.",
@@ -5371,7 +5371,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Zwei Personen vereinen (oldbrainfix://guide/getting-started#zwei-personen-vereinen)",
-      "Mach aus zwei Personen, die derselbe Mensch sind, eine.",
+      "Steht derselbe Mensch zweimal in der App, mach aus den beiden eine Person. Du wählst, welche Angaben bleiben.",
       "Handy:",
       "1. Tippe auf der Startseite auf Personen, dann auf Auswählen.",
       "2. Hake die zwei Personen an, die eine sind.",
@@ -5389,9 +5389,9 @@ const guideJson = r'''
     }
    ],
    "intro": [
-    "Wenn du Old Brain Fix zum ersten Mal öffnest, fragt es, wie es auf diesem Gerät beginnt: neu, als weiteres Gerät von dir oder aus einer Sicherung. Die Kästen unten zeigen jeden Weg, dann, wie du hereinholst, was du schon hast, und wie du dich zurechtfindest. Jeder Kasten hat die Schritte für das Handy und für die Desktop-App.",
-    "Die Desktop-App bietet beim ersten Start dieselben drei Wahlmöglichkeiten, jede als Knopf unter einer kurzen Erklärung. Dazu kommt eine vierte, Aus einem Markdown-Ordner neu aufbauen. Sie holt die Notizen zurück, die Old Brain Fix als Markdown-Dateien für eine andere App geschrieben hat (siehe Deine Notizen in eine andere App mitnehmen).",
-    "Old Brain Fix für das iPhone braucht iOS 26 oder neuer und kommt aus dem App Store. Es arbeitet wie auf einem Android-Handy. Wo das iPhone abweicht, sagt es das Kompendium."
+    "Wenn du Old Brain Fix zum ersten Mal öffnest, fragt es, wie du anfangen willst. Alles, was du in der App aufschreibst, heißt Notiz. Es gibt drei Wege: mit einer leeren App beginnen, deine Notizen von einem anderen Handy oder Computer von dir kopieren, auf dem die App schon läuft, oder deine Notizen aus einer Sicherung zurückholen, also aus einer Kopie, die du früher gespeichert hast. Diese Seite zeigt jeden Weg in kurzen Schritten, einmal für das Handy und einmal für den Computer. Danach zeigt sie, wie du Notizen aus anderen Apps hereinholst und wie du dich zurechtfindest.",
+    "Am Computer hat der erste Start eine vierte Wahl, Aus einem Markdown-Ordner neu aufbauen. Sie ist nur für einen Fall: Du hast Old Brain Fix deine Notizen früher für eine andere App in einen Ordner schreiben lassen und willst sie jetzt aus diesem Ordner zurückholen. Die App nennt so einen Ordner Markdown-Ordner. Hast du das nie getan, ist diese Wahl nichts für dich (siehe Deine Notizen in eine andere App mitnehmen).",
+    "Auf dem iPhone arbeitet die App wie auf einem Android-Handy. Wo das iPhone abweicht, sagt es das Kompendium. Das Kompendium ist das ausführliche Handbuch; jeder Kasten hier führt unter „Alles dazu, mit Beispielen“ zu seinem Teil davon."
    ],
    "page": "getting-started",
    "title": "Erste Schritte"

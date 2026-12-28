@@ -74,6 +74,53 @@ fn the_tray_menu_entries_ask_for_open_capture_and_quit() {
     assert_eq!(command_of("about"), None);
 }
 
+/// On Linux a click on the icon opens the window, and each menu entry
+/// sends its command and wakes the window's thread (obf-1414).
+#[cfg(target_os = "linux")]
+#[test]
+fn a_click_on_the_linux_tray_opens_and_each_menu_entry_sends_its_command() {
+    use ksni::Tray as _;
+    use std::sync::Arc;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    let (commands, sent) = std::sync::mpsc::channel();
+    let woken = Arc::new(AtomicUsize::new(0));
+    let count = Arc::clone(&woken);
+    let mut item = Item {
+        labels: Labels {
+            title: "Old Brain Fix".into(),
+            open: "Open".into(),
+            capture: "Capture".into(),
+            quit: "Quit".into(),
+        },
+        commands,
+        wake: Box::new(move || {
+            count.fetch_add(1, Ordering::SeqCst);
+        }),
+    };
+
+    item.activate(0, 0, None);
+    let mut labels = Vec::new();
+    for entry in item.menu() {
+        if let ksni::MenuItem::Standard(entry) = entry {
+            labels.push(entry.label.clone());
+            (entry.activate)(&mut item, None);
+        }
+    }
+
+    assert_eq!(labels, ["Open", "Capture", "Quit"]);
+    assert_eq!(
+        sent.try_iter().collect::<Vec<_>>(),
+        [
+            Command::Open,
+            Command::Open,
+            Command::Capture,
+            Command::Quit
+        ]
+    );
+    assert_eq!(woken.load(Ordering::SeqCst), 4);
+}
+
 #[test]
 fn the_rgba_tray_icon_is_the_argb_one_reordered() {
     let (argb, rgba) = (icon_argb(32), icon_rgba(32));

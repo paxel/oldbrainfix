@@ -85,8 +85,9 @@ void main() {
         text,
         contains(
           '## Start new (oldbrainfix://guide/getting-started#start-new)\n'
-          'Begin with an empty app and the Areas you pick from the Starter '
-          'Set.\n'
+          'Begin with an empty app. It offers the Starter Set, a list of '
+          'ready-made Areas. Areas are groups for your Notes; you keep the '
+          'ones you want.\n'
           '## Set up this Device from another of yours',
         ),
       );
@@ -97,7 +98,7 @@ void main() {
       final lines = (box['text'] as String).split('\n');
       expect(lines.take(3), [
         '## Start new (oldbrainfix://guide/getting-started#start-new)',
-        'Begin with an empty app and the Areas you pick from the Starter Set.',
+        'Begin with an empty app. It offers the Starter Set, a list of ready-made Areas. Areas are groups for your Notes; you keep the ones you want.',
         'Phone:',
       ]);
       expect(lines, contains('Desktop:'));

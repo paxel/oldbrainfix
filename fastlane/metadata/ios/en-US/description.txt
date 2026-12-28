@@ -1,43 +1,48 @@
-Old Brain Fix is a note and reminder app for the iPhone and the iPad. A desktop app for Linux, Windows and macOS uses the same data. There is no account and no server; all data is stored on the user's own devices.
+Old Brain Fix: notes, reminders and routines for iPhone, iPad, Linux, Windows and macOS. Your data, the same everywhere. No account. Everything stays on your devices.
 
 Capture
-• Text, photo and voice Notes, opened from the Dashboard, the Capture widget on the home screen and the lock screen, or the Control Center controls for voice, text and photo.
-• Text, links and pictures shared from other apps are kept and open in Capture the next time the app opens.
-• Each Note records the time of capture. Optional: the location (shown as a Named Place such as "Home" when one matches), the current calendar event and the car or headphones the sound plays through.
-• Voice Notes are transcribed on the device with Whisper (English and German). The speech model (148 MB) is downloaded once, on request.
-• Text in photos and screenshots is recognised on the device with RustO.
-• Transcripts and recognised text are included in search.
-• Any file can be attached to a Note; a PDF opens full screen, and its text is searched.
+• Text, photo and voice Notes, kept in seconds
+• Always at hand: from the Dashboard, the Capture widget on the home screen and the lock screen, or the Control Center controls
+• Text, links and pictures shared from other apps open in Capture the next time the app opens
+• Mail as Notes: set up an email account just for the app, enter it in the app and forward important mail to it. When you open the app, it fetches the mail and turns each one into a Note.
+• Stores meta information with each Note: date, source, place and the car or headphones the sound plays through
+• Speech to text on the device: downloads the Whisper speech model from a trusted source onto your device. Your audio stays on the device.
+• Text in photos is recognised automatically, on the device
+• All text is searchable
+• Supports many file formats for text recognition
 
 Organising
-• New Notes are kept in Unsorted. A notification (Nudge) reports Unsorted Notes at a set interval; Quiet Hours suppress it at night.
-• Notes are filed into Areas and Topics (two levels), each with a colour and an icon; tags nest, such as #life/health.
-• Notes can be edited, amended and merged. Deleted items stay in the trash for 30 days.
-• A Note can become a Checklist, a Shopping List whose items come back, a Tally, a Session, a Person or an Account. Its text can be formatted with headings, lists, tables, boxes to tick and links that open other Notes and places in the app.
+• Everything lands in Unsorted first and speaks up at intervals until it is filed. Nothing gets forgotten.
+• Sort your Notes into Areas and Topics. Mark them with tags.
+• Notes can be edited, merged, deleted and moved
+• A Note can be more: a Checklist, a Shopping List whose items come back by themselves after a while, a Tally for counting, a Person with contact details, or an Account, a household book for the money you spend and receive
+• Sessions for sport or practice: at each set time, the app picks a few exercises from your list
+• Format text as in a document: headings, lists, tables, boxes to tick and links that open other Notes
+• A home-screen widget opens an Area, a Topic or a Note with one tap
 
 Routines and Reminders
-• Any Note can have Reminders (one time) and Routines (repeating by a recurrence rule, several times a day if needed). Heads-ups can warn ahead of time.
-• They come as time-sensitive notifications with Done and Snooze.
-• A notification that is neither Done nor snoozed comes again at a set interval (Re-nag, default 10 minutes). Optionally, after a set number of Re-nags it rings as an iPhone alarm, through silent mode and Focus.
-• The Agenda lists today's Routines and Reminders, missed ones and the number of Unsorted Notes. It is also a home-screen widget, whose boxes tick without opening the app.
-• Each Routine has a history with streak and adherence.
-• The Agenda can show the appointments of the calendars you pick. Routines and Reminders can be written to a calendar or exported as an ICS file.
+• Reminders for once, Routines for everything that comes back: daily, weekly or several times a day. With a heads-up beforehand if you like.
+• They come as time-sensitive notifications with Done and Snooze
+• Persistent: a reminder comes back every 10 minutes until you tap Done or Snooze; optionally as an iPhone alarm, through silent mode
+• The Agenda shows what is due today, what you missed and what is still unsorted. As a widget, you tick things off there without opening the app.
+• Each Routine shows how often you did it and how long your streak runs
+• The Agenda can show the appointments of your calendars. Put Routines and Reminders into a calendar, or export them as an ICS file.
 
 Sync and sharing
-• Your Devices sync directly over the local network while the app is open (TLS, paired by QR code or typed code), through a shared folder in iCloud Drive or Möbius Sync (end-to-end encrypted), or through an encrypted file sent with any app.
-• A single Area can be shared with another person. Other Areas are not shared.
-• A Note can be sent to another person as a file, with its Routines and Reminders, to accept or decline.
-• Notes, Topics or whole Areas can be handed to others as a Pack of copies, which they keep as their own.
-• Notes, Reminders and Routines go to other apps, and come from them, as AXT files, an open format for small apps.
+• Your Devices sync directly over your own Wi-Fi while the app is open, encrypted and without a cloud. You pair them once by QR code.
+• Or end-to-end encrypted through a folder in iCloud Drive or Möbius Sync, or as a file sent with any app
+• Share a single Area, such as "Family", with another person. All other Areas stay private.
+• Send someone a Note with its Reminders. They decide whether to accept it.
+• Hand on copies of Notes or whole Areas as a Pack; AXT files, an open format, for other apps
 
 Privacy and security
-• No account, no server, no analytics, no advertising.
-• The app uses the network only for sync, the speech model download and Ask: your question and the Notes the AI model reads go to the provider you entered.
-• Optional App Lock (PIN, Face ID or Touch ID) and Area Locks. Capture and alarms keep working while locked.
-• Logins keep passwords and one-time codes and take in the password exports of other apps.
-• Encrypted Backups (Argon2id, XChaCha20-Poly1305) into a chosen folder, optionally weekly, with a printable Recovery Sheet. The iPhone's own backup leaves the app's data out.
-• Legacy Contacts open your Backups, sealed for them, only with their printed Legacy Sheet.
+• No account, no server, no analytics, no advertising
+• Online only for sync, the speech model, your mailbox and Ask, questions to an AI; your question and the Notes it reads go to the provider you enter
+• App Lock (PIN, Face ID, Touch ID) and Area Locks; capture and alarms still work
+• Logins: the app keeps passwords and one-time codes and takes in the password exports of other apps.
+• Encrypted Backups into a folder of your choice, weekly if you like, with a Recovery Sheet to print for emergencies. The iPhone's own backup leaves the app's data out.
+• Legacy Contacts: people you trust open your Backups with their printed Legacy Sheet, should something happen to you
+• Free and open source (Apache-2.0 or MIT): anyone can check what the app does
 
 Other
-• English and German. Light and dark theme. Text in three sizes. iOS 26 or newer.
-• Free and open source, licensed under Apache-2.0 or MIT.
+• English and German; light and dark theme; text in three sizes; iOS 26 or newer

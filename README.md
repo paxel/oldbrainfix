@@ -34,20 +34,33 @@
 
 ---
 
-You capture Notes as text, photo or voice and file them into Areas and Topics.
-Routines and Reminders ring at the exact minute and repeat until you mark them
-Done. Your phone and your computer sync over your local network or through a
-shared folder. All your data stays on your own devices. When you use Ask, the
-app sends your question, and the Notes the model reads, to the AI provider you
-entered.
+Old Brain Fix is an app for notes and reminders. You save what comes to mind:
+typed, as a photo or spoken. Each of these is a Note. You sort your Notes into
+Areas, such as Household or Work, and inside an Area into Topics, such as
+Kitchen.
 
-The documentation, in English and German, is at
-**[paxel.github.io/oldbrainfix](https://paxel.github.io/oldbrainfix/)**.
-The user guide starts at [paxel.github.io/oldbrainfix/en/guide](https://paxel.github.io/oldbrainfix/en/guide/).
+The app reminds you of things you have to do, at the exact minute: once, or
+regularly, such as every morning for your pills. It rings again and again
+until you tick the thing off as done.
 
-Old Brain Fix is a work in progress. The domain language is in
-[CONTEXT.md](CONTEXT.md), the decisions are in [docs/adr](docs/adr), and the
-plan is in the GitHub issues.
+## Where your data stays
+
+Your Notes stay on your phone and your computer. You need no account, and
+nothing is stored with us. There is one exception, and only if you set it up
+yourself: "Ask". There you ask a question about your Notes, and an AI answers:
+a program that reads text and writes answers. This AI is not part of the app. It runs at a provider on the internet, which is
+a company that runs such an AI. You choose the provider yourself. To answer,
+the AI searches your Notes. Your question and every Note it opens on the way
+go to that provider. That can be many Notes. What the provider does with what it
+receives is up to the provider; read its terms before you choose it. If you do not set up "Ask",
+nothing leaves your phone.
+
+## Help
+
+The help pages, in English and German, are on the
+**[Old Brain Fix help site](https://paxel.github.io/oldbrainfix/)**.
+The [guide](https://paxel.github.io/oldbrainfix/en/guide/) shows each task in
+short steps, for the phone and for the computer.
 
 ## Install
 
@@ -63,6 +76,12 @@ The macOS app is not signed with an Apple Developer certificate, so macOS
 refuses it on the first start. To start it anyway, choose Open Anyway in System
 Settings, Privacy & Security. The [install page](https://paxel.github.io/oldbrainfix/en/reference/install.html)
 explains each platform step by step, including where to type the commands.
+
+## For developers
+
+Old Brain Fix is a work in progress. The domain language is in
+[CONTEXT.md](CONTEXT.md), the decisions are in [docs/adr](docs/adr), and the
+plan is in the GitHub issues.
 
 ## License
 

@@ -4,7 +4,7 @@ Paste source for the Google Play Console and App Store Connect: the release's Wh
 
 ## Summary
 
-Version 1.3.1. Live: 1.2.2 on Google Play and on the App Store; 1.3.0 was tagged but is live on neither. So every text here describes the `## [1.3.0]` section of `OLDER_CHANGES.md` and the `## [1.3.1]` section of the changelog against 1.2.2, 1.3.1's first. From 1.3.1: every attached file has a menu of its own, with Share to an app (obf-1401), Move to another Note… and Make a Note of it (obf-1404), Import… for a contact file (obf-1405) and for a calendar file, whose events become Reminders after a preview (obf-1407), and Read text now for a big file (obf-1403); a shared Note takes its attached files along (obf-1402); a Mail's PDF of up to ten pages is read on the phone (obf-1400); every field that hides what is typed has an eye (obf-1398); the Mailbox page shows the mail server's own answer (obf-1399); fixed, the PDF viewer's zoom (obf-1406), the Ask messages that named a Settings page that is gone (obf-1397) and the last line break of a Mail's text file (obf-1408). From 1.3.0, as its record wrote it: Mails as Notes, the place widget, the Ask widget, longer Snooze, Exchange in person, Running with Pause and Resume, the Date format, Pause… for a Routine, bank accounts and payment cards, First day of the week, the Check field's grid, the search filters, the Shopping List changes, merging into lists, the Section's ⋮, Relations and Ask's change tools. Taken out against the 1.3.0 record, because 1.2.2 is live and has them: the Agenda's "+" and folding days, the empty room under the bars, the compact Login card's one-time code, the contacts import's numbers and addresses, and Join's choice of picture. Left out of every store text: the desktop's Save as… and Save as Markdown, and the desktop's API key eye. Left out of the App Store texts, as in 1.3.0: Android filling payment cards and the background fetch of Mail. Listing: the blocks are the text in `fastlane/metadata/`, which 1.3.0 rewrote and which goes live with this release; the edits of 1.3.0 are kept below as they are still the difference to the live text. For 1.3.1 the user was asked whether the listing should name the file menu and the import of contact and calendar files; the answer is recorded under Edits. To stay within the limits, these lines of the 1.3.0 record were taken out of the App Store's What's New: the model and Changes badges on the Ask page, the Lazy and Depression choices by name, Profiles with pictures and as AXT files, where a sync runs and Abort, the bank statement's columns, Select Lines and Manual, Relations and the Met Tally, Ask's new change tools and its reading before a change. The tester notes lost the 1.3.0 steps for Snooze, the Date format, the Ask badges, one-tap badges, search, Shopping Lists, Sections, Related, sync, Another one, First day of the week and the Check grid. Frames: all twelve sets were drawn anew at 1.3.1 and compared with the ones on disk; none changed, as no screen on a store frame shows an attached file's row or a field with an eye. Frame 4 on every store and the App Store's frame 5 are those drawn for 1.3.0, which the consoles do not have yet.
+Version 1.3.1. Live: 1.2.2 on Google Play and on the App Store; 1.3.0 was tagged but is live on neither. So every text here describes the `## [1.3.0]` section of `OLDER_CHANGES.md` and the `## [1.3.1]` section of the changelog against 1.2.2, 1.3.1's first. From 1.3.1: every attached file has a menu of its own, with Share to an app (obf-1401), Move to another Note… and Make a Note of it (obf-1404), Import… for a contact file (obf-1405) and for a calendar file, whose events become Reminders after a preview (obf-1407), and Read text now for a big file (obf-1403); a shared Note takes its attached files along (obf-1402); a Mail's PDF of up to ten pages is read on the phone (obf-1400); every field that hides what is typed has an eye (obf-1398); the Mailbox page shows the mail server's own answer (obf-1399); fixed, the PDF viewer's zoom (obf-1406), the Ask messages that named a Settings page that is gone (obf-1397) and the last line break of a Mail's text file (obf-1408). From 1.3.0, as its record wrote it: Mails as Notes, the place widget, the Ask widget, longer Snooze, Exchange in person, Running with Pause and Resume, the Date format, Pause… for a Routine, bank accounts and payment cards, First day of the week, the Check field's grid, the search filters, the Shopping List changes, merging into lists, the Section's ⋮, Relations and Ask's change tools. Taken out against the 1.3.0 record, because 1.2.2 is live and has them: the Agenda's "+" and folding days, the empty room under the bars, the compact Login card's one-time code, the contacts import's numbers and addresses, and Join's choice of picture. Left out of every store text: the desktop's Save as… and Save as Markdown, and the desktop's API key eye. Left out of the App Store texts, as in 1.3.0: Android filling payment cards and the background fetch of Mail. Listing: the blocks are the text in `fastlane/metadata/`, which 1.3.0 rewrote and which goes live with this release; the edits of 1.3.0 are kept below as they are still the difference to the live text. For 1.3.1 the user was asked whether the listing should name the file menu and the import of contact and calendar files; the answer is recorded under Edits. To stay within the limits, these lines of the 1.3.0 record were taken out of the App Store's What's New: the model and Changes badges on the Ask page, the Lazy and Depression choices by name, Profiles with pictures and as AXT files, where a sync runs and Abort, the bank statement's columns, Select Lines and Manual, Relations and the Met Tally, Ask's new change tools and its reading before a change. The tester notes lost the 1.3.0 steps for Snooze, the Date format, the Ask badges, one-tap badges, search, Shopping Lists, Sections, Related, sync, Another one, First day of the week and the Check grid. Frames: all twelve sets were drawn anew at 1.3.1 and compared with the ones on disk; none changed, as no screen on a store frame shows an attached file's row or a field with an eye. Frame 4 on every store and the App Store's frame 5 are those drawn for 1.3.0, which the consoles do not have yet. After the release the Play notes and the App Store's What's New were written anew for someone who never saw the app's settings and tested on such readers (obf-1412): they say what a person can now do and leave out control and menu names; every other block is unchanged. Taken out of the App Store's What's New on the way, as no reader could tell what changed for them: the last line break of a Mail's text file, the new pick in the Agenda, deleting a Section, and the search filters for Kind, Topic and tag by name.
 
 - [Play Kit](https://claude.ai/artifact/Ds5iewxVwTLoPwAWFbpWiJ)
 - [App Store Kit](https://claude.ai/artifact/PvZUte3cRrwyoHg2feLj1T)
@@ -24,111 +24,103 @@ The same text is the in-app What's new Note on every platform.
 <!-- block id=play_notes_en limit=500 lang=en title="Release notes, en-US" where="Internal testing release" -->
 ```
 Added
-• Attached files: share, move, make a Note.
-• Import contact and calendar files.
-• Forwarded Mails become Notes.
-• A widget opens an Area, Topic or Note.
-• Ask widget; Snooze up to 8 h.
-• Pause a Routine.
-• Bank accounts; payment cards.
+• Hand one attached file to another app.
+• Move an attached file to another Note.
+• Emails you forward become Notes.
+• Open a Note from the home screen.
+• Pause a repeating Reminder while you are away.
+• Keep bank accounts and payment cards.
 Changed
-• An eye shows hidden passwords.
-• Big files: Read text now.
-• Search filters: +kind:, -area:, +tag:.
-• Merge a Note or list into any list.
-• Profiles by QR.
+• Show a password as you type.
 Fixed
-• PDFs zoom with a pinch.
-• Mailbox errors say why.
+• Zoom into a PDF with two fingers.
+• Email errors say what is wrong.
 ```
 
 <!-- block id=play_notes_de limit=500 lang=de title="Versionshinweise, de-DE" where="Internal testing release" -->
 ```
 Neu
-• Anhänge: teilen, verschieben, eigene Notiz.
-• Kontakt- und Kalenderdateien importieren.
-• Weitergeleitete Mails werden Notizen.
-• Widget für Bereich, Thema oder Notiz.
-• Widget „Fragen“; Später bis 8 Std.
-• Routine pausieren.
-• Bankkonten; Zahlungskarten.
+• Angehängte Datei an andere App geben.
+• Anhänge in andere Notizen verschieben.
+• Kontakte und Termine aus Dateien werden Personen und Erinnerungen.
+• Weitergeleitete E-Mails werden Notizen.
+• Vom Startbildschirm eine Notiz öffnen.
+• Wiederkehrende Erinnerungen pausieren.
+• Bankkonten und Karten speichern.
 Geändert
-• Ein Auge zeigt verdeckte Passwörter.
-• Große Dateien: Text jetzt lesen.
-• Suchfilter mit + und -.
-• Notizen in Listen zusammenführen.
-• Profile per QR.
+• Passwort beim Tippen anzeigen.
+• Auf Wunsch holt das Handy Text aus großen Dateien für die Suche.
 Behoben
-• PDFs zoomen mit zwei Fingern.
-• Postfach-Fehler nennen den Grund.
+• PDFs mit zwei Fingern vergrößern.
+• E-Mail-Fehler nennen den Grund.
 ```
 
 ## App Store: What's New
 
 <!-- block id=appstore_whatsnew_en limit=4000 lang=en title="What's New, English" where="Version information" -->
 ```
-Attached files do more. Every file attached to a Note has a ⋮ of its own: Share to an app hands that one file to another app, Move to another Note… puts it where it belongs, and Make a Note of it gives it a Note of its own. A Note you share takes its attached files along.
+You can do more with the files attached to a Note. Hand a single file to another app, move it to another Note, or give it a Note of its own. A Note you share takes its attached files along.
 
-A contact file attached to a Note has Import…: the app says how many contacts it holds, asks once, and each becomes a Person. A calendar file, such as an invitation in a Mail, has Import… too: a preview lists its events, and each one you import becomes a Reminder.
+A contact file attached to a Note, such as one that came by email, can become Persons, the people you keep in the app: the app tells you how many contacts the file holds and asks once. A calendar file, such as an invitation, can become Reminders: you see its events before anything is added.
 
-The phone reads the text of a Mail's PDF of up to ten pages by itself. For a bigger attached file, Read text now in the file's menu reads its text on request, so you can search it without a computer.
+The phone now reads the text inside a PDF of up to ten pages that arrives by email, so the search finds it. For a bigger attached file you can ask the phone to read the text, without a computer.
 
-Every field that hides what you type has an eye that shows it, such as the Mailbox password and the lock PIN. When the mail server refuses the login, the Mailbox page shows the server's own answer.
+Wherever you type a password or a PIN, you can show what you typed. And when the app cannot collect your emails, it shows what your email provider answered, so you see what is missing.
 
-Mails you forward to a mailbox of your own come in as Notes in the Area Mail. Set up the Mailbox once under Imports, Mail, with an app password where your provider offers one. The Mails are fetched each time the app opens, and Fetch now fetches them at once.
+Emails can become Notes. Forward an email to an address that is only for the app, and it arrives as a Note in an Area called Mail. You set the address up once; the app collects new emails each time you open it.
 
-A home screen widget opens an Area, Topic or Note with one tap. Ask is one tap away too: pick Ask in the Capture widget, or add it as a control.
+You can put a button on the phone's home screen that opens an Area or a Note with one tap. Another one opens Ask, the page where you put questions to your Notes.
 
-Snooze can wait longer: under Settings, Agenda and alarms, Snooze choices offers up to 8 h, for a Routine you put off until later in the day.
+Snooze can wait longer: up to 8 hours, for something you put off until later in the day.
 
-Going away? Pause… in a Routine's editor stops it until a day you pick or until Unpause: no alarms, nothing in the Agenda, nothing Missed.
+Going away? Pause a Routine, something you do again and again such as taking pills, until a day you pick: it does not ring, and nothing counts as missed.
 
-Exchange in person is one page, from your Profile and from a Person's page: your QR above the camera, and whoever scans first starts it.
+Swapping contact details in person is simpler: one page shows your QR code above the camera, and as soon as one of you scans the other's code, the swap begins.
 
-Paired Devices sync about once a minute while the app is open. The page Running shows each sync on its own row, with Pause and Resume, and a small ring in the bar turns while something runs.
+Your phones and computers that share your Notes now sync about once a minute while the app is open. You can watch each sync and pause it.
 
-Add bank account… on a Person keeps an account's IBAN, BIC and holder. Add card… on the Finances page keeps a payment card, its number and security code covered until you tap the eye.
+A Person can hold a bank account with its IBAN, BIC and holder. You can also keep a payment card; its number and security code stay covered until you ask to see them.
 
-Settings, Look has a Date format and First day of the week. A Tally's Check field shows its last three weeks as a grid.
+You choose how dates are written and which day starts the week. Something you tick off every day, such as taking a pill, shows its last three weeks as a grid of days.
 
-The search is finer: type + or - to show or leave out a Kind, Area, Topic or tag, like -area:Work.
+Search is finer: put - before an Area to leave it out, like -area:Work, or + to show only that Area.
 
-Shopping Lists: new Lines are Once, and a badge on the list changes that. You can merge a Plain Note, a Checklist or a Shopping List into a list; its lines become Lines. Each Section of a Note has a ⋮ to delete it or undo its Merge.
+Shopping Lists: a new line is gone once you check it off, unless you set it to come back. You can add a whole Note or another list to a Shopping List; its lines become lines of that list, and you can undo it.
 
-Fixed: the PDF viewer zooms with a pinch and with a double-tap. Ask's messages send you to Provider, the gear at the top of Ask. A text file in a Mail keeps its last line break. Any phone reads the Profile's QR, however long the name. Another one in the Agenda shows the new pick at once. Leaving the app no longer waits for Devices that are not there.
+Fixed: you can zoom into a PDF with two fingers and with a double-tap. When the AI that answers questions about your Notes is not set up yet, the hint leads to the page where you set it up. Any phone reads your QR code, however long your name is. Closing the app no longer waits for your other phones and computers when they cannot be reached.
 ```
 
 <!-- block id=appstore_whatsnew_de limit=4000 lang=de title="Neue Funktionen, Deutsch" where="Version information" -->
 ```
-Anhänge können mehr. Jede Datei an einer Notiz hat ein eigenes ⋮: Mit einer App teilen gibt diese eine Datei an eine andere App, In andere Notiz verschieben … bringt sie dorthin, wo sie hingehört, und Eigene Notiz daraus machen gibt ihr eine eigene Notiz. Eine geteilte Notiz nimmt ihre Anhänge mit.
+Mit den Dateien an einer Notiz geht jetzt mehr. Gib eine einzelne Datei an eine andere App, verschiebe sie in eine andere Notiz oder mach eine eigene Notiz daraus. Eine Notiz, die du teilst, nimmt ihre angehängten Dateien mit.
 
-Eine Kontaktdatei an einer Notiz hat Importieren …: Die App sagt, wie viele Kontakte sie enthält, fragt einmal, und jeder wird zu einer Person. Auch eine Kalenderdatei, etwa eine Einladung in einer Mail, hat Importieren …: Eine Vorschau listet ihre Termine, und jeder importierte wird zu einer Erinnerung.
+Aus einer Kontaktdatei an einer Notiz, etwa aus einer E-Mail, werden Personen, also die Leute, die du in der App speicherst: Die App sagt, wie viele Kontakte die Datei enthält, und fragt einmal. Aus einer Kalenderdatei, etwa einer Einladung, werden Erinnerungen: Du siehst ihre Termine, bevor etwas dazukommt.
 
-Das Handy liest den Text eines PDFs aus einer Mail mit bis zu zehn Seiten selbst. Bei einer größeren Datei liest Text jetzt lesen im Menü der Datei ihren Text auf Wunsch, sodass du sie ohne Computer durchsuchen kannst.
+Das Handy liest jetzt den Text in einem PDF mit bis zu zehn Seiten, das per E-Mail kommt, sodass die Suche ihn findet. Bei einer größeren angehängten Datei kannst du das Handy bitten, den Text zu lesen, ganz ohne Computer.
 
-Jedes Feld, das die Eingabe verbirgt, hat ein Auge, das sie anzeigt, etwa das Passwort des Postfachs und die Sperr-PIN. Lehnt der Mailserver die Anmeldung ab, zeigt die Seite Postfach seine eigene Antwort.
+Überall, wo du ein Passwort oder eine PIN eingibst, kannst du dir die Eingabe zeigen lassen. Und kann die App deine E-Mails nicht abholen, zeigt sie, was dein E-Mail-Anbieter geantwortet hat, damit du siehst, was fehlt.
 
-Mails, die du an ein eigenes Postfach weiterleitest, kommen als Notizen in den Bereich „Mail“. Das Postfach richtest du einmal unter Importe, Mail ein, mit einem App-Passwort, wo dein Anbieter eines anbietet. Die Mails werden bei jedem Öffnen der App abgeholt, und Jetzt abholen holt sie sofort.
+Aus E-Mails werden Notizen. Leite eine E-Mail an eine Adresse weiter, die nur für die App da ist, und sie kommt als Notiz in einem Bereich namens „Mail“ an. Die Adresse richtest du einmal ein; die App holt neue E-Mails bei jedem Öffnen ab.
 
-Ein Widget auf dem Startbildschirm öffnet Bereich, Thema oder Notiz mit einem Tipp. Auch Fragen ist einen Tipp entfernt: Wähle Fragen im Widget „Erfassen“, oder füge es als Steuerelement hinzu.
+Auf den Startbildschirm des Handys kannst du einen Knopf legen, der einen Bereich oder eine Notiz mit einem Tipp öffnet. Ein weiterer öffnet Fragen, die Seite, auf der du deinen Notizen Fragen stellst.
 
-Später kann länger warten: Unter Einstellungen, Agenda und Alarme bieten die Später-Zeiten bis zu 8 Std., für eine Routine, die du auf später am Tag verschiebst.
+Später kann länger warten: bis zu 8 Stunden, für etwas, das du auf später am Tag verschiebst.
 
-Du bist weg? Pausieren… im Editor einer Routine hält sie an, bis zu einem Tag deiner Wahl oder bis Fortsetzen: kein Alarm, nichts in der Agenda, nichts Verpasst.
+Du bist weg? Pausiere eine Routine, also etwas, das du immer wieder tust, etwa Tabletten nehmen, bis zu einem Tag deiner Wahl: Sie klingelt nicht, und nichts zählt als verpasst.
 
-Persönlich austauschen ist eine Seite, aus deinem Profil und von der Seite einer Person: dein QR-Code über der Kamera, und wer zuerst scannt, beginnt.
+Kontaktdaten persönlich auszutauschen ist einfacher: Eine Seite zeigt deinen QR-Code über der Kamera, und sobald einer von euch den Code des anderen scannt, beginnt der Austausch.
 
-Gekoppelte Geräte synchronisieren etwa einmal pro Minute, während die App offen ist. Die Seite Im Hintergrund zeigt jede Synchronisierung in einer eigenen Zeile, mit Pausieren und Fortsetzen, und ein kleiner Ring in der Leiste dreht sich, solange etwas läuft.
+Deine Handys und Computer, die deine Notizen teilen, gleichen sich jetzt etwa einmal pro Minute ab, solange die App offen ist. Du kannst jeden Abgleich sehen und anhalten.
 
-Bankkonto hinzufügen… bei einer Person hält IBAN, BIC und Kontoinhaber eines Kontos fest. Karte hinzufügen… auf der Seite Finanzen legt eine Zahlungskarte ab, Kartennummer und Prüfnummer verdeckt, bis du das Auge tippst.
+Eine Person kann ein Bankkonto mit IBAN, BIC und Kontoinhaber haben. Auch eine Zahlungskarte kannst du ablegen; Kartennummer und die Prüfnummer von der Rückseite bleiben verdeckt, bis du sie sehen willst.
 
-Einstellungen, Aussehen hat ein Datumsformat und Erster Tag der Woche. Das Abhakfeld einer Strichliste zeigt seine letzten drei Wochen als Raster.
+Du wählst, wie ein Datum geschrieben wird und mit welchem Tag die Woche beginnt. Etwas, das du täglich abhakst, etwa eine Tablette, zeigt seine letzten drei Wochen als Raster aus Tagen.
 
-Die Suche ist genauer: Tippe + oder -, um eine Art, einen Bereich, ein Thema oder ein #Wort zu zeigen oder auszulassen, etwa -bereich:Arbeit.
+Die Suche ist genauer: Setze - vor einen Bereich, um ihn auszulassen, etwa -bereich:Arbeit, oder +, um nur diesen Bereich zu zeigen.
 
-Einkaufslisten: Neue Zeilen stehen auf Einmal, eine Plakette an der Liste ändert das. Eine einfache Notiz, eine Checkliste oder eine Einkaufsliste lässt sich in eine Liste zusammenführen; ihre Zeilen werden Zeilen der Liste. Jeder Abschnitt einer Notiz hat ein ⋮, um ihn zu löschen oder das Zusammenführen aufzuheben.
+Einkaufslisten: Eine neue Zeile verschwindet, sobald du sie abhakst, wenn du nicht einstellst, dass sie wiederkommt. Eine Notiz oder eine andere Liste lässt sich in eine Einkaufsliste übernehmen; ihre Zeilen werden Zeilen dieser Liste, und du kannst es rückgängig machen.
 
-Behoben: Die PDF-Ansicht zoomt mit zwei Fingern und mit einem Doppeltipp. Die Meldungen von Fragen schicken dich zu Anbieter, dem Zahnrad oben in Fragen. Eine Textdatei in einer Mail behält ihren letzten Zeilenumbruch. Jedes Handy liest den QR-Code des Profils, wie lang der Name auch ist. „Noch eine“ in der Agenda zeigt die neue Wahl sofort. Das Verlassen der App wartet nicht mehr auf Geräte, die nicht da sind.
+Behoben: Ein PDF vergrößerst du mit zwei Fingern und mit einem Doppeltipp. Ist die KI für Fragen zu deinen Notizen noch nicht eingerichtet, führt der Hinweis zu der Seite, auf der du sie einrichtest. Jedes Handy liest deinen QR-Code, wie lang dein Name auch ist. Das Schließen der App wartet nicht mehr auf deine anderen Handys und Computer, wenn sie nicht erreichbar sind.
 ```
 
 ## Tester notes

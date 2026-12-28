@@ -231,7 +231,7 @@ impl ksni::Tray for Item {
         }
     }
 
-    fn activate(&mut self, _x: i32, _y: i32) {
+    fn activate(&mut self, _x: i32, _y: i32, _xdg_token: Option<String>) {
         self.send(Command::Open);
     }
 
@@ -240,7 +240,7 @@ impl ksni::Tray for Item {
         let item = |label: &str, command: Command| {
             StandardItem {
                 label: label.into(),
-                activate: Box::new(move |item: &mut Item| item.send(command)),
+                activate: Box::new(move |item: &mut Item, _xdg_token| item.send(command)),
                 ..Default::default()
             }
             .into()
