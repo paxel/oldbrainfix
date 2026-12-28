@@ -6,7 +6,7 @@ Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `
 
 ### Geändert
 
-- Die Anleitung auf der Website erklärt jetzt jedes eigene Wort der App: am Computer zeigst du mit der Maus darauf, am Handy tippst du darauf. ([obf-1415](https://github.com/paxel/oldbrainfix/issues/758))
+- Die Anleitung auf der Website erklärt Wörter, die in der App eine eigene Bedeutung haben: am Computer mit der Maus darauf zeigen, am Handy antippen. ([obf-1415](https://github.com/paxel/oldbrainfix/issues/758))
 
 ## [1.3.2] - 2026-12-28
 

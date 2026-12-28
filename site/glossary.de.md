@@ -126,7 +126,7 @@ Eine Notiz, die in Schreibmaschinenschrift genau so gezeigt wird, wie du sie get
 _Avoid_: Skript, Schnipsel, Codeblock (ein Codeblock ist Teil eines formatierten Texts)
 
 **Grammatik** [Grammar]:
-Eine Datei, die der App sagt, wie sie den Code einer Programmiersprache farbig anzeigt. Die Datei, die Code in einer Sprache einfärbt: eine gewöhnliche Sublime-Syntaxdefinition (`.sublime-syntax`), als Daten gelesen, nichts darin wird ausgeführt, innerhalb der Teilmenge, die beide Apps gleich lesen. Etwa fünfzehn liegen der App bei. Weitere fügst du mit „Grammatik hinzufügen …“ unter Einstellungen ▸ Codesprachen hinzu und entfernst sie dort; eine hinzugefügte ist eine Einstellung der Person, auf all deinen eigenen Geräten und nie bei einer anderen Person, und färbt Code-Texte und Codeblöcke ihrer Sprache; eine für eine mitgelieferte Sprache ersetzt die mitgelieferte, bis du sie entfernst. Eine Datei jenseits der Teilmenge wird mit dem Grund abgelehnt, und nichts wird hinzugefügt.
+Eine Datei, die der App sagt, wie sie Programmcode farbig anzeigt; für jede Programmiersprache gibt es eine eigene. Die Datei, die Code in einer Sprache einfärbt: eine gewöhnliche Sublime-Syntaxdefinition (`.sublime-syntax`), als Daten gelesen, nichts darin wird ausgeführt, innerhalb der Teilmenge, die beide Apps gleich lesen. Etwa fünfzehn liegen der App bei. Weitere fügst du mit „Grammatik hinzufügen …“ unter Einstellungen ▸ Codesprachen hinzu und entfernst sie dort; eine hinzugefügte ist eine Einstellung der Person, auf all deinen eigenen Geräten und nie bei einer anderen Person, und färbt Code-Texte und Codeblöcke ihrer Sprache; eine für eine mitgelieferte Sprache ersetzt die mitgelieferte, bis du sie entfernst. Eine Datei jenseits der Teilmenge wird mit dem Grund abgelehnt, und nichts wird hinzugefügt.
 _Avoid_: Plugin, Syntax, Hervorheber, Sprachdatei
 
 **Formatleiste** [Format bar]:
@@ -176,7 +176,7 @@ Eine Gruppe, in die du deine Notizen einsortierst, etwa Haushalt, Arbeit oder Ki
 _Avoid_: Domäne, Kategorie (die gehört zu einer Buchung), Ordner
 
 **Thema** [Topic]:
-Eine kleinere Gruppe in einer größeren, etwa Küche in Haushalt, um Notizen feiner zu sortieren. Die zweite und letzte Ebene, innerhalb eines Bereichs, etwa Haushalt/Küche, Kinder/Schule.
+Eine kleinere Gruppe in einer größeren, etwa Küche im Bereich Haushalt, um Notizen feiner zu sortieren. Die zweite und letzte Ebene, innerhalb eines Bereichs, etwa Haushalt/Küche, Kinder/Schule.
 _Avoid_: Kategorie (die gehört zu einer Buchung), Unterkategorie, Schlagwort (ein #Wort ist ein Wort des Textes)
 
 **Favorit** [Favourite]:
@@ -485,7 +485,7 @@ Ein Code aus sechs oder acht Ziffern, der sich alle 30 Sekunden ändert und den 
 _Avoid_: OTP, 2FA-Code, Token, TAN
 
 **Sicherung** [Backup]:
-Eine geschützte Kopie von allem in der App, als Datei gespeichert, die sich nur mit deinem langen Passwort, der Passphrase, öffnen lässt. Eine verschlüsselte Datei mit allem, was auf einem Gerät ist, geöffnet mit einer Passphrase. Eine aus einem Ordner stellt das Gerät ganz wieder her, mit seinen Sperren, Ordnern und gekoppelten Geräten; die Kopie bei Google lässt diese zurück.
+Eine geschützte Kopie von allem in der App, als Datei gespeichert, die sich nur mit deinem langen Passwort öffnen lässt. Eine verschlüsselte Datei mit allem, was auf einem Gerät ist, geöffnet mit einer Passphrase. Eine aus einem Ordner stellt das Gerät ganz wieder her, mit seinen Sperren, Ordnern und gekoppelten Geräten; die Kopie bei Google lässt diese zurück.
 
 **Nachfolger** [Successor]:
 Das neue Gerät, das den Platz eines alten einnimmt, nachdem du deine Sicherung darauf zurückgespielt hast. Das Gerät, auf dem eine Sicherung wiederhergestellt wurde, so wie die gekoppelten Geräte des alten es sehen: Es behält eine eigene Identität, und sie nehmen es an die Stelle des alten, durch eine Erklärung, die der Schlüssel des alten Geräts unterschrieben hat.
