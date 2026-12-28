@@ -2,6 +2,17 @@
 
 Changes of versions before the current one, moved here from [CHANGELOG.md](CHANGELOG.md) on each version bump.
 
+## [1.3.2] - 2026-12-28
+
+### Changed
+
+- The Getting started guide and the start of each section of its manual explain app names such as Area in plain words. ([obf-1411](https://github.com/paxel/oldbrainfix/issues/753))
+- The site's start pages say what the app is for before they name its parts. ([obf-1410](https://github.com/paxel/oldbrainfix/issues/752))
+
+### Security
+
+- Nothing changes on the phone; on a computer with Linux, another program can no longer stop the app's icon and notifications (RUSTSEC-2026-0724). ([obf-1414](https://github.com/paxel/oldbrainfix/issues/757))
+
 ## [1.3.1] - 2026-12-27
 
 ### Added
