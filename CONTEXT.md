@@ -23,7 +23,7 @@ A Note that holds what you know about someone: name, birthday, phone numbers, ad
 _Avoid_: contact (a Legacy Contact is someone else), Profile (a person's own card for sharing)
 
 **Name**:
-The heading at the top of a Note, such as "Packing" above a packing list; a Note of plain text has none. The first line of the text of a Note of any Kind but a Plain Note, shown as the heading of its page and card. In the editor it is a one-line field; the text is not rewritten for it. Typed text made a Checklist or a Shopping List keeps its first line as the Name only when it looks like a heading, a Markdown heading (the Name without its "#") or a line ending in ":"; otherwise every line becomes a Line and the list has no Name until one is typed, its Kind shown where the Name would be. German: Name.
+The heading at the top of a Note, such as "Packing" above a packing list; a Note that is only text has none. The first line of the text of a Note of any Kind but a Plain Note, shown as the heading of its page and card. In the editor it is a one-line field; the text is not rewritten for it. Typed text made a Checklist or a Shopping List keeps its first line as the Name only when it looks like a heading, a Markdown heading (the Name without its "#") or a line ending in ":"; otherwise every line becomes a Line and the list has no Name until one is typed, its Kind shown where the Name would be. German: Name.
 _Avoid_: title, heading, label
 
 **Description**:
@@ -82,7 +82,7 @@ Adding a new dated part to a Note instead of changing its text. Adding a new Sec
 _Avoid_: append, reply
 
 **Merge**:
-Putting one Note into another: its text becomes part of the other Note, under its own date, and it no longer shows on its own. Folding one Note into another where their Kinds fit (obf-1236): the merged Note becomes a Section of the other and leaves every list. A Plain Note merges into a Plain Note, and into a Checklist or a Shopping List, where each line of its text becomes a Line, a name the Shopping List has not twice, and its own text is left empty (obf-1350). A Checklist or a Shopping List merges into a Checklist or a Shopping List, either into the other too (obf-1351), its Lines going to the other's end, when both lie in one Area or neither in a Shared Area; a Line whose name the Shopping List already has is not added twice, an open one opening the other's. Into a Shopping List a Checklist's Lines come flat with the list's reappear time for new Lines, into a Checklist a Shopping List's lose theirs; a checked Line that is gone, or would be gone at once with Once, stays behind. A Login merges into a Login only with the same username and a web address of the same host, its password, one-time code and passkeys kept with it unseen. A Tally, a Session and a Person never merge, nor do two other different Kinds. Merge into… offers only the Notes a Note may merge into, and a Note whose Kind never merges has none. Undo brings the merged Note back, a list's Lines with it, a Plain Note its text, the Lines made of it gone; so does Undo Merge in its Section's ⋮ (obf-1349). Notes merged before keep showing as they were.
+Putting one Note into another: its text and its date go into the other Note, and it no longer shows on its own. Folding one Note into another where their Kinds fit (obf-1236): the merged Note becomes a Section of the other and leaves every list. A Plain Note merges into a Plain Note, and into a Checklist or a Shopping List, where each line of its text becomes a Line, a name the Shopping List has not twice, and its own text is left empty (obf-1350). A Checklist or a Shopping List merges into a Checklist or a Shopping List, either into the other too (obf-1351), its Lines going to the other's end, when both lie in one Area or neither in a Shared Area; a Line whose name the Shopping List already has is not added twice, an open one opening the other's. Into a Shopping List a Checklist's Lines come flat with the list's reappear time for new Lines, into a Checklist a Shopping List's lose theirs; a checked Line that is gone, or would be gone at once with Once, stays behind. A Login merges into a Login only with the same username and a web address of the same host, its password, one-time code and passkeys kept with it unseen. A Tally, a Session and a Person never merge, nor do two other different Kinds. Merge into… offers only the Notes a Note may merge into, and a Note whose Kind never merges has none. Undo brings the merged Note back, a list's Lines with it, a Plain Note its text, the Lines made of it gone; so does Undo Merge in its Section's ⋮ (obf-1349). Notes merged before keep showing as they were.
 _Avoid_: combine, join (two Persons join), link
 
 **Join**:
@@ -386,7 +386,7 @@ One phone or computer that has the app installed. One installation of the app, o
 Connecting two phones or computers, or two people, so that they can exchange Notes safely. Introducing two Devices, or a person, to each other in person or by code, which hands over the keys they need.
 
 **Address by hand**:
-The name or number under which one of your own devices is reached, typed by you when the app does not find it by itself. An address the user types for a paired Device of their own, such as its Tailscale name, where sync reaches it through a VPN when the local network does not find it. A local setting of the Device that keeps it, never synced; the pinned certificate still decides whether the Device answering there is the one paired (ADR 0003). German: Adresse von Hand.
+The name or number of one of your own devices, typed by you when the app cannot find and connect to that device itself. An address the user types for a paired Device of their own, such as its Tailscale name, where sync reaches it through a VPN when the local network does not find it. A local setting of the Device that keeps it, never synced; the pinned certificate still decides whether the Device answering there is the one paired (ADR 0003). German: Adresse von Hand.
 _Avoid_: remote access, relay, server address
 
 **Shared Area**:
@@ -420,7 +420,7 @@ A person as the app shows them: a name and a picture. A person as the app shows 
 _Avoid_: account, user, avatar (the picture is only part of it)
 
 **AXT key**:
-A secret key, kept only on your devices, that signs the files they write so that other apps can check they come from you. The key that signs every AXT file the user's Devices write, one per Profile (obf-1254, ADR 0084), so other apps see the person as one sender whichever Device wrote the file. It is made with the first AXT file, goes only to the user's own Devices and into their Backups, and never to anyone else. German: AXT-Schlüssel.
+A secret key, kept only on your devices, that marks the files they write so that other apps can check they come from you. The key that signs every AXT file the user's Devices write, one per Profile (obf-1254, ADR 0084), so other apps see the person as one sender whichever Device wrote the file. It is made with the first AXT file, goes only to the user's own Devices and into their Backups, and never to anyone else. German: AXT-Schlüssel.
 _Avoid_: Device key (each Device signs its entries with a key of its own), backup key
 
 **Remembered sender**:
@@ -448,7 +448,7 @@ Shutting a person out: everything they wrote is deleted from your phones and com
 _Avoid_: ban, mute, ignore
 
 **Conflict**:
-Two different versions of the same thing, because you changed it on two of your devices before they were in contact; you pick which stays. Two versions of the same user-edited field written on different Devices without either having seen the other. The newest shows meanwhile; the user picks which one stays.
+Two versions of the same thing: you changed it on two of your devices before one had received the other's change; you pick which stays. Two versions of the same user-edited field written on different Devices without either having seen the other. The newest shows meanwhile; the user picks which one stays.
 _Avoid_: clash, merge conflict
 
 **Pending Changes**:
@@ -472,7 +472,7 @@ An optional lock on the app: reading your Notes needs unlocking, saving a new on
 An optional lock on one group of Notes that stays closed even while the app is open. An optional lock on a single Area that stays closed even while the app is open.
 
 **Masked**:
-How a task from a group of Notes you locked shows in alarms: only the words "Private Routine" and the time, never its own text. How an Occurrence from a locked Area appears in alarms and on the Agenda when its Area chooses so: "Private Routine, 08:00", still checkable.
+How a task from Notes you locked shows in alarms: only the words "Private Routine" and the time, never its own text. How an Occurrence from a locked Area appears in alarms and on the Agenda when its Area chooses so: "Private Routine, 08:00", still checkable.
 
 **Hidden from AI**:
 A setting on a Note or a group of Notes that keeps every AI you use with the app from reading it. A mark the user sets on an Area or a single Note, on the phone or the desktop, for their own Devices only: for the AI (an AI Task, the Ask panel, the phone's Ask page) the Note, every Note in the Area, and their Amends, Routines, Reminders, Frogs, Lines and tags do not exist, not even as a count. Hidden and shared exclude each other: the mark is not offered in a Shared Area, and a hidden Note or Area is not filed into a Shared Area, merged with a Note of one either way, shared, sent or put into a Pack until the user takes the mark off. The user sees and exports it as ever (ADR 0049). German: Vor KI verborgen.
