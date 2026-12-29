@@ -4105,7 +4105,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Install the desktop app (oldbrainfix://guide/desktop-app#install-the-desktop-app)",
-      "Put Old Brain Fix on a computer and start it for the first time.",
+      "Put Old Brain Fix on a computer and start it for the first time. The first start asks how the app begins on this Device. New to Old Brain Fix starts without any Notes. Add a Device of mine brings everything over from another Device of yours. For that you pair the two; see “Pair the computer with the phone”. Restore from a Backup brings everything back from a Backup file. The computer also offers Rebuild from a vault; a vault is a folder that holds your Notes as text files.",
       "Phone:",
       "1. Install Old Brain Fix as the Install page says.",
       "2. Open the app.",
@@ -4113,7 +4113,7 @@ const guideJson = r'''
       "Desktop:",
       "1. Install the app as the Install page says.",
       "2. Start Old Brain Fix.",
-      "3. Pick one of the choices on the first start."
+      "3. Pick one of the four choices on the first start."
      ],
      "name": "install"
     },
@@ -4231,7 +4231,7 @@ const guideJson = r'''
       "1. Click a card to select it.",
       "2. Ctrl-click more cards, or Shift-click the last card of a run.",
       "3. Click File into… in the bar above the cards.",
-      "4. Click the chevron of a card to switch its view.",
+      "4. Click the chevron at a card's top right to switch its view.",
       "5. Double-click a card to open it."
      ],
      "name": "cards"
@@ -4294,7 +4294,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Work in the Note dialog (oldbrainfix://guide/desktop-app#work-in-the-note-dialog)",
-      "Read and change one Note in a dialog over the list.",
+      "Read and change one Note in a dialog over the list. The badges under This Note are small labels. One shows the Kind of the Note, one the place it is filed in, one its Importance. Tap or click a badge to change its setting.",
       "Phone:",
       "1. Long-press a card to open it.",
       "2. Type into the text.",
@@ -4400,7 +4400,8 @@ const guideJson = r'''
       "1. Click Edit ▸ Settings… for the Settings of this computer.",
       "2. Click Sync for Sync, pairing, People, Profile and Backups.",
       "3. Click File for a new Note, an Import or Quit.",
-      "4. Click Help ▸ User guide for this guide."
+      "4. Click AI for Ask and the AI settings.",
+      "5. Click Help ▸ User guide for this guide."
      ],
      "name": "menu-bar"
     },
@@ -4423,7 +4424,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Close a dialog or go back in it (oldbrainfix://guide/desktop-app#close-a-dialog-or-go-back-in-it)",
-      "Leave the Settings, About or a Sync dialog, or go back one step.",
+      "A dialog is a box that opens over the app, such as the Settings or the page for pairing. Close it, or go back one step in it.",
       "Phone:",
       "1. Tap the back arrow at the top left.",
       "Desktop:",
@@ -4511,7 +4512,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Keep the app running in the tray (oldbrainfix://guide/desktop-app#the-tray-and-starting-at-login)",
-      "Keep alarms, the hotkey and sync working while the window is closed.",
+      "Keep alarms, the hotkey and sync working while the window is closed. The tray is the row of small icons near the computer's clock; Old Brain Fix keeps an icon there. Start at login starts the app when you log in to the computer.",
       "Phone:",
       "1. Use the desktop app for this; the phone has no tray.",
       "Desktop:",
@@ -4545,7 +4546,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Capture with the hotkey (oldbrainfix://guide/desktop-app#capture-with-the-hotkey)",
-      "Keep a thought from anywhere on the computer, without opening the window.",
+      "Keep a thought from anywhere on the computer, without opening the window. Old Brain Fix must be running for this; its window may stay closed. On the phone, the buttons 10 min, 30 min and 1 h save the thought in Unsorted. After that time the app reminds you to file it.",
       "Phone:",
       "1. Long-press the Old Brain Fix icon.",
       "2. Tap Text.",
@@ -4687,7 +4688,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Get Transcripts and Photo Texts on the computer (oldbrainfix://guide/desktop-app#get-transcripts-and-photo-texts-on-the-computer)",
-      "Let the computer write down what recordings say and what photos show.",
+      "Let the computer write down what recordings say and what photos show. For recordings the app needs a speech model: a file it downloads when you choose it.",
       "Phone:",
       "1. Tap Settings ▸ Capture on the Dashboard.",
       "2. Tap Speech model.",
@@ -4712,7 +4713,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Pair the computer with the phone (oldbrainfix://guide/desktop-app#pair-the-computer-with-the-phone)",
-      "Give the computer and the phone the same Notes.",
+      "Pair the computer with the phone, so that both hold the same Notes.",
       "Phone:",
       "1. Tap Profile, your picture at the top of the Dashboard.",
       "2. Tap Sync with another Device.",
@@ -4747,7 +4748,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Let an AI do one task on your Notes (oldbrainfix://guide/desktop-app#open-the-ai-port)",
-      "Let an AI model of your choice do one task on your Notes, then review its changes.",
+      "Let an AI model of your choice do one task on your Notes, then review its changes. You run the model in an AI client, a program of your own that talks to AI models. Claude Code and Claude Desktop are such programs. The AI port is the door Old Brain Fix opens for that program. How to pair the phone is in the box “Pair the computer with the phone”.",
       "Phone:",
       "1. Pair the phone with the computer.",
       "2. Run the AI Task in the desktop app.",
@@ -4817,7 +4818,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Ask about your Notes (oldbrainfix://guide/desktop-app#ask-about-your-notes)",
-      "Ask an AI model of your choice about your Notes, and get answers that link to them.",
+      "Ask an AI model of your choice about your Notes, and get answers that link to them. The provider is the AI service that answers, such as Anthropic. The API key is a password from that service; for Anthropic you get it in the Claude Console. The service bills you for use.",
       "Phone:",
       "1. Switch on Ask (experimental) in Settings ▸ Other features.",
       "2. Tap Ask on the Dashboard or on its widget.",
@@ -4850,7 +4851,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Pick the model for a question (oldbrainfix://guide/desktop-app#pick-the-model-for-a-question)",
-      "Pick a model from the list of your provider; Ask uses it until you pick another.",
+      "Pick a model from the list of your provider, the AI service you entered for Ask. Where you enter it is in the box “Ask about your Notes”. Ask uses that model until you pick another.",
       "Phone:",
       "1. Tap Ask on the Dashboard.",
       "2. Tap the model's badge above the question field.",
@@ -4880,7 +4881,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Keep several chats with Ask (oldbrainfix://guide/desktop-app#keep-several-chats-with-ask)",
-      "Start a new chat, and open an earlier one again.",
+      "Ask answers questions about your Notes; see “Ask about your Notes”. Start a new chat with it, and open an earlier one again.",
       "Phone:",
       "1. Tap Ask on the Dashboard.",
       "2. Tap New chat in the bar.",
@@ -4910,7 +4911,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Sync from away from home (oldbrainfix://guide/desktop-app#sync-from-away-from-home)",
-      "Reach your computer from the phone through a VPN, and sync on the road.",
+      "Reach your computer from the phone through a VPN, and sync on the road. Tailscale is such a VPN app; it gives the computer a name such as desk.tail1234.ts.net.",
       "Phone:",
       "1. Switch on Ask (experimental) in Settings ▸ Other features.",
       "2. Install Tailscale on the phone and sign in.",
@@ -4952,7 +4953,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Take your Notes to another app (oldbrainfix://guide/desktop-app#take-your-notes-to-another-app)",
-      "Write every Note as a Markdown file for another app, and bring them back later.",
+      "Write every Note as a Markdown file for another app, and bring them back later. Only the desktop app writes these files. Sync the phone with the computer first; see “Pair the computer with the phone”.",
       "Phone:",
       "1. Sync the phone with the computer.",
       "2. Export the vault in the desktop app.",
@@ -5031,7 +5032,7 @@ const guideJson = r'''
     }
    ],
    "intro": [
-    "The desktop app runs on Linux, Windows and macOS. Once you pair it with your phone, both hold the same Notes, Areas and Routines. You work in one window with the mouse and the keyboard: the places on the left, their list beside them, and a Note opening in a dialog on top. A small capture popup and a command line keep a thought without the window.",
+    "The desktop app runs on Linux, Windows and macOS. Once you pair it with your phone, both hold the same Notes, Areas and Routines. You work in one window with the mouse and the keyboard: the places on the left, their list beside them, and a Note opening in a dialog on top. A small capture popup and a command line keep a thought without the window. Pairing is described below, in the box “Pair the computer with the phone”.",
     "Each box below shows the steps on the computer and, where the phone does the same, on the phone. Most settings belong to this computer alone. Two settings belong to you and follow you to all your own Devices: Simple or Advanced, and \"Move a Note to the Trash when its one-time Reminder is done\"."
    ],
    "page": "desktop-app",
@@ -9133,7 +9134,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Die Desktop-App installieren (oldbrainfix://guide/desktop-app#die-desktop-app-installieren)",
-      "Bring Old Brain Fix auf einen Computer und starte es zum ersten Mal.",
+      "Installiere Old Brain Fix auf einem Computer und starte es zum ersten Mal. Beim ersten Start fragt die App, wie sie auf diesem Gerät anfangen soll. Neu bei Old Brain Fix beginnt ohne Notizen. Ein Gerät von mir hinzufügen holt alles von einem anderen deiner Geräte herüber. Dafür koppelst du die beiden Geräte; siehe „Den Computer mit dem Handy koppeln“. Aus einer Sicherung wiederherstellen holt alles aus einer Sicherung zurück. Am Computer gibt es außerdem Aus einem Markdown-Ordner neu aufbauen, für Notizen, die als Ordner voller Dateien vorliegen.",
       "Handy:",
       "1. Installiere Old Brain Fix, wie die Seite Installieren sagt.",
       "2. Öffne die App.",
@@ -9141,7 +9142,7 @@ const guideJson = r'''
       "Desktop:",
       "1. Installiere die App, wie die Seite Installieren sagt.",
       "2. Starte Old Brain Fix.",
-      "3. Wähle beim ersten Start eine der Möglichkeiten."
+      "3. Wähle beim ersten Start eine der vier Möglichkeiten."
      ],
      "name": "install"
     },
@@ -9202,17 +9203,17 @@ const guideJson = r'''
      ],
      "lines": [
       "## Sich im Fenster zurechtfinden (oldbrainfix://guide/desktop-app#sich-im-fenster-zurechtfinden)",
-      "Zeig die Notizen eines Orts, und leg dort etwas an.",
+      "Zeig die Notizen eines Orts, und leg dort etwas an. Ein Ort ist zum Beispiel ein Bereich oder ein Thema; alle Orte stehen links im Fenster.",
       "Handy:",
       "1. Tippe auf der Startseite auf Bereiche.",
-      "2. Tippe einen Bereich, dann ein Thema.",
-      "3. Wische nach rechts, um eine Ebene zurückzugehen.",
+      "2. Tippe auf einen Bereich, dann auf ein Thema.",
+      "3. Wische nach rechts, um einen Schritt zurückzugehen.",
       "4. Tippe auf +, um hier etwas anzulegen.",
       "Desktop:",
-      "1. Klicke links in der Seitenleiste einen Ort.",
-      "2. Klicke eine Ebene des Pfads über der Liste.",
-      "3. Klicke den Pfeil zurück, um den Ort davor zu sehen.",
-      "4. Klicke mit rechts auf einen Bereich oder ein Thema für sein Menü.",
+      "1. Klicke links in der Seitenleiste auf einen Ort.",
+      "2. Klicke über der Liste auf einen Teil des Pfads.",
+      "3. Klicke auf den Zurück-Pfeil, um den Ort davor zu sehen.",
+      "4. Öffne mit der rechten Maustaste das Menü eines Bereichs oder Themas.",
       "5. Klicke auf + Neue Notiz neben Notizen zeigen von…."
      ],
      "name": "window"
@@ -9252,15 +9253,15 @@ const guideJson = r'''
       "## Notizen mit der Maus auswählen, ablegen und öffnen (oldbrainfix://guide/desktop-app#notizen-mit-der-maus-auswaehlen-ablegen-und-oeffnen)",
       "Wähle eine oder mehrere Karten einer Liste, leg sie an einem Ort ab, oder öffne eine.",
       "Handy:",
-      "1. Tippe eine Karte, um ihre Ansicht zu wechseln.",
-      "2. Tippe auf einer Karte auf ⋮ ▸ Diese Notiz ▸ Ablegen in ….",
+      "1. Tippe auf eine Karte, um ihre Ansicht zu wechseln.",
+      "2. Tippe bei einer Karte auf ⋮ ▸ Diese Notiz ▸ Ablegen in ….",
       "3. Halte eine Karte gedrückt, um sie zu öffnen.",
       "Desktop:",
-      "1. Klicke eine Karte, um sie auszuwählen.",
+      "1. Klicke auf eine Karte, um sie auszuwählen.",
       "2. Strg-klicke weitere Karten, oder Umschalt-klicke die letzte Karte einer Reihe.",
       "3. Klicke auf Ablegen in … in der Leiste über den Karten.",
-      "4. Klicke den Winkel einer Karte, um ihre Ansicht zu wechseln.",
-      "5. Doppelklicke eine Karte, um sie zu öffnen."
+      "4. Wechsle die Ansicht einer Karte mit dem Winkel oben rechts.",
+      "5. Klicke doppelt auf eine Karte, um sie zu öffnen."
      ],
      "name": "cards"
     },
@@ -9322,17 +9323,17 @@ const guideJson = r'''
      ],
      "lines": [
       "## Im Notiz-Dialog arbeiten (oldbrainfix://guide/desktop-app#im-notiz-dialog-arbeiten)",
-      "Lies und ändere eine Notiz in einem Dialog über der Liste.",
+      "Lies und ändere eine Notiz in einem Dialog über der Liste. Die Plaketten unter Diese Notiz sind kleine Schilder. Eins zeigt die Art der Notiz, eins den Bereich oder das Thema, in dem sie liegt, eins ihre Wichtigkeit. Tippe oder klicke auf eine Plakette, um ihre Einstellung zu ändern.",
       "Handy:",
       "1. Halte eine Karte gedrückt, um sie zu öffnen.",
       "2. Tippe in den Text.",
-      "3. Tippe auf Diese Notiz ▸ eine Plakette, um diese Einstellung zu ändern.",
-      "4. Tippe den Pfeil zurück, um die Notiz zu schließen.",
+      "3. Tippe auf Diese Notiz, dann auf eine Plakette, um sie zu ändern.",
+      "4. Tippe auf den Zurück-Pfeil, um die Notiz zu schließen.",
       "Desktop:",
-      "1. Doppelklicke eine Karte, oder klicke ihren Stift.",
+      "1. Klicke doppelt auf eine Karte oder auf ihren Stift.",
       "2. Tippe in den Text.",
-      "3. Klicke auf Diese Notiz ▸ eine Plakette, um diese Einstellung zu ändern.",
-      "4. Klicke das Kreuz, oder drücke Esc, um den Dialog zu schließen."
+      "3. Klicke auf Diese Notiz, dann auf eine Plakette, um sie zu ändern.",
+      "4. Klicke auf das Kreuz, oder drücke Esc, um den Dialog zu schließen."
      ],
      "name": "note-dialog"
     },
@@ -9360,11 +9361,11 @@ const guideJson = r'''
      ],
      "lines": [
       "## Eine Notiz neben der Liste offen halten (oldbrainfix://guide/desktop-app#eine-notiz-neben-der-liste-offen-halten)",
-      "Öffne eine Notiz in einem eigenen Fenster, etwa ein Rezept neben einer Einkaufsliste.",
+      "Öffne eine Notiz in einem eigenen Fenster, etwa ein Rezept neben einer Einkaufsliste. Eine Karte ist eine Notiz, wie sie in der Liste steht.",
       "Handy:",
-      "1. Nutze die Desktop-App; das Handy zeigt eine Notiz zur Zeit.",
+      "1. Nimm dafür die Desktop-App; am Handy siehst du immer nur eine Notiz.",
       "Desktop:",
-      "1. Klicke mit rechts auf eine Karte.",
+      "1. Klicke mit der rechten Maustaste auf eine Karte.",
       "2. Klicke auf In eigenem Fenster öffnen.",
       "3. Hake Im Vordergrund halten an, damit es über anderen Fenstern bleibt.",
       "4. Klicke auf Leseansicht, oder drücke F9, um sie zu lesen.",
@@ -9420,15 +9421,16 @@ const guideJson = r'''
      ],
      "lines": [
       "## Die Menüleiste benutzen (oldbrainfix://guide/desktop-app#die-menueleiste-benutzen)",
-      "Erreiche die Einstellungen, den Abgleich, die Sicherungen, die KI und diese Anleitung.",
+      "Die Menüleiste steht oben im Fenster. Über sie erreichst du die Einstellungen, den Abgleich mit deinen anderen Geräten, die Sicherungen, die KI und diese Anleitung.",
       "Handy:",
       "1. Tippe oben auf der Startseite auf Profil, dein Bild.",
       "2. Tippe auf Dieses Gerät sichern, Mit einem anderen Gerät synchronisieren oder Einstellungen.",
       "Desktop:",
-      "1. Klicke auf Bearbeiten ▸ Einstellungen … für die Einstellungen dieses Computers.",
-      "2. Klicke auf Synchronisieren für Abgleich, Koppeln, Menschen, Profil und Sicherungen.",
+      "1. Öffne die Einstellungen dieses Computers mit Bearbeiten ▸ Einstellungen ….",
+      "2. Öffne das Menü Synchronisieren: dort stehen Abgleich, Koppeln, Menschen, Profil und Sicherungen.",
       "3. Klicke auf Datei für eine neue Notiz, einen Import oder Beenden.",
-      "4. Klicke auf Hilfe ▸ Anleitung für diese Anleitung."
+      "4. Klicke auf KI für Fragen und die KI-Einstellungen.",
+      "5. Klicke auf Hilfe ▸ Anleitung für diese Anleitung."
      ],
      "name": "menu-bar"
     },
@@ -9451,12 +9453,12 @@ const guideJson = r'''
      ],
      "lines": [
       "## Einen Dialog schließen oder darin zurückgehen (oldbrainfix://guide/desktop-app#einen-dialog-schliessen-oder-darin-zurueckgehen)",
-      "Verlass die Einstellungen, „Über Old Brain Fix“ oder einen Dialog des Abgleichs, oder geh einen Schritt zurück.",
+      "Ein Dialog ist ein Kasten, der sich über der App öffnet, etwa die Einstellungen oder das Koppeln. Schließe ihn, oder geh darin einen Schritt zurück.",
       "Handy:",
-      "1. Tippe den Pfeil zurück oben links.",
+      "1. Tippe oben links auf den Zurück-Pfeil.",
       "Desktop:",
-      "1. Klicke den Pfeil oben links, um zurückzugehen.",
-      "2. Klicke das Kreuz oben rechts, oder drücke Esc.",
+      "1. Klicke oben links auf den Pfeil, um zurückzugehen.",
+      "2. Klicke oben rechts auf das Kreuz, oder drücke Esc.",
       "3. Klicke neben den Dialog, um ihn zu schließen."
      ],
      "name": "dialogs"
@@ -9510,14 +9512,14 @@ const guideJson = r'''
       "## Tasten statt Wischen benutzen (oldbrainfix://guide/desktop-app#tasten-statt-wischen-benutzen)",
       "Geh zurück und vorwärts, und erreiche mit der Tastatur, was du brauchst.",
       "Handy:",
-      "1. Wische nach rechts, um eine Ebene zurückzugehen.",
+      "1. Wische nach rechts, um einen Schritt zurückzugehen.",
       "2. Wische auf der Agenda nach links für die Bereiche.",
       "Desktop:",
       "1. Drücke Alt+Links oder die Zurück-Taste der Maus, um zurückzugehen.",
       "2. Drücke Strg+N für eine neue Notiz.",
       "3. Drücke Strg+F, um zu suchen.",
       "4. Drücke Strg+Enter, um Getipptes zu speichern.",
-      "5. Drücke Esc, um zu schließen, was obenauf liegt."
+      "5. Drücke Esc, um zu schließen, was du zuletzt geöffnet hast."
      ],
      "name": "keys"
     },
@@ -9539,15 +9541,15 @@ const guideJson = r'''
      ],
      "lines": [
       "## Die App im Infobereich weiterlaufen lassen (oldbrainfix://guide/desktop-app#der-infobereich-und-der-start-beim-anmelden)",
-      "Behalte Alarme, Tastenkürzel und Abgleich, während das Fenster geschlossen ist.",
+      "Alarme, Tastenkürzel und Abgleich laufen weiter, auch wenn das Fenster geschlossen ist. Der Infobereich ist die Reihe kleiner Symbole bei der Uhr des Computers. Dort sitzt auch das Symbol von Old Brain Fix. Beim Anmelden starten startet die App, wenn du dich am Computer anmeldest.",
       "Handy:",
       "1. Nimm dafür die Desktop-App; das Handy hat keinen Infobereich.",
       "Desktop:",
       "1. Schließ das Fenster.",
-      "2. Klicke das Symbol im Infobereich, um das Fenster wieder zu öffnen.",
-      "3. Klicke mit rechts auf das Symbol für sein Menü.",
+      "2. Klicke auf das Symbol im Infobereich, um das Fenster wieder zu öffnen.",
+      "3. Öffne mit der rechten Maustaste das Menü des Symbols.",
       "4. Klicke dort auf Beenden, um die App zu beenden.",
-      "5. Lass Beim Anmelden starten in Einstellungen ▸ Aussehen angehakt."
+      "5. Lass das Häkchen bei Beim Anmelden starten in Einstellungen ▸ Aussehen gesetzt."
      ],
      "name": "tray"
     },
@@ -9573,7 +9575,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Mit dem Tastenkürzel erfassen (oldbrainfix://guide/desktop-app#mit-dem-tastenkuerzel-erfassen)",
-      "Halte einen Gedanken von überall am Computer fest, ohne das Fenster zu öffnen.",
+      "Halte einen Gedanken fest, egal wo du am Computer gerade bist, ohne das Fenster zu öffnen. Dafür muss Old Brain Fix laufen; es reicht, wenn es im Infobereich läuft. Am Handy speichern die Knöpfe 10 Min., 30 Min. und 1 Std. den Gedanken. Die App erinnert dich nach dieser Zeit ans Einsortieren.",
       "Handy:",
       "1. Halte das Symbol von Old Brain Fix gedrückt.",
       "2. Tippe auf Text.",
@@ -9625,7 +9627,7 @@ const guideJson = r'''
       "1. Nimm dafür die Desktop-App; das Handy hat keine Befehlszeile.",
       "Desktop:",
       "1. Öffne ein Terminal.",
-      "2. Tippe oldbrainfix capture Milch kaufen und drücke Enter.",
+      "2. Gib oldbrainfix capture Milch kaufen ein und drücke Enter.",
       "3. Finde „Milch kaufen“ unter Unsortiert."
      ],
      "name": "command-line"
@@ -9660,7 +9662,7 @@ const guideJson = r'''
       "Mach eine Notiz aus jeder Datei, häng eine Datei an eine Notiz, oder öffne eine Datei der App.",
       "Handy:",
       "1. Teile ein Bild oder eine Tondatei mit Old Brain Fix.",
-      "2. Tippe stattdessen auf der Startseite Galerie.",
+      "2. Tippe stattdessen auf der Startseite auf Galerie.",
       "3. Schreibe, was dazugehört.",
       "4. Tippe auf 10 Min., 30 Min. oder 1 Std.",
       "Desktop:",
@@ -9696,7 +9698,7 @@ const guideJson = r'''
       "2. Tippe im Alarm auf Erledigt oder eine Zeit für später.",
       "Desktop:",
       "1. Lass Old Brain Fix laufen, auch im Infobereich.",
-      "2. Lass Benachrichtigungen auf diesem Computer in Einstellungen ▸ Aussehen angehakt.",
+      "2. Lass das Häkchen bei Benachrichtigungen auf diesem Computer in Einstellungen ▸ Aussehen gesetzt.",
       "3. Klicke im Alarm auf Erledigt, 10 Min., 30 Min. oder 1 Std."
      ],
      "name": "notifications"
@@ -9715,7 +9717,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Transkripte und Fototexte am Computer bekommen (oldbrainfix://guide/desktop-app#transkripte-und-fototexte-am-computer-bekommen)",
-      "Lass den Computer aufschreiben, was Aufnahmen sagen und Fotos zeigen.",
+      "Lass den Computer aufschreiben, was in Aufnahmen gesagt wird und was Fotos zeigen. Für Aufnahmen braucht die App ein Sprachmodell: eine Datei, die sie herunterlädt, wenn du es wählst.",
       "Handy:",
       "1. Tippe auf der Startseite auf Einstellungen ▸ Erfassen.",
       "2. Tippe auf Sprachmodell.",
@@ -9740,14 +9742,14 @@ const guideJson = r'''
      ],
      "lines": [
       "## Den Computer mit dem Handy koppeln (oldbrainfix://guide/desktop-app#den-computer-mit-dem-handy-koppeln)",
-      "Gib dem Computer und dem Handy dieselben Notizen.",
+      "Kopple den Computer mit dem Handy, damit beide dieselben Notizen haben.",
       "Handy:",
       "1. Tippe oben auf der Startseite auf Profil, dein Bild.",
       "2. Tippe auf Mit einem anderen Gerät synchronisieren.",
       "3. Tippe auf Code scannen und scanne den Code am Computer.",
       "Desktop:",
       "1. Klicke auf Synchronisieren ▸ Gerät koppeln.",
-      "2. Scanne den gezeigten Code mit der Seite Synchronisieren des Handys.",
+      "2. Scanne mit dem Handy den Code, den der Computer zeigt.",
       "3. Klicke auf Vertrauen, wenn der Computer nach dem Handy fragt."
      ],
      "name": "sync"
@@ -9775,11 +9777,11 @@ const guideJson = r'''
      ],
      "lines": [
       "## Eine KI eine Aufgabe an deinen Notizen erledigen lassen (oldbrainfix://guide/desktop-app#den-ki-port-oeffnen)",
-      "Lass ein KI-Modell deiner Wahl eine Aufgabe an deinen Notizen erledigen, und prüfe dann seine Änderungen.",
+      "Lass ein KI-Modell deiner Wahl eine Aufgabe an deinen Notizen erledigen, und prüfe dann seine Änderungen. Das Modell läuft in einem KI-Client, einem eigenen Programm von dir, das mit KI-Modellen spricht. Claude Code und Claude Desktop sind solche Programme. Der KI-Port ist die Tür, die Old Brain Fix diesem Programm öffnet. Wie du das Handy koppelst, steht im Kasten „Den Computer mit dem Handy koppeln“.",
       "Handy:",
       "1. Kopple das Handy mit dem Computer.",
       "2. Führe die KI-Aufgabe in der Desktop-App aus.",
-      "3. Gleiche das Handy ab, sobald die Prüfung fertig ist.",
+      "3. Gleiche danach das Handy mit dem Computer ab.",
       "Desktop:",
       "1. Klicke auf KI ▸ KI-Einstellungen …, dann KI-Port öffnen.",
       "2. Klicke auf Client-Konfiguration kopieren und füge sie im KI-Client ein.",
@@ -9845,19 +9847,19 @@ const guideJson = r'''
      ],
      "lines": [
       "## Zu deinen Notizen fragen (oldbrainfix://guide/desktop-app#zu-deinen-notizen-fragen)",
-      "Frag ein KI-Modell deiner Wahl zu deinen Notizen, und bekomm Antworten mit Links zu ihnen.",
+      "Frag ein KI-Modell deiner Wahl zu deinen Notizen, und bekomm Antworten mit Links zu ihnen. Der Anbieter ist der KI-Dienst, der die Antworten schreibt, zum Beispiel Anthropic. Der API-Schlüssel ist ein Passwort von diesem Dienst; bei Anthropic bekommst du ihn in der Claude Console. Der Dienst rechnet die Nutzung ab.",
       "Handy:",
       "1. Schalte Fragen (experimentell) in Einstellungen ▸ Weitere Funktionen ein.",
       "2. Tippe auf der Startseite oder im Widget auf Fragen.",
       "3. Tippe auf ⚙ und trag Anbieter, Modell und API-Schlüssel ein.",
       "4. Lies, was gesendet wird, und tippe auf Erlauben.",
-      "5. Tipp deine Frage ein und tippe auf Fragen.",
+      "5. Schreib deine Frage und tippe auf Fragen.",
       "Desktop:",
       "1. Hake KI (experimentell) ganz oben im Menü KI an.",
       "2. Drück Strg+J, oder klicke auf KI ▸ Fragen ….",
-      "3. Klicke ⚙ und trag Anbieter, Modell und API-Schlüssel ein.",
-      "4. Tipp deine Frage ein und drück die Eingabetaste.",
-      "5. Klicke eine Notiz unter Aus diesen Notizen, um sie zu öffnen."
+      "3. Klicke auf ⚙ und trag Anbieter, Modell und API-Schlüssel ein.",
+      "4. Schreib deine Frage und drück die Eingabetaste.",
+      "5. Klicke auf eine Notiz unter Aus diesen Notizen, um sie zu öffnen."
      ],
      "name": "ask"
     },
@@ -9878,18 +9880,18 @@ const guideJson = r'''
      ],
      "lines": [
       "## Das Modell für eine Frage wählen (oldbrainfix://guide/desktop-app#das-modell-fuer-eine-frage-waehlen)",
-      "Wähle ein Modell aus der Liste deines Anbieters; Fragen nimmt es, bis du ein anderes wählst.",
+      "Wähle ein Modell aus der Liste deines Anbieters, also des KI-Dienstes, den du für Fragen eingetragen hast. Wo du ihn einträgst, steht im Kasten „Zu deinen Notizen fragen“. Es bleibt für deine Fragen, bis du ein anderes wählst.",
       "Handy:",
       "1. Tippe auf der Startseite auf Fragen.",
       "2. Tippe über dem Fragefeld auf die Plakette des Modells.",
-      "3. Tippe auf ein Modell, oder tipp seine Bezeichnung in Anderes Modell … ein.",
-      "4. Nimm ein Modell mit dem x daneben aus der Liste.",
+      "3. Tippe auf ein Modell, oder schreib es in Anderes Modell ….",
+      "4. Tippe auf das x neben einem Modell, um es zu entfernen.",
       "Desktop:",
       "1. Drück Strg+J, oder klicke auf KI ▸ Fragen ….",
-      "2. Klicke die Plakette des Modells links neben dem Fragefeld.",
-      "3. Klicke ein Modell, oder tipp seine Bezeichnung in Anderes Modell … ein.",
+      "2. Klicke auf die Plakette des Modells links neben dem Fragefeld.",
+      "3. Klicke auf ein Modell, oder schreib es in Anderes Modell ….",
       "4. Drück danach die Eingabetaste.",
-      "5. Nimm ein Modell mit dem x daneben aus der Liste."
+      "5. Klicke auf das x neben einem Modell, um es zu entfernen."
      ],
      "name": "ask-model"
     },
@@ -9908,7 +9910,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Mehrere Unterhaltungen mit Fragen führen (oldbrainfix://guide/desktop-app#mehrere-unterhaltungen-mit-fragen-fuehren)",
-      "Beginne eine neue Unterhaltung, und öffne eine frühere wieder.",
+      "Mit Fragen stellst du einem KI-Modell Fragen zu deinen Notizen; siehe „Zu deinen Notizen fragen“. Beginne eine neue Unterhaltung, und öffne eine frühere wieder.",
       "Handy:",
       "1. Tippe auf der Startseite auf Fragen.",
       "2. Tippe in der Leiste auf Neue Unterhaltung.",
@@ -9916,7 +9918,7 @@ const guideJson = r'''
       "4. Tippe auf eine Unterhaltung, um sie zu öffnen.",
       "Desktop:",
       "1. Drück Strg+J, oder klicke auf KI ▸ Fragen ….",
-      "2. Klicke neben auf Fragen auf Neue Unterhaltung.",
+      "2. Klicke neben Fragen auf Neue Unterhaltung.",
       "3. Klicke auf Unterhaltungen, dann eine Unterhaltung, um sie zu öffnen."
      ],
      "name": "ask-chats"
@@ -9938,16 +9940,16 @@ const guideJson = r'''
      ],
      "lines": [
       "## Von unterwegs abgleichen (oldbrainfix://guide/desktop-app#von-unterwegs-abgleichen)",
-      "Erreich deinen Computer vom Handy über ein VPN, und gleiche unterwegs ab.",
+      "Mit einem VPN erreichst du deinen Computer vom Handy aus und gleichst unterwegs ab. Tailscale ist so ein VPN-Programm; es nennt den Computer zum Beispiel desk.tail1234.ts.net.",
       "Handy:",
       "1. Schalte Fragen (experimentell) in Einstellungen ▸ Weitere Funktionen ein.",
       "2. Installiere Tailscale auf dem Handy und melde dich an.",
       "3. Tippe oben auf der Startseite auf Profil, dein Bild.",
       "4. Tippe auf Mit einem anderen Gerät synchronisieren.",
-      "5. Tipp den Tailscale-Namen des Computers unter Adresse von Hand ein.",
+      "5. Gib den Tailscale-Namen des Computers unter Adresse von Hand ein.",
       "Desktop:",
       "1. Installiere Tailscale auf dem Computer und melde dich an.",
-      "2. Lass Beim Anmelden starten in Einstellungen ▸ Aussehen angehakt.",
+      "2. Lass das Häkchen bei Beim Anmelden starten in Einstellungen ▸ Aussehen gesetzt.",
       "3. Lass den Computer an."
      ],
      "name": "ask-away"
@@ -9980,7 +9982,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Deine Notizen in eine andere App mitnehmen (oldbrainfix://guide/desktop-app#deine-notizen-in-eine-andere-app-mitnehmen)",
-      "Schreib jede Notiz als Markdown-Datei für eine andere App, und hol sie später zurück.",
+      "Schreib jede Notiz als Markdown-Datei, damit eine andere App sie lesen kann, und hol sie später zurück. Das kann nur die Desktop-App. Gleiche das Handy deshalb vorher mit dem Computer ab; siehe „Den Computer mit dem Handy koppeln“.",
       "Handy:",
       "1. Gleiche das Handy mit dem Computer ab.",
       "2. Exportiere den Markdown-Ordner in der Desktop-App.",
@@ -10049,7 +10051,7 @@ const guideJson = r'''
       "Sieh, was der Desktop dem Handy überlässt.",
       "Handy:",
       "1. Sperre die App oder einen Bereich mit einer PIN.",
-      "2. Zeig die Termine deines Kalenders auf der Agenda.",
+      "2. Zeig die Termine deines Kalenders in der Agenda.",
       "3. Mach Fotos mit der Kamera.",
       "Desktop:",
       "1. Füge Fotos aus einer Datei, der Zwischenablage oder durch Ablegen hinzu.",
@@ -10059,7 +10061,7 @@ const guideJson = r'''
     }
    ],
    "intro": [
-    "Die Desktop-App läuft unter Linux, Windows und macOS. Sobald du sie mit deinem Handy koppelst, haben beide dieselben Notizen, Bereiche und Routinen. Du arbeitest in einem Fenster mit Maus und Tastatur: links die Orte, daneben ihre Liste, und eine Notiz öffnet sich als Dialog darüber. Ein kleines Erfassen-Fenster und die Befehlszeile halten einen Gedanken fest, ohne das Fenster.",
+    "Die Desktop-App läuft unter Linux, Windows und macOS. Sobald du sie mit deinem Handy koppelst, haben beide dieselben Notizen, Bereiche und Routinen. Du arbeitest in einem Fenster mit Maus und Tastatur: links die Orte, daneben ihre Liste, und eine Notiz öffnet sich als Dialog darüber. Ein kleines Erfassen-Fenster und die Befehlszeile halten einen Gedanken fest, ohne dass du das Fenster öffnest. Wie du koppelst, steht unten im Kasten „Den Computer mit dem Handy koppeln“.",
     "Jeder Kasten unten zeigt die Schritte am Computer und, wo das Handy dasselbe tut, am Handy. Die meisten Einstellungen gehören nur zu diesem Computer. Zwei Einstellungen gehören zu dir und gehen mit auf alle deine eigenen Geräte: Einfach oder Erweitert, und „Notiz in den Papierkorb legen, wenn ihre einmalige Erinnerung erledigt ist“."
    ],
    "page": "desktop-app",
