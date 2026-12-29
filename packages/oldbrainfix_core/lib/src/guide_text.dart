@@ -2802,7 +2802,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Let someone add you (oldbrainfix://guide/sharing-and-sync#let-someone-add-you)",
-      "Give another person your Profile card, so you appear among their People.",
+      "Give another person your Profile card, so you appear among their People. The card holds your name and picture and gives nobody your Notes. The other person needs Old Brain Fix too. Exchange in person shows a QR code for the other phone to scan. Then each of you has the other's Profile.",
       "Phone:",
       "1. Tap Profile, your picture at the top of the Dashboard.",
       "2. Tap Send my Profile and pick a messenger.",
@@ -2865,7 +2865,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Check that a person is who they say (oldbrainfix://guide/sharing-and-sync#make-sure-a-person-is-who-they-say)",
-      "Compare codes face to face, so you know whose Notes and Areas you take in.",
+      "Anyone can write any name into a Profile. Every Profile has a short code of eight characters. A Profile that only imitates someone has another code. Compare the codes face to face, so you know whose Notes and Areas you take in. If they differ, tap Codes differ: the Profile stays unverified and may not be that person. The app still takes what an unverified person sends you, and marks it “Not verified”.",
       "Phone:",
       "1. Tap the person under People on your Profile page.",
       "2. Tap Compare codes.",
@@ -2933,16 +2933,16 @@ const guideJson = r'''
      ],
      "lines": [
       "## Share an Area with someone far away (oldbrainfix://guide/sharing-and-sync#share-an-area-with-someone-far-away)",
-      "Send someone among your People an offer file for one Area.",
+      "Share an Area with someone among your People without meeting them. They get an offer file and decide whether to take the Area. The first time, the app asks how your changes reach each other. Through a shared folder they travel on their own; as files, you send them yourself.",
       "Phone:",
       "1. Tap ⋮ next to the Area, then Share with people….",
       "2. Tap Share with… and pick the person.",
-      "3. Pick how changes travel between you.",
+      "3. Pick A shared folder you both reach or Files through a messenger.",
       "4. Pick the messenger that carries the offer.",
       "Desktop:",
       "1. Right-click the Area in the left pane, then click Share with people….",
       "2. Click Share with…, then click the person.",
-      "3. Pick how changes travel between you.",
+      "3. Pick A shared folder you both reach or Files through a messenger.",
       "4. Choose where to save the offer, then send the file."
      ],
      "name": "share-afar"
@@ -2962,7 +2962,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Change what a person may do (oldbrainfix://guide/sharing-and-sync#change-what-a-person-may-do)",
-      "Make someone in a Shared Area a Manager or a Member, or remove them.",
+      "Everyone in a Shared Area is a Manager or a Member. Whoever shares an Area first is its first Manager. A Manager may do everything in the Area and change the others' roles. A Member adds Notes and changes their own. Once removed, a person gets nothing more of the Area; what they already have stays with them.",
       "Phone:",
       "1. Tap Areas on the Dashboard.",
       "2. Tap ⋮ next to the Shared Area, then People.",
@@ -2997,7 +2997,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Pass a Note to another app (oldbrainfix://guide/sharing-and-sync#hand-a-note-to-another-app)",
-      "Hand a Note's text, photos, recordings and attached files to a messenger, an email or another program.",
+      "Give a copy of a Note to another app, such as a messenger or an email. The other person needs no Old Brain Fix. On the phone the text, photos, recordings and attached files go along. On the desktop you copy the text or save it as a file. Save as Markdown… writes a text file, with photos, recordings and attached files in a folder beside it.",
       "Phone:",
       "1. Tap ⋮ on the Note's card.",
       "2. Tap Share ▸ Share to an app.",
@@ -3024,7 +3024,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Send a Note to someone who uses Old Brain Fix (oldbrainfix://guide/sharing-and-sync#send-a-note-to-a-person)",
-      "Send one Note with its Routines and Reminders, and update it later.",
+      "Send one Note to someone who also has Old Brain Fix. Its text, its Routines and its Reminders go along, but no photos or recordings. The Note stays yours: send it again later and the other person gets the update.",
       "Phone:",
       "1. Tap ⋮ on the Note's card.",
       "2. Tap Share ▸ Send to a person.",
@@ -3057,7 +3057,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Take in a Note someone sent you (oldbrainfix://guide/sharing-and-sync#take-in-a-note-someone-sent-you)",
-      "See who sent a Note and what it holds before the app keeps it.",
+      "A Note someone sent you opens as a preview first. It shows who sent it and what it holds. Accept adds the Note to your Notes, and its Routines and Reminders are switched on at once. Decline keeps nothing of it.",
       "Phone:",
       "1. Tap the file in the messenger to open it.",
       "2. Check who sent it and what it holds.",
@@ -3086,16 +3086,16 @@ const guideJson = r'''
      ],
      "lines": [
       "## Give someone copies of your Notes (oldbrainfix://guide/sharing-and-sync#give-someone-copies-of-your-notes)",
-      "Send copies of an Area, a Topic or a Note for the other person to keep.",
+      "Send copies of an Area, a Topic or a Note for another person with Old Brain Fix to keep. The copies become theirs; later changes of yours do not reach them. Everything ticked goes into the file. The file is not encrypted: whoever gets it can read it.",
       "Phone:",
       "1. Tap ⋮ beside an Area or a Topic, or on a Note's card.",
       "2. Tap Export as Pack…; on a card it is under Share.",
-      "3. Untick what should stay with you.",
+      "3. Untick what should not go along.",
       "4. Tap Share… and pick the messenger.",
       "Desktop:",
       "1. Right-click an Area, a Topic or a Note's card.",
       "2. Click Export as Pack…; on a card it is under Share.",
-      "3. Untick what should stay with you.",
+      "3. Untick what should not go along.",
       "4. Click Save…, then send the file through any messenger or email."
      ],
      "name": "send-pack"
@@ -3112,7 +3112,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Add copies someone sent you (oldbrainfix://guide/sharing-and-sync#add-copies-someone-sent-you)",
-      "Pick what to keep from a Pack; it goes into new Areas of your own.",
+      "A Pack is a file of copies someone sent you. You need Old Brain Fix to open it. Pick what to keep. Add puts the copies into new Areas, never into one you already have. They are yours; nothing links them to the sender's Notes.",
       "Phone:",
       "1. Tap the file in the messenger to open it.",
       "2. Untick what you don't want.",
@@ -3146,7 +3146,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Take in records from another app (oldbrainfix://guide/sharing-and-sync#take-records-from-another-app)",
-      "Turn the records another app wrote into an AXT file into Notes.",
+      "Some other apps can save their records, such as appointments, tasks or contacts, as an AXT file. AXT is an open file format for exchanging such records. Old Brain Fix turns every record you accept into a Note. An appointment, for example, becomes a Note with a Reminder at its start. A task becomes a Note too, and a contact joins your People.",
       "Phone:",
       "1. Tap the AXT file in the messenger or file manager.",
       "2. Untick what you don't want.",
@@ -3170,7 +3170,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Exchange records with an app on the same Wi-Fi (oldbrainfix://guide/sharing-and-sync#exchange-records-with-an-app-nearby)",
-      "Take records from another app, or send it Notes, without a file in between.",
+      "Another app that supports AXT, an open format for exchanging records, can send its records straight to Old Brain Fix. Both apps must be on the same Wi-Fi. Old Brain Fix shows a QR code, and the other app scans it. To send Notes the other way, use Send to an app nearby… next to Export as AXT file….",
       "Phone:",
       "1. Tap Imports on the Dashboard.",
       "2. Tap Take from an app nearby.",
@@ -3211,7 +3211,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Sync with another Device of yours (oldbrainfix://guide/sharing-and-sync#pairing)",
-      "Pair your own Devices once. From then on they hold the same Notes.",
+      "Pair your own Devices once, while both are on the same Wi-Fi. From then on they hold the same Notes, Areas and Routines. One Device shows a code and the other scans it. Notes that were already on either Device end up on both.",
       "Phone:",
       "1. Tap Profile, your picture at the top of the Dashboard.",
       "2. Tap Sync with another Device.",
@@ -3219,7 +3219,7 @@ const guideJson = r'''
       "4. Tap Let it join on the other Device.",
       "Desktop:",
       "1. Click Sync ▸ Pair a Device.",
-      "2. Scan the code it shows from the phone's Sync page.",
+      "2. Scan it on the phone, under Sync with another Device.",
       "3. Click Trust when the computer asks about the phone."
      ],
      "name": "pairing"
@@ -3240,7 +3240,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Sync one of your Devices now (oldbrainfix://guide/sharing-and-sync#sync-now)",
-      "See which paired Device is on the network, and sync with it at once.",
+      "See which of your paired Devices can be reached right now, and sync with it at once. Paired means you connected the two once; see “Sync with another Device of yours”. A Device that is not found has the app closed, is switched off or is out of the Wi-Fi.",
       "Phone:",
       "1. Tap Profile, your picture at the top of the Dashboard.",
       "2. Tap Sync with another Device.",
@@ -3268,7 +3268,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Sync through a shared folder (oldbrainfix://guide/sharing-and-sync#sync-through-a-shared-folder)",
-      "Sync your Devices wherever they are, through a folder that Syncthing or Nextcloud carries.",
+      "Sync your own Devices wherever they are, through a folder both can reach. A separate app such as Syncthing or Nextcloud must already keep that folder the same on both Devices. Everything Old Brain Fix puts there is encrypted. The Devices must be paired first; see “Sync with another Device of yours”. How to set up such a folder is on the page Sync with family and friends.",
       "Phone:",
       "1. Tap Profile, your picture at the top of the Dashboard.",
       "2. Tap Sync with another Device.",
@@ -3293,7 +3293,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Sync by sending a file (oldbrainfix://guide/sharing-and-sync#sync-by-sending-a-file)",
-      "Carry what is new to another Device as one file, through any messenger or email.",
+      "Without a common Wi-Fi or shared folder, send what is new to another Device as one file. The app calls this file a bundle. It is encrypted, and only a Device paired with this one can read it. Pairing is described under “Sync with another Device of yours”. Everything puts all your Notes into it, for a Device that holds nothing yet.",
       "Phone:",
       "1. Tap Sync with another Device on your Profile page.",
       "2. Pick the Device or Everything under For.",
@@ -3320,7 +3320,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Send your changes to someone you share with (oldbrainfix://guide/sharing-and-sync#send-your-changes-to-a-person)",
-      "Bring someone up to date when your changes travel to them as files.",
+      "If you chose Files through a messenger when sharing an Area with someone, your changes reach them only as files. Nothing reaches them until you send it. Send changes to {name} makes one file with everything new. The other person opens it with Old Brain Fix, and the changes arrive.",
       "Phone:",
       "1. Tap the Changes Nudge, or the person under People.",
       "2. Tap Send changes to {name}.",
@@ -3350,7 +3350,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Settle a Conflict (oldbrainfix://guide/sharing-and-sync#settle-a-conflict)",
-      "Pick which version stays when two Devices changed the same thing before they synced.",
+      "A Conflict happens when two Devices changed the same thing before they synced. Until you decide, every Device shows the newer version. The version you pick then shows on every Device; the other no longer shows. A Note's History still lists the text you did not pick.",
       "Phone:",
       "1. Tap the announcement at the top after a sync.",
       "2. Tap the version that stays.",
@@ -3384,10 +3384,10 @@ const guideJson = r'''
      ],
      "lines": [
       "## Let an AI work on your Notes (oldbrainfix://guide/sharing-and-sync#the-ai-task)",
-      "Have an AI model of your choice do one task on your Notes, such as fixing typos.",
+      "Have an AI model do one task on your Notes, such as fixing typos. Nothing is kept until you have looked at the changes and accepted them. On the phone, Ask does the task with the AI service you set up for it. Setting it up is described under “Ask about your Notes” on the page The desktop app. On the desktop you connect an AI program of your own, called an AI client, through the AI port.",
       "Phone:",
       "1. Tap Ask on the Dashboard.",
-      "2. Switch on the changes badge above the question field.",
+      "2. Switch on Changes above the question field.",
       "3. Ask for a change, such as “File what is new”.",
       "4. Tap Review, then Accept or Reject.",
       "Desktop:",
@@ -7830,7 +7830,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Dich hinzufügen lassen (oldbrainfix://guide/sharing-and-sync#dich-hinzufuegen-lassen)",
-      "Gib einem anderen Menschen deine Profilkarte, damit du unter seinen Menschen erscheinst.",
+      "Gib einem anderen Menschen deine Profilkarte, damit du unter seinen Menschen erscheinst. Die Karte enthält, wie du heißt, und dein Bild; deine Notizen gibt sie niemandem. Der andere braucht auch Old Brain Fix. Persönlich austauschen zeigt einen QR-Code, den das andere Handy scannt. Danach hat jeder von euch das Profil des anderen.",
       "Handy:",
       "1. Tippe oben auf der Startseite auf Profil, dein Bild.",
       "2. Tippe auf Mein Profil senden und wähle einen Messenger.",
@@ -7869,7 +7869,7 @@ const guideJson = r'''
       "3. Tippe unter „Menschen“ auf Persönlich austauschen.",
       "4. Tippe auf QR-Code der Person scannen oder lass deinen scannen.",
       "Desktop:",
-      "1. Zieh die Profildatei des anderen Menschen auf das Fenster.",
+      "1. Zieh die Profildatei des anderen Menschen ins Fenster.",
       "2. Klicke auf Deins zurückschicken und wähle, wo deine Datei gespeichert wird.",
       "3. Schick deine Datei über einen Messenger oder per E-Mail zurück.",
       "4. Oder klicke auf Persönlich austauschen, wenn der andere Mensch neben dir ist.",
@@ -7893,7 +7893,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Prüfen, ob jemand ist, wer er sagt (oldbrainfix://guide/sharing-and-sync#sichergehen-wer-eine-person-ist)",
-      "Vergleiche die Codes von Angesicht zu Angesicht, damit du weißt, von wem du Notizen und Bereiche nimmst.",
+      "Wie ein Profil heißt, kann jeder frei wählen. Jedes Profil hat einen kurzen Code aus acht Zeichen. Ein Profil, das jemanden nur nachahmt, hat einen anderen Code. Vergleicht die Codes, wenn ihr euch gegenübersteht; dann weißt du, von wem Notizen und Bereiche kommen. Weichen sie ab, tippe auf Codes weichen ab: Das Profil bleibt unbestätigt und ist vielleicht nicht dieser Mensch. Was ein unbestätigter Mensch dir schickt, kommt trotzdem an und trägt den Hinweis „Nicht bestätigt“.",
       "Handy:",
       "1. Tippe auf deiner Profilseite unter „Menschen“ auf den anderen Menschen.",
       "2. Tippe auf Codes vergleichen.",
@@ -7961,16 +7961,16 @@ const guideJson = r'''
      ],
      "lines": [
       "## Einen Bereich mit jemandem in der Ferne teilen (oldbrainfix://guide/sharing-and-sync#einen-bereich-mit-jemandem-in-der-ferne-teilen)",
-      "Schick jemandem unter deinen Menschen eine Angebotsdatei für einen Bereich.",
+      "Teile einen Bereich mit jemandem unter deinen Menschen, ohne ihn zu treffen. Er bekommt eine Angebotsdatei und entscheidet, ob er den Bereich annimmt. Beim ersten Mal fragt die App, wie eure Änderungen zueinander kommen. Über einen gemeinsamen Ordner kommen sie von selbst; als Dateien schickst du sie selbst.",
       "Handy:",
       "1. Tippe auf ⋮ neben dem Bereich, dann Mit Menschen teilen ….",
       "2. Tippe auf Teilen mit… und wähle den anderen Menschen.",
-      "3. Wähle, wie Änderungen zwischen euch reisen.",
+      "3. Wähle den gemeinsamen Ordner oder Dateien über einen Messenger.",
       "4. Wähle den Messenger, der das Angebot bringt.",
       "Desktop:",
       "1. Klicke mit rechts auf den Bereich links, dann Mit Menschen teilen ….",
       "2. Klicke auf Teilen mit…, dann den anderen Menschen.",
-      "3. Wähle, wie Änderungen zwischen euch reisen.",
+      "3. Wähle den gemeinsamen Ordner oder Dateien über einen Messenger.",
       "4. Wähle, wo das Angebot gespeichert wird, dann schick die Datei."
      ],
      "name": "share-afar"
@@ -7990,7 +7990,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Ändern, was eine Person darf (oldbrainfix://guide/sharing-and-sync#aendern-was-eine-person-darf)",
-      "Mach jemanden in einem geteilten Bereich zum Verwalter oder zum Mitglied, oder entferne ihn.",
+      "Jeder in einem geteilten Bereich ist Verwalter oder Mitglied. Wer einen Bereich als Erster teilt, ist sein erster Verwalter. Ein Verwalter darf im Bereich alles und ändert die Rollen der anderen. Ein Mitglied fügt Notizen hinzu und ändert seine eigenen. Wer entfernt wurde, bekommt nichts mehr aus dem Bereich; was er schon hat, bleibt bei ihm.",
       "Handy:",
       "1. Tippe auf der Startseite auf Bereiche.",
       "2. Tippe auf ⋮ neben dem geteilten Bereich, dann Menschen.",
@@ -8025,7 +8025,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Eine Notiz an eine andere App geben (oldbrainfix://guide/sharing-and-sync#eine-notiz-an-eine-andere-app-geben)",
-      "Gib Text, Fotos, Aufnahmen und Anhänge einer Notiz an einen Messenger, eine E-Mail oder ein anderes Programm.",
+      "Gib die Kopie einer Notiz an eine andere App weiter, etwa an einen Messenger oder ein E-Mail-Programm. Der Empfänger braucht dafür kein Old Brain Fix. Auf dem Handy gehen Text, Fotos, Aufnahmen und angehängte Dateien mit. Am Desktop kopierst du den Text oder speicherst ihn als Datei. Als Markdown speichern … schreibt eine Textdatei; Fotos, Aufnahmen und angehängte Dateien liegen in einem Ordner daneben.",
       "Handy:",
       "1. Tippe auf ⋮ auf der Karte der Notiz.",
       "2. Tippe auf Teilen ▸ Mit einer App teilen.",
@@ -8052,7 +8052,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Eine Notiz an jemanden mit Old Brain Fix senden (oldbrainfix://guide/sharing-and-sync#eine-notiz-an-eine-person-senden)",
-      "Sende eine Notiz mit ihren Routinen und Erinnerungen, und aktualisiere sie später.",
+      "Sende eine Notiz an jemanden, der auch Old Brain Fix hat. Ihr Text, ihre Routinen und ihre Erinnerungen gehen mit, Fotos und Aufnahmen nicht. Die Notiz bleibt deine: Sendest du sie später noch einmal, bekommt der andere den neuen Stand.",
       "Handy:",
       "1. Tippe auf ⋮ auf der Karte der Notiz.",
       "2. Tippe auf Teilen ▸ An eine Person senden.",
@@ -8085,13 +8085,13 @@ const guideJson = r'''
      ],
      "lines": [
       "## Eine Notiz annehmen, die dir jemand geschickt hat (oldbrainfix://guide/sharing-and-sync#eine-notiz-annehmen-die-dir-jemand-geschickt-hat)",
-      "Sieh, wer eine Notiz geschickt hat und was sie enthält, bevor die App sie behält.",
+      "Eine Notiz, die dir jemand geschickt hat, öffnet sich zuerst als Vorschau. Sie zeigt, wer sie geschickt hat und was darin steht. Annehmen nimmt sie zu deinen Notizen, und ihre Erinnerungen sind eingeschaltet. Ablehnen behält nichts davon.",
       "Handy:",
       "1. Tippe die Datei im Messenger an, um sie zu öffnen.",
       "2. Prüfe, wer sie geschickt hat und was sie enthält.",
       "3. Tippe auf Annehmen oder Ablehnen.",
       "Desktop:",
-      "1. Zieh die Datei auf das Fenster.",
+      "1. Zieh die Datei ins Fenster.",
       "2. Prüfe, wer sie geschickt hat und was sie enthält.",
       "3. Klicke auf Annehmen oder Ablehnen."
      ],
@@ -8114,16 +8114,16 @@ const guideJson = r'''
      ],
      "lines": [
       "## Jemandem Kopien deiner Notizen geben (oldbrainfix://guide/sharing-and-sync#jemandem-kopien-deiner-notizen-geben)",
-      "Schick Kopien eines Bereichs, eines Themas oder einer Notiz, die der andere Mensch behält.",
+      "Schick Kopien eines Bereichs, eines Themas oder einer Notiz an jemanden, der auch Old Brain Fix hat. Die Kopien gehören dann ihm; deine späteren Änderungen kommen bei ihm nicht an. Alles, was angehakt ist, kommt in die Datei. Die Datei ist nicht verschlüsselt: Wer sie bekommt, kann sie lesen.",
       "Handy:",
       "1. Tippe auf ⋮ neben einem Bereich oder Thema, oder auf einer Karte.",
       "2. Tippe auf Als Paket exportieren…; auf einer Karte steht es unter Teilen.",
-      "3. Wähle ab, was bei dir bleiben soll.",
+      "3. Entferne den Haken bei allem, was nicht mitgehen soll.",
       "4. Tippe auf Teilen… und wähle den Messenger.",
       "Desktop:",
       "1. Klicke mit rechts auf einen Bereich, ein Thema oder eine Karte.",
       "2. Klicke auf Als Paket exportieren…; auf einer Karte steht es unter Teilen.",
-      "3. Wähle ab, was bei dir bleiben soll.",
+      "3. Entferne den Haken bei allem, was nicht mitgehen soll.",
       "4. Klicke auf Speichern …, dann schick die Datei per Messenger oder E-Mail."
      ],
      "name": "send-pack"
@@ -8140,14 +8140,14 @@ const guideJson = r'''
      ],
      "lines": [
       "## Kopien hinzufügen, die dir jemand geschickt hat (oldbrainfix://guide/sharing-and-sync#kopien-hinzufuegen-die-dir-jemand-geschickt-hat)",
-      "Wähle, was du aus einem Paket behältst; es kommt in neue, eigene Bereiche.",
+      "Ein Paket ist eine Datei mit Kopien, die dir jemand geschickt hat. Zum Öffnen brauchst du Old Brain Fix. Wähle, was du behältst. Hinzufügen legt die Kopien in neue Bereiche, nie in einen, den du schon hast. Die Kopien gehören dir und bleiben von den Notizen des Absenders getrennt.",
       "Handy:",
       "1. Tippe die Datei im Messenger an, um sie zu öffnen.",
-      "2. Wähle ab, was du nicht willst.",
+      "2. Entferne den Haken bei allem, was du nicht willst.",
       "3. Tippe auf Hinzufügen.",
       "Desktop:",
-      "1. Klicke auf Datei ▸ Öffnen ▸ Paket …, oder zieh die Datei auf das Fenster.",
-      "2. Wähle ab, was du nicht willst.",
+      "1. Klicke auf Datei ▸ Öffnen ▸ Paket …, oder zieh die Datei ins Fenster.",
+      "2. Entferne den Haken bei allem, was du nicht willst.",
       "3. Klicke auf Hinzufügen."
      ],
      "name": "open-pack"
@@ -8174,14 +8174,14 @@ const guideJson = r'''
      ],
      "lines": [
       "## Einträge aus einer anderen App übernehmen (oldbrainfix://guide/sharing-and-sync#eintraege-aus-einer-anderen-app-uebernehmen)",
-      "Mach Notizen aus den Einträgen, die eine andere App in eine AXT-Datei geschrieben hat.",
+      "Manche anderen Apps können ihre Einträge, etwa Termine, Aufgaben oder Kontakte, als AXT-Datei speichern. AXT ist ein offenes Dateiformat für den Austausch solcher Einträge. Was du annimmst, wird in Old Brain Fix zu Notizen. Aus einem Termin wird zum Beispiel eine Notiz, die dich zum Beginn des Termins erinnert. Auch eine Aufgabe wird eine Notiz, und ein Kontakt kommt zu deinen Menschen.",
       "Handy:",
       "1. Tippe die AXT-Datei im Messenger oder in der Dateiverwaltung an.",
-      "2. Hake ab, was du nicht willst.",
+      "2. Entferne den Haken bei allem, was du nicht willst.",
       "3. Tippe auf Annehmen.",
       "Desktop:",
-      "1. Klicke auf Datei ▸ Öffnen ▸ AXT-Datei …, oder zieh die Datei auf das Fenster.",
-      "2. Hake ab, was du nicht willst.",
+      "1. Klicke auf Datei ▸ Öffnen ▸ AXT-Datei …, oder zieh die Datei ins Fenster.",
+      "2. Entferne den Haken bei allem, was du nicht willst.",
       "3. Klicke auf Annehmen."
      ],
      "name": "axt-accept"
@@ -8198,7 +8198,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Einträge mit einer App im selben WLAN austauschen (oldbrainfix://guide/sharing-and-sync#eintraege-mit-einer-app-in-der-naehe-austauschen)",
-      "Übernimm Einträge von einer anderen App oder sende ihr Notizen, ohne Datei dazwischen.",
+      "Eine andere App, die das offene Austauschformat AXT unterstützt, kann ihre Einträge direkt an Old Brain Fix senden. Beide Apps müssen im selben WLAN sein. Old Brain Fix zeigt einen QR-Code, und die andere App scannt ihn. Umgekehrt schickst du Notizen mit An eine App in der Nähe senden… an die andere App. Das steht neben Als AXT-Datei exportieren….",
       "Handy:",
       "1. Tippe auf der Startseite auf Importe.",
       "2. Tippe auf Von einer App in der Nähe übernehmen.",
@@ -8239,7 +8239,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Mit einem anderen deiner Geräte abgleichen (oldbrainfix://guide/sharing-and-sync#koppeln)",
-      "Kopple deine eigenen Geräte einmal. Von da an haben sie dieselben Notizen.",
+      "Kopple deine eigenen Geräte einmal, während beide im selben WLAN sind. Von da an haben sie dieselben Notizen, Bereiche und Routinen. Ein Gerät zeigt einen Code, das andere scannt ihn. Notizen, die vorher schon auf einem der Geräte waren, sind danach auf beiden.",
       "Handy:",
       "1. Tippe oben auf der Startseite auf Profil, dein Bild.",
       "2. Tippe auf Mit einem anderen Gerät synchronisieren.",
@@ -8247,7 +8247,7 @@ const guideJson = r'''
       "4. Tippe auf dem anderen Gerät auf Beitreten lassen.",
       "Desktop:",
       "1. Klicke auf Synchronisieren ▸ Gerät koppeln.",
-      "2. Scanne den gezeigten Code unter „Synchronisieren“ auf dem Handy.",
+      "2. Scanne ihn am Handy unter Mit einem anderen Gerät synchronisieren.",
       "3. Klicke auf Vertrauen, wenn der Computer nach dem Handy fragt."
      ],
      "name": "pairing"
@@ -8268,7 +8268,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Eines deiner Geräte jetzt abgleichen (oldbrainfix://guide/sharing-and-sync#jetzt-synchronisieren)",
-      "Sieh, welches gekoppelte Gerät im Netz ist, und gleiche sofort mit ihm ab.",
+      "Sieh nach, welches deiner gekoppelten Geräte gerade erreichbar ist, und gleiche sofort mit ihm ab. Gekoppelt ist ein Gerät, das du einmal mit diesem verbunden hast; siehe „Mit einem anderen deiner Geräte abgleichen“. Wird ein Gerät nicht gefunden, ist dort die App zu, es ist aus oder nicht im WLAN.",
       "Handy:",
       "1. Tippe oben auf der Startseite auf Profil, dein Bild.",
       "2. Tippe auf Mit einem anderen Gerät synchronisieren.",
@@ -8296,7 +8296,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Über einen geteilten Ordner abgleichen (oldbrainfix://guide/sharing-and-sync#ueber-einen-geteilten-ordner-abgleichen)",
-      "Gleiche deine Geräte ab, wo immer sie sind, über einen Ordner, den Syncthing oder Nextcloud trägt.",
+      "Gleiche deine eigenen Geräte ab, egal wo sie sind, über einen Ordner, den beide erreichen. Eine eigene App wie Syncthing oder Nextcloud muss diesen Ordner schon auf beiden Geräten gleich halten. Alles, was Old Brain Fix dort ablegt, ist verschlüsselt. Die Geräte müssen vorher gekoppelt sein; siehe „Mit einem anderen deiner Geräte abgleichen“. Wie du so einen Ordner einrichtest, steht auf der Seite Mit Familie und Freunden abgleichen.",
       "Handy:",
       "1. Tippe oben auf der Startseite auf Profil, dein Bild.",
       "2. Tippe auf Mit einem anderen Gerät synchronisieren.",
@@ -8321,7 +8321,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Mit einer Datei abgleichen (oldbrainfix://guide/sharing-and-sync#mit-einer-datei-abgleichen)",
-      "Bring das Neue als eine Datei zu einem anderen Gerät, über einen Messenger oder per E-Mail.",
+      "Ohne gemeinsames WLAN oder geteilten Ordner schickst du deine Änderungen als eine Datei an ein anderes Gerät. Die App nennt diese Datei ein Bündel. Sie ist verschlüsselt; nur ein Gerät, das mit diesem gekoppelt ist, kann sie lesen. Wie du koppelst, steht unter „Mit einem anderen deiner Geräte abgleichen“. Alles packt alle deine Notizen hinein, für ein Gerät, das noch nichts hat.",
       "Handy:",
       "1. Tippe auf deiner Profilseite auf Mit einem anderen Gerät synchronisieren.",
       "2. Wähle unter Für das Gerät oder Alles.",
@@ -8348,7 +8348,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Deine Änderungen an jemanden schicken, mit dem du teilst (oldbrainfix://guide/sharing-and-sync#deine-aenderungen-an-eine-person-schicken)",
-      "Bring jemanden auf den neuesten Stand, wenn deine Änderungen als Dateien zu ihm reisen.",
+      "Hast du beim Teilen eines Bereichs Dateien über einen Messenger gewählt, kommen deine Änderungen beim anderen nur als Dateien an. Bei ihm kommt nichts an, bis du es schickst. Änderungen an {name} schicken macht eine Datei mit allem Neuen. Der andere öffnet sie mit Old Brain Fix, dann sind die Änderungen bei ihm.",
       "Handy:",
       "1. Tippe den Änderungs-Stupser an, oder den Menschen unter „Menschen“.",
       "2. Tippe auf Änderungen an {name} schicken.",
@@ -8378,9 +8378,9 @@ const guideJson = r'''
      ],
      "lines": [
       "## Einen Konflikt lösen (oldbrainfix://guide/sharing-and-sync#einen-konflikt-loesen)",
-      "Wähle, welche Fassung bleibt, wenn zwei Geräte vor dem Abgleich dasselbe geändert haben.",
+      "Ein Konflikt entsteht, wenn zwei Geräte dasselbe geändert haben, bevor sie sich abgeglichen haben. Bis du entscheidest, zeigt jedes Gerät die neuere Fassung. Die Fassung, die du wählst, gilt danach auf jedem Gerät; die andere wird nicht mehr gezeigt. Der Text, den du nicht gewählt hast, bleibt im Verlauf der Notiz erhalten.",
       "Handy:",
-      "1. Tippe nach einem Abgleich die Meldung oben an.",
+      "1. Tippe nach einem Abgleich oben auf die Meldung.",
       "2. Tippe die Fassung an, die bleibt.",
       "Desktop:",
       "1. Klicke in der Meldung oben auf Prüfen.",
@@ -8412,10 +8412,10 @@ const guideJson = r'''
      ],
      "lines": [
       "## Eine KI an deinen Notizen arbeiten lassen (oldbrainfix://guide/sharing-and-sync#die-ki-aufgabe)",
-      "Lass ein KI-Modell deiner Wahl eine Aufgabe an deinen Notizen erledigen, etwa Tippfehler beheben.",
+      "Lass ein KI-Modell eine Aufgabe an deinen Notizen erledigen, etwa Tippfehler beheben. Es wird nichts gespeichert, bevor du die Änderungen angesehen und angenommen hast. Auf dem Handy erledigt „Fragen“ die Aufgabe mit dem KI-Dienst, den du dafür eingerichtet hast. Wie du ihn einrichtest, steht unter „Zu deinen Notizen fragen“ auf der Seite Die Desktop-App. Am Computer verbindest du dein eigenes KI-Programm, den KI-Client, mit dem KI-Port.",
       "Handy:",
       "1. Tippe auf der Startseite auf Fragen.",
-      "2. Schalte die Plakette der Änderungen über dem Fragefeld ein.",
+      "2. Schalte Änderungen über dem Fragefeld ein.",
       "3. Bitte um eine Änderung, etwa „Sortiere das Neue ein“.",
       "4. Tippe auf Prüfen, dann Annehmen oder Ablehnen.",
       "Desktop:",

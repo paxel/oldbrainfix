@@ -395,10 +395,10 @@ Der Hinweis, dass Menschen, mit denen du teilst, deine neuesten Änderungen noch
 _Avoid_: Erinnerung (das ist etwas anderes), Abgleich-Erinnerung
 
 **Verwalter** [Manager]:
-Ein Mensch, der in einer Notizgruppe, die er mit anderen teilt, alles darf. Eine Person, die in einem geteilten Bereich alles darf.
+Jemand, der in einer geteilten Notizgruppe alles darf. Eine Person, die in einem geteilten Bereich alles darf.
 
 **Mitglied** [Member]:
-Ein Mensch in einer Notizgruppe, die mit anderen geteilt wird, der Notizen hinzufügen und Dinge abhaken darf, aber nicht alles ändern. Eine Person in einem geteilten Bereich, die Notizen hinzufügen und ergänzen, Fälligkeiten und Frösche abhaken, Zeilen jeder Checkliste und Einkaufsliste hinzufügen und abhaken und den Zustand jedes Statuskästchens ändern darf, aber keine Routinen, Erinnerungen, Frösche, Notizen anderer oder die Zeilen ihrer Checklisten und Einkaufslisten ändern.
+Jemand, der in einer geteilten Notizgruppe Notizen hinzufügen und Dinge abhaken darf, aber nicht alles ändern. Eine Person in einem geteilten Bereich, die Notizen hinzufügen und ergänzen, Fälligkeiten und Frösche abhaken, Zeilen jeder Checkliste und Einkaufsliste hinzufügen und abhaken und den Zustand jedes Statuskästchens ändern darf, aber keine Routinen, Erinnerungen, Frösche, Notizen anderer oder die Zeilen ihrer Checklisten und Einkaufslisten ändern.
 _Avoid_: Gast, Betrachter
 
 **Gesendete Notiz** [Sent Item]:
