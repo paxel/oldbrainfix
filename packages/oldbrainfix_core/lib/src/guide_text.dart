@@ -4546,7 +4546,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Capture with the hotkey (oldbrainfix://guide/desktop-app#capture-with-the-hotkey)",
-      "Keep a thought from anywhere on the computer, without opening the window. Old Brain Fix must be running for this; its window may stay closed. On the phone, the buttons 10 min, 30 min and 1 h save the thought in Unsorted. After that time the app reminds you to file it.",
+      "Keep a thought from anywhere on the computer, without opening the window. Old Brain Fix must be running for this; its window may stay closed. On the phone, the buttons 10 min, 30 min and 1 h save the thought. It waits in Unsorted, the place for Notes not filed yet. After that time the app reminds you to file it.",
       "Phone:",
       "1. Long-press the Old Brain Fix icon.",
       "2. Tap Text.",
@@ -5304,8 +5304,8 @@ const guideJson = r'''
       "3. Tippe auf Weiter, beim letzten Fertig.",
       "Desktop:",
       "1. Klicke auf Bearbeiten ▸ Einstellungen …, dann Aussehen.",
-      "2. Lass Benachrichtigungen auf diesem Computer angehakt.",
-      "3. Lass Beim Anmelden starten angehakt.",
+      "2. Lass das Häkchen bei Benachrichtigungen auf diesem Computer gesetzt.",
+      "3. Lass das Häkchen bei Beim Anmelden starten gesetzt.",
       "4. Geh zurück und lade unter Erfassen ein Sprachmodell herunter."
      ],
      "name": "set-up"
@@ -8771,7 +8771,7 @@ const guideJson = r'''
       "Desktop:",
       "1. Klicke auf Synchronisieren ▸ Sicherungen ….",
       "2. Klicke auf Ordner wählen und wähle einen Ordner.",
-      "3. Lass Jede Woche sichern angehakt."
+      "3. Lass das Häkchen bei Jede Woche sichern gesetzt."
      ],
      "name": "folder"
     },
@@ -9323,7 +9323,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Im Notiz-Dialog arbeiten (oldbrainfix://guide/desktop-app#im-notiz-dialog-arbeiten)",
-      "Lies und ändere eine Notiz in einem Dialog über der Liste. Die Plaketten unter Diese Notiz sind kleine Schilder. Eins zeigt die Art der Notiz, eins den Bereich oder das Thema, in dem sie liegt, eins ihre Wichtigkeit. Tippe oder klicke auf eine Plakette, um ihre Einstellung zu ändern.",
+      "Lies und ändere eine Notiz in einem Dialog über der Liste. Die Plaketten unter Diese Notiz sind kleine Schilder. Eins zeigt die Art der Notiz, eins den Ort, an dem sie liegt, eins ihre Wichtigkeit. Der Ort ist ein Bereich, ein Thema oder Unsortiert, wenn die Notiz noch nicht einsortiert ist. Tippe oder klicke auf eine Plakette, um ihre Einstellung zu ändern.",
       "Handy:",
       "1. Halte eine Karte gedrückt, um sie zu öffnen.",
       "2. Tippe in den Text.",
@@ -9575,7 +9575,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Mit dem Tastenkürzel erfassen (oldbrainfix://guide/desktop-app#mit-dem-tastenkuerzel-erfassen)",
-      "Halte einen Gedanken fest, egal wo du am Computer gerade bist, ohne das Fenster zu öffnen. Dafür muss Old Brain Fix laufen; es reicht, wenn es im Infobereich läuft. Am Handy speichern die Knöpfe 10 Min., 30 Min. und 1 Std. den Gedanken. Die App erinnert dich nach dieser Zeit ans Einsortieren.",
+      "Halte einen Gedanken fest, egal wo du am Computer gerade bist, ohne das Fenster zu öffnen. Dafür muss Old Brain Fix laufen; es reicht, wenn es im Infobereich läuft. Am Handy speichern die Knöpfe 10 Min., 30 Min. und 1 Std. den Gedanken. Er wartet in Unsortiert, dem Ort für Notizen, die noch nicht einsortiert sind. Die App erinnert dich nach dieser Zeit ans Einsortieren.",
       "Handy:",
       "1. Halte das Symbol von Old Brain Fix gedrückt.",
       "2. Tippe auf Text.",
