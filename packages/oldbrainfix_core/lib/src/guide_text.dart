@@ -3697,7 +3697,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Set up Backups (oldbrainfix://guide/backups-locks-and-privacy#set-up-backups)",
-      "Choose a passphrase and keep the Recovery Sheet, so your Backups can be opened later.",
+      "Choose a passphrase, a long password you make up, and keep the Recovery Sheet. Either one opens your Backups later. If you lose both, nobody can open them.",
       "Phone:",
       "1. Tap Profile, your picture at the top of the Dashboard.",
       "2. Tap Back up this Device.",
@@ -3733,7 +3733,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Back up every week (oldbrainfix://guide/backups-locks-and-privacy#back-up-every-week)",
-      "Let the app write a Backup into a folder you choose, once a week.",
+      "Let the app write a Backup into a folder you choose, once a week. Set up Backups first. On the phone that is under Back up this Device, on the desktop under Sync ▸ Backups…. There you choose a passphrase and confirm with Set up Backups. It protects every Backup.",
       "Phone:",
       "1. Tap Profile, your picture at the top of the Dashboard.",
       "2. Tap Back up this Device.",
@@ -3767,7 +3767,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Leave your Notes to someone you trust (oldbrainfix://guide/backups-locks-and-privacy#name-a-legacy-contact)",
-      "Name a person's Device as your Legacy Contact, so they can open your Backups once you are gone.",
+      "Name a person's Device as your Legacy Contact, so they can open your Backups once you are gone. They need the app on their Device and the Legacy Sheet you give them, not your passphrase. Only the Devices of people you share an Area with can be named.",
       "Phone:",
       "1. Tap Profile, your picture at the top of the Dashboard.",
       "2. Tap Back up this Device.",
@@ -3797,7 +3797,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Open the Notes someone left you (oldbrainfix://guide/backups-locks-and-privacy#open-a-legacy)",
-      "Open the Backup of a person who named you their Legacy Contact.",
+      "Open the Backup of a person who named you their Legacy Contact. You need the Legacy Sheet they gave you: its key opens the Backup on your Device.",
       "Phone:",
       "1. Tap Profile, your picture at the top of the Dashboard.",
       "2. Tap Back up this Device.",
@@ -3825,7 +3825,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Lock the app with a PIN (oldbrainfix://guide/backups-locks-and-privacy#lock-the-app-with-a-pin)",
-      "Make the phone ask for a PIN before it shows your Notes.",
+      "Make the phone ask for a PIN before it shows your Notes. Lock again after sets how long you may leave the app before it locks again. The desktop app has no App Lock.",
       "Phone:",
       "1. On the Dashboard, tap Settings ▸ Privacy.",
       "2. Switch on App Lock.",
@@ -3856,7 +3856,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Hide an Area behind the PIN (oldbrainfix://guide/backups-locks-and-privacy#hide-an-area-behind-the-pin)",
-      "Keep one Area and its Notes hidden on the phone until you unlock it.",
+      "Keep one Area and its Notes hidden on the phone until you unlock it. If you have no PIN yet, the app asks for one. Masked shows its alarms with the time only, not what they are; In full shows them as usual. The desktop app has no Area Locks.",
       "Phone:",
       "1. On the Dashboard, tap Settings ▸ Privacy.",
       "2. Tap Area Locks.",
@@ -3917,7 +3917,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Keep a password (oldbrainfix://guide/backups-locks-and-privacy#keep-a-password)",
-      "Keep a password with its web address, username and one-time code. The password stays covered until you show it.",
+      "Keep a password with its web address, username and one-time code. The one-time code is the 6 or 8 digits many sites ask for after the password. The site shows a QR code for it when you switch that on there. The password stays covered until you show it.",
       "Phone:",
       "1. Write a Note with a user: line and a pass: line.",
       "2. Long-press the Note's card.",
@@ -3946,7 +3946,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Turn a Note's lines into a Login (oldbrainfix://guide/backups-locks-and-privacy#make-a-login-from-a-notes-lines)",
-      "Pick the web address, username and password of a Login from the lines of a Note.",
+      "Pick the web address, username and password of a Login from the lines of a Note. The Note itself becomes the Login. The lines you picked move into its fields; the rest of its text stays.",
       "Phone:",
       "1. Long-press the Note's card.",
       "2. Tap This Note ▸ Make a Login….",
@@ -4004,11 +4004,11 @@ const guideJson = r'''
      ],
      "lines": [
       "## Block a person (oldbrainfix://guide/backups-locks-and-privacy#block-a-person)",
-      "Keep everything a person writes off your Devices.",
+      "Keep everything a person writes off your Devices. What they wrote before is deleted from your Devices, and the person is not told. Unblock on their Profile ends it.",
       "Phone:",
       "1. Tap Profile, your picture at the top of the Dashboard.",
       "2. Under People, tap the person.",
-      "3. Tap Block on the bar.",
+      "3. Tap Block on the bar at the top.",
       "4. Tap Block in the dialog.",
       "Desktop:",
       "1. Click Sync ▸ People, then the person.",
@@ -4030,7 +4030,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## See what the app keeps where (oldbrainfix://guide/backups-locks-and-privacy#see-what-the-app-keeps-where)",
-      "Find out which Devices hold your Notes and settings, and what leaves them.",
+      "Find out which Devices hold your Notes and settings, and what leaves them. Syncing means copying to your other Devices. The app has no server and no account.",
       "Phone:",
       "1. On the Dashboard, tap Settings.",
       "2. Read the line under the search field: it says what syncs.",
@@ -4063,23 +4063,23 @@ const guideJson = r'''
      ],
      "lines": [
       "## Send feedback (oldbrainfix://guide/backups-locks-and-privacy#send-feedback)",
-      "Tell the developer what happened or what could be better. You see everything before it is sent.",
+      "Tell the developer what happened or what could be better. You see everything before it is sent. Nothing is sent until you send it yourself from the app that opens. At first the app version, the system, the device and where the app was installed from are ticked. You can untick each of them. Mail opens your mail app with the text addressed to the developer. On the phone, Share… hands the text to another app you pick.",
       "Phone:",
       "1. On the Dashboard, tap Settings ▸ Help.",
       "2. Tap Send feedback.",
-      "3. Write what happened, and tick what goes along.",
+      "3. Write what happened, and tick what is sent along.",
       "4. Read the preview, then tap Mail or Share….",
       "Desktop:",
       "1. Click Edit ▸ Settings…, then Help.",
       "2. Click Send feedback.",
-      "3. Write what happened, and tick what goes along.",
+      "3. Write what happened, and tick what is sent along.",
       "4. Read the preview, then click Mail or Save as file…."
      ],
      "name": "feedback"
     }
    ],
    "intro": [
-    "A Backup is an encrypted file of everything on one of your Devices. Your passphrase opens it, and so does the recovery key on the Recovery Sheet. On the phone, the App Lock and the Area Locks keep other people out of your Notes. This page also shows how to keep passwords, hide Notes from the AI, block a person and send feedback.",
+    "A Backup is an encrypted file of everything on one of your Devices. Your passphrase, a long password, opens it, and so does the recovery key on the Recovery Sheet. On the phone, the App Lock and the Area Locks keep other people out of your Notes. This page also shows how to keep passwords, hide Notes from the AI, block a person and send feedback.",
     "On the desktop, all Backups are in one dialog: Sync ▸ Backups…. The desktop locks neither the app nor an Area. To block a person, open their Profile: Block is at its end."
    ],
    "page": "backups-locks-and-privacy",
@@ -8725,16 +8725,16 @@ const guideJson = r'''
      ],
      "lines": [
       "## Sicherungen einrichten (oldbrainfix://guide/backups-locks-and-privacy#sicherungen-einrichten)",
-      "Wähle eine Passphrase und bewahre das Wiederherstellungsblatt auf, damit sich deine Sicherungen später öffnen lassen.",
+      "Wähle eine Passphrase, ein langes Passwort, das du dir ausdenkst, und bewahre das Wiederherstellungsblatt auf. Mit einem von beiden öffnest du später deine Sicherungen. Hast du beides nicht mehr, kann sie niemand öffnen.",
       "Handy:",
       "1. Tippe oben auf der Startseite auf Profil, dein Bild.",
       "2. Tippe auf Dieses Gerät sichern.",
-      "3. Tippe dieselbe Passphrase in beide Felder ein.",
+      "3. Gib dieselbe Passphrase in beide Felder ein.",
       "4. Tippe auf Sicherungen einrichten.",
       "5. Tippe auf Drucken oder speichern und bewahre das Blatt sicher auf.",
       "Desktop:",
       "1. Klicke auf Synchronisieren ▸ Sicherungen ….",
-      "2. Tippe dieselbe Passphrase in beide Felder ein.",
+      "2. Gib dieselbe Passphrase in beide Felder ein.",
       "3. Klicke auf Sicherungen einrichten.",
       "4. Wähle, wo das Wiederherstellungsblatt gespeichert wird.",
       "5. Drucke das Blatt und bewahre es sicher auf."
@@ -8761,7 +8761,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Jede Woche sichern (oldbrainfix://guide/backups-locks-and-privacy#jede-woche-sichern)",
-      "Lass die App einmal pro Woche eine Sicherung in einen Ordner deiner Wahl schreiben.",
+      "Lass die App einmal pro Woche eine Sicherung in einen Ordner deiner Wahl schreiben. Richte vorher die Sicherungen ein. Auf dem Handy geht das unter Dieses Gerät sichern, am Desktop unter Synchronisieren ▸ Sicherungen …. Dort wählst du eine Passphrase und bestätigst mit Sicherungen einrichten. Sie schützt jede Sicherung.",
       "Handy:",
       "1. Tippe oben auf der Startseite auf Profil, dein Bild.",
       "2. Tippe auf Dieses Gerät sichern.",
@@ -8795,7 +8795,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Deine Notizen jemandem hinterlassen, dem du vertraust (oldbrainfix://guide/backups-locks-and-privacy#einen-nachlasskontakt-benennen)",
-      "Benenne das Gerät von jemandem, dem du vertraust, als deinen Nachlasskontakt. So lassen sich deine Sicherungen öffnen, wenn du nicht mehr da bist.",
+      "Trage das Gerät von jemandem, dem du vertraust, als deinen Nachlasskontakt ein. So lassen sich deine Sicherungen öffnen, wenn du nicht mehr da bist. Dafür braucht er die App auf seinem Gerät und dein Nachlassblatt, nicht deine Passphrase. Eintragen kannst du nur Geräte von Leuten, mit denen du einen Bereich teilst.",
       "Handy:",
       "1. Tippe oben auf der Startseite auf Profil, dein Bild.",
       "2. Tippe auf Dieses Gerät sichern.",
@@ -8825,17 +8825,17 @@ const guideJson = r'''
      ],
      "lines": [
       "## Die Notizen öffnen, die dir jemand hinterlassen hat (oldbrainfix://guide/backups-locks-and-privacy#einen-nachlass-oeffnen)",
-      "Öffne die Sicherung von jemandem, der dich als Nachlasskontakt benannt hat.",
+      "Öffne die Sicherung von jemandem, der dich als Nachlasskontakt eingetragen hat. Du brauchst das Nachlassblatt, das du bekommen hast: Sein Schlüssel öffnet die Sicherung auf deinem Gerät.",
       "Handy:",
       "1. Tippe oben auf der Startseite auf Profil, dein Bild.",
       "2. Tippe auf Dieses Gerät sichern.",
       "3. Tippe auf Nachlasskontakte zeigen.",
       "4. Tippe unter Nachlässe, die du verwahrst, auf Öffnen.",
-      "5. Tippe den Nachlassschlüssel ein, oder tippe auf Nachlassblatt scannen.",
+      "5. Gib den Nachlassschlüssel ein oder tippe auf Nachlassblatt scannen.",
       "Desktop:",
       "1. Klicke auf Synchronisieren ▸ Sicherungen ….",
       "2. Klicke unter Nachlässe, die du verwahrst, auf Öffnen ….",
-      "3. Tippe den Schlüssel vom Nachlassblatt ein und klicke auf Öffnen.",
+      "3. Gib den Schlüssel vom Nachlassblatt ein und klicke auf Öffnen.",
       "4. Wähle einen Bereich und klicke auf „…“ in meine Notizen übernehmen."
      ],
      "name": "open-legacy"
@@ -8853,11 +8853,11 @@ const guideJson = r'''
      ],
      "lines": [
       "## Die App mit einer PIN sperren (oldbrainfix://guide/backups-locks-and-privacy#die-app-mit-einer-pin-sperren)",
-      "Lass das Handy nach einer PIN fragen, bevor es deine Notizen zeigt.",
+      "Lass das Handy nach einer PIN fragen, bevor es deine Notizen zeigt. Wieder sperren nach legt fest, wie lange du die App verlassen kannst, bevor sie wieder sperrt. Die Desktop-App hat keine App-Sperre.",
       "Handy:",
       "1. Tippe auf der Startseite auf Einstellungen ▸ Privatsphäre.",
       "2. Schalte die App-Sperre ein.",
-      "3. Tippe zweimal eine PIN mit 4 bis 12 Ziffern ein.",
+      "3. Gib zweimal eine PIN mit 4 bis 12 Ziffern ein.",
       "4. Wähle eine Zeit unter Wieder sperren nach.",
       "Desktop:",
       "1. Sperre den Bildschirm des Computers, wenn du ihn verlässt."
@@ -8884,7 +8884,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Einen Bereich hinter der PIN verbergen (oldbrainfix://guide/backups-locks-and-privacy#einen-bereich-hinter-der-pin-verbergen)",
-      "Halte einen Bereich und seine Notizen auf dem Handy verborgen, bis du ihn entsperrst.",
+      "Halte einen Bereich und seine Notizen auf dem Handy verborgen, bis du ihn entsperrst. Hast du noch keine PIN, fragt die App danach. Maskiert zeigt bei seinen Alarmen nur die Uhrzeit, nicht den Inhalt; Vollständig zeigt sie wie sonst. Die Desktop-App hat keine Bereichssperren.",
       "Handy:",
       "1. Tippe auf der Startseite auf Einstellungen ▸ Privatsphäre.",
       "2. Tippe auf Bereichssperren.",
@@ -8945,13 +8945,13 @@ const guideJson = r'''
      ],
      "lines": [
       "## Ein Passwort aufbewahren (oldbrainfix://guide/backups-locks-and-privacy#ein-passwort-aufbewahren)",
-      "Bewahre ein Passwort mit Webadresse, Benutzername und Einmalcode auf. Das Passwort bleibt verdeckt, bis du es zeigst.",
+      "Bewahre ein Passwort mit Webadresse, Benutzername und Einmalcode auf. Der Einmalcode hat 6 oder 8 Ziffern. Viele Webseiten verlangen ihn nach dem Passwort. Die Webseite zeigt dafür einen QR-Code, wenn du das dort einschaltest. Das Passwort bleibt verdeckt, bis du es zeigst.",
       "Handy:",
       "1. Schreib eine Notiz mit user: und pass: am Zeilenanfang.",
       "2. Drücke lange auf die Karte der Notiz.",
       "3. Tippe auf Diese Notiz ▸ Art ▸ Zugang.",
-      "4. Tippe für den Einmalcode QR-Code scannen oder Link einfügen.",
-      "5. Zum Kopieren tippe den Code oder Kopieren unter dem Passwort.",
+      "4. Tippe für den Einmalcode auf QR-Code scannen oder Link einfügen.",
+      "5. Zum Kopieren tippe auf den Code oder auf Kopieren unter dem Passwort.",
       "Desktop:",
       "1. Schreib eine Notiz mit user: und pass: am Zeilenanfang.",
       "2. Doppelklicke die Karte der Notiz.",
@@ -8974,16 +8974,16 @@ const guideJson = r'''
      ],
      "lines": [
       "## Aus dem Text einer Notiz einen Zugang machen (oldbrainfix://guide/backups-locks-and-privacy#einen-zugang-aus-den-zeilen-einer-notiz-anlegen)",
-      "Wähle Webadresse, Benutzername und Passwort eines Zugangs aus dem Text einer Notiz.",
+      "Wähle Webadresse, Benutzername und Passwort eines Zugangs aus dem Text einer Notiz. Die Liste in jedem Feld zeigt, was in der Notiz steht. Es entsteht keine zweite Notiz: Die Notiz selbst wird zum Zugang. Was du gewählt hast, kommt in die passenden Felder; der übrige Text der Notiz bleibt.",
       "Handy:",
       "1. Drücke lange auf die Karte der Notiz.",
       "2. Tippe auf Diese Notiz ▸ Zugang anlegen….",
-      "3. Tippe in ein Feld und wähle aus der Liste, oder tippe.",
+      "3. Tippe in ein Feld und wähle aus der Liste oder schreibe selbst.",
       "4. Tippe auf Anlegen.",
       "Desktop:",
       "1. Doppelklicke die Karte der Notiz.",
       "2. Klicke auf Diese Notiz ▸ Zugang anlegen….",
-      "3. Klicke ▾ neben einem Feld und wähle aus der Liste, oder tippe.",
+      "3. Klicke neben einem Feld auf ▾ und wähle aus, oder schreibe selbst.",
       "4. Klicke auf Anlegen."
      ],
      "name": "make-login"
@@ -9032,11 +9032,11 @@ const guideJson = r'''
      ],
      "lines": [
       "## Eine Person blockieren (oldbrainfix://guide/backups-locks-and-privacy#eine-person-blockieren)",
-      "Halte alles, was jemand schreibt, von deinen Geräten fern.",
+      "Sorge dafür, dass nichts mehr von jemandem auf deine Geräte kommt. Die Blockierung gilt auf allen deinen Geräten. Was schon geschrieben wurde, wird dort gelöscht; der andere erfährt davon nichts. Blockierung aufheben im Profil macht das rückgängig.",
       "Handy:",
       "1. Tippe oben auf der Startseite auf Profil, dein Bild.",
       "2. Tippe unter Menschen auf das Profil.",
-      "3. Tippe in der Leiste auf Blockieren.",
+      "3. Tippe in der Leiste oben auf Blockieren.",
       "4. Tippe im Dialog auf Blockieren.",
       "Desktop:",
       "1. Klicke auf Synchronisieren ▸ Menschen, dann das Profil.",
@@ -9058,11 +9058,11 @@ const guideJson = r'''
      ],
      "lines": [
       "## Nachsehen, was die App wo aufbewahrt (oldbrainfix://guide/backups-locks-and-privacy#nachsehen-was-die-app-wo-aufbewahrt)",
-      "Finde heraus, welche Geräte deine Notizen und Einstellungen haben und was sie verlässt.",
+      "Finde heraus, auf welchen Geräten deine Notizen und Einstellungen liegen und was davon nach außen geht. Synchronisieren heißt: auf deine anderen Geräte kopieren. Die App hat keinen Server, und du meldest dich nirgends an.",
       "Handy:",
       "1. Tippe auf der Startseite auf Einstellungen.",
       "2. Lies unter dem Suchfeld, was synchronisiert wird.",
-      "3. Tippe den Pfeil zurück, dann Über Old Brain Fix.",
+      "3. Tippe auf den Zurück-Pfeil, dann auf Über Old Brain Fix.",
       "4. Tippe auf Datenschutzerklärung.",
       "Desktop:",
       "1. Klicke auf Bearbeiten ▸ Einstellungen … und lies, was unter dem Suchfeld steht.",
@@ -9091,23 +9091,23 @@ const guideJson = r'''
      ],
      "lines": [
       "## Feedback senden (oldbrainfix://guide/backups-locks-and-privacy#feedback-senden)",
-      "Sag dem Entwickler, was passiert ist oder was besser sein könnte. Du siehst alles, bevor es gesendet wird.",
+      "Sag dem Entwickler, was passiert ist oder was besser sein könnte. Du siehst alles, bevor es gesendet wird. Gesendet wird erst, wenn du es in der geöffneten App selbst abschickst. Angehakt sind schon App-Version, System, Gerät und woher du die App installiert hast. Jeden Haken kannst du wieder entfernen. Mail öffnet dein Mailprogramm mit dem Text an den Entwickler. Auf dem Handy gibt Teilen … den Text an eine andere App weiter, die du wählst.",
       "Handy:",
       "1. Tippe auf der Startseite auf Einstellungen ▸ Hilfe.",
       "2. Tippe auf Feedback senden.",
-      "3. Schreib, was passiert ist, und hake an, was mitgeht.",
+      "3. Schreib, was passiert ist, und setze Häkchen bei allem, was mitgeschickt wird.",
       "4. Lies die Vorschau, dann tippe auf Mail oder Teilen ….",
       "Desktop:",
       "1. Klicke auf Bearbeiten ▸ Einstellungen …, dann Hilfe.",
       "2. Klicke auf Feedback senden.",
-      "3. Schreib, was passiert ist, und hake an, was mitgeht.",
+      "3. Schreib, was passiert ist, und setze Häkchen bei allem, was mitgeschickt wird.",
       "4. Lies die Vorschau, dann klicke auf Mail oder Als Datei speichern …."
      ],
      "name": "feedback"
     }
    ],
    "intro": [
-    "Eine Sicherung ist eine verschlüsselte Datei mit allem, was auf einem deiner Geräte ist. Deine Passphrase öffnet sie, und ebenso der Wiederherstellungsschlüssel auf dem Wiederherstellungsblatt. Auf dem Handy halten die App-Sperre und die Bereichssperren andere von deinen Notizen fern. Diese Seite zeigt auch, wie du Passwörter aufbewahrst, Notizen vor der KI verbirgst, jemanden blockierst und Feedback sendest.",
+    "Eine Sicherung ist eine verschlüsselte Datei mit allem, was auf einem deiner Geräte ist. Deine Passphrase, ein langes Passwort, öffnet sie, und ebenso der Wiederherstellungsschlüssel auf dem Wiederherstellungsblatt. Auf dem Handy halten die App-Sperre und die Bereichssperren andere von deinen Notizen fern. Diese Seite zeigt auch, wie du Passwörter aufbewahrst, Notizen vor der KI verbirgst, jemanden blockierst und Feedback sendest.",
     "Auf dem Desktop liegen alle Sicherungen in einem Dialog: Synchronisieren ▸ Sicherungen …. Der Desktop sperrt weder die App noch einen Bereich. Um jemanden zu blockieren, öffne sein Profil: Blockieren steht an dessen Ende."
    ],
    "page": "backups-locks-and-privacy",
