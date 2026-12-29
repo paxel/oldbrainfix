@@ -2,10 +2,12 @@
 <p class="lede">
   Old Brain Fix has no sync over the internet of its own. When your
   <a href="../reference/glossary.html#device">Devices</a> are far apart, they sync through a shared
-  folder: a folder that another app keeps the same on each of them. Syncthing does this from device
-  to device, without a cloud. Autosync does it through a cloud you already use, such as Google Drive,
-  Dropbox or OneDrive. The same folder also carries a
-  <a href="../reference/glossary.html#shared-area">Shared Area</a> to your family. Everything Old
+  folder: a folder that another app keeps the same on each of them. Syncthing, a free app, does this from
+  device to device, without a cloud. Autosync, another app, does it through a cloud you already use,
+  such as Google Drive, Dropbox or OneDrive. The same folder also carries a
+  <a href="../reference/glossary.html#shared-area">Shared Area</a>, a group of
+  <a href="../reference/glossary.html#note">Notes</a> you share, to
+  your family. Everything Old
   Brain Fix writes into the folder is encrypted.
 </p>
 <p>
@@ -15,24 +17,24 @@
 
 <guide-box name="syncthing-own">
 <h2 id="sync-your-own-devices-with-syncthing">Keep your phone and computer in sync with Syncthing</h2>
-<p>Keep your phone and your computer the same wherever they are, without a cloud.</p>
+<p>Keep your phone and your computer the same wherever they are, without a cloud. Syncthing, a free app, copies one folder between them; on Android the app is Syncthing-Fork.</p>
 <box-tab device="phone" alt="Sync scrolled to Shared folder with Choose folder, and Sync bundle below">
 <li>Install Syncthing-Fork from F-Droid or Google Play.</li>
 <li>In Syncthing-Fork, add a folder and share it with your computer.</li>
-<li>Tap <strong>Profile</strong>, your picture at the top of the <a href="../reference/glossary.html#dashboard">Dashboard</a>.</li>
+<li>In Old Brain Fix, tap <strong>Profile</strong>, your picture on the <a href="../reference/glossary.html#dashboard">Dashboard</a>.</li>
 <li>Tap <strong>Sync with another Device</strong>.</li>
 <li>Tap <strong>Choose folder</strong> and pick the Syncthing folder.</li>
 </box-tab>
 <box-tab device="desktop" alt="The Sync dialog with the shared folder chosen, Sync now, Choose folder and Forget, and the bundles below it">
 <li>Install Syncthing and accept the folder your phone shares.</li>
-<li>Click <strong>Sync ▸ Sync now</strong>.</li>
+<li>In Old Brain Fix, click <strong>Sync ▸ Sync now</strong>.</li>
 <li>Click <strong>Choose folder</strong> and pick the same Syncthing folder.</li>
 </box-tab>
 </guide-box>
 
 <guide-box name="syncthing-family">
 <h2 id="share-an-area-with-your-family-through-syncthing">Share an Area with your family through Syncthing</h2>
-<p>Share one <a href="../reference/glossary.html#area">Area</a> with someone far away through a Syncthing folder you both have.</p>
+<p>Share one <a href="../reference/glossary.html#area">Area</a>, a group of your Notes, with someone far away. Its Notes travel through a folder that Syncthing, a free app, keeps the same between you.</p>
 <box-tab device="phone" alt="How do changes travel with Lena? A shared folder you both reach is picked, over the Share Household page">
 <li>In Syncthing, share your folder with their device.</li>
 <li>Tap ⋮ next to the Area, then <strong>Share with people…</strong>.</li>
@@ -51,17 +53,17 @@
 
 <guide-box name="autosync">
 <h2 id="use-a-cloud-you-already-share-with-autosync">Sync through a cloud you already use, with Autosync</h2>
-<p>Keep the shared folder in a cloud your family already uses, such as Google Drive or Dropbox.</p>
+<p>Sync through a folder in a cloud your family already uses, such as Google Drive or Dropbox. Autosync, a phone app, keeps that folder the same on the phone.</p>
 <box-tab device="phone" alt="Sync scrolled to Shared folder with Choose folder, and Sync bundle below">
 <li>Install Autosync from Google Play.</li>
-<li>In Autosync, pair a folder on the phone with a cloud folder.</li>
-<li>Tap <strong>Profile</strong>, your picture at the top of the Dashboard.</li>
+<li>In Autosync, link a folder on the phone to a cloud folder.</li>
+<li>In Old Brain Fix, tap <strong>Profile</strong>, your picture on the Dashboard.</li>
 <li>Tap <strong>Sync with another Device</strong>.</li>
 <li>Tap <strong>Choose folder</strong> and pick the phone folder Autosync syncs.</li>
 </box-tab>
 <box-tab device="desktop" alt="The Sync dialog with the shared folder chosen, Sync now, Choose folder and Forget, and the bundles below it">
-<li>Install the cloud's desktop app, such as Dropbox or Nextcloud.</li>
-<li>Click <strong>Sync ▸ Sync now</strong>.</li>
+<li>Install the cloud's desktop app, such as Google Drive or Dropbox.</li>
+<li>In Old Brain Fix, click <strong>Sync ▸ Sync now</strong>.</li>
 <li>Click <strong>Choose folder</strong> and pick a folder the cloud app syncs.</li>
 </box-tab>
 </guide-box>
@@ -70,12 +72,12 @@
 <h2 id="why-the-google-drive-app-is-not-enough">Why the Google Drive app on the phone is not enough</h2>
 <p>The phone apps of Google Drive, Dropbox and Nextcloud do not keep a folder in sync both ways.</p>
 <box-tab device="phone" alt="Sync scrolled to Shared folder with Choose folder, and Sync bundle below">
-<li>Use Autosync or Syncthing-Fork instead of the cloud's own app.</li>
-<li>Tap <strong>Choose folder</strong> and pick the folder that app syncs.</li>
+<li>Install Autosync if you use a cloud, Syncthing-Fork if you use none.</li>
+<li>In Old Brain Fix, tap <strong>Choose folder</strong> and pick that app's folder.</li>
 </box-tab>
 <box-tab device="desktop" alt="The Sync dialog with the shared folder chosen, Sync now, Choose folder and Forget, and the bundles below it">
 <li>Install the cloud's desktop app.</li>
-<li>Click <strong>Sync ▸ Sync now</strong>.</li>
+<li>In Old Brain Fix, click <strong>Sync ▸ Sync now</strong>.</li>
 <li>Click <strong>Choose folder</strong> and pick a folder inside its synced folder.</li>
 </box-tab>
 </guide-box>
