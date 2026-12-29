@@ -2661,9 +2661,9 @@ fn read_guide_lists_the_pages_gives_a_pages_outline_and_a_box_in_full() -> TestR
     let outline = read(json!({"page": "getting-started"}), "en")?;
     let text = outline["text"].as_str().ok_or("text")?;
     assert!(text.contains(
-        "## Start new (oldbrainfix://guide/getting-started#start-new)\nBegin with an empty app. It offers the Starter Set, a list of ready-made Areas. Areas are groups for your Notes; you keep the ones you want.\n## Set up this Device from another of yours"
+        "## Start new (oldbrainfix://guide/getting-started#start-new)\nBegin with an empty app. It offers the Starter Set, a list of ready-made Areas. Areas are groups for your Notes; you keep the ones you want. Simple shows the basics, Advanced adds the rest; you can change that later.\n## Set up this Device from another of yours"
     ));
-    assert!(!text.contains("1. Tap New to Old Brain Fix."));
+    assert!(!text.contains("1. Tap New to Old Brain Fix on the first screen."));
     let full = read(json!({"page": "getting-started", "box": "start-new"}), "en")?;
     assert_eq!(full["box"], "start-new");
     assert_eq!(full["title"], "Getting started");
@@ -2673,7 +2673,7 @@ fn read_guide_lists_the_pages_gives_a_pages_outline_and_a_box_in_full() -> TestR
         Some(
             &[
                 "## Start new (oldbrainfix://guide/getting-started#start-new)",
-                "Begin with an empty app. It offers the Starter Set, a list of ready-made Areas. Areas are groups for your Notes; you keep the ones you want.",
+                "Begin with an empty app. It offers the Starter Set, a list of ready-made Areas. Areas are groups for your Notes; you keep the ones you want. Simple shows the basics, Advanced adds the rest; you can change that later.",
                 "Phone:",
             ][..]
         )
