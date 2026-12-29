@@ -1471,7 +1471,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Make a list, Tally, Session or Frog (oldbrainfix://guide/lists-tallies-sessions-frogs#make-a-list-tally-session-or-frog)",
-      "Make a new one right in the Area or Topic it belongs to.",
+      "Make a new one right in the Area or Topic it belongs to. A Checklist is a list you tick off, a Shopping List one whose items come back. A Tally counts what you do, a Session picks Tallies for you, and a Frog is a put-off job.",
       "Phone:",
       "1. Tap Areas on the Dashboard, then an Area.",
       "2. Tap +.",
@@ -1560,7 +1560,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Change what kind of Note it is (oldbrainfix://guide/lists-tallies-sessions-frogs#change-a-notes-kind)",
-      "Turn a Note into another kind, such as a list or a Person, or back into plain text.",
+      "Turn a Note into another kind, such as a list or a Person, or back into plain text. Its text stays; the first line becomes its name.",
       "Phone:",
       "1. Long-press the Note's card.",
       "2. Tap This Note ▸ Kind.",
@@ -1658,7 +1658,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Show a list on today's Agenda (oldbrainfix://guide/lists-tallies-sessions-frogs#show-a-list-on-the-agenda)",
-      "Choose whether a list shows on today's Agenda, and how.",
+      "Choose whether a list shows on today's Agenda, and how. Off hides it. One row with the number of open Lines shows the list as one row. Each open Line on its own row shows every Line you have not checked.",
       "Phone:",
       "1. Long-press the list's card.",
       "2. Tap This Note ▸ Show on the Agenda.",
@@ -1705,7 +1705,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Keep a shopping list that refills itself (oldbrainfix://guide/lists-tallies-sessions-frogs#keep-a-shopping-list)",
-      "Check off what you bought, and it comes back when you need it again.",
+      "Check off what you bought, and it comes back when you need it again. Each Line has a badge at its end, a small label showing its Reappear time.",
       "Phone:",
       "1. Tap a card's ⋮ ▸ This Note ▸ Make it a Shopping List.",
       "2. Tap a Line's box once you bought it.",
@@ -1768,7 +1768,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Count what you do (oldbrainfix://guide/lists-tallies-sessions-frogs#count-what-you-do-with-a-tally)",
-      "Set up a Tally to record how much you did, such as push-ups or pages read.",
+      "Set up a Tally to record how much you did, such as push-ups or pages read. A field is one thing you count. Each field has badges, small labels you tap. One sets the unit, such as min or km, another a target to reach.",
       "Phone:",
       "1. Tap + in an Area, then Tally.",
       "2. Type its Name and the name of a field.",
@@ -1819,7 +1819,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Record what you did (oldbrainfix://guide/lists-tallies-sessions-frogs#record-what-you-did-in-a-tally)",
-      "Add an entry to a Tally and see it in the Tally's chart.",
+      "Add an entry to a Tally and see it in the Tally's chart. A set repeats the fields, such as three rounds of 20 push-ups. A box is a field you only tick.",
       "Phone:",
       "1. Tap Add entry on the Tally's card.",
       "2. Type the values and tick the boxes.",
@@ -1875,12 +1875,12 @@ const guideJson = r'''
      ],
      "lines": [
       "## Let a Session pick what you do each time (oldbrainfix://guide/lists-tallies-sessions-frogs#let-a-session-pick-tallies)",
-      "Let a Session pick a few Tallies each time, such as exercises or rooms to clean.",
+      "Let a Session pick a few Tallies each time, such as exercises or rooms to clean. A Tally counts one thing you do. The Pool is the Tallies the Session may pick from. Its badges are small labels you tap: how many it picks, in which order, and when. Random picks by chance, Rolling takes them in turn, and Least selected takes those with the fewest entries first.",
       "Phone:",
       "1. Tap + in an Area, then Session.",
       "2. Type its Name.",
       "3. Tick the Tallies of its Pool.",
-      "4. Tap the badges to set how many, how and when.",
+      "4. Tap the badges, such as Picks 1 Tally, Rolling and Every day.",
       "5. Tap Save.",
       "Desktop:",
       "1. Click + beside an Area's name, then Session.",
@@ -1913,7 +1913,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Get one put-off job done each day (oldbrainfix://guide/lists-tallies-sessions-frogs#eat-a-frog)",
-      "Turn a put-off job into a Frog, and eat one Frog a day.",
+      "Turn a put-off job into a Frog, and eat one Frog a day. The Agenda offers two open Frogs a day, and eating one is enough. The other stays open for another day.",
       "Phone:",
       "1. Tap the alarm clock on a Note's card, then Frog.",
       "2. Check one Frog under Eat a frog on the Agenda.",
@@ -1949,7 +1949,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Keep an eye on your money (oldbrainfix://guide/lists-tallies-sessions-frogs#keep-an-eye-on-your-money)",
-      "See this month's money and all your Accounts on one page.",
+      "See this month's money and all your Accounts on one page. In is the money that came in, Out what you spent. Left is what remains of In after Out.",
       "Phone:",
       "1. Tap Finances on the Dashboard.",
       "2. Read This month: In, Out and Left.",
@@ -2000,11 +2000,11 @@ const guideJson = r'''
      ],
      "lines": [
       "## Keep a payment card (oldbrainfix://guide/lists-tallies-sessions-frogs#keep-a-payment-card)",
-      "Keep your card in an Account and fill it in without typing it.",
+      "Keep your card in the app and fill it in without typing it. Add card… makes an Account for the card. Its number shows only the last four digits and its security code stays hidden until you tap them. The card stays on your own devices; the app has no server. On an Android phone, a payment form then offers the card as a suggestion; on an iPhone, copy each field.",
       "Phone:",
       "1. Tap Finances ▸ Add card… on the Dashboard.",
       "2. Type the card's number, month, name and code.",
-      "3. In a payment form, pick the card from autofill.",
+      "3. In a payment form, pick the card from the autofill suggestions.",
       "Desktop:",
       "1. Click Finances ▸ Add card… on the Dashboard.",
       "2. Type the card's number, month, name and code.",
@@ -2030,7 +2030,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Sort your spending into categories (oldbrainfix://guide/lists-tallies-sessions-frogs#sort-money-into-categories)",
-      "Keep your own categories, and let each payee fill in its category by itself.",
+      "Keep your own categories. A payee is who you pay or who pays you. Save a transaction with a payee and a category once. The next transaction of that payee gets the category by itself. A removed category stays on its transactions.",
       "Phone:",
       "1. Tap Finances ▸ Categories on the Dashboard.",
       "2. Rename or remove a category.",
@@ -2085,25 +2085,25 @@ const guideJson = r'''
      ],
      "lines": [
       "## Import a bank statement (oldbrainfix://guide/lists-tallies-sessions-frogs#import-a-bank-statement)",
-      "Bring your bank's transactions into an Account instead of typing them.",
+      "Bring your bank's transactions into an Account instead of typing them. Make the Account first with New Account on the Finances page. CAMT and CSV are file formats that banks offer for statements. A transaction that is already there is skipped, so a second import adds nothing twice.",
       "Phone:",
-      "1. Save your bank's statement as a CAMT or CSV file.",
+      "1. Download your statement from your bank as a CAMT or CSV file.",
       "2. Open the Account and tap Import statement.",
       "3. Pick the file.",
-      "4. For a CSV file, pick its columns and tap Import.",
+      "4. Pick a CSV file's Date and Amount columns, then tap Import.",
       "Desktop:",
-      "1. Save your bank's statement as a CAMT or CSV file.",
+      "1. Download your statement from your bank as a CAMT or CSV file.",
       "2. Open the Account and click Import statement.",
       "3. Pick the file.",
-      "4. For a CSV file, pick its columns and click Import."
+      "4. Pick a CSV file's Date and Amount columns, then click Import."
      ],
      "name": "import-statement"
     }
    ],
    "intro": [
-    "A Note can hold more than text. It can be a Checklist you tick off, a Shopping List whose items come back, or a Tally that counts what you do. A Session picks a few Tallies for you each time, and a Frog is one put-off job to get done. A Note can also become a Person, with what you know about someone. The last three boxes keep track of your money in an Account.",
-    "Most boxes start from the Dashboard, the app's start page, or from an Area or a Topic, where your Notes are filed. Lists and Frogs can show on the Agenda, the list of what is due today.",
-    "Each box shows the steps on the phone and in the desktop app. The desktop app works the same way, with the mouse and the keyboard, and a few things sit elsewhere. + New Note at the top of a list opens a menu of what it makes. A Note opens in the Note dialog over the window, where you type its Lines as on the phone. Show on the Agenda is three radio buttons in the menu of a list's card, and Frogs sits on the left. The compendium says, for each box, where the desktop differs."
+    "A Note can hold more than text. It can be a Checklist you tick off, a Shopping List whose items come back, or a Tally that counts what you do. A Session picks a few Tallies for you each time, and a Frog is one put-off job to get done. A Note can also become a Person, with what you know about someone. The last three guides on this page keep track of your money in an Account.",
+    "Most guides start from the Dashboard, the app's start page, or from an Area or a Topic, where your Notes are filed. Lists and Frogs can show on the Agenda, the list of what is due today.",
+    "Each guide on this page shows the steps on the phone and in the desktop app. The desktop app works the same way, with the mouse and the keyboard, and a few things sit elsewhere. + New Note at the top of a list opens a menu of what it makes. A Note opens in the Note dialog over the window, where you type its Lines as on the phone. Show on the Agenda offers its three choices in the menu of a list's card, and Frogs sits on the left. The compendium, the full manual, says for each guide where the desktop differs."
    ],
    "page": "lists-tallies-sessions-frogs",
    "title": "Lists, Tallies, Sessions and Frogs"
@@ -6499,18 +6499,18 @@ const guideJson = r'''
      ],
      "lines": [
       "## Eine Liste, Strichliste, Einheit oder einen Frosch anlegen (oldbrainfix://guide/lists-tallies-sessions-frogs#eine-liste-strichliste-einheit-oder-einen-frosch-anlegen)",
-      "Lege etwas Neues gleich in dem Bereich oder Thema an, in das es gehört.",
+      "Lege etwas Neues gleich in dem Bereich oder Thema an, in das es gehört. Auf einer Checkliste hakst du Punkte ab, auf einer Einkaufsliste kommen die Dinge wieder. Eine Strichliste zählt, was du tust. Eine Einheit wählt jedes Mal ein paar deiner Strichlisten für dich aus. Ein Frosch ist eine aufgeschobene Aufgabe.",
       "Handy:",
-      "1. Tippe auf der Startseite auf Bereiche, dann einen Bereich.",
+      "1. Tippe auf der Startseite auf Bereiche, dann auf einen Bereich.",
       "2. Tippe auf +.",
       "3. Tippe auf Checkliste oder was du sonst anlegen willst.",
-      "4. Tippe ihren Namen ein, dann tippe Anlegen.",
+      "4. Gib ihren Namen ein, dann tippe auf Anlegen.",
       "5. Tippe die Zeilen ein.",
       "Desktop:",
-      "1. Klicke links einen Bereich.",
+      "1. Klicke links auf einen Bereich.",
       "2. Klicke auf + Neue Notiz unter dem Namen des Bereichs.",
       "3. Klicke auf Checkliste oder was du sonst anlegen willst.",
-      "4. Tippe ihren Namen ein, dann klicke auf Anlegen.",
+      "4. Gib ihren Namen ein, dann klicke auf Anlegen.",
       "5. Tippe die Zeilen ein."
      ],
      "name": "make"
@@ -6536,13 +6536,13 @@ const guideJson = r'''
       "## Karten kurz oder ganz zeigen (oldbrainfix://guide/lists-tallies-sessions-frogs#karten-kurz-oder-ganz-zeigen)",
       "Sieh eine ganze Liste von Notizen auf einen Blick oder jede Notiz vollständig.",
       "Handy:",
-      "1. Tippe auf der Startseite auf Bereiche, dann einen Bereich.",
+      "1. Tippe auf der Startseite auf Bereiche, dann auf einen Bereich.",
       "2. Tippe auf Kompaktansichten zeigen in der Leiste.",
-      "3. Tippe eine Karte, um nur diese Karte zu wechseln.",
+      "3. Tippe auf eine Karte, um nur diese Karte zu wechseln.",
       "Desktop:",
-      "1. Klicke links einen Bereich.",
+      "1. Klicke links auf einen Bereich.",
       "2. Klicke auf Ansicht ▸ Kompaktansichten.",
-      "3. Klicke den Ansichtsknopf einer Karte, um nur diese zu wechseln."
+      "3. Klicke auf den Ansichtsknopf einer Karte, um nur diese zu wechseln."
      ],
      "name": "views"
     },
@@ -6588,15 +6588,15 @@ const guideJson = r'''
      ],
      "lines": [
       "## Ändern, welche Art Notiz es ist (oldbrainfix://guide/lists-tallies-sessions-frogs#die-art-einer-notiz-aendern)",
-      "Mach aus einer Notiz eine andere Art, etwa eine Liste oder eine Person, oder wieder einfachen Text.",
+      "Mach aus einer Notiz eine andere Art, etwa eine Liste oder eine Person, oder wieder einfachen Text. Der Text bleibt erhalten, und die erste Zeile wird zum Namen der Notiz.",
       "Handy:",
       "1. Drücke lange auf die Karte der Notiz.",
       "2. Tippe auf Diese Notiz ▸ Art.",
-      "3. Tippe die Art, die sie sein soll.",
+      "3. Tippe auf die Art, die sie sein soll.",
       "Desktop:",
-      "1. Doppelklicke die Karte der Notiz.",
+      "1. Doppelklicke auf die Karte der Notiz.",
       "2. Klicke auf Diese Notiz ▸ Art.",
-      "3. Klicke die Art, die sie sein soll."
+      "3. Klicke auf die Art, die sie sein soll."
      ],
      "name": "kind"
     },
@@ -6652,12 +6652,12 @@ const guideJson = r'''
       "Handy:",
       "1. Tippe auf ⋮ einer Karte ▸ Diese Notiz ▸ Zur Checkliste machen.",
       "2. Drücke lange auf die Karte, um Zeilen zu tippen oder zu ändern.",
-      "3. Tippe das Kästchen einer Zeile, um sie abzuhaken.",
+      "3. Tippe auf das Kästchen einer Zeile, um sie abzuhaken.",
       "4. Tippe auf Alle Haken entfernen, um die Liste wieder zu benutzen.",
       "Desktop:",
       "1. Klicke auf ⋮ einer Karte ▸ Diese Notiz ▸ Art ▸ Zur Checkliste machen.",
-      "2. Doppelklicke die Karte, um Zeilen zu tippen oder zu ändern.",
-      "3. Klicke das Kästchen einer Zeile, um sie abzuhaken.",
+      "2. Doppelklicke auf die Karte, um Zeilen zu tippen oder zu ändern.",
+      "3. Klicke auf das Kästchen einer Zeile, um sie abzuhaken.",
       "4. Klicke auf Alle Haken entfernen, um die Liste wieder zu benutzen."
      ],
      "name": "checklist"
@@ -6686,15 +6686,15 @@ const guideJson = r'''
      ],
      "lines": [
       "## Eine Liste auf der Agenda von heute zeigen (oldbrainfix://guide/lists-tallies-sessions-frogs#eine-liste-auf-der-agenda-zeigen)",
-      "Wähle, ob und wie eine Liste auf der Agenda von heute erscheint.",
+      "Lege fest, ob und wie eine Liste auf der Agenda von heute erscheint. Mit Aus erscheint sie nicht. Mit Eine Reihe mit der Zahl der offenen Zeilen steht die ganze Liste in einer Reihe. Mit Jede offene Zeile in einer eigenen Reihe bekommt jede Zeile, die du noch nicht abgehakt hast, ihre eigene Reihe.",
       "Handy:",
       "1. Drücke lange auf die Karte der Liste.",
       "2. Tippe auf Diese Notiz ▸ Auf der Agenda zeigen.",
-      "3. Tippe eine der drei Möglichkeiten.",
+      "3. Tippe auf eine der drei Möglichkeiten.",
       "Desktop:",
-      "1. Doppelklicke die Karte der Liste.",
+      "1. Doppelklicke auf die Karte der Liste.",
       "2. Klicke auf Diese Notiz ▸ Auf der Agenda zeigen.",
-      "3. Klicke eine der drei Möglichkeiten."
+      "3. Klicke auf eine der drei Möglichkeiten."
      ],
      "name": "list-on-agenda"
     },
@@ -6733,16 +6733,16 @@ const guideJson = r'''
      ],
      "lines": [
       "## Eine Einkaufsliste führen, die sich selbst auffüllt (oldbrainfix://guide/lists-tallies-sessions-frogs#eine-einkaufsliste-fuehren)",
-      "Hake ab, was du gekauft hast, und es kommt wieder, wenn du es wieder brauchst.",
+      "Hake ab, was du gekauft hast, und es kommt wieder, wenn du es wieder brauchst. Jede Zeile hat an ihrem Ende eine Plakette, ein kleines Schild mit ihrer Wiederkehr.",
       "Handy:",
       "1. Tippe auf ⋮ einer Karte ▸ Diese Notiz ▸ Zur Einkaufsliste machen.",
-      "2. Tippe das Kästchen einer Zeile, sobald du es gekauft hast.",
-      "3. Drücke lange auf die Karte, dann tippe die Plakette Wiederkehr einer Zeile.",
+      "2. Tippe auf das Kästchen einer Zeile, sobald du es gekauft hast.",
+      "3. Drücke lange auf die Karte, dann tippe bei einer Zeile auf Wiederkehr.",
       "4. Tippe auf Nach und wähle, wie lange.",
       "Desktop:",
       "1. Klicke auf ⋮ einer Karte ▸ Diese Notiz ▸ Art ▸ Zur Einkaufsliste machen.",
-      "2. Klicke das Kästchen einer Zeile, sobald du es gekauft hast.",
-      "3. Doppelklicke die Karte, dann klicke die Plakette Wiederkehr einer Zeile.",
+      "2. Klicke auf das Kästchen einer Zeile, sobald du es gekauft hast.",
+      "3. Doppelklicke auf die Karte, dann klicke bei einer Zeile auf Wiederkehr.",
       "4. Klicke auf Nach und wähle, wie lange."
      ],
      "name": "shopping-list"
@@ -6796,18 +6796,18 @@ const guideJson = r'''
      ],
      "lines": [
       "## Zählen, was du tust (oldbrainfix://guide/lists-tallies-sessions-frogs#mit-einer-strichliste-zaehlen-was-du-tust)",
-      "Richte eine Strichliste ein, die festhält, wie viel du getan hast, etwa Liegestütze oder gelesene Seiten.",
+      "Richte eine Strichliste ein, die festhält, wie viel du getan hast, etwa Liegestütze oder gelesene Seiten. Ein Feld ist eine Sache, die du zählst. Zu jedem Feld gehören Plaketten, kleine Schilder zum Antippen. Eine setzt die Maßeinheit, etwa min oder km, eine andere ein Ziel, das du erreichen willst.",
       "Handy:",
       "1. Tippe auf + in einem Bereich, dann Strichliste.",
       "2. Tippe ihren Namen und den Namen eines Felds ein.",
-      "3. Tippe die Plaketten des Felds für Maßeinheit und Ziel.",
-      "4. Tippe auf Feld hinzufügen für ein weiteres.",
+      "3. Tippe im Feld auf die Plaketten für Maßeinheit und Ziel.",
+      "4. Tippe auf Feld hinzufügen für ein weiteres Feld.",
       "5. Tippe auf Speichern.",
       "Desktop:",
       "1. Klicke auf + neben dem Namen eines Bereichs, dann Strichliste.",
       "2. Tippe ihren Namen und den Namen eines Felds ein.",
-      "3. Klicke die Plaketten des Felds für Maßeinheit und Ziel.",
-      "4. Klicke auf Feld hinzufügen für ein weiteres.",
+      "3. Klicke im Feld auf die Plaketten für Maßeinheit und Ziel.",
+      "4. Klicke auf Feld hinzufügen für ein weiteres Feld.",
       "5. Klicke auf Speichern."
      ],
      "name": "tally"
@@ -6847,7 +6847,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Festhalten, was du getan hast (oldbrainfix://guide/lists-tallies-sessions-frogs#in-einer-strichliste-festhalten-was-du-getan-hast)",
-      "Füge einer Strichliste einen Eintrag hinzu und sieh ihn in ihrem Diagramm.",
+      "Trag in eine Strichliste einen Eintrag ein und schau ihn dir danach in ihrem Diagramm an. Mit einem weiteren Satz füllst du dieselben Felder noch einmal aus, etwa für drei Runden zu je 20 Liegestützen. Ein Kästchen ist ein Feld, das du nur abhakst.",
       "Handy:",
       "1. Tippe auf Eintrag hinzufügen auf der Karte der Strichliste.",
       "2. Tippe die Werte ein und hake die Kästchen ab.",
@@ -6903,18 +6903,18 @@ const guideJson = r'''
      ],
      "lines": [
       "## Eine Einheit auswählen lassen, was du jedes Mal tust (oldbrainfix://guide/lists-tallies-sessions-frogs#eine-einheit-strichlisten-auswaehlen-lassen)",
-      "Lass eine Einheit jedes Mal ein paar Strichlisten auswählen, etwa Übungen oder Räume zum Putzen.",
+      "Lass eine Einheit jedes Mal ein paar Strichlisten auswählen, etwa Übungen oder Räume zum Putzen. Eine Strichliste zählt eine Sache, die du tust. Im Vorrat stehen die Strichlisten, aus denen die Einheit auswählen darf. Auf ihren Plaketten, kleinen Schildern zum Antippen, stellst du ein, wie viele sie auswählt, in welcher Reihenfolge und wann. Zufällig wählt nach Zufall, Reihum nimmt sie der Reihe nach, und Am seltensten nimmt die mit den wenigsten Einträgen zuerst.",
       "Handy:",
       "1. Tippe auf + in einem Bereich, dann Einheit.",
       "2. Tippe ihren Namen ein.",
-      "3. Hake die Strichlisten ihres Vorrats an.",
-      "4. Tippe die Plaketten für wie viele, wie und wann.",
+      "3. Hake im Vorrat die Strichlisten an, die sie auswählen darf.",
+      "4. Tippe auf die Plaketten, etwa Wählt 1 Strichliste, Reihum und Jeden Tag.",
       "5. Tippe auf Speichern.",
       "Desktop:",
       "1. Klicke auf + neben dem Namen eines Bereichs, dann Einheit.",
       "2. Tippe ihren Namen ein.",
-      "3. Hake die Strichlisten ihres Vorrats an.",
-      "4. Stelle ein, wie viele sie auswählt, wie und wann.",
+      "3. Hake im Vorrat die Strichlisten an, die sie auswählen darf.",
+      "4. Stelle ein, wie viele sie auswählt, in welcher Reihenfolge und wann.",
       "5. Klicke auf Speichern."
      ],
      "name": "session"
@@ -6941,16 +6941,16 @@ const guideJson = r'''
      ],
      "lines": [
       "## Jeden Tag eine aufgeschobene Aufgabe erledigen (oldbrainfix://guide/lists-tallies-sessions-frogs#einen-frosch-essen)",
-      "Mach aus einer aufgeschobenen Aufgabe einen Frosch, und iss einen Frosch am Tag.",
+      "Mach aus einer aufgeschobenen Aufgabe einen Frosch, und iss einen Frosch am Tag. Die Agenda bietet dir am Tag zwei offene Frösche an, und einer genügt. Der andere bleibt für einen anderen Tag offen.",
       "Handy:",
-      "1. Tippe den Wecker auf der Karte einer Notiz, dann Frosch.",
-      "2. Hake in der Agenda einen Frosch unter Iss einen Frosch ab.",
+      "1. Tippe auf den Wecker auf der Karte einer Notiz, dann Frosch.",
+      "2. Hake in der Agenda unter Iss einen Frosch einen Frosch ab.",
       "3. Tippe auf Einen anderen, um einen Frosch zu tauschen.",
       "4. Tippe auf der Startseite auf Frösche, um alle zu sehen.",
       "Desktop:",
-      "1. Doppelklicke die Karte der Notiz.",
-      "2. Klicke die Plakette Frosch unter Diese Notiz.",
-      "3. Hake in der Agenda einen Frosch unter Iss einen Frosch ab.",
+      "1. Doppelklicke auf die Karte der Notiz.",
+      "2. Klicke auf die Plakette Frosch unter Diese Notiz.",
+      "3. Hake in der Agenda unter Iss einen Frosch einen Frosch ab.",
       "4. Klicke links auf Frösche, um alle zu sehen."
      ],
      "name": "frog"
@@ -6977,16 +6977,16 @@ const guideJson = r'''
      ],
      "lines": [
       "## Dein Geld im Blick behalten (oldbrainfix://guide/lists-tallies-sessions-frogs#dein-geld-im-blick-behalten)",
-      "Sieh das Geld dieses Monats und all deine Konten auf einer Seite.",
+      "Sieh dir das Geld dieses Monats und alle deine Konten auf einer Seite an. Rein ist das Geld, das hereinkam, Raus, was du ausgegeben hast. Übrig ist, was von Rein nach Raus bleibt.",
       "Handy:",
       "1. Tippe auf der Startseite auf Finanzen.",
-      "2. Lies Dieser Monat: Rein, Raus und Übrig.",
-      "3. Tippe ein Konto an, um seine Buchungen zu sehen.",
+      "2. Lies unter Dieser Monat: Rein, Raus und Übrig.",
+      "3. Tippe auf ein Konto, um seine Buchungen zu sehen.",
       "4. Durchsuche seine Buchungen nach Zahlungspartner, Betrag oder Kategorie.",
       "Desktop:",
       "1. Klicke auf der Startseite auf Finanzen.",
-      "2. Lies Dieser Monat: Rein, Raus und Übrig.",
-      "3. Klicke ein Konto an, um seine Buchungen zu sehen.",
+      "2. Lies unter Dieser Monat: Rein, Raus und Übrig.",
+      "3. Klicke auf ein Konto, um seine Buchungen zu sehen.",
       "4. Durchsuche seine Buchungen nach Zahlungspartner, Betrag oder Kategorie."
      ],
      "name": "finances"
@@ -7003,7 +7003,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Das Bankkonto einer Person behalten (oldbrainfix://guide/lists-tallies-sessions-frogs#das-bankkonto-einer-person-behalten)",
-      "Behalte die IBAN von jemandem, dem du Geld schickst, bei seiner Person, und finde sie über die Suche wieder.",
+      "Speichere bei einer Person ihr Bankkonto, etwa bei jemandem, dem du Geld schickst. Die Suche findet die Person dann auch über die IBAN.",
       "Handy:",
       "1. Öffne die Person und tippe auf Bankkonto hinzufügen….",
       "2. Gib die IBAN ein, dazu BIC und Bank, wenn du sie hast.",
@@ -7028,15 +7028,15 @@ const guideJson = r'''
      ],
      "lines": [
       "## Eine Zahlungskarte behalten (oldbrainfix://guide/lists-tallies-sessions-frogs#eine-zahlungskarte-behalten)",
-      "Behalte deine Karte in einem Konto und fülle sie ein, ohne sie abzutippen.",
+      "Behalte deine Karte in der App und fülle sie ein, ohne sie abzutippen. Karte hinzufügen… speichert die Karte als Konto in der App. Die Nummer zeigt nur ihre letzten vier Ziffern und die Prüfnummer bleibt verborgen, bis du darauf tippst. Die Karte bleibt auf deinen eigenen Geräten, denn die App hat keinen Server. Auf einem Android-Handy schlägt das Zahlformular die Karte dann von selbst vor; auf dem iPhone kopierst du jedes Feld.",
       "Handy:",
       "1. Tippe auf der Startseite auf Finanzen ▸ Karte hinzufügen….",
       "2. Gib Nummer, Monat, Namen und Prüfnummer der Karte ein.",
-      "3. Wähle die Karte in einem Zahlformular aus dem Autofill.",
+      "3. Wähle die Karte im Zahlformular aus den Autofill-Vorschlägen.",
       "Desktop:",
       "1. Klicke auf der Startseite auf Finanzen ▸ Karte hinzufügen….",
       "2. Gib Nummer, Monat, Namen und Prüfnummer der Karte ein.",
-      "3. Klicke einen Kopierknopf und füge ins Zahlformular ein."
+      "3. Klicke auf einen Kopierknopf und füge ins Zahlformular ein."
      ],
      "name": "cards"
     },
@@ -7058,7 +7058,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Deine Ausgaben in Kategorien sortieren (oldbrainfix://guide/lists-tallies-sessions-frogs#geld-in-kategorien-sortieren)",
-      "Halte deine eigenen Kategorien, und lass jeden Zahlungspartner seine Kategorie selbst ausfüllen.",
+      "Führe deine eigenen Kategorien. Ein Zahlungspartner ist, wem du zahlst oder wer dir zahlt. Speichere einmal eine Buchung mit Zahlungspartner und Kategorie. Die nächste Buchung dieses Zahlungspartners bekommt die Kategorie von selbst. Eine entfernte Kategorie bleibt an ihren Buchungen stehen.",
       "Handy:",
       "1. Tippe auf der Startseite auf Finanzen ▸ Kategorien.",
       "2. Benenne eine Kategorie um oder entferne sie.",
@@ -7113,25 +7113,25 @@ const guideJson = r'''
      ],
      "lines": [
       "## Einen Kontoauszug importieren (oldbrainfix://guide/lists-tallies-sessions-frogs#einen-kontoauszug-importieren)",
-      "Hol die Buchungen deiner Bank in ein Konto, statt sie abzutippen.",
+      "Hol die Buchungen deiner Bank in ein Konto der App, statt sie abzutippen. Lege das Konto vorher mit Neues Konto auf der Seite Finanzen an. CAMT und CSV sind Dateiformate, in denen Banken Kontoauszüge anbieten. Eine Buchung, die schon da ist, wird übersprungen; lädst du dieselbe Datei noch einmal, kommt also nichts doppelt hinzu.",
       "Handy:",
-      "1. Speichere den Kontoauszug deiner Bank als CAMT- oder CSV-Datei.",
+      "1. Lade den Kontoauszug im Online-Banking deiner Bank als CAMT- oder CSV-Datei herunter.",
       "2. Öffne das Konto und tippe auf Kontoauszug importieren.",
       "3. Wähle die Datei.",
-      "4. Wähle bei einer CSV-Datei die Spalten und tippe auf Importieren.",
+      "4. Wähle bei CSV die Spalten Datum und Betrag, dann tippe auf Importieren.",
       "Desktop:",
-      "1. Speichere den Kontoauszug deiner Bank als CAMT- oder CSV-Datei.",
+      "1. Lade den Kontoauszug im Online-Banking deiner Bank als CAMT- oder CSV-Datei herunter.",
       "2. Öffne das Konto und klicke auf Kontoauszug importieren.",
       "3. Wähle die Datei.",
-      "4. Wähle bei einer CSV-Datei die Spalten und klicke auf Importieren."
+      "4. Wähle bei CSV die Spalten Datum und Betrag, dann klicke auf Importieren."
      ],
      "name": "import-statement"
     }
    ],
    "intro": [
-    "Eine Notiz kann mehr sein als Text. Sie kann eine Checkliste sein, die du abhakst, eine Einkaufsliste, deren Dinge wiederkommen, oder eine Strichliste, die zählt, was du tust. Eine Einheit wählt jedes Mal ein paar Strichlisten für dich aus, und ein Frosch ist eine aufgeschobene Aufgabe, die du endlich erledigst. Eine Notiz kann auch eine Person werden, mit dem, was du über jemanden weißt. Die letzten drei Kästen behalten dein Geld in einem Konto im Blick.",
-    "Die meisten Kästen beginnen auf der Startseite der App oder in einem Bereich oder Thema, in dem deine Notizen liegen. Listen und Frösche können auf der Agenda erscheinen, der Liste dessen, was heute dran ist.",
-    "Jeder Kasten zeigt die Schritte auf dem Handy und in der Desktop-App. Die Desktop-App arbeitet genauso, mit Maus und Tastatur, und einiges steht an anderer Stelle. + Neue Notiz oben an einer Liste öffnet ein Menü mit dem, was es anlegt. Eine Notiz öffnet im Notiz-Dialog über dem Fenster, in dem du ihre Zeilen wie auf dem Handy tippst. Auf der Agenda zeigen sind drei Optionsfelder im Menü der Karte einer Liste, und Frösche steht links. Das Kompendium sagt zu jedem Kasten, wo der Desktop anders ist."
+    "Eine Notiz kann mehr sein als Text. Sie kann eine Checkliste sein, die du abhakst, eine Einkaufsliste, deren Dinge wiederkommen, oder eine Strichliste, die zählt, was du tust. Eine Einheit wählt jedes Mal ein paar Strichlisten für dich aus, und ein Frosch ist eine aufgeschobene Aufgabe, die du endlich erledigst. Eine Notiz kann auch eine Person werden, mit dem, was du über jemanden weißt. Die letzten drei Anleitungen dieser Seite behalten dein Geld in einem Konto im Blick.",
+    "Die meisten Anleitungen beginnen auf der Startseite der App oder in einem Bereich oder Thema, in dem deine Notizen liegen. Listen und Frösche können auf der Agenda erscheinen, der Liste dessen, was heute dran ist.",
+    "Jede Anleitung dieser Seite zeigt die Schritte auf dem Handy und in der Desktop-App. Die Desktop-App arbeitet genauso, mit Maus und Tastatur, und einiges steht an anderer Stelle. + Neue Notiz oben an einer Liste öffnet ein Menü mit dem, was es anlegt. Eine Notiz öffnet im Notiz-Dialog über dem Fenster, in dem du ihre Zeilen wie auf dem Handy tippst. Die drei Möglichkeiten von Auf der Agenda zeigen stehen im Menü der Karte einer Liste, und Frösche steht links. Das Kompendium, das ausführliche Handbuch, sagt zu jeder Anleitung, wo der Desktop anders ist."
    ],
    "page": "lists-tallies-sessions-frogs",
    "title": "Listen, Strichlisten, Einheiten und Frösche"
