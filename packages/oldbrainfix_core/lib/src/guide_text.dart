@@ -2212,7 +2212,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Format a Note's text (oldbrainfix://guide/formatted-text-transcripts-photo-texts#format-a-notes-text)",
-      "Make words bold, italic or a heading, or make a list, quote, link or code.",
+      "Make words bold, italic or a heading, or make a list, quote, link or code. On the phone, the format bar is the row of buttons on the keyboard. Going back saves the text.",
       "Phone:",
       "1. Long-press the Note's card.",
       "2. Select the words to format.",
@@ -2258,7 +2258,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Keep a script as code (oldbrainfix://guide/formatted-text-transcripts-photo-texts#keep-a-script-as-code)",
-      "Show a Note's whole text exactly as you wrote it, such as a script.",
+      "Show a Note's whole text exactly as you wrote it, such as a script. Code shows it in a fixed-width font and formats nothing in it. With a language picked, such as Python, JavaScript or SQL, its words are coloured. Only the look changes; the text stays as you typed it.",
       "Phone:",
       "1. Long-press the Note's card.",
       "2. Tap This Note ▸ Text format.",
@@ -2318,7 +2318,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Put a table in a Note (oldbrainfix://guide/formatted-text-transcripts-photo-texts#put-a-table-in-a-note)",
-      "Keep rows and columns, such as meter readings, in a Note's text.",
+      "Keep rows and columns, such as meter readings, in a Note's text. On the phone, the format bar is the row of buttons on the keyboard.",
       "Phone:",
       "1. Long-press the Note's card.",
       "2. Tap where the table should go.",
@@ -2369,7 +2369,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Tick a box in the text (oldbrainfix://guide/formatted-text-transcripts-photo-texts#tick-a-box-in-the-text)",
-      "Mark a point in a text as done or failed, such as \"✅ v2 supported\".",
+      "Mark a point in a text as done or failed, such as \"✅ v2 supported\". A box shows open ☐, done ✅ or failed ❌. History lists every change of the box, with who made it and when. On the phone, the format bar is the row of buttons on the keyboard.",
       "Phone:",
       "1. Type ☐ in the text, or tap ☐ on the format bar.",
       "2. Tap Back.",
@@ -2431,7 +2431,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Browse your #tags (oldbrainfix://guide/formatted-text-transcripts-photo-texts#browse-your-tags)",
-      "See every #tag of your Notes by its levels, such as #life/health below #life.",
+      "A #tag is a word with # in front that you typed into a Note. A / in it puts one tag below another, such as #life/health below #life. See all your tags as such a tree.",
       "Phone:",
       "1. Tap Areas on the Dashboard.",
       "2. Tap All tags…, the first button under the search.",
@@ -2481,7 +2481,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Get the words of a voice recording (oldbrainfix://guide/formatted-text-transcripts-photo-texts#get-the-words-of-a-voice-recording)",
-      "Let the app write down what a voice recording says, as its Transcript.",
+      "Let the app write down what a voice recording says, as its Transcript. Tapping a speech model downloads it once, and the Base model is enough for English or German. After that, each voice Note gets its Transcript.",
       "Phone:",
       "1. Tap Settings ▸ Capture on the Dashboard.",
       "2. Tap Speech model.",
@@ -2513,7 +2513,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Get the text of a photo (oldbrainfix://guide/formatted-text-transcripts-photo-texts#get-the-text-of-a-photo)",
-      "Let the app read the text on a photo, such as a receipt, as its Photo Text.",
+      "Let the app read the text on a photo, such as a receipt, as its Photo Text. The time you tap at the end sets when a notification reminds you to sort the Note. Sorting means filing it in an Area, a group of Notes.",
       "Phone:",
       "1. Open the Dashboard.",
       "2. Tap Photo or Gallery.",
@@ -2568,7 +2568,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Attach a file to a Note (oldbrainfix://guide/formatted-text-transcripts-photo-texts#attach-a-file-to-a-note)",
-      "Keep a letter, a contract or any other file with the Note it belongs to.",
+      "Keep a letter, a contract or any other file with the Note it belongs to. The file arrives in a new Note. The time you tap at the end sets when a notification reminds you to sort the Note. Sorting means filing it in an Area, a group of Notes.",
       "Phone:",
       "1. Open the Dashboard.",
       "2. Tap File.",
@@ -2613,7 +2613,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Move an attached file to another Note (oldbrainfix://guide/formatted-text-transcripts-photo-texts#move-an-attached-file-to-another-note)",
-      "Put a file where it belongs, for example an invoice that arrived in a mail.",
+      "Put a file where it belongs, for example an invoice that arrived in a mail. The file leaves its old Note, and the app reads its text again into the new one. Text it read into the old Note before stays there too.",
       "Phone:",
       "1. Tap ⋮ at the end of the file's row.",
       "2. Tap Move to another Note….",
@@ -2666,7 +2666,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Print a page into a Note (oldbrainfix://guide/formatted-text-transcripts-photo-texts#print-a-page-into-a-note)",
-      "Keep a page from an app that does not let you share or copy it.",
+      "Keep a page from an app that does not let you share or copy it. The page arrives as a PDF in a new Note. The time you tap at the end sets when a notification reminds you to sort the Note. Sorting means filing it in an Area, a group of Notes.",
       "Phone:",
       "1. Tap Settings ▸ Capture on the Dashboard.",
       "2. Tap Open print settings and turn on Old Brain Fix.",
@@ -2697,7 +2697,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Read a recording, photo or file again, or remove it (oldbrainfix://guide/formatted-text-transcripts-photo-texts#read-a-recording-photo-or-file-again-or-remove-it)",
-      "Add its text to the Note once more, or remove only the file.",
+      "Have the app read a recording, photo or file once more; the new text is added after the old. Or remove the file: it is deleted from all your devices. The text already in the Note stays.",
       "Phone:",
       "1. Long-press the Note's card.",
       "2. Tap Transcribe again or Read the text again.",
@@ -2757,7 +2757,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Search your Notes (oldbrainfix://guide/formatted-text-transcripts-photo-texts#search-your-notes)",
-      "Find Notes by a word in their text, Transcripts, Photo Texts and lists.",
+      "Find Notes by a word in their text, Transcripts, Photo Texts and lists. A filter keeps only some Notes, such as +kind:login for Logins or +area:Work for one Area. +tag:garden keeps the Notes with #garden in them.",
       "Phone:",
       "1. Tap Areas on the Dashboard.",
       "2. Type a word into Search all Notes.",
@@ -2776,7 +2776,7 @@ const guideJson = r'''
    ],
    "intro": [
     "You can format a Note's text, keep it as code, and put tables, boxes and #tags in it. The app writes down what a voice recording says, as its Transcript, and reads the text on a photo, as its Photo Text. Both happen on your Device, and the search finds your Notes by them.",
-    "The desktop app does the same with the mouse and the keyboard. Double-click a Note's card to open it in the Note dialog. The format bar sits above the text field. In a table, Tab and Shift+Tab go to the next and the previous cell. The search field sits above the list of Notes. Each box links to its section in the compendium, which also says where the desktop differs."
+    "The desktop app does the same with the mouse and the keyboard. Double-click a Note's card to open it in the Note dialog. The format bar sits above the text field. In a table, Tab and Shift+Tab go to the next and the previous cell. The search field sits above the list of Notes. Each guide links to its section in the compendium, the full manual, which also says where the desktop differs."
    ],
    "page": "formatted-text-transcripts-photo-texts",
    "title": "Formatted text, Transcripts and Photo Texts"
@@ -7240,12 +7240,12 @@ const guideJson = r'''
      ],
      "lines": [
       "## Den Text einer Notiz formatieren (oldbrainfix://guide/formatted-text-transcripts-photo-texts#den-text-einer-notiz-formatieren)",
-      "Mach Wörter fett, kursiv oder zur Überschrift, oder mach eine Liste, ein Zitat, einen Link oder Code.",
+      "Mach Wörter fett, kursiv oder zur Überschrift, oder mach eine Liste, ein Zitat, einen Link oder Code. Am Handy ist die Formatleiste die Reihe von Knöpfen auf der Tastatur. Wenn du zurückgehst, ist der Text gespeichert.",
       "Handy:",
       "1. Drücke lange auf die Karte der Notiz.",
       "2. Wähle die Wörter aus, die du formatieren willst.",
       "3. Tippe auf Fett oder eine andere Taste der Formatleiste.",
-      "4. Tippe Zurück.",
+      "4. Tippe auf Zurück.",
       "Desktop:",
       "1. Doppelklicke die Karte der Notiz.",
       "2. Klicke in den Text.",
@@ -7286,17 +7286,17 @@ const guideJson = r'''
      ],
      "lines": [
       "## Ein Skript als Code behalten (oldbrainfix://guide/formatted-text-transcripts-photo-texts#ein-skript-als-code-behalten)",
-      "Zeige den ganzen Text einer Notiz genau so, wie du ihn geschrieben hast, etwa ein Skript.",
+      "Zeige den ganzen Text einer Notiz genau so, wie du ihn geschrieben hast, etwa ein Skript. Code zeigt ihn in einer Schrift mit fester Breite, ohne Fett, Kursiv oder Überschriften. Wählst du eine Sprache, etwa Python, JavaScript oder SQL, werden ihre Wörter farbig. Nur das Aussehen ändert sich; der Text bleibt, wie du ihn getippt hast.",
       "Handy:",
       "1. Drücke lange auf die Karte der Notiz.",
       "2. Tippe auf Diese Notiz ▸ Textformat.",
       "3. Tippe auf Code.",
-      "4. Wähle seine Sprache unter Sprache.",
+      "4. Wähle unter Sprache die Sprache des Skripts.",
       "Desktop:",
       "1. Doppelklicke die Karte der Notiz.",
       "2. Klicke auf Diese Notiz ▸ Textformat.",
       "3. Klicke auf Code.",
-      "4. Wähle seine Sprache unter Sprache."
+      "4. Wähle unter Sprache die Sprache des Skripts."
      ],
      "name": "code"
     },
@@ -7346,12 +7346,12 @@ const guideJson = r'''
      ],
      "lines": [
       "## Eine Tabelle in eine Notiz setzen (oldbrainfix://guide/formatted-text-transcripts-photo-texts#eine-tabelle-in-eine-notiz-setzen)",
-      "Halte Reihen und Spalten, etwa Zählerstände, im Text einer Notiz fest.",
+      "Halte Reihen und Spalten, etwa Zählerstände, im Text einer Notiz fest. Am Handy ist die Formatleiste die Reihe von Knöpfen auf der Tastatur.",
       "Handy:",
       "1. Drücke lange auf die Karte der Notiz.",
       "2. Tippe dorthin, wo die Tabelle hin soll.",
       "3. Tippe auf Tabelle in der Formatleiste.",
-      "4. Schreibe in jede Zelle, und drücke ↵ für die Zelle darunter.",
+      "4. Schreibe in jede Zelle; mit ↵ kommst du in die Zelle darunter.",
       "5. Tippe auf Speichern.",
       "Desktop:",
       "1. Doppelklicke die Karte der Notiz.",
@@ -7397,19 +7397,19 @@ const guideJson = r'''
      ],
      "lines": [
       "## Ein Statuskästchen im Text abhaken (oldbrainfix://guide/formatted-text-transcripts-photo-texts#ein-statuskaestchen-im-text-abhaken)",
-      "Markiere einen Punkt in einem Text als erledigt oder gescheitert, etwa „✅ v2 unterstützt“.",
+      "Markiere einen Punkt in einem Text als erledigt oder gescheitert, etwa „✅ v2 unterstützt“. Ein Statuskästchen zeigt offen ☐, erledigt ✅ oder gescheitert ❌. Der Verlauf zeigt jede Änderung, wer sie gemacht hat und wann. Am Handy ist die Formatleiste die Reihe von Knöpfen auf der Tastatur.",
       "Handy:",
       "1. Tippe ☐ in den Text, oder tippe ☐ in der Formatleiste.",
-      "2. Tippe Zurück.",
-      "3. Tippe das ☐ auf der Karte der Notiz.",
+      "2. Tippe auf Zurück.",
+      "3. Tippe auf das ☐ auf der Karte der Notiz.",
       "4. Tippe auf Abhaken, Als gescheitert markieren oder Wieder öffnen.",
-      "5. Tippe das Statuskästchen noch einmal, dann Verlauf.",
+      "5. Tippe noch einmal auf das Statuskästchen, dann auf Verlauf.",
       "Desktop:",
       "1. Tippe ☐ in den Text, oder klicke ☐ über dem Text.",
       "2. Klicke neben den Text.",
-      "3. Klicke das ☐ auf der Karte der Notiz.",
+      "3. Klicke auf das ☐ auf der Karte der Notiz.",
       "4. Klicke auf Abhaken, Als gescheitert markieren oder Wieder öffnen.",
-      "5. Klicke das Statuskästchen noch einmal, dann Verlauf."
+      "5. Klicke noch einmal auf das Statuskästchen, dann auf Verlauf."
      ],
      "name": "box"
     },
@@ -7429,13 +7429,13 @@ const guideJson = r'''
      ],
      "lines": [
       "## Notizen an einem #Wort finden (oldbrainfix://guide/formatted-text-transcripts-photo-texts#notizen-an-einem-wort-finden)",
-      "Markiere Notizen mit einem Wort wie #Garten und finde sie alle wieder.",
+      "Markiere Notizen mit einem Wort wie #Garten und finde sie alle wieder. Tippst du auf das #Wort, sucht die App alle Notizen, in denen es steht.",
       "Handy:",
-      "1. Tippe # und ein Wort in den Text einer Notiz, etwa #Garten.",
-      "2. Tippe das #Wort auf einer Karte.",
+      "1. Schreibe # und ein Wort in den Text einer Notiz, etwa #Garten.",
+      "2. Tippe auf das #Wort auf einer Karte.",
       "Desktop:",
-      "1. Tippe # und ein Wort in den Text einer Notiz, etwa #Garten.",
-      "2. Klicke das #Wort auf einer Karte."
+      "1. Schreibe # und ein Wort in den Text einer Notiz, etwa #Garten.",
+      "2. Klicke auf das #Wort auf einer Karte."
      ],
      "name": "tag"
     },
@@ -7459,17 +7459,17 @@ const guideJson = r'''
      ],
      "lines": [
       "## Deine #Wörter durchstöbern (oldbrainfix://guide/formatted-text-transcripts-photo-texts#deine-woerter-durchstoebern)",
-      "Sieh alle #Wörter deiner Notizen nach ihren Ebenen, etwa #leben/gesundheit unter #leben.",
+      "Ein #Wort ist ein Wort mit # davor, das du in eine Notiz getippt hast. Ein / darin stellt ein #Wort unter ein anderes, etwa #leben/gesundheit unter #leben. Sieh dir alle deine #Wörter als solchen Baum an.",
       "Handy:",
       "1. Tippe auf der Startseite Bereiche.",
       "2. Tippe auf Alle #Wörter …, den ersten Knopf unter der Suche.",
-      "3. Tippe den Pfeil neben einem #Wort, um die #Wörter darunter zu sehen.",
-      "4. Tippe ein #Wort, um danach zu suchen.",
+      "3. Tippe auf den Pfeil neben einem #Wort für die #Wörter darunter.",
+      "4. Tippe auf ein #Wort, um danach zu suchen.",
       "Desktop:",
       "1. Klicke auf Alle Notizen in der Seitenleiste.",
       "2. Klicke auf Alle #Wörter …, den letzten Knopf unter der Suche.",
-      "3. Klicke den Pfeil neben einem #Wort, um die #Wörter darunter zu sehen.",
-      "4. Klicke ein #Wort, um danach zu suchen."
+      "3. Klicke auf den Pfeil neben einem #Wort für die #Wörter darunter.",
+      "4. Klicke auf ein #Wort, um danach zu suchen."
      ],
      "name": "tag-tree"
     },
@@ -7509,7 +7509,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Die Worte einer Sprachaufnahme bekommen (oldbrainfix://guide/formatted-text-transcripts-photo-texts#die-worte-einer-sprachaufnahme-bekommen)",
-      "Lass die App aufschreiben, was eine Sprachaufnahme sagt, als ihr Transkript.",
+      "Lass die App mitschreiben, was in einer Sprachaufnahme gesagt wird; der Text heißt Transkript. Ein Sprachmodell wird beim Antippen einmal heruntergeladen; für Deutsch oder Englisch reicht das Modell Basis. Danach bekommt jede Sprachnotiz ihr Transkript.",
       "Handy:",
       "1. Tippe auf der Startseite auf Einstellungen ▸ Erfassen.",
       "2. Tippe auf Sprachmodell.",
@@ -7541,13 +7541,13 @@ const guideJson = r'''
      ],
      "lines": [
       "## Den Text eines Fotos bekommen (oldbrainfix://guide/formatted-text-transcripts-photo-texts#den-text-eines-fotos-bekommen)",
-      "Lass die App den Text auf einem Foto lesen, etwa einem Kassenbon, als seinen Fototext.",
+      "Lass die App den Text auf einem Foto lesen, etwa einem Kassenbon, als seinen Fototext. Die Zeit, die du am Ende antippst, bestimmt, wann eine Benachrichtigung dich daran erinnert, die Notiz einzusortieren. Einsortieren heißt, sie in einen Bereich zu legen, eine Gruppe von Notizen.",
       "Handy:",
       "1. Öffne die Startseite.",
       "2. Tippe auf Foto oder Galerie.",
       "3. Mach oder wähle das Foto.",
       "4. Tippe auf 10 Min., 30 Min. oder 1 Std.",
-      "5. Lies den Fototext im Text der Notiz auf ihrer Karte.",
+      "5. Lies den Fototext auf der Karte der Notiz.",
       "Desktop:",
       "1. Drücke Strg+N oder klicke auf Datei ▸ Neue Notiz.",
       "2. Drücke Strg+V oder ziehe das Foto auf das Fenster.",
@@ -7596,17 +7596,17 @@ const guideJson = r'''
      ],
      "lines": [
       "## Eine Datei an eine Notiz hängen (oldbrainfix://guide/formatted-text-transcripts-photo-texts#eine-datei-an-eine-notiz-haengen)",
-      "Bewahre einen Brief, einen Vertrag oder jede andere Datei bei der Notiz auf, zu der sie gehört.",
+      "Bewahre einen Brief, einen Vertrag oder jede andere Datei bei der Notiz auf, zu der sie gehört. Die Datei kommt in eine neue Notiz. Die Zeit, die du am Ende antippst, bestimmt, wann eine Benachrichtigung dich daran erinnert, die Notiz einzusortieren. Einsortieren heißt, sie in einen Bereich zu legen, eine Gruppe von Notizen.",
       "Handy:",
       "1. Öffne die Startseite.",
       "2. Tippe auf Datei.",
       "3. Wähle eine oder mehrere Dateien.",
       "4. Tippe auf 10 Min., 30 Min. oder 1 Std.",
-      "5. Tippe den Anhang auf seiner Karte, um ihn zu öffnen.",
+      "5. Tippe auf die Datei auf ihrer Karte, um sie zu öffnen.",
       "Desktop:",
       "1. Zieh eine oder mehrere Dateien auf das Fenster.",
       "2. Drücke Strg+Enter.",
-      "3. Klicke die Datei auf ihrer Karte, um sie zu öffnen."
+      "3. Klicke auf die Datei auf ihrer Karte, um sie zu öffnen."
      ],
      "name": "attachment"
     },
@@ -7641,15 +7641,15 @@ const guideJson = r'''
      ],
      "lines": [
       "## Einen Anhang in eine andere Notiz verschieben (oldbrainfix://guide/formatted-text-transcripts-photo-texts#einen-anhang-in-eine-andere-notiz-verschieben)",
-      "Bring eine Datei dorthin, wo sie hingehört, etwa eine Rechnung, die mit einer Mail kam.",
+      "Bring eine Datei dorthin, wo sie hingehört, etwa eine Rechnung, die mit einer Mail kam. Die Datei verlässt ihre alte Notiz, und die App liest ihren Text in der neuen noch einmal. Was sie in der alten Notiz schon gelesen hat, bleibt dort stehen.",
       "Handy:",
       "1. Tippe auf ⋮ rechts neben dem Anhang.",
       "2. Tippe auf In andere Notiz verschieben ….",
-      "3. Tippe die Notiz, in die die Datei soll.",
+      "3. Tippe auf die Notiz, in die die Datei gehört.",
       "Desktop:",
       "1. Klicke auf ⋮ rechts neben der Datei.",
       "2. Klicke auf In andere Notiz verschieben ….",
-      "3. Klicke die Notiz, in die die Datei soll."
+      "3. Klicke auf die Notiz, in die die Datei gehört."
      ],
      "name": "attachment-move"
     },
@@ -7694,12 +7694,12 @@ const guideJson = r'''
      ],
      "lines": [
       "## Eine Seite in eine Notiz drucken (oldbrainfix://guide/formatted-text-transcripts-photo-texts#eine-seite-in-eine-notiz-drucken)",
-      "Bewahre eine Seite aus einer App auf, die Teilen und Kopieren nicht erlaubt.",
+      "Speichere eine Seite aus einer App, die Teilen und Kopieren nicht erlaubt. Die Seite kommt als PDF in eine neue Notiz. Die Zeit, die du am Ende antippst, bestimmt, wann eine Benachrichtigung dich daran erinnert, die Notiz einzusortieren. Einsortieren heißt, sie in einen Bereich zu legen, eine Gruppe von Notizen.",
       "Handy:",
       "1. Tippe auf der Startseite auf Einstellungen ▸ Erfassen.",
       "2. Tippe auf Druckeinstellungen öffnen und schalte Old Brain Fix ein.",
       "3. Tippe auf Drucken in der anderen App.",
-      "4. Wähle Old Brain Fix als Drucker und tippe den Druckknopf.",
+      "4. Wähle Old Brain Fix als Drucker und tippe auf den Druckknopf.",
       "5. Tippe auf 10 Min., 30 Min. oder 1 Std.",
       "Desktop:",
       "1. Drucke die Seite im anderen Programm als PDF.",
@@ -7725,16 +7725,16 @@ const guideJson = r'''
      ],
      "lines": [
       "## Eine Aufnahme, ein Foto oder eine Datei erneut lesen oder entfernen (oldbrainfix://guide/formatted-text-transcripts-photo-texts#eine-aufnahme-ein-foto-oder-eine-datei-erneut-lesen-oder-entfernen)",
-      "Füge ihren Text noch einmal in die Notiz ein, oder entferne nur die Datei.",
+      "Lass die App eine Aufnahme, ein Foto oder eine Datei erneut lesen; der neue Text steht unter dem alten. Oder entferne die Datei: Sie wird auf all deinen Geräten gelöscht. Der Text, der schon in der Notiz steht, bleibt.",
       "Handy:",
       "1. Drücke lange auf die Karte der Notiz.",
       "2. Tippe auf Erneut transkribieren oder Text erneut lesen.",
-      "3. Tippe stattdessen Aufnahme entfernen, Foto entfernen oder Anhang entfernen.",
+      "3. Tippe stattdessen auf Aufnahme entfernen, Foto entfernen oder Anhang entfernen.",
       "4. Tippe auf Entfernen.",
       "Desktop:",
       "1. Doppelklicke die Karte der Notiz.",
       "2. Klicke auf Erneut transkribieren oder Text erneut lesen.",
-      "3. Klicke stattdessen Aufnahme entfernen, Foto entfernen oder Anhang entfernen.",
+      "3. Klicke stattdessen auf Aufnahme entfernen, Foto entfernen oder Anhang entfernen.",
       "4. Klicke auf Entfernen."
      ],
      "name": "generated"
@@ -7785,26 +7785,26 @@ const guideJson = r'''
      ],
      "lines": [
       "## Deine Notizen durchsuchen (oldbrainfix://guide/formatted-text-transcripts-photo-texts#deine-notizen-durchsuchen)",
-      "Finde Notizen an einem Wort in ihrem Text, ihren Transkripten, Fototexten und Listen.",
+      "Finde Notizen, in deren Text, Transkripten, Fototexten oder Listen ein Wort vorkommt. Ein Filter lässt nur manche Notizen übrig, etwa +art:zugang für Zugänge oder +bereich:Arbeit für einen Bereich. +wort:garten lässt die Notizen mit #garten übrig.",
       "Handy:",
       "1. Tippe auf der Startseite auf Bereiche.",
       "2. Tippe ein Wort in Alle Notizen durchsuchen.",
-      "3. Tippe +art:zugang davor, um nur Zugänge zu finden.",
-      "4. Oder tippe + und tippe einen Filter in der Liste.",
-      "5. Tippe eine gefundene Stelle unter einer Karte.",
+      "3. Schreibe +art:zugang vor das Wort, um nur Zugänge zu finden.",
+      "4. Oder tippe + ein und wähle einen Filter aus der Liste.",
+      "5. Tippe auf eine gefundene Stelle unter einer Karte.",
       "Desktop:",
       "1. Drücke Strg+F.",
       "2. Tippe ein Wort.",
-      "3. Tippe +art:zugang davor, um nur Zugänge zu finden.",
+      "3. Schreibe +art:zugang vor das Wort, um nur Zugänge zu finden.",
       "4. Oder tippe + und wähle einen Filter mit Tab.",
-      "5. Klicke eine gefundene Stelle am Ende einer Karte."
+      "5. Klicke auf eine gefundene Stelle am Ende einer Karte."
      ],
      "name": "search"
     }
    ],
    "intro": [
     "Du kannst den Text einer Notiz formatieren, als Code behalten, Tabellen und Statuskästchen hineinsetzen und ihn mit einem #Wort markieren. Die App schreibt auf, was eine Sprachaufnahme sagt, als ihr Transkript, und liest den Text auf einem Foto, als seinen Fototext. Beides geschieht auf deinem Gerät, und die Suche findet deine Notizen auch daran.",
-    "Die Desktop-App macht dasselbe mit Maus und Tastatur. Doppelklicke die Karte einer Notiz, um sie im Notiz-Dialog zu öffnen. Die Formatleiste sitzt über dem Textfeld. In einer Tabelle gehen Tab und Umschalt+Tab zur nächsten und zur vorigen Zelle. Das Suchfeld sitzt über der Liste der Notizen. Jeder Kasten verlinkt auf seine Stelle im Kompendium, die auch sagt, wo der Desktop anders ist."
+    "Die Desktop-App macht dasselbe mit Maus und Tastatur. Doppelklicke die Karte einer Notiz, um sie im Notiz-Dialog zu öffnen. Die Formatleiste sitzt über dem Textfeld. In einer Tabelle gehen Tab und Umschalt+Tab zur nächsten und zur vorigen Zelle. Das Suchfeld sitzt über der Liste der Notizen. Jede Anleitung führt zu ihrer Stelle im Kompendium, dem ausführlichen Handbuch; dort steht auch, was am Desktop anders ist."
    ],
    "page": "formatted-text-transcripts-photo-texts",
    "title": "Formatierter Text, Transkripte und Fototexte"
