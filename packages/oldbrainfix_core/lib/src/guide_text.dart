@@ -5304,8 +5304,8 @@ const guideJson = r'''
       "3. Tippe auf Weiter, beim letzten Fertig.",
       "Desktop:",
       "1. Klicke auf Bearbeiten ▸ Einstellungen …, dann Aussehen.",
-      "2. Lass das Häkchen bei Benachrichtigungen auf diesem Computer gesetzt.",
-      "3. Lass das Häkchen bei Beim Anmelden starten gesetzt.",
+      "2. Lass Benachrichtigungen auf diesem Computer eingeschaltet.",
+      "3. Lass Beim Anmelden starten eingeschaltet.",
       "4. Geh zurück und lade unter Erfassen ein Sprachmodell herunter."
      ],
      "name": "set-up"
@@ -8771,7 +8771,7 @@ const guideJson = r'''
       "Desktop:",
       "1. Klicke auf Synchronisieren ▸ Sicherungen ….",
       "2. Klicke auf Ordner wählen und wähle einen Ordner.",
-      "3. Lass das Häkchen bei Jede Woche sichern gesetzt."
+      "3. Lass Jede Woche sichern eingeschaltet."
      ],
      "name": "folder"
     },
@@ -9323,7 +9323,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Im Notiz-Dialog arbeiten (oldbrainfix://guide/desktop-app#im-notiz-dialog-arbeiten)",
-      "Lies und ändere eine Notiz in einem Dialog über der Liste. Die Plaketten unter Diese Notiz sind kleine Schilder. Eins zeigt die Art der Notiz, eins den Ort, an dem sie liegt, eins ihre Wichtigkeit. Der Ort ist ein Bereich, ein Thema oder Unsortiert, wenn die Notiz noch nicht einsortiert ist. Tippe oder klicke auf eine Plakette, um ihre Einstellung zu ändern.",
+      "Lies und ändere eine Notiz in einem Dialog über der Liste. Eine Karte ist eine Notiz, wie sie in der Liste steht. Die Plaketten unter Diese Notiz sind kleine Schilder. Eins zeigt die Art der Notiz, eins den Ort, an dem sie liegt, eins ihre Wichtigkeit. Der Ort ist ein Bereich, ein Thema oder Unsortiert, wenn die Notiz noch nicht einsortiert ist. Tippe oder klicke auf eine Plakette, um ihre Einstellung zu ändern.",
       "Handy:",
       "1. Halte eine Karte gedrückt, um sie zu öffnen.",
       "2. Tippe in den Text.",
@@ -9421,7 +9421,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Die Menüleiste benutzen (oldbrainfix://guide/desktop-app#die-menueleiste-benutzen)",
-      "Die Menüleiste steht oben im Fenster. Über sie erreichst du die Einstellungen, den Abgleich mit deinen anderen Geräten, die Sicherungen, die KI und diese Anleitung.",
+      "Die Menüleiste steht oben im Fenster. Über sie erreichst du die Einstellungen, die Sicherungen, die KI und diese Anleitung. Im Menü Synchronisieren findest du den Abgleich: er bringt deine Notizen auf deine anderen Geräte.",
       "Handy:",
       "1. Tippe oben auf der Startseite auf Profil, dein Bild.",
       "2. Tippe auf Dieses Gerät sichern, Mit einem anderen Gerät synchronisieren oder Einstellungen.",
@@ -9541,15 +9541,15 @@ const guideJson = r'''
      ],
      "lines": [
       "## Die App im Infobereich weiterlaufen lassen (oldbrainfix://guide/desktop-app#der-infobereich-und-der-start-beim-anmelden)",
-      "Alarme, Tastenkürzel und Abgleich laufen weiter, auch wenn das Fenster geschlossen ist. Der Infobereich ist die Reihe kleiner Symbole bei der Uhr des Computers. Dort sitzt auch das Symbol von Old Brain Fix. Beim Anmelden starten startet die App, wenn du dich am Computer anmeldest.",
+      "Alarme, Tastenkürzel und der Abgleich mit deinen anderen Geräten laufen weiter, auch wenn das Fenster geschlossen ist. Der Infobereich ist die Reihe kleiner Symbole bei der Uhr des Computers. Dort ist auch das Symbol von Old Brain Fix. Beim Anmelden starten startet die App, wenn du dich am Computer anmeldest.",
       "Handy:",
       "1. Nimm dafür die Desktop-App; das Handy hat keinen Infobereich.",
       "Desktop:",
       "1. Schließ das Fenster.",
       "2. Klicke auf das Symbol im Infobereich, um das Fenster wieder zu öffnen.",
-      "3. Öffne mit der rechten Maustaste das Menü des Symbols.",
-      "4. Klicke dort auf Beenden, um die App zu beenden.",
-      "5. Lass das Häkchen bei Beim Anmelden starten in Einstellungen ▸ Aussehen gesetzt."
+      "3. Klicke mit der rechten Maustaste auf das Symbol.",
+      "4. Klicke im Menü auf Beenden, um die App zu beenden.",
+      "5. Lass Beim Anmelden starten in Einstellungen ▸ Aussehen eingeschaltet."
      ],
      "name": "tray"
     },
@@ -9698,7 +9698,7 @@ const guideJson = r'''
       "2. Tippe im Alarm auf Erledigt oder eine Zeit für später.",
       "Desktop:",
       "1. Lass Old Brain Fix laufen, auch im Infobereich.",
-      "2. Lass das Häkchen bei Benachrichtigungen auf diesem Computer in Einstellungen ▸ Aussehen gesetzt.",
+      "2. Lass Benachrichtigungen auf diesem Computer in Einstellungen ▸ Aussehen eingeschaltet.",
       "3. Klicke im Alarm auf Erledigt, 10 Min., 30 Min. oder 1 Std."
      ],
      "name": "notifications"
@@ -9949,7 +9949,7 @@ const guideJson = r'''
       "5. Gib den Tailscale-Namen des Computers unter Adresse von Hand ein.",
       "Desktop:",
       "1. Installiere Tailscale auf dem Computer und melde dich an.",
-      "2. Lass das Häkchen bei Beim Anmelden starten in Einstellungen ▸ Aussehen gesetzt.",
+      "2. Lass Beim Anmelden starten in Einstellungen ▸ Aussehen eingeschaltet.",
       "3. Lass den Computer an."
      ],
      "name": "ask-away"
