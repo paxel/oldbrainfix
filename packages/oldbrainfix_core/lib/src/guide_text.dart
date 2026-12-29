@@ -3591,15 +3591,15 @@ const guideJson = r'''
      ],
      "lines": [
       "## See your family calendar on the Agenda (oldbrainfix://guide/calendar-apps#see-your-family-calendar-on-the-agenda)",
-      "Show the appointments of your FamilyWall calendar beside your Routines on the Agenda.",
+      "Show the appointments of your FamilyWall calendar on the Agenda, the page of what is due.",
       "Phone:",
-      "1. In FamilyWall's calendar settings, generate the iCal link and copy it.",
-      "2. On a computer, add it in Google Calendar with From URL.",
+      "1. In FamilyWall's calendar settings, copy the iCal link, the calendar's web address.",
+      "2. On a computer, add the link in Google Calendar with From URL.",
       "3. On the Agenda, tap Month calendar ▸ Calendar.",
       "4. Switch on Show my calendar's appointments on the Agenda.",
       "5. Tick the FamilyWall calendar.",
       "Desktop:",
-      "1. Use the phone: the desktop shows no calendar appointments."
+      "1. Only on the phone: the desktop app shows no calendar appointments."
      ],
      "name": "family-calendar-on-agenda"
     },
@@ -3634,20 +3634,20 @@ const guideJson = r'''
       "1. On the Agenda, tap All Routines and Reminders.",
       "2. Tap Export and save the calendar file.",
       "3. In a web browser, open familywall.com and log in.",
-      "4. Tap Calendar, then Import event from ICS.",
+      "4. Tap Calendar, then Import event from ICS, its word for calendar files.",
       "5. Pick the calendar file.",
       "Desktop:",
       "1. On the Agenda, click All Routines and Reminders.",
       "2. Click Export and choose where to save the file.",
       "3. In a web browser, open familywall.com and log in.",
-      "4. Click Calendar, then Import event from ICS.",
+      "4. Click Calendar, then Import event from ICS, its word for calendar files.",
       "5. Pick the calendar file."
      ],
      "name": "routines-into-family-calendar"
     }
    ],
    "intro": [
-    "Old Brain Fix has no direct connection to calendar apps such as FamilyWall. It signs in to none of their accounts and talks to none of their servers. It reaches them in two ways: through the phone's calendar, and through calendar files. This page uses FamilyWall as the example. Another calendar app that gives an iCal link or imports calendar files works the same way.",
+    "Old Brain Fix has no direct connection to calendar apps such as FamilyWall. It signs in to none of their accounts and talks to none of their servers. It reaches them in two ways: through the phone's calendar, and through calendar files. This page uses FamilyWall as the example. Another calendar app works the same way if it gives an iCal link, a web address from which other calendars read its appointments, or imports calendar files.",
     "The desktop app has no Calendar page and shows no calendar appointments. It only saves your Routines and Reminders as a calendar file."
    ],
    "page": "calendar-apps",
@@ -8615,15 +8615,15 @@ const guideJson = r'''
      ],
      "lines": [
       "## Deinen Familienkalender in der Agenda sehen (oldbrainfix://guide/calendar-apps#deinen-familienkalender-in-der-agenda-sehen)",
-      "Zeige die Termine deines Kalenders in FamilyWall neben deinen Routinen in der Agenda.",
+      "Zeige die Termine deines Kalenders in FamilyWall in der Agenda, der Seite mit allem, was ansteht.",
       "Handy:",
-      "1. Erzeuge in den Kalendereinstellungen von FamilyWall den iCal-Link und kopiere ihn.",
-      "2. Füge ihn am Computer in Google Kalender hinzu: Per URL.",
-      "3. Tippe in der Agenda Monatskalender ▸ Kalender.",
+      "1. Kopiere in den Kalendereinstellungen von FamilyWall den iCal-Link, die Webadresse des Kalenders.",
+      "2. Füge den Link am Computer in Google Kalender hinzu: Per URL.",
+      "3. Tippe in der Agenda auf Monatskalender ▸ Kalender.",
       "4. Schalte Termine meines Kalenders in der Agenda zeigen ein.",
       "5. Hake den Kalender von FamilyWall an.",
       "Desktop:",
-      "1. Nutze das Handy: Der Desktop zeigt keine Termine aus dem Kalender."
+      "1. Geht nur am Handy: Am Computer zeigt die App keine Kalendertermine."
      ],
      "name": "family-calendar-on-agenda"
     },
@@ -8655,23 +8655,23 @@ const guideJson = r'''
       "## Deine Routinen in den Familienkalender bringen (oldbrainfix://guide/calendar-apps#deine-routinen-in-den-familienkalender-bringen)",
       "Kopiere deine Routinen und Erinnerungen als Kalenderdatei in den Kalender von FamilyWall.",
       "Handy:",
-      "1. Tippe in der Agenda Alle Routinen und Erinnerungen.",
-      "2. Tippe Exportieren und speichere die Kalenderdatei.",
+      "1. Tippe in der Agenda auf Alle Routinen und Erinnerungen.",
+      "2. Tippe auf Exportieren und speichere die Kalenderdatei.",
       "3. Öffne familywall.com im Webbrowser und melde dich an.",
-      "4. Tippe Kalender, dann Ereignisse aus ICS importieren.",
+      "4. Tippe auf Kalender, dann Ereignisse aus ICS importieren; ICS heißt Kalenderdatei.",
       "5. Wähle die Kalenderdatei.",
       "Desktop:",
-      "1. Klicke in der Agenda Alle Routinen und Erinnerungen.",
-      "2. Klicke Exportieren und wähle, wo die Datei gespeichert wird.",
+      "1. Klicke in der Agenda auf Alle Routinen und Erinnerungen.",
+      "2. Klicke auf Exportieren und wähle, wo die Datei gespeichert wird.",
       "3. Öffne familywall.com im Webbrowser und melde dich an.",
-      "4. Klicke Kalender, dann Ereignisse aus ICS importieren.",
+      "4. Klicke auf Kalender, dann Ereignisse aus ICS importieren; ICS heißt Kalenderdatei.",
       "5. Wähle die Kalenderdatei."
      ],
      "name": "routines-into-family-calendar"
     }
    ],
    "intro": [
-    "Old Brain Fix hat keine direkte Verbindung zu Kalender-Apps wie FamilyWall. Es meldet sich bei keinem ihrer Konten an und spricht mit keinem ihrer Server. Es erreicht sie auf zwei Wegen: über den Kalender des Handys und über Kalenderdateien. Diese Seite nimmt FamilyWall als Beispiel. Eine andere Kalender-App, die einen iCal-Link bietet oder Kalenderdateien importiert, geht genauso.",
+    "Old Brain Fix hat keine direkte Verbindung zu Kalender-Apps wie FamilyWall. Es meldet sich bei keinem ihrer Konten an und spricht mit keinem ihrer Server. Es erreicht sie auf zwei Wegen: über den Kalender des Handys und über Kalenderdateien. Diese Seite nimmt FamilyWall als Beispiel. Eine andere Kalender-App funktioniert genauso, wenn sie einen iCal-Link anbietet, eine Webadresse, von der andere Kalender ihre Termine lesen, oder Kalenderdateien importiert.",
     "Die Desktop-App hat keine Kalenderseite und zeigt keine Termine aus dem Kalender. Sie speichert nur deine Routinen und Erinnerungen als Kalenderdatei."
    ],
    "page": "calendar-apps",
