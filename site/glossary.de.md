@@ -25,7 +25,7 @@ Die Überschrift einer Liste und jeder anderen Notiz, die mehr ist als einfacher
 _Avoid_: Titel, Überschrift, Bezeichnung
 
 **Beschreibung** [Description]:
-Der kleinere Text unter der Überschrift einer Liste, nur als eine Zeile zu sehen, bis du ihn antippst. Der Rest des Textes einer Notiz jeder Art außer der einfachen Notiz, nach ihrem Namen: klein direkt unter dem Namen gezeigt, auf eine Zeile eingeklappt, bis ein Tippen sie aufklappt. Im Editor ist sie ein eigenes Feld; gespeichert sind Name und Beschreibung wieder ein Text.
+Der kleinere Text unter der Überschrift einer Liste; zunächst ist nur eine Zeile zu sehen, bis du ihn antippst. Der Rest des Textes einer Notiz jeder Art außer der einfachen Notiz, nach ihrem Namen: klein direkt unter dem Namen gezeigt, auf eine Zeile eingeklappt, bis ein Tippen sie aufklappt. Im Editor ist sie ein eigenes Feld; gespeichert sind Name und Beschreibung wieder ein Text.
 _Avoid_: Inhalt, Notizen, Details
 
 **Kompaktansicht** [Compact view]:

@@ -819,7 +819,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Change a Note (oldbrainfix://guide/capture-and-sort#the-note-editor)",
-      "Change a Note's text and its settings, such as its Area or its Importance. The Note opens for editing. Under the heading This Note, each setting has a badge, a small button that shows its current value. Back, or Esc on the computer, saves the changes.",
+      "Change a Note's text and its settings, such as its Area or its Importance. The Note opens for editing. Under the heading This Note, each setting has a badge, a small button that shows its current value. Back, or Esc on the computer, saves the changes. To drop them, choose Revert all changes before you leave. Later the older text is in the Note's history; see “See what changed in a Note”.",
       "Phone:",
       "1. Press and hold the Note's card in a list.",
       "2. Change the text.",
@@ -2000,7 +2000,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Keep a payment card (oldbrainfix://guide/lists-tallies-sessions-frogs#keep-a-payment-card)",
-      "Keep your card in the app and fill it in without typing it. Add card… makes an Account for the card. Its number shows only the last four digits and its security code stays hidden until you tap them. The card stays on your own devices; the app has no server. On an Android phone, a payment form then offers the card as a suggestion; on an iPhone, copy each field.",
+      "Keep your card in the app and fill it in without typing it. Add card… makes an Account for the card. Its number shows only the last four digits and its security code stays hidden until you tap them. The card stays on your own devices; the app has no server. It is part of your backups and reaches your other devices when they sync. If the phone is lost, the card stays on it. With the App Lock on, a stranger cannot open the app. Without it, whoever unlocks the phone can open the app and the card. On an Android phone, a payment form then offers the card as a suggestion; on an iPhone, copy each field.",
       "Phone:",
       "1. Tap Finances ▸ Add card… on the Dashboard.",
       "2. Type the card's number, month, name and code.",
@@ -2962,7 +2962,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Change what a person may do (oldbrainfix://guide/sharing-and-sync#change-what-a-person-may-do)",
-      "Everyone in a Shared Area is a Manager or a Member. Whoever shares an Area first is its first Manager. A Manager may do everything in the Area and change the others' roles. A Member adds Notes and changes their own. Once removed, a person gets nothing more of the Area; what they already have stays with them.",
+      "Everyone in a Shared Area is a Manager or a Member. Whoever shares an Area first is its first Manager. A Manager may do everything in the Area and change the others' roles. A Member adds Notes and changes their own. Once removed, a person gets nothing more of the Area; what they already have stays with them. Their Notes stay in the Area for everyone else. You cannot remove yourself or change your own role; only another Manager can. So an Area with one Manager keeps that Manager.",
       "Phone:",
       "1. Tap Areas on the Dashboard.",
       "2. Tap ⋮ next to the Shared Area, then People.",
@@ -3350,7 +3350,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Settle a Conflict (oldbrainfix://guide/sharing-and-sync#settle-a-conflict)",
-      "A Conflict happens when two Devices changed the same thing before they synced. Until you decide, every Device shows the newer version. The version you pick then shows on every Device; the other no longer shows. A Note's History still lists the text you did not pick.",
+      "A Conflict happens when two Devices changed the same thing before they synced. Until you decide, every Device shows the newer version. The version you pick then shows on every Device; the other no longer shows. A Note's History still lists the text you did not pick, and you can bring it back there. How to open it is in “See what changed in a Note”.",
       "Phone:",
       "1. Tap the announcement at the top after a sync.",
       "2. Tap the version that stays.",
@@ -3825,7 +3825,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Lock the app with a PIN (oldbrainfix://guide/backups-locks-and-privacy#lock-the-app-with-a-pin)",
-      "Make the phone ask for a PIN before it shows your Notes. Lock again after sets how long you may leave the app before it locks again. The desktop app has no App Lock.",
+      "Make the phone ask for a PIN before it shows your Notes. Lock again after sets how long you may leave the app before it locks again. The desktop app has no App Lock. A forgotten PIN cannot be reset. If Unlock with fingerprint or screen lock is on, unlock that way. Then tap Change PIN in Settings under Privacy. If you can do neither, the app on this phone stays locked.",
       "Phone:",
       "1. On the Dashboard, tap Settings ▸ Privacy.",
       "2. Switch on App Lock.",
@@ -4004,7 +4004,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Block a person (oldbrainfix://guide/backups-locks-and-privacy#block-a-person)",
-      "Keep everything a person writes off your Devices. What they wrote before is deleted from your Devices, and the person is not told. Unblock on their Profile ends it.",
+      "Keep everything a person writes off your Devices. The block holds on all your Devices. What they wrote before is deleted from them, and the person is not told. Unblock on their Profile ends it.",
       "Phone:",
       "1. Tap Profile, your picture at the top of the Dashboard.",
       "2. Under People, tap the person.",
@@ -4063,7 +4063,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Send feedback (oldbrainfix://guide/backups-locks-and-privacy#send-feedback)",
-      "Tell the developer what happened or what could be better. You see everything before it is sent. Nothing is sent until you send it yourself from the app that opens. At first the app version, the system, the device and where the app was installed from are ticked. You can untick each of them. Mail opens your mail app with the text addressed to the developer. On the phone, Share… hands the text to another app you pick.",
+      "Tell the developer what happened or what could be better. You see everything before it is sent. Nothing is sent until you send it yourself from the app that opens. At first the app version, the system and the device are ticked. So is where the app was installed from, such as Google Play. You can untick each of them. Mail opens your mail app with the text addressed to the developer. On the phone, Share… hands the text to another app you pick.",
       "Phone:",
       "1. On the Dashboard, tap Settings ▸ Help.",
       "2. Tap Send feedback.",
@@ -5297,7 +5297,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Alarme und Sprachnotizen einrichten (oldbrainfix://guide/getting-started#alarme-und-sprachnotizen-einrichten)",
-      "Für dich, wenn die App dich erinnern soll oder du Notizen sprechen willst, statt sie zu tippen. Gib ihr, was sie braucht, damit sie pünktlich klingelt und mitschreibt. Das Sprachmodell wandelt Gesprochenes direkt auf dem Gerät in Text um. Am Handy lädt es einmal 148 MB. Mit Jetzt nicht überspringst du das; später holst du es in den Einstellungen unter Sprachmodell. Danach fragt das Handy dreimal: nach Benachrichtigungen, nach Alarmen genau auf die Minute und nach Alarmen, die den Bildschirm füllen.",
+      "Für dich, wenn die App dich erinnern soll oder du Notizen sprechen willst, statt sie zu tippen. Erlaube ihr, was sie braucht, damit sie pünktlich klingelt und mitschreibt. Das Sprachmodell wandelt Gesprochenes direkt auf dem Gerät in Text um. Am Handy lädt es einmal 148 MB herunter. Mit Jetzt nicht überspringst du das; später holst du es in den Einstellungen unter Sprachmodell. Danach fragt das Handy dreimal: nach Benachrichtigungen, nach Alarmen genau auf die Minute und nach Alarmen, die den Bildschirm füllen.",
       "Handy:",
       "1. Tippe auf Herunterladen für das Sprachmodell, oder Jetzt nicht.",
       "2. Tippe bei jedem der drei Schritte auf Erlauben.",
@@ -5848,7 +5848,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Eine Notiz ändern (oldbrainfix://guide/capture-and-sort#der-notiz-editor)",
-      "Ändere den Text einer Notiz und ihre Einstellungen, etwa ihren Bereich oder ihre Wichtigkeit. Die Notiz öffnet sich zum Bearbeiten. Unter Diese Notiz steht bei jeder Einstellung eine Plakette, ein kleiner Knopf, der ihren Wert zeigt. Zurück am Handy oder Esc am Computer speichert die Änderungen.",
+      "Ändere den Text einer Notiz und ihre Einstellungen, etwa ihren Bereich oder ihre Wichtigkeit. Die Notiz öffnet sich zum Bearbeiten. Eine Karte ist eine Notiz, wie sie in der Liste steht. Unter Diese Notiz steht bei jeder Einstellung eine Plakette, ein kleiner Knopf, der ihren Wert zeigt. Zurück am Handy oder Esc am Computer speichert die Änderungen. Willst du sie nicht, wähle vorher Alle Änderungen zurücknehmen. Den älteren Text findest du später im Verlauf der Notiz; siehe „Sehen, was sich an einer Notiz geändert hat“.",
       "Handy:",
       "1. Drücke in einer Liste lange auf die Karte der Notiz.",
       "2. Ändere den Text.",
@@ -7029,11 +7029,11 @@ const guideJson = r'''
      ],
      "lines": [
       "## Eine Zahlungskarte behalten (oldbrainfix://guide/lists-tallies-sessions-frogs#eine-zahlungskarte-behalten)",
-      "Behalte deine Karte in der App und fülle sie ein, ohne sie abzutippen. Karte hinzufügen… speichert die Karte als Konto in der App. Die Nummer zeigt nur ihre letzten vier Ziffern und die Prüfnummer bleibt verborgen, bis du darauf tippst. Die Karte bleibt auf deinen eigenen Geräten, denn die App hat keinen Server. Auf einem Android-Handy schlägt das Zahlformular die Karte dann von selbst vor; auf dem iPhone kopierst du jedes Feld.",
+      "Behalte deine Karte in der App und fülle sie ein, ohne sie abzutippen. Karte hinzufügen… speichert die Karte als Konto in der App. Die Nummer zeigt nur ihre letzten vier Ziffern und die Prüfnummer bleibt verborgen, bis du darauf tippst. Die Karte bleibt auf deinen eigenen Geräten, denn die App hat keinen Server. Sie ist in deinen Sicherungen enthalten und wird beim Abgleich auf deine anderen Geräte übertragen. Geht das Handy verloren, bleibt die Karte darauf. Mit eingeschalteter App-Sperre kommt ein Fremder nicht in die App. Ohne sie kann jeder, der das Handy entsperrt, die App und die Karte öffnen. Auf einem Android-Handy schlägt das Zahlformular die Karte dann von selbst vor; auf dem iPhone kopierst du jedes Feld.",
       "Handy:",
       "1. Tippe auf der Startseite auf Finanzen ▸ Karte hinzufügen….",
       "2. Gib Nummer, Monat, Namen und Prüfnummer der Karte ein.",
-      "3. Wähle die Karte im Zahlformular aus den Autofill-Vorschlägen.",
+      "3. Wähle die Karte aus den Vorschlägen, die im Zahlformular erscheinen.",
       "Desktop:",
       "1. Klicke auf der Startseite auf Finanzen ▸ Karte hinzufügen….",
       "2. Gib Nummer, Monat, Namen und Prüfnummer der Karte ein.",
@@ -7991,7 +7991,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Ändern, was eine Person darf (oldbrainfix://guide/sharing-and-sync#aendern-was-eine-person-darf)",
-      "Jeder in einem geteilten Bereich ist Verwalter oder Mitglied. Wer einen Bereich als Erster teilt, ist sein erster Verwalter. Ein Verwalter darf im Bereich alles und ändert die Rollen der anderen. Ein Mitglied fügt Notizen hinzu und ändert seine eigenen. Wer entfernt wurde, bekommt nichts mehr aus dem Bereich; was er schon hat, bleibt bei ihm.",
+      "Jeder in einem geteilten Bereich ist Verwalter oder Mitglied. Wer einen Bereich als Erster teilt, ist sein erster Verwalter. Ein Verwalter darf im Bereich alles und ändert die Rollen der anderen. Ein Mitglied fügt Notizen hinzu und ändert seine eigenen. Wer entfernt wurde, bekommt nichts mehr aus dem Bereich; was er schon hat, bleibt bei ihm. Seine Notizen bleiben für alle anderen im Bereich. Du kannst dich nicht selbst entfernen und deine eigene Rolle nicht ändern; das kann nur ein anderer Verwalter. Wenn nur ein Verwalter da ist, bleibt er Verwalter.",
       "Handy:",
       "1. Tippe auf der Startseite auf Bereiche.",
       "2. Tippe auf ⋮ neben dem geteilten Bereich, dann Menschen.",
@@ -8379,7 +8379,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Einen Konflikt lösen (oldbrainfix://guide/sharing-and-sync#einen-konflikt-loesen)",
-      "Ein Konflikt entsteht, wenn zwei Geräte dasselbe geändert haben, bevor sie sich abgeglichen haben. Bis du entscheidest, zeigt jedes Gerät die neuere Fassung. Die Fassung, die du wählst, gilt danach auf jedem Gerät; die andere wird nicht mehr gezeigt. Der Text, den du nicht gewählt hast, bleibt im Verlauf der Notiz erhalten.",
+      "Ein Konflikt entsteht, wenn zwei Geräte dasselbe geändert haben, bevor sie sich abgeglichen haben. Bis du entscheidest, zeigt jedes Gerät die neuere Fassung. Danach gilt auf allen Geräten die Fassung, die du gewählt hast; die andere wird nicht mehr gezeigt. Den Text, den du nicht gewählt hast, findest du im Verlauf der Notiz; dort kannst du ihn zurückholen. Wo du ihn findest, steht unter „Sehen, was sich an einer Notiz geändert hat“.",
       "Handy:",
       "1. Tippe nach einem Abgleich oben auf die Meldung.",
       "2. Tippe die Fassung an, die bleibt.",
@@ -8762,7 +8762,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Jede Woche sichern (oldbrainfix://guide/backups-locks-and-privacy#jede-woche-sichern)",
-      "Lass die App einmal pro Woche eine Sicherung in einen Ordner deiner Wahl schreiben. Richte vorher die Sicherungen ein. Auf dem Handy geht das unter Dieses Gerät sichern, am Desktop unter Synchronisieren ▸ Sicherungen …. Dort wählst du eine Passphrase und bestätigst mit Sicherungen einrichten. Sie schützt jede Sicherung.",
+      "Die App schreibt einmal pro Woche eine Sicherung in einen Ordner, den du aussuchst. Richte vorher die Sicherungen ein. Hast du die Passphrase vergessen, kannst du deine Sicherungen nur noch mit dem Wiederherstellungsblatt öffnen; siehe „Sicherungen einrichten“. Auf dem Handy geht das unter Dieses Gerät sichern, am Desktop unter Synchronisieren ▸ Sicherungen …. Dort wählst du eine Passphrase und bestätigst mit Sicherungen einrichten. Sie schützt jede Sicherung.",
       "Handy:",
       "1. Tippe oben auf der Startseite auf Profil, dein Bild.",
       "2. Tippe auf Dieses Gerät sichern.",
@@ -8854,7 +8854,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Die App mit einer PIN sperren (oldbrainfix://guide/backups-locks-and-privacy#die-app-mit-einer-pin-sperren)",
-      "Lass das Handy nach einer PIN fragen, bevor es deine Notizen zeigt. Wieder sperren nach legt fest, wie lange du die App verlassen kannst, bevor sie wieder sperrt. Die Desktop-App hat keine App-Sperre.",
+      "Lass das Handy nach einer PIN fragen, bevor es deine Notizen zeigt. Wieder sperren nach legt fest, wie lange du die App verlassen kannst, bevor sie wieder sperrt. Die Desktop-App hat keine App-Sperre. Eine vergessene PIN lässt sich nicht zurücksetzen. Ist Mit Fingerabdruck oder Displaysperre entsperren an, kannst du so entsperren. Danach tippst du in den Einstellungen unter Privatsphäre auf PIN ändern. Geht beides nicht, bleibt die App auf diesem Handy gesperrt.",
       "Handy:",
       "1. Tippe auf der Startseite auf Einstellungen ▸ Privatsphäre.",
       "2. Schalte die App-Sperre ein.",
@@ -9092,7 +9092,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Feedback senden (oldbrainfix://guide/backups-locks-and-privacy#feedback-senden)",
-      "Sag dem Entwickler, was passiert ist oder was besser sein könnte. Du siehst alles, bevor es gesendet wird. Gesendet wird erst, wenn du es in der geöffneten App selbst abschickst. Angehakt sind schon App-Version, System, Gerät und woher du die App installiert hast. Jeden Haken kannst du wieder entfernen. Mail öffnet dein Mailprogramm mit dem Text an den Entwickler. Auf dem Handy gibt Teilen … den Text an eine andere App weiter, die du wählst.",
+      "Sag dem Entwickler, was passiert ist oder was besser sein könnte. Du siehst alles, bevor es gesendet wird. Gesendet wird erst, wenn du es im Mailprogramm oder in der anderen App selbst abschickst. Angehakt sind schon App-Version, System und Gerät. Angehakt ist außerdem, woher du die App hast, etwa aus Google Play. Jeden Haken kannst du wieder entfernen. Mail öffnet dein Mailprogramm mit dem Text an den Entwickler. Auf dem Handy gibt Teilen … den Text an eine andere App weiter, die du wählst.",
       "Handy:",
       "1. Tippe auf der Startseite auf Einstellungen ▸ Hilfe.",
       "2. Tippe auf Feedback senden.",
