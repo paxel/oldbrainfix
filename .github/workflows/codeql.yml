@@ -50,7 +50,7 @@ jobs:
       - name: Flutter version from .fvmrc
         id: flutter
         run: echo "version=$(python3 -c 'import json; print(json.load(open(".fvmrc"))["flutter"])')" >> "$GITHUB_OUTPUT"
-      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
         with:
           channel: stable
           flutter-version: ${{ steps.flutter.outputs.version }}
@@ -59,7 +59,7 @@ jobs:
         run: flutter pub get
       - name: The Gradle wrapper and build files
         run: flutter build apk --debug --config-only
-      - uses: github/codeql-action/init@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+      - uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
           languages: java-kotlin
           build-mode: manual
@@ -70,6 +70,6 @@ jobs:
       - name: Compile the app's Kotlin
         working-directory: android
         run: ./gradlew --no-daemon :app:compileDebugKotlin
-      - uses: github/codeql-action/analyze@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+      - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
           category: /language:java-kotlin
