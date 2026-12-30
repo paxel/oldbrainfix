@@ -738,7 +738,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Join a Person you have twice (oldbrainfix://guide/capture-and-sort#join-persons-you-have-twice)",
-      "Let Grooming find two Persons who are the same person, and join them. It shows the two together as a group, and Do it opens their details side by side. Where they differ, Left keeps the left one's detail, Right the right one's. Both, offered for the name and the description, keeps both. The Person joined in goes to the trash. Undo, or Ctrl+Z on the computer, takes the join back.",
+      "Let Grooming find two Persons who are the same person, and join them. It shows the two together as a group, and Do it opens their details side by side. Where they differ, Left keeps the detail of the Person shown on the left. Right keeps that of the one on the right. Both, offered for the name and the description, keeps both. The Person joined in goes to the trash. Undo, or Ctrl+Z on the computer, takes the join back.",
       "Phone:",
       "1. Tap Grooming on the Dashboard.",
       "2. Tap Same Person at the top.",
@@ -1006,7 +1006,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Get reminded again until it is Done (oldbrainfix://guide/routines-and-agenda#get-reminded-again-until-it-is-done)",
-      "Let an ignored alarm ring again, and grow more insistent after a while. Re-nag sets the minutes between two rings, from 5 to 60. With the last switch on, an alarm ignored three times becomes a full-screen alarm with sound. On the computer it becomes an urgent notification with sound. On the phone, both show only when the app is set to Advanced. You set that on the Dashboard under Settings, then Complexity.",
+      "Let an ignored alarm ring again, and grow more insistent after a while. Re-nag sets the minutes between two rings, from 5 to 60. With the last switch on, an alarm ignored three times becomes a full-screen alarm with sound. On the computer it becomes an urgent notification with sound. On the phone, both show only when the app is set to Advanced. Simple shows the basics, Advanced adds the rest. You set that on the Dashboard under Settings, then Complexity.",
       "Phone:",
       "1. On the Agenda, tap the Routine's ⋮ ▸ Edit schedule.",
       "2. Tap Ring.",
@@ -6035,7 +6035,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Erneut erinnert werden, bis es erledigt ist (oldbrainfix://guide/routines-and-agenda#erneut-erinnert-werden-bis-es-erledigt-ist)",
-      "Ein Alarm, den du nicht beachtest, klingelt wieder und wird nach einer Weile eindringlicher. Erneut erinnern legt fest, nach wie vielen Minuten er wieder klingelt, von 5 bis 60. Mit dem letzten Schalter wird ein Alarm, den du dreimal nicht beachtest, zum Alarm mit Ton über den ganzen Bildschirm. Am Computer wird er zur dringenden Benachrichtigung mit Ton. Am Handy siehst du beides nur, wenn Erweitert eingeschaltet ist. Das stellst du auf der Startseite unter Einstellungen, dann Komplexität ein.",
+      "Ein Alarm, den du nicht beachtest, klingelt wieder und wird nach einer Weile eindringlicher. Erneut erinnern legt fest, nach wie vielen Minuten er wieder klingelt, von 5 bis 60. Mit dem letzten Schalter wird ein Alarm, den du dreimal nicht beachtest, zum Alarm mit Ton über den ganzen Bildschirm. Am Computer wird er zur dringenden Benachrichtigung mit Ton. Am Handy siehst du beides nur, wenn Erweitert eingeschaltet ist. Einfach zeigt das Wichtigste, Erweitert alles. Das stellst du auf der Startseite unter Einstellungen, dann Komplexität ein.",
       "Handy:",
       "1. Tippe in der Agenda bei der Routine auf ⋮, dann Plan bearbeiten.",
       "2. Tippe auf Klingeln.",
