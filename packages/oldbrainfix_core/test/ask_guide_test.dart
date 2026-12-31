@@ -92,7 +92,10 @@ void main() {
           '## Set up this Device from another of yours',
         ),
       );
-      expect(text, isNot(contains('1. Tap New to Old Brain Fix on the first screen.')));
+      expect(
+        text,
+        isNot(contains('1. Tap New to Old Brain Fix on the first screen.')),
+      );
       final box = guide(store, {'page': 'getting-started', 'box': 'start-new'});
       expect(box.keys, ['box', 'page', 'text', 'title']);
       expect(box['title'], 'Getting started');

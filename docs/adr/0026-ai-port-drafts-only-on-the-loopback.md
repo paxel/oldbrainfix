@@ -181,3 +181,7 @@ Amended by obf-1288 (ADR 0063): the phone has an AI Task too, though no port. On
 ## The mailbox (obf-1323)
 
 Amended by ADR 0089: the port reads and sets up one more setting of the person, the mailbox Mails are fetched from. `read_mailbox` reads its server, port and username, whether a password is kept and the Area "Mail" (null when Hidden from AI), from the log alone, never the password. `set_up_mailbox` drafts its server, port and username, reviewed as Other; a password kept stays while the server and username stay. An AI Task's draft of the setup must keep the Area it has, or name an id nothing has yet for the first one, and no AI Task clears the setup or writes its password. Ask has neither tool.
+
+## Ask's changes (obf-1418)
+
+Amended by [ADR 0095](0095-asks-changes-are-judged-in-the-chat-one-by-one.md): the desktop's review page shows only what the port's client changed. What Ask changed is judged in its chat.

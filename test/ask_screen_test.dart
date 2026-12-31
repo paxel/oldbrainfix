@@ -15,6 +15,7 @@ import 'package:oldbrainfix/src/ask_bot.dart';
 import 'package:oldbrainfix/src/ask_screen.dart';
 import 'package:oldbrainfix/src/l10n.dart';
 import 'package:oldbrainfix/src/look.dart';
+import 'package:oldbrainfix/src/place_names.dart';
 import 'package:oldbrainfix/src/bundle_platform.dart';
 import 'package:oldbrainfix/src/setting_badges.dart';
 import 'package:oldbrainfix/src/settings_screen.dart';
@@ -1853,18 +1854,33 @@ void main() {
       expect(Notes(store).byId(milk.id)?.text, 'Milk');
     });
 
-    testWidgets('on, a change waits for review on the Ask page, and Accept '
-        'keeps it', (tester) async {
+    /// The Ask page of a phone whose Ask may change Notes.
+    Future<void> pumpChanging(
+      WidgetTester tester,
+      FakeProvider claude, {
+      Locale locale = const Locale('en'),
+    }) {
       store.allowAsking(fakeClaude);
-      final milk = Notes(store).capture('Milk');
-      final secrets = FakeSecrets();
-      final bots = AskBotStore(secrets)
+      final bots = AskBotStore(FakeSecrets())
         ..keep(AskBot(anthropic: fakeClaude).allowChanges(true));
+      return pumpAsk(tester, claude, bots: bots, locale: locale);
+    }
+
+    Future<void> press(WidgetTester tester, String name) async {
+      await tester.ensureVisible(key(name));
+      await tester.pumpAndSettle();
+      await tester.tap(key(name));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('on, a change stands under its answer, Inspect shows it '
+        'line by line, and Accept keeps it (obf-1418)', (tester) async {
+      final milk = Notes(store).capture('Milk');
       final claude = FakeProvider()
         // Read first, as a change needs (obf-1345).
         ..tool('read_note', {'id': milk.id})
         ..tool('edit_note', {'id': milk.id, 'text': 'Oat milk'});
-      await pumpAsk(tester, claude, bots: bots);
+      await pumpChanging(tester, claude);
       await ask(tester, 'Make it oat milk');
       final body = jsonDecode(claude.sent.first.body) as Map;
       expect([
@@ -1872,15 +1888,124 @@ void main() {
       ], containsAll(['edit_note', 'make_login', 'set_favourite']));
       expect(((body['system'] as List).first as Map)['text'], askChangeSystem);
       expect(Notes(store).byId(milk.id)?.text, 'Milk', reason: 'waits');
-      expect(find.text('Changes by Ask wait for your review'), findsOneWidget);
-      await tester.tap(key('ask-review'));
-      await tester.pumpAndSettle();
-      expect(find.text('Review the changes'), findsOneWidget);
+      expect(key('ask-changed-0'), findsOneWidget);
+      expect(find.text('1 change, kept once you accept it'), findsOneWidget);
+      expect(
+        key('ask-changes-waiting'),
+        findsNothing,
+        reason: 'it is under the newest answer',
+      );
+      expect(find.text('Texts changed'), findsNothing);
+
+      await press(tester, 'ask-inspect-0');
       expect(find.text('Texts changed'), findsOneWidget);
-      expect(find.text('Text: Oat milk (was Milk)'), findsOneWidget);
-      await tester.tap(key('ask-review-accept'));
-      await tester.pumpAndSettle();
+      expect(find.text('− Milk'), findsOneWidget);
+      expect(find.text('+ Oat milk'), findsOneWidget);
+      expect(key('ask-accept-0-0'), findsNothing, reason: 'the only change');
+
+      await press(tester, 'ask-accept-0');
       expect(announcements.visible, 'The changes by Ask were kept.');
+      expect(Notes(store).byId(milk.id)?.text, 'Oat milk');
+      expect(key('ask-changed-0'), findsNothing);
+    });
+
+    testWidgets('one change of an answer is accepted, the other rejected '
+        '(obf-1418)', (tester) async {
+      final milk = Notes(store).capture('Milk');
+      final bread = Notes(store).capture('Bread');
+      final claude = FakeProvider()
+        ..tool('read_note', {'id': milk.id})
+        ..tool('read_note', {'id': bread.id})
+        ..tool('edit_note', {'id': milk.id, 'text': 'Oat milk'})
+        ..tool('edit_note', {'id': bread.id, 'text': 'Rye bread'});
+      await pumpChanging(tester, claude);
+      await ask(tester, 'Change both');
+      expect(find.text('2 changes, kept once you accept them'), findsOneWidget);
+      await press(tester, 'ask-inspect-0');
+      await press(tester, 'ask-accept-0-1');
+      expect(Notes(store).byId(bread.id)?.text, 'Rye bread');
+      expect(Notes(store).byId(milk.id)?.text, 'Milk');
+      expect(find.text('1 change, kept once you accept it'), findsOneWidget);
+      await press(tester, 'ask-reject-0');
+      expect(Notes(store).byId(milk.id)?.text, 'Milk');
+      expect(store.aiTask, isNull);
+      expect(key('ask-changed-0'), findsNothing);
+    });
+
+    testWidgets('a planted Area and a schedule are said in the words of the '
+        'app, not as stored (obf-1418)', (tester) async {
+      Places(store).plantStarterSet({starterSet.first.slug});
+      final area = Places(store).areas().single;
+      final milk = Notes(store).capture('Milch');
+      final claude = FakeProvider()
+        ..tool('read_note', {'id': milk.id})
+        ..tool('file_note', {'id': milk.id, 'place': area.id})
+        ..tool('add_routine', {
+          'note': milk.id,
+          'start': '2026-01-05',
+          'times': ['08:00'],
+          'rule': null,
+        });
+      await pumpChanging(tester, claude, locale: const Locale('de'));
+      await ask(tester, 'Sortiere die Milch ein');
+      await press(tester, 'ask-inspect-0');
+      final de = lookupAppLocalizations(const Locale('de'));
+      expect(areaName(de, area), isNot(area.name));
+      expect(find.textContaining(areaName(de, area)), findsOneWidget);
+      expect(find.textContaining('${de.sessionSchedule}: '), findsOneWidget);
+      expect(find.textContaining('scheduleVersion'), findsNothing);
+      expect(find.textContaining('2026-01-05'), findsNothing);
+    });
+
+    testWidgets('a long change is cut until Show all, and its lines are '
+        'never wrapped (obf-1418)', (tester) async {
+      final list = Notes(store).capture('One');
+      final long = 'word ' * 60;
+      final claude = FakeProvider()
+        ..tool('read_note', {'id': list.id})
+        ..tool('edit_note', {
+          'id': list.id,
+          'text': [for (var i = 0; i < 12; i++) 'line $i $long'].join('\n'),
+        });
+      await pumpChanging(tester, claude);
+      await ask(tester, 'Write twelve lines');
+      await press(tester, 'ask-inspect-0');
+      expect(find.textContaining('line 4'), findsOneWidget);
+      expect(find.textContaining('line 9'), findsNothing);
+      expect(find.text('Show all (7 more lines)'), findsOneWidget);
+      await press(tester, 'ask-show-all-${list.id}');
+      final nine = find.textContaining('line 9');
+      expect(nine, findsOneWidget);
+      expect(tester.getSize(nine).height, lessThan(40), reason: 'one line');
+      expect(tester.getSize(nine).width, greaterThan(800), reason: 'scrolls');
+    });
+
+    testWidgets('a change under an earlier answer is said over the question '
+        'field, and Show goes to it (obf-1418)', (tester) async {
+      final milk = Notes(store).capture('Milk');
+      final claude = FakeProvider()
+        ..tool('read_note', {'id': milk.id})
+        ..tool('edit_note', {'id': milk.id, 'text': 'Oat milk'});
+      store.allowAsking(fakeClaude);
+      final bots = AskBotStore(FakeSecrets())
+        ..keep(AskBot(anthropic: fakeClaude).allowChanges(true));
+      await pumpAsk(tester, claude, bots: bots, size: const Size(400, 800));
+      await ask(tester, 'Make it oat milk');
+      for (var i = 0; i < 12; i++) {
+        await ask(tester, 'And now?');
+      }
+      expect(key('ask-changes-waiting').hitTestable(), findsOneWidget);
+      expect(key('ask-accept-0').hitTestable(), findsNothing);
+      await tester.tap(key('ask-changes-show'));
+      await tester.pumpAndSettle();
+      expect(key('ask-accept-0').hitTestable(), findsOneWidget);
+
+      // Start over drops the chat, not the change.
+      store.dropAskThread();
+      await tester.pumpWidget(const SizedBox());
+      await pumpAsk(tester, FakeProvider());
+      expect(find.text('Other changes by Ask that wait'), findsOneWidget);
+      await press(tester, 'ask-accept-other');
       expect(Notes(store).byId(milk.id)?.text, 'Oat milk');
       expect(key('ask-changes-waiting'), findsNothing);
     });
@@ -1900,7 +2025,7 @@ void main() {
       expect(claude.sent.length, greaterThan(1), reason: 'the tool ran');
       expect(store.aiTask, isNull);
       expect(key('ask-changes-waiting'), findsNothing);
-      expect(key('ask-review'), findsNothing);
+      expect(key('ask-changed-0'), findsNothing);
     });
 
     testWidgets('Reject keeps nothing, also once Ask may no longer change '
@@ -1916,13 +2041,11 @@ void main() {
       final claude = FakeProvider();
       await pumpAsk(tester, claude);
       expect(key('ask-changes-waiting'), findsOneWidget);
-      await tester.tap(key('ask-review'));
-      await tester.pumpAndSettle();
+      await press(tester, 'ask-inspect-other');
       expect(find.text('Logins changed'), findsOneWidget);
-      expect(find.text('Password: ••••••'), findsOneWidget);
+      expect(find.text('+ Password: ••••••'), findsOneWidget);
       expect(find.textContaining('kiwi-42'), findsNothing);
-      await tester.tap(key('ask-review-reject'));
-      await tester.pumpAndSettle();
+      await press(tester, 'ask-reject-other');
       expect(
         announcements.visible,
         'The changes by Ask were rejected; nothing was kept.',

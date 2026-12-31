@@ -1351,6 +1351,8 @@ struct View {
     /// changes, as its review lists them: what the top line's Review
     /// counts (obf-1075).
     ai_changes: usize,
+    /// Ask's changes that wait, in words (obf-1418).
+    ask_changes: Vec<ask_view::ChangeShown>,
     /// Whether the AI port stays open for the next AI Task after Accept
     /// all or Reject all (obf-1212), as ticked on the review.
     ai_keeps_open: bool,
@@ -3716,6 +3718,9 @@ struct AskRun {
     before: Option<String>,
     /// The AI Task its changes go into.
     task: Option<String>,
+    /// The tool calls whose changes waited before it was asked: what it
+    /// adds to them is its answer's (obf-1418).
+    waited: Vec<String>,
     /// Whether its model may change the Notes, as Changes was when it was
     /// asked (obf-1346).
     may_change: bool,
@@ -4701,10 +4706,13 @@ impl App {
     }
 
     /// Whether File ▸ Export as vault… may start: none is written, and
-    /// neither is the AI port open nor an AI Task waiting for its review,
-    /// so no draft goes into the vault as a Note.
+    /// neither is the AI port open nor an AI Task waiting for its review
+    /// nor a change of Ask, so no draft goes into the vault as a Note.
     fn may_export_vault(&self) -> bool {
-        !self.vault.running() && self.ai_port.is_none() && self.view.ai_task.is_none()
+        !self.vault.running()
+            && self.ai_port.is_none()
+            && self.view.ai_task.is_none()
+            && self.view.ask_changes.is_empty()
     }
 
     /// Hands in the dialogs asking where to save the Recovery Sheet and
@@ -9604,8 +9612,11 @@ impl App {
         let Some(task) = self.store.ai_task()? else {
             return Ok(());
         };
-        if self.store.ai_review(&task)?.is_empty() {
-            self.store.decline_pending(&task)?;
+        if self.store.port_review()?.is_empty() {
+            // What Ask changed waits on in its chat (ADR 0095).
+            if self.store.ask_changes()?.is_empty() {
+                self.store.decline_pending(&task)?;
+            }
             if self.selection == Selection::AiReview {
                 self.go(Selection::Agenda);
             }
@@ -9689,10 +9700,7 @@ impl App {
                 // port open for the next task" and "Close the port"
                 // stand (obf-1388); a task that changed nothing ends as
                 // at "Close the port".
-                let changed = match self.store.ai_task()? {
-                    Some(task) => !self.store.ai_review(&task)?.is_empty(),
-                    None => false,
-                };
+                let changed = !self.store.port_review()?.is_empty();
                 if !changed {
                     self.close_ai_port();
                 }
@@ -9705,6 +9713,7 @@ impl App {
                 if self.ai_port.is_none()
                     && let Some(task) = self.store.ai_task()?
                     && self.store.ai_review(&task)?.is_empty()
+                    && self.store.ask_changes()?.is_empty()
                 {
                     self.store.decline_pending(&task)?;
                 }
@@ -9720,7 +9729,12 @@ impl App {
                     self.close_ai_port();
                 }
                 if let Some(task) = self.store.ai_task()? {
-                    self.store.accept_pending(&task)?;
+                    // Ask's wait on in its chat (ADR 0095).
+                    if self.store.ask_changes()?.is_empty() {
+                        self.store.accept_pending(&task)?;
+                    } else {
+                        self.store.accept_port_changes()?;
+                    }
                     self.notice = Some(t.ai_accepted().to_string());
                 }
                 if keeps {
@@ -9738,7 +9752,11 @@ impl App {
                     self.close_ai_port();
                 }
                 if let Some(task) = self.store.ai_task()? {
-                    self.store.decline_pending(&task)?;
+                    if self.store.ask_changes()?.is_empty() {
+                        self.store.decline_pending(&task)?;
+                    } else {
+                        self.store.reject_port_changes()?;
+                    }
                     self.notice = Some(t.ai_rejected().to_string());
                 }
                 if keeps {
@@ -9778,8 +9796,7 @@ impl App {
         };
         let shown = ask_view::PanelShown {
             provider,
-            task_waits: self.view.ai_task.is_some(),
-            reviews: self.ai_port.is_none(),
+            changes: &self.view.ask_changes,
             may_change: self.view.ask_may_change,
         };
         let mut asked = Vec::new();
@@ -9990,7 +10007,23 @@ impl App {
                 self.store.remove_ask_model(&model)?;
                 self.ask.removed = self.store.ask_models_removed()?;
             }
-            AskAsked::Review => self.act(Action::Ai(AiAction::Review))?,
+            AskAsked::Decide(accept, changes) => {
+                if accept {
+                    self.store.accept_ask_changes(&changes)?;
+                } else {
+                    self.store.reject_ask_changes(&changes)?;
+                }
+                let said = match accept {
+                    true => self.t.phone_ask_accepted(),
+                    false => self.t.phone_ask_rejected(),
+                };
+                self.notice = Some(said.to_string());
+                // The open port goes on in a task of its own when this
+                // was the last change of the one it had.
+                if self.store.ai_task()?.is_none() {
+                    self.next_ai_task()?;
+                }
+            }
             AskAsked::Settings => self.act(Action::OpenAiSettings(Some(ASK_SECTION)))?,
             AskAsked::Details => {
                 if let Some(failed) = &self.ask.failed {
@@ -10042,10 +10075,11 @@ impl App {
         self.ask.scroll = true;
         self.slow_started(Slow::Ask);
         let Some(redraw) = self.redraw.clone() else {
+            let waited = self.store.ask_call_ids()?;
             let asked = self
                 .store
                 .ask(&mut conversation, &*self.ask_transport, &*self.wall);
-            self.ask_answered(question, by, asked.map(|a| a.answer));
+            self.ask_answered(question, by, &waited, asked.map(|a| a.answer));
             return Ok(());
         };
         let (to_window, arrives) = std::sync::mpsc::channel();
@@ -10069,6 +10103,7 @@ impl App {
             outputs,
             task: before.clone(),
             before,
+            waited: self.store.ask_call_ids()?,
             may_change,
             read: Vec::new(),
             shown: Vec::new(),
@@ -10112,8 +10147,9 @@ impl App {
         }
         if let Some(done) = done {
             let (question, by) = (run.question.clone(), run.by.clone());
+            let waited = std::mem::take(&mut run.waited);
             self.ask_finished();
-            self.ask_answered(question, by, done);
+            self.ask_answered(question, by, &waited, done);
             self.refresh();
         } else {
             if answered {
@@ -10158,6 +10194,7 @@ impl App {
         &mut self,
         question: String,
         (provider, model): (String, String),
+        waited: &[String],
         done: Result<ask::Answer, ask::AskError>,
     ) {
         // Its second "!" (obf-1204), none for one stopped.
@@ -10194,6 +10231,8 @@ impl App {
         };
         let sources = self.ask_titled(&answer.notes);
         let also_read = self.ask_titled(&answer.also_read());
+        let mut changes = self.store.ask_call_ids().unwrap_or_default();
+        changes.retain(|id| !waited.contains(id));
         self.ask.exchanges.push(ask_view::Asked {
             question,
             answer,
@@ -10203,6 +10242,7 @@ impl App {
             added: None,
             provider,
             model,
+            changes,
         });
         if let Err(e) = self.keep_ask_thread() {
             self.error = Some(e.to_string());
@@ -10285,6 +10325,7 @@ impl App {
                 added,
                 provider: entry.provider,
                 model: entry.model,
+                changes: entry.changes,
             });
         }
         Ok(exchanges)
@@ -11509,7 +11550,15 @@ impl App {
             Selection::Month => Some(self.month_shown()?),
             _ => None,
         };
-        let ai_task = self.store.ai_task()?;
+        let ask_changes = ask_view::read_changes(&self.store, &self.t)?;
+        // One that holds only Ask's changes waits in its chat, not for
+        // the review (ADR 0095).
+        let ai_task = match self.store.ai_task()? {
+            Some(task) if ask_changes.is_empty() || !self.store.port_review()?.is_empty() => {
+                Some(task)
+            }
+            _ => None,
+        };
         let ai_review = match &ai_task {
             Some(task) if self.selection == Selection::AiReview => {
                 Some(ai_view::read_review(&self.store, &self.t, task)?)
@@ -11518,8 +11567,8 @@ impl App {
         };
         let ai_changes = match (&ai_review, &ai_task) {
             (Some(shown), _) => shown.groups.iter().map(|(_, items)| items.len()).sum(),
-            (None, Some(task)) => {
-                let review = self.store.ai_review(task)?;
+            (None, Some(_)) => {
+                let review = self.store.port_review()?;
                 review.groups.iter().map(|(_, items)| items.len()).sum()
             }
             (None, None) => 0,
@@ -11752,6 +11801,7 @@ impl App {
             profile_question: OwnProfile::new(&self.store).question()?,
             ai_review,
             ai_changes,
+            ask_changes,
             ai_keeps_open: self.store.ai_keeps_open()?,
             ai_task,
             ask_provider: if self.selection == Selection::Ask {

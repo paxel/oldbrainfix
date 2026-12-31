@@ -109,6 +109,8 @@ struct Texts {
     /// tyres' Note, `{id}` its id.
     ask_question: &'static str,
     ask_answer: &'static str,
+    ask_change: &'static str,
+    ask_changed: &'static str,
     /// Two earlier chats of the Ask panel (obf-1232), each a question and
     /// its answer, the one left last first.
     ask_chats: [(&'static str, &'static str); 2],
@@ -204,6 +206,8 @@ const EN: Texts = Texts {
     fixed: "Pick up the parcel for Dana at the post office tomorrow",
     ask_question: "Where are the winter tyres?",
     ask_answer: "In the cellar, on the left shelf, with the wheel bolts ([Winter tyres](oldbrainfix://note/{id})).",
+    ask_change: "Fix the typos and sort what is new",
+    ask_changed: "Done. Accept under this answer keeps it.",
     ask_chats: [
         ("Where is my passport?", "In the blue folder in the desk."),
         ("What is the wifi password?", "On the back of the router."),
@@ -279,6 +283,8 @@ const DE: Texts = Texts {
     fixed: "Paket für Dana morgen bei der Post abholen",
     ask_question: "Wo sind die Winterreifen?",
     ask_answer: "Im Keller, im linken Regal, mit den Radschrauben ([Winterreifen](oldbrainfix://note/{id})).",
+    ask_change: "Verbessere die Tippfehler und sortiere das Neue ein",
+    ask_changed: "Erledigt. Mit „Annehmen“ unter dieser Antwort bleibt es.",
     ask_chats: [
         (
             "Wo ist mein Reisepass?",
@@ -1243,27 +1249,11 @@ fn all_guide_frames() -> TestResult {
                 &mut harness,
                 &box_frame("capture-and-sort", "same-person"),
             )?);
-            // An AI Task that fixed a typo and filed two Unsorted Notes
-            // into the Household waits for its review: since before the
-            // window opened, so the review shows at once.
-            let mut harness = window_with(texts, language, theme, |store, ids| {
-                let notes = Notes::new(store);
-                let parcel = notes.capture(texts.typo, None, None)?;
-                let household = Places::new(store)
-                    .areas()?
-                    .into_iter()
-                    .find(|a| a.name == texts.household)
-                    .map(|a| a.id)
-                    .unwrap_or_default();
-                let task = store.open_ai_task()?;
-                store.drafting(&task, || {
-                    notes.edit(&parcel.id, texts.fixed)?;
-                    notes.file(&parcel.id, &household)?;
-                    notes.file(&ids[5], &household)
-                })
-            })?;
-            problems.extend(match_frame(
-                &mut harness,
+            // What Ask changed, under its answer (obf-1418).
+            problems.extend(ask_changes_frame(
+                texts,
+                language,
+                theme,
                 &box_frame("sharing-and-sync", "ai-task"),
             )?);
             // The Household's Notes under the kitchen tap's, filed into
@@ -3318,6 +3308,7 @@ fn ask_chats_frame(
                 model: store.ask_provider()?.model,
                 kept: None,
                 added: None,
+                changes: Vec::new(),
             };
             oldbrainfix_core::ask_thread::keep_thread(store, &[entry])?;
             oldbrainfix_core::ask_thread::new_chat(store)?;
@@ -3326,6 +3317,59 @@ fn ask_chats_frame(
     })?;
     harness
         .get_by_role_and_label(Role::Button, L10n::new(language).ask_chats())
+        .click();
+    harness.run();
+    match_frame(&mut harness, path)
+}
+
+/// The Ask panel with an answer that fixed a typo and filed an Unsorted
+/// Note into the Household, its two changes opened with Inspect
+/// (obf-1418), as the frame `path`.
+fn ask_changes_frame(
+    texts: &Texts,
+    language: &str,
+    theme: egui::Theme,
+    path: &str,
+) -> Result<Option<String>, Box<dyn std::error::Error>> {
+    let mut harness = Box::new(window_with(texts, language, theme, |store, ids| {
+        store.set_ai_on(true)?;
+        store.set_ask_key("sk-ant-frames")?;
+        let notes = Notes::new(store);
+        let parcel = notes.capture(texts.typo, None, None)?;
+        let household = Places::new(store)
+            .areas()?
+            .into_iter()
+            .find(|a| a.name == texts.household)
+            .map(|a| a.id)
+            .unwrap_or_default();
+        let task = store.open_ai_task()?;
+        store.drafting(&task, || {
+            notes.edit(&parcel.id, texts.fixed)?;
+            notes.file(&ids[5], &household)
+        })?;
+        store.note_ask_call(std::slice::from_ref(&parcel.id))?;
+        store.note_ask_call(std::slice::from_ref(&ids[5]))?;
+        let entry = oldbrainfix_core::ask_thread::ThreadEntry {
+            question: texts.ask_change.into(),
+            answer: oldbrainfix_core::ask::Answer {
+                text: texts.ask_changed.into(),
+                notes: Vec::new(),
+                read: Vec::new(),
+                cut: false,
+                unchecked: false,
+            },
+            provider: "Anthropic".into(),
+            model: store.ask_provider()?.model,
+            kept: None,
+            added: None,
+            changes: store.ask_call_ids()?,
+        };
+        oldbrainfix_core::ask_thread::keep_thread(store, &[entry])
+    })?);
+    harness.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::J);
+    harness.run();
+    harness
+        .get_by_role_and_label(Role::Button, L10n::new(language).phone_ask_inspect())
         .click();
     harness.run();
     match_frame(&mut harness, path)

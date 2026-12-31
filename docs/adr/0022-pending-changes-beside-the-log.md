@@ -69,3 +69,5 @@ Amended by ADR 0023 (#108): an offered Area is a set of kind `area-offer`, never
 ## The AI Task (ADR 0026)
 
 Amended by ADR 0026 (#112): an AI Task is a set of kind `ai-task`, shown, with no payload, holding drafts only, written through `Store::drafting`. While a shown set waits, the alarm plan reads the log alone. Amended by #389: sync, sending and bundles no longer wait for it (ADR 0026).
+
+Amended by [ADR 0095](0095-asks-changes-are-judged-in-the-chat-one-by-one.md) (obf-1418): a set can be decided in parts. Accept appends only the drafts it is given, Reject drops only those, and the set is gone with its last draft.

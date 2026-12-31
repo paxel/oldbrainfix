@@ -7957,20 +7957,61 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get phoneAskChangesWaiting =>
-      'Änderungen von Fragen warten auf deine Prüfung';
+      'Weitere Änderungen von Fragen warten in dieser Unterhaltung';
 
   @override
-  String get phoneAskReview => 'Prüfen';
+  String get phoneAskChangesShow => 'Zeigen';
 
   @override
-  String get phoneAskReviewTitle => 'Änderungen prüfen';
+  String phoneAskChanged(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Änderungen, bleiben erst, wenn du sie annimmst',
+      one: '1 Änderung, bleibt erst, wenn du sie annimmst',
+    );
+    return '$_temp0';
+  }
 
   @override
-  String get phoneAskReviewIntro =>
-      'Nichts davon wird behalten, bevor du es annimmst. Wo du nach Fragen selbst etwas geändert hast, bleibt deine Änderung.';
+  String get phoneAskInspect => 'Ansehen';
 
   @override
-  String get phoneAskReviewNone => 'Keine Änderungen.';
+  String get phoneAskInspectClose => 'Zuklappen';
+
+  @override
+  String phoneAskShowAll(int count) {
+    return 'Alles zeigen (noch $count Zeilen)';
+  }
+
+  @override
+  String phoneAskFolded(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count unveränderte Zeilen',
+      one: '1 unveränderte Zeile',
+    );
+    return '… $_temp0';
+  }
+
+  @override
+  String get phoneAskEditStays =>
+      'Das hast du nach Fragen selbst geändert. Deine Änderung bleibt.';
+
+  @override
+  String phoneAskAlsoAccepts(String names) {
+    return 'Annehmen behält auch: $names';
+  }
+
+  @override
+  String phoneAskAlsoRejects(String names) {
+    return 'Ablehnen verwirft auch: $names';
+  }
+
+  @override
+  String get phoneAskOtherChanges =>
+      'Weitere Änderungen von Fragen, die warten';
 
   @override
   String get phoneAskReviewAccept => 'Annehmen';
@@ -7993,14 +8034,6 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get phoneAskReviewLocked => 'In einem gesperrten Bereich';
-
-  @override
-  String phoneAskReviewWas(String after, String before) {
-    return '$after (vorher $before)';
-  }
-
-  @override
-  String get phoneAskReviewRemoved => 'entfernt';
 
   @override
   String get phoneAskKindNoteAdded => 'Neue Notizen';
@@ -10141,7 +10174,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get spotAskReview =>
-      'Prüfen zeigt, was Fragen geändert hat; nichts bleibt, bevor du es annimmst.';
+      'Unter der Antwort steht, was Fragen geändert hat; nichts bleibt, bevor du es annimmst.';
 
   @override
   String get spotSyncNow =>

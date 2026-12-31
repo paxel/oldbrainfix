@@ -4,6 +4,7 @@ import 'account_categories.dart';
 import 'account_notes.dart';
 import 'account_statements.dart';
 import 'ai_task.dart';
+import 'ask_judged.dart';
 import 'ask_tools.dart';
 import 'checklists.dart';
 import 'favourites.dart';
@@ -51,7 +52,7 @@ const askChangeSystem =
     "4. Link the Note of every statement as a Markdown link: its title as the label, oldbrainfix://note/ and its id as the address. A link to a Note you did not read with read_note is removed.\n"
     "5. Only when you searched and found nothing about it, answer only \"That's not in your Notes\", translated into the language of the question.\n"
     "Example: the question is \"When is the dentist?\". You call find_notes with words [\"dentist\", \"doctor\"]. It finds the Note note:3f2a titled \"Dentist\". You call read_note with id \"note:3f2a\". It says \"Dentist on Friday at 9:00\". You answer: \"On Friday at 9:00, see [Dentist](oldbrainfix://note/note:3f2a).\"\n"
-    "Answer in the language of the question. Change something only when the user asks for it, such as filing what is new into Areas and Topics or adding tags to a text. To change a Note, find it with find_notes and read it with read_note first, then give the change tool the id they showed; never make up an id. Every change waits for the user's review in the app, so say what you changed and that it waits for review, linking only the Notes you read. Notes the user hid from the AI do not exist for you.";
+    "Answer in the language of the question. Change something only when the user asks for it, such as filing what is new into Areas and Topics or adding tags to a text. To change a Note, find it with find_notes and read it with read_note first, then give the change tool the id they showed; never make up an id. Every change waits under your answer until the user taps Accept there, so say what you changed and that Accept under your answer keeps it, linking only the Notes you read. Notes the user hid from the AI do not exist for you.";
 
 /// What every change tool's output says of the change, as the desktop
 /// core's.
@@ -1203,6 +1204,7 @@ extension AskChanges on Store {
     final clock = wall ?? ((DateTime utc) => utc.toLocal());
     final opened = aiTask == null;
     final id = openAiTask();
+    final waited = pendingSet(id)?.drafts.length ?? 0;
     // A Note this task drafted on counts as read.
     final known = read == null
         ? null
@@ -1223,6 +1225,12 @@ extension AskChanges on Store {
               {'id': _change(name, resolved), 'pending': _pending};
         }),
       );
+      // Which drafts are this call's, for the chat (obf-1418).
+      noteAskCall([
+        for (final d
+            in pendingSet(id)?.drafts.skip(waited) ?? const <PendingDraft>[])
+          d.entity,
+      ]);
       return AskToolOutput.json(made);
     } on _Refused catch (e) {
       why = e.why;

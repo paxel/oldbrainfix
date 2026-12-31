@@ -1985,14 +1985,28 @@ impl Store {
             return Ok(done.unwrap_or_else(|e| ToolOutput::failed(&e.to_string())));
         }
         let id = match task {
-            Some(id) => id.clone(),
-            None => {
+            // One decided meanwhile is gone (ADR 0095).
+            Some(id) if self.ai_task()?.as_ref() == Some(id) => id.clone(),
+            _ => {
                 let id = self.open_ai_task()?;
                 *task = Some(id.clone());
                 id
             }
         };
-        self.ai_tool_read(&id, name, args, wall, read)
+        let drafts = || -> Result<Vec<String>> {
+            Ok(self
+                .pending_set(&id)?
+                .iter()
+                .flat_map(|set| set.drafts())
+                .map(|d| d.entity.clone())
+                .collect())
+        };
+        let waited = drafts()?.len();
+        let output = self.ai_tool_read(&id, name, args, wall, read)?;
+        // Which drafts are this call's, for the chat (obf-1418).
+        let made: Vec<String> = drafts()?.into_iter().skip(waited).collect();
+        self.note_ask_call(&made)?;
+        Ok(output)
     }
 
     /// `args` of the change tool `name` with each argument that names a

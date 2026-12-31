@@ -38,12 +38,15 @@
 
 use egui::text::{CCursor, CCursorRange};
 use egui::{Align, Id, Key, Layout, RichText, Ui};
+use oldbrainfix_core::ai_task::AiChangeKind;
 use oldbrainfix_core::ask::offered_models;
 use oldbrainfix_core::ask::{Answer, AskError, Exchange, Protocol, Provider, Unready};
+use oldbrainfix_core::ask_judged::AskChange;
 use oldbrainfix_core::ask_thread::ThreadEntry;
 use oldbrainfix_core::share::NoteShare;
-use oldbrainfix_core::{markdown, text_format};
+use oldbrainfix_core::{Store, markdown, text_format};
 
+use crate::ai_view::{self, ReviewItem};
 use crate::app::{self, REPORT_MAIL, embossed, name_field};
 use crate::design;
 use crate::icons;
@@ -221,6 +224,8 @@ pub struct Asked {
     pub provider: String,
     /// The model it was asked of.
     pub model: String,
+    /// The tool calls that changed something for it (obf-1418).
+    pub changes: Vec<String>,
 }
 
 impl Asked {
@@ -233,6 +238,7 @@ impl Asked {
             model: self.model.clone(),
             kept: self.kept.clone(),
             added: self.added.as_ref().map(|(id, _)| id.clone()),
+            changes: self.changes.clone(),
         }
     }
 }
@@ -274,8 +280,8 @@ pub enum AskAsked {
     MayChange(bool),
     /// Takes a model off the list the provider offers (obf-1249).
     RemoveModel(String),
-    /// Shows the review of the AI Task.
-    Review,
+    /// Accepts (`true`) or rejects these changes of Ask (obf-1418).
+    Decide(bool, Vec<AskChange>),
     /// Opens the AI settings at the provider's card (#335).
     Settings,
     /// Shows why the question failed, with the provider's message and
@@ -283,13 +289,198 @@ pub enum AskAsked {
     Details,
 }
 
+/// One change of Ask in words (obf-1418, ADR 0095).
+#[derive(Debug, Clone, PartialEq)]
+pub struct ChangeShown {
+    pub change: AskChange,
+    pub items: Vec<(AiChangeKind, ReviewItem)>,
+    /// The other changes it cannot be kept without, by their place among
+    /// all that wait.
+    needs: Vec<usize>,
+    /// The other changes that cannot be kept without it.
+    needed: Vec<usize>,
+}
+
+impl ChangeShown {
+    /// What stands in a list of names for it.
+    fn name(&self) -> &str {
+        self.items
+            .first()
+            .map_or("", |(_, item)| item.title.as_str())
+    }
+}
+
+/// Reads Ask's changes that wait ([`Store::ask_changes`]) in words.
+pub fn read_changes(store: &Store, t: &L10n) -> oldbrainfix_core::Result<Vec<ChangeShown>> {
+    let all = store.ask_changes()?;
+    let mut out = Vec::new();
+    for change in &all {
+        let one = std::slice::from_ref(change);
+        let places = |reached: Vec<AskChange>| -> Vec<usize> {
+            all.iter()
+                .enumerate()
+                .filter(|(_, c)| *c != change && reached.contains(c))
+                .map(|(at, _)| at)
+                .collect()
+        };
+        let mut items = Vec::new();
+        for item in &change.items {
+            items.push((item.kind, ai_view::review_item(store, t, item.clone())?));
+        }
+        out.push(ChangeShown {
+            items,
+            needs: places(store.needed_by(one)?),
+            needed: places(store.needing(one)?),
+            change: change.clone(),
+        });
+    }
+    Ok(out)
+}
+
+/// Where the changes that wait stand (obf-1418): for each its answer in
+/// the thread, `None` for one of no answer of this chat.
+fn placed(panel: &AskPanel, changes: &[ChangeShown]) -> Vec<Option<usize>> {
+    changes
+        .iter()
+        .map(|c| {
+            let call = c.change.calls.last()?;
+            panel
+                .exchanges
+                .iter()
+                .rposition(|asked| asked.changes.contains(call))
+        })
+        .collect()
+}
+
+/// How many rows of a change show before "Show all".
+const FEW: usize = 6;
+
+/// The changes at the places `chosen` of `all` under one answer, or at
+/// the end of the thread (obf-1418): how many they are, Accept, Reject
+/// and Inspect, which opens them here row by row, each with its own
+/// Accept and Reject. `block` tells it from the others.
+fn change_rows(
+    ui: &mut Ui,
+    t: &L10n,
+    (all, chosen): (&[ChangeShown], &[usize]),
+    block: Option<usize>,
+    enabled: bool,
+    asked: &mut Vec<AskAsked>,
+) {
+    let text = ui.visuals().text_color();
+    let weak = ui.visuals().weak_text_color();
+    let id = Id::unique(("ask changes", block));
+    let mut open = ui.data(|d| d.get_temp::<bool>(id)).unwrap_or(false);
+    let count = i64::try_from(chosen.len()).unwrap_or(i64::MAX);
+    let said = ui.label(
+        RichText::new(t.phone_ask_changed(count))
+            .strong()
+            .color(text),
+    );
+    crate::spotlight::anchor(ui, "ask-review", said.rect);
+    ui.horizontal_wrapped(|ui| {
+        decide(ui, t, (all, chosen), enabled, asked);
+        let words = match open {
+            true => t.phone_ask_inspect_close(),
+            false => t.phone_ask_inspect(),
+        };
+        if crate::alt_keys::button(ui, words, text).clicked() {
+            open = !open;
+            ui.data_mut(|d| d.insert_temp(id, open));
+        }
+    });
+    goes_along(ui, t, all, chosen);
+    if !open {
+        return;
+    }
+    for at in chosen {
+        let Some(shown) = all.get(*at) else { continue };
+        ui.separator();
+        for (kind, item) in &shown.items {
+            let whole = Id::unique(("ask change whole", *kind, &item.entity));
+            let cut = !ui.data(|d| d.get_temp::<bool>(whole)).unwrap_or(false);
+            ui.label(
+                RichText::new(ai_view::kind_label(t, *kind))
+                    .small()
+                    .color(weak),
+            );
+            ui.label(RichText::new(&item.title).strong().color(text));
+            let more = ai_view::patch(ui, t, item, cut.then_some(FEW));
+            let more = i64::try_from(more).unwrap_or(i64::MAX);
+            if more > 0 && crate::alt_keys::button(ui, t.phone_ask_show_all(more), text).clicked() {
+                ui.data_mut(|d| d.insert_temp(whole, true));
+            }
+        }
+        if chosen.len() > 1 {
+            let one = std::slice::from_ref(at);
+            ui.horizontal_wrapped(|ui| decide(ui, t, (all, one), enabled, asked));
+            goes_along(ui, t, all, one);
+        }
+    }
+}
+
+/// Accept and Reject of the changes at `chosen`.
+fn decide(
+    ui: &mut Ui,
+    t: &L10n,
+    (all, chosen): (&[ChangeShown], &[usize]),
+    enabled: bool,
+    asked: &mut Vec<AskAsked>,
+) {
+    let accept = theme::primary(ui, enabled, t.phone_ask_review_accept()).clicked();
+    let reject = theme::destructive(ui, enabled, t.phone_ask_review_reject()).clicked();
+    if accept || reject {
+        let changes = chosen
+            .iter()
+            .filter_map(|at| all.get(*at))
+            .map(|c| c.change.clone())
+            .collect();
+        asked.push(AskAsked::Decide(accept, changes));
+    }
+}
+
+/// What else Accept keeps, and Reject drops, with the changes at `chosen`.
+fn goes_along(ui: &mut Ui, t: &L10n, all: &[ChangeShown], chosen: &[usize]) {
+    let weak = ui.visuals().weak_text_color();
+    let others = |of: fn(&ChangeShown) -> &Vec<usize>| -> String {
+        let mut names: Vec<&str> = Vec::new();
+        for at in chosen
+            .iter()
+            .filter_map(|at| all.get(*at))
+            .flat_map(of)
+            .filter(|at| !chosen.contains(at))
+        {
+            if let Some(name) = all.get(*at).map(ChangeShown::name)
+                && !names.contains(&name)
+            {
+                names.push(name);
+            }
+        }
+        names.join(", ")
+    };
+    let keeps = others(|c| &c.needs);
+    let drops = others(|c| &c.needed);
+    if !keeps.is_empty() {
+        ui.label(
+            RichText::new(t.phone_ask_also_accepts(&keeps))
+                .small()
+                .color(weak),
+        );
+    }
+    if !drops.is_empty() {
+        ui.label(
+            RichText::new(t.phone_ask_also_rejects(&drops))
+                .small()
+                .color(weak),
+        );
+    }
+}
+
 /// What the panel shows besides its questions.
 pub struct PanelShown<'a> {
     pub provider: &'a Provider,
-    /// Whether an AI Task waits, its changes for review.
-    pub task_waits: bool,
-    /// Whether its review may show: the AI port is closed.
-    pub reviews: bool,
+    /// Ask's changes that wait (obf-1418).
+    pub changes: &'a [ChangeShown],
     /// Whether the model may change the Notes (obf-1346).
     pub may_change: bool,
 }
@@ -345,7 +536,7 @@ pub fn unready_line(t: &L10n, unready: Unready) -> &'static str {
 }
 
 /// The panel: its heading, whom the questions go to and what is sent,
-/// the review an AI Task waits for, the questions asked as a thread, the
+/// the questions asked as a thread, the
 /// oldest first (#315): each answered with "Edit", its answer, the Notes
 /// it came from and what can be done with it (#316), then the one asked
 /// with its status line, or the last one not answered with its cause and
@@ -382,18 +573,19 @@ pub fn page(
                 .color(weak),
         );
     }
-    if shown.task_waits {
-        ui.horizontal_wrapped(|ui| {
-            ui.label(RichText::new(t.ask_task_waits()).color(text));
-            let review = egui::Button::new(RichText::new(t.ai_review_open()).color(text));
-            let words = t.ai_review_open();
-            let review = crate::alt_keys::add_enabled(ui, shown.reviews, review, words, text);
-            crate::spotlight::anchor(ui, "ask-review", review.rect);
-            if review.clicked() {
-                asked.push(AskAsked::Review);
-            }
-        });
-    }
+    let at = placed(panel, shown.changes);
+    // The newest answer, when it is the last of the thread.
+    let last = match panel.asking.is_none() && panel.failed.is_none() {
+        true => panel.exchanges.len().checked_sub(1),
+        false => None,
+    };
+    // The first that wait elsewhere: under an earlier answer, else at the
+    // end (obf-1418).
+    let elsewhere = at
+        .iter()
+        .copied()
+        .filter(|place| place.is_none() || *place != last)
+        .min_by_key(|place| place.unwrap_or(usize::MAX));
     ui.add_space(6.0);
     // The field under the thread: laid out from the bottom up, so the
     // thread takes the room left above it.
@@ -401,8 +593,24 @@ pub fn page(
         ui.add_space(8.0);
         field_rows(ui, (t, tones), panel, (provider, shown.may_change), asked);
         ui.add_space(6.0);
+        let mut show = None;
+        if let Some(place) = elsewhere {
+            ui.horizontal(|ui| {
+                ui.label(RichText::new(t.phone_ask_changes_waiting()).color(text));
+                let button = crate::alt_keys::button(ui, t.phone_ask_changes_show(), text);
+                show = button.clicked().then_some(place);
+            });
+            ui.add_space(6.0);
+        }
         ui.with_layout(Layout::top_down(Align::LEFT), |ui| {
-            thread(ui, t, tones, panel, provider, asked);
+            thread(
+                ui,
+                (t, tones),
+                panel,
+                provider,
+                (shown.changes, &at, show),
+                asked,
+            );
         });
     });
 }
@@ -724,14 +932,26 @@ fn changes_badge(
 /// "Edit", greyed while a question is asked; then the one asked with its
 /// status line, or the last not answered with its cause and fix (#317).
 /// Once a question was asked or came back, it scrolls to the newest.
+///
+/// Under each answer stand the `changes` it made that wait, `at` the
+/// answer each is of, and at the end those of no answer here; `show` is
+/// the place to scroll to (obf-1418).
 fn thread(
     ui: &mut Ui,
-    t: &L10n,
-    tones: Tones,
+    (t, tones): (&L10n, Tones),
     panel: &mut AskPanel,
     provider: &Provider,
+    (changes, at_answer, show): (&[ChangeShown], &[Option<usize>], Option<Option<usize>>),
     asked: &mut Vec<AskAsked>,
 ) {
+    let of = |place: Option<usize>| -> Vec<usize> {
+        at_answer
+            .iter()
+            .enumerate()
+            .filter(|(_, at)| **at == place)
+            .map(|(change, _)| change)
+            .collect()
+    };
     let text = ui.visuals().text_color();
     let weak = ui.visuals().weak_text_color();
     let error = ui.visuals().error_fg_color;
@@ -757,6 +977,13 @@ fn thread(
                         asked.push(AskAsked::Edit(at));
                     }
                     answer_rows(ui, t, (at, exchange, &exchange.answer), asked);
+                    let held = of(Some(at));
+                    if !held.is_empty() {
+                        if show == Some(Some(at)) {
+                            ui.scroll_to_cursor(Some(Align::TOP));
+                        }
+                        change_rows(ui, t, (changes, &held), Some(at), !asking, asked);
+                    }
                 });
             }
             if scroll && newest == panel.exchanges.len() {
@@ -782,6 +1009,16 @@ fn thread(
                     if crate::alt_keys::button(ui, t.ask_failure_details(), text).clicked() {
                         asked.push(AskAsked::Details);
                     }
+                });
+            }
+            let held = of(None);
+            if !held.is_empty() {
+                if show == Some(None) {
+                    ui.scroll_to_cursor(Some(Align::TOP));
+                }
+                embossed(ui, tones, false, None, |ui| {
+                    ui.label(RichText::new(t.phone_ask_other_changes()).color(text));
+                    change_rows(ui, t, (changes, &held), None, !asking, asked);
                 });
             }
         });

@@ -539,8 +539,26 @@ extension PendingChanges on Store {
   /// The set is gone after; what the ticket that opened it keeps in its
   /// [PendingSet.payload] is its own to apply. Throws a [StateError] for
   /// a set that is not here.
-  AcceptedChanges acceptPending(String id) {
-    final set = _set(id);
+  ///
+  /// With [only], just the drafts it holds true for are written, and the
+  /// others wait on in the set, which is gone with its last one (ADR 0095);
+  /// for a set without received entries. A restart between the two finds
+  /// the written ones waiting still, as no change any more.
+  AcceptedChanges acceptPending(
+    String id, {
+    bool Function(PendingDraft draft)? only,
+  }) {
+    final whole = _set(id);
+    final left = [
+      for (final d in whole.drafts)
+        if (only != null && !only(d)) d,
+    ];
+    if (left.isNotEmpty && whole.received.isNotEmpty) {
+      throw StateError('a set with received entries is accepted whole');
+    }
+    final set = left.isEmpty
+        ? whole
+        : whole._with(changes: whole.drafts.where((d) => only!(d)).toList());
     final upTo = currentSeq();
     final received = set.received;
     final ids = {for (final r in received) r.entry.id};
@@ -597,9 +615,15 @@ extension PendingChanges on Store {
       }
       // In the same transaction: a restart before the file is gone
       // finds the set accepted, not waiting.
-      setLocalSetting('${Store.acceptedPendingPrefix}$id', 'accepted');
+      if (left.isEmpty) {
+        setLocalSetting('${Store.acceptedPendingPrefix}$id', 'accepted');
+      }
     });
-    forgetPendingSet(id);
+    if (left.isEmpty) {
+      forgetPendingSet(id);
+    } else {
+      keepPendingSet(whole._with(changes: left));
+    }
     return AcceptedChanges(
       taken: taken,
       written: written,
@@ -613,6 +637,21 @@ extension PendingChanges on Store {
     if (freshPendingSet(id) == null) return false;
     forgetPendingSet(id);
     return true;
+  }
+
+  /// Drops the drafts of the set [id] that [drop] holds true for; the
+  /// others wait on, and the set is gone with its last change (ADR 0095).
+  void declineDrafts(String id, bool Function(PendingDraft draft) drop) {
+    final set = _set(id);
+    final left = [
+      for (final c in set.changes)
+        if (c is! PendingDraft || !drop(c)) c,
+    ];
+    if (left.isEmpty) {
+      forgetPendingSet(id);
+    } else if (left.length != set.changes.length) {
+      keepPendingSet(set._with(changes: left));
+    }
   }
 
   /// Whether one of the user's own Devices wrote [field] on [entity]

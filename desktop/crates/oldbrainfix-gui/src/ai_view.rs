@@ -156,11 +156,12 @@ pub fn kind_label(t: &L10n, kind: AiChangeKind) -> &'static str {
     }
 }
 
-/// Reads the review of the AI Task `task` ([`Store::ai_review`]) in
-/// words.
+/// Reads the review of what the AI port changed in the AI Task `task`
+/// ([`Store::port_review`]) in words.
 pub fn read_review(store: &Store, t: &L10n, task: &str) -> oldbrainfix_core::Result<ReviewShown> {
     let mut groups = Vec::new();
-    for (kind, items) in store.ai_review(task)?.groups {
+    // Ask's are judged in its chat (ADR 0095).
+    for (kind, items) in store.port_review()?.groups {
         let mut shown = Vec::new();
         for item in items {
             shown.push(review_item(store, t, item)?);
@@ -173,7 +174,7 @@ pub fn read_review(store: &Store, t: &L10n, task: &str) -> oldbrainfix_core::Res
     })
 }
 
-fn review_item(
+pub fn review_item(
     store: &Store,
     t: &L10n,
     item: AiReviewItem,
@@ -1263,6 +1264,63 @@ pub fn review_page(
     open
 }
 
+/// The rows of `item`'s changes, for the Ask page (obf-1418): a text as
+/// its diff, any other value as what it was on red and what it becomes on
+/// green, never wrapped, scrolling left and right; at most `few` of them.
+/// How many more there are.
+pub fn patch(ui: &mut Ui, t: &L10n, item: &ReviewItem, few: Option<usize>) -> usize {
+    use crate::text_diff::{CONTEXT, DiffLine, unified};
+    let whole = |sign: fn(Vec<(String, bool)>) -> DiffLine, value: &str| -> Vec<DiffLine> {
+        value
+            .split('\n')
+            .map(|line| sign(vec![(line.to_string(), false)]))
+            .collect()
+    };
+    let mut rows: Vec<DiffLine> = Vec::new();
+    for change in item.changes.iter().filter(|c| !c.secret) {
+        match (&change.before, &change.after) {
+            (Some(before), Some(after)) if change.diff => {
+                rows.extend(unified(before, after, CONTEXT));
+            }
+            (None, None) => rows.push(DiffLine::Same(change.label.clone())),
+            (before, after) => {
+                let said = |value: &String| match change.diff {
+                    true => value.clone(),
+                    false => format!("{}: {value}", change.label),
+                };
+                if let Some(before) = before {
+                    rows.extend(whole(DiffLine::Removed, &said(before)));
+                }
+                if let Some(after) = after {
+                    rows.extend(whole(DiffLine::Added, &said(after)));
+                }
+            }
+        }
+    }
+    // One line more is shown rather than offered.
+    let more = match few {
+        Some(few) if rows.len() > few.saturating_add(1) => rows.len().saturating_sub(few),
+        _ => 0,
+    };
+    rows.truncate(rows.len().saturating_sub(more));
+    egui::ScrollArea::horizontal()
+        .id_salt(("ask patch", &item.entity, &item.title))
+        .show(ui, |ui| {
+            ui.vertical(|ui| {
+                ui.style_mut().wrap_mode = Some(egui::TextWrapMode::Extend);
+                patch_rows(ui, t, rows);
+            });
+        });
+    // A secret before and after stays covered until clicked (obf-1260).
+    for change in item.changes.iter().filter(|c| c.secret) {
+        change_rows(ui, t, &item.entity, change);
+    }
+    for change in item.changes.iter().filter(|c| !c.secret) {
+        later_edit(ui, t, change);
+    }
+    more
+}
+
 /// One change of an item: what changes, before and after, and where a
 /// later edit touches it which one Accept keeps: "Your edit stays" for
 /// the user's own here, their other Device's newer value for one synced
@@ -1301,6 +1359,11 @@ fn change_rows(ui: &mut Ui, t: &L10n, entity: &str, change: &ReviewChange) {
             }
         }
     }
+    later_edit(ui, t, change);
+}
+
+/// Where a later edit touches `change`, which one Accept keeps.
+fn later_edit(ui: &mut Ui, t: &L10n, change: &ReviewChange) {
     let mark = match (change.synced, change.mine_wins) {
         (true, true) => Some((t.ai_synced_mine_stays(), ui.visuals().hyperlink_color)),
         (true, false) => Some((t.ai_synced_overwritten(), ui.visuals().warn_fg_color)),
@@ -1316,7 +1379,13 @@ fn change_rows(ui: &mut Ui, t: &L10n, entity: &str, change: &ReviewChange) {
 /// red with "−", added ones on green with "+", the words that changed
 /// brighter, unchanged lines around them and the rest folded.
 fn diff_rows(ui: &mut Ui, t: &L10n, before: &str, after: &str) {
-    use crate::text_diff::{CONTEXT, DiffLine, unified};
+    use crate::text_diff::{CONTEXT, unified};
+    patch_rows(ui, t, unified(before, after, CONTEXT));
+}
+
+/// The rows of a diff, as [`diff_rows`] shows them.
+fn patch_rows(ui: &mut Ui, t: &L10n, rows: Vec<crate::text_diff::DiffLine>) {
+    use crate::text_diff::DiffLine;
     use egui::text::{LayoutJob, TextFormat};
     let text = ui.visuals().text_color();
     let weak = ui.visuals().weak_text_color();
@@ -1350,7 +1419,7 @@ fn diff_rows(ui: &mut Ui, t: &L10n, before: &str, after: &str) {
         job
     };
     ui.spacing_mut().item_spacing.y = 0.0;
-    for row in unified(before, after, CONTEXT) {
+    for row in rows {
         match row {
             DiffLine::Same(same) => {
                 ui.label(

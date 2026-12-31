@@ -14,7 +14,7 @@ import 'app_links.dart';
 import 'app_lock.dart';
 import 'ask_bot.dart';
 import 'ask_bot_screen.dart';
-import 'ask_review_screen.dart';
+import 'ask_changes_view.dart';
 import 'bundle_platform.dart';
 import 'covered_text.dart';
 import 'crash_guard.dart' show mailBodyLimit, mailUri;
@@ -182,14 +182,18 @@ class _Asked {
   /// its first line.
   (String, String)? added;
 
+  /// The tool calls that changed something for it (obf-1418).
+  final List<String> changes;
+
   _Asked(
     this.question,
     this.answer,
     this.sources,
     this.alsoRead,
     this.provider,
-    this.model,
-  );
+    this.model, {
+    this.changes = const [],
+  });
 
   /// It as this phone keeps it (obf-1228).
   AskThreadEntry get entry => AskThreadEntry(
@@ -199,6 +203,7 @@ class _Asked {
     model: model,
     kept: kept,
     added: added?.$1,
+    changes: changes,
   );
 }
 
@@ -299,9 +304,8 @@ class _AskScreenState extends State<AskScreen> {
   /// The last question not answered, until the next is asked (#317).
   _Failed? _failed;
 
-  /// The AI Task of what Ask changed, while it waits for review
-  /// (obf-1288).
-  String? _task;
+  /// The first changes that wait elsewhere than under the newest answer.
+  final _elsewhere = GlobalKey();
 
   /// The questions answered, the oldest first (#315).
   final _asked = <_Asked>[];
@@ -356,7 +360,6 @@ class _AskScreenState extends State<AskScreen> {
     if (!mounted) return;
     setState(() {
       _show(bot.provider);
-      _task = widget.store.aiTask;
       _removed = bot.removed;
       _mayChange = bot.mayChange;
       if (!_restored) _restore();
@@ -388,6 +391,7 @@ class _AskScreenState extends State<AskScreen> {
         _sources(answer.alsoRead),
         entry.provider,
         entry.model,
+        changes: entry.changes,
       )..kept = entry.kept;
       if (entry.added case final id?) {
         final into = notes.byId(id);
@@ -537,20 +541,6 @@ class _AskScreenState extends State<AskScreen> {
     );
   }
 
-  /// Opens the review of what Ask changed (obf-1288), and reads again
-  /// on the way back whether it still waits.
-  Future<void> _review() async {
-    final task = _task;
-    if (task == null) return;
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => AskReviewScreen(store: widget.store, task: task),
-      ),
-    );
-    if (!mounted) return;
-    setState(() => _task = widget.store.aiTask);
-  }
-
   /// Opens the provider's page, and reads it again on the way back.
   Future<void> _setUp() async {
     await Navigator.of(context).push(
@@ -595,6 +585,8 @@ class _AskScreenState extends State<AskScreen> {
     final earlier = _earlier;
     // Kept as it is asked, whatever comes of it (obf-1231).
     store.noteAskQuestion(question);
+    // What it adds to these is its answer's (obf-1418).
+    final waited = store.askCallIds().toSet();
     setState(() {
       _provider = provider;
       _asking = question;
@@ -633,7 +625,6 @@ class _AskScreenState extends State<AskScreen> {
       setState(() {
         _asking = null;
         _askingId = null;
-        _task = store.aiTask;
         _asked.add(
           _Asked(
             question,
@@ -642,6 +633,10 @@ class _AskScreenState extends State<AskScreen> {
             _sources(answer.alsoRead),
             provider.name,
             provider.model,
+            changes: [
+              for (final id in store.askCallIds())
+                if (!waited.contains(id)) id,
+            ],
           ),
         );
       });
@@ -654,7 +649,6 @@ class _AskScreenState extends State<AskScreen> {
       setState(() {
         _asking = null;
         _askingId = null;
-        _task = store.aiTask;
         if (_question.text.isEmpty) _question.text = question;
         _failed = _Failed(question, cause, fix, '$e');
       });
@@ -1047,10 +1041,35 @@ class _AskScreenState extends State<AskScreen> {
     );
   }
 
-  /// The line that Ask's changes wait for review, with Review
-  /// (obf-1288): shown while they wait, also once Ask may no longer
-  /// change anything.
-  Widget _waitingReview(AppLocalizations t) => Padding(
+  /// Ask's changes that wait, by the answer of the thread they stand
+  /// under, and under -1 those of none: of another chat, of a question
+  /// that failed, or from before the update (ADR 0095).
+  Map<int, List<AskChange>> _changes() {
+    final out = <int, List<AskChange>>{};
+    for (final change in widget.store.askChanges()) {
+      final call = change.calls.lastOrNull;
+      final at = _asked.lastIndexWhere((a) => a.changes.contains(call));
+      (out[at] ??= []).add(change);
+    }
+    return out;
+  }
+
+  /// The changes [waiting] under one answer, or at the end of the thread.
+  Widget _changesView(List<AskChange> waiting, String name) => Spotlight(
+    id: 'ask-review',
+    child: AskChangesView(
+      key: ValueKey('ask-changes-$name'),
+      store: widget.store,
+      changes: waiting,
+      name: name,
+      enabled: _asking == null,
+      onDecided: () => setState(() {}),
+    ),
+  );
+
+  /// The line over the question field that changes wait elsewhere than
+  /// under the newest answer (obf-1418), with Show, which goes to them.
+  Widget _waitingElsewhere(AppLocalizations t) => Padding(
     padding: const EdgeInsets.only(bottom: 8),
     child: Row(
       children: [
@@ -1061,14 +1080,19 @@ class _AskScreenState extends State<AskScreen> {
           ),
         ),
         const SizedBox(width: 8),
-        Spotlight(
-          id: 'ask-review',
-          child: OutlinedButton.icon(
-            key: const ValueKey('ask-review'),
-            onPressed: _asking == null ? () => unawaited(_review()) : null,
-            icon: const Icon(Icons.rate_review_outlined),
-            label: Text(t.phoneAskReview),
-          ),
+        OutlinedButton(
+          key: const ValueKey('ask-changes-show'),
+          onPressed: () {
+            final to = _elsewhere.currentContext;
+            if (to == null) return;
+            unawaited(
+              Scrollable.ensureVisible(
+                to,
+                duration: const Duration(milliseconds: 200),
+              ),
+            );
+          },
+          child: Text(t.phoneAskChangesShow),
         ),
       ],
     ),
@@ -1149,6 +1173,14 @@ class _AskScreenState extends State<AskScreen> {
     // The newest entry: the one asked or not answered, else the last
     // answer.
     final last = asking == null && failed == null ? _asked.length - 1 : -1;
+    final waiting = _changes();
+    // The first that wait elsewhere: under an earlier answer, else at the
+    // end (obf-1418).
+    int? elsewhere;
+    for (var i = 0; i < _asked.length && elsewhere == null; i++) {
+      if (i != last && waiting.containsKey(i)) elsewhere = i;
+    }
+    if (elsewhere == null && waiting.containsKey(-1)) elsewhere = -1;
     return Column(
       children: [
         Expanded(
@@ -1166,19 +1198,39 @@ class _AskScreenState extends State<AskScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                if (_task != null) _waitingReview(t),
                 if (unready == null)
                   Text(
                     t.phoneAskSends(name, provider?.model ?? ''),
                     key: const ValueKey('ask-sends'),
                     style: theme.textTheme.bodySmall,
                   ),
-                for (final (i, asked) in _asked.indexed)
+                for (final (i, asked) in _asked.indexed) ...[
                   _answer(t, asked, i, newest: i == last),
+                  if (waiting[i] case final held?)
+                    KeyedSubtree(
+                      key: i == elsewhere ? _elsewhere : null,
+                      child: _changesView(held, '$i'),
+                    ),
+                ],
                 if (asking != null)
                   _waiting(t, asking, name)
                 else if (failed != null)
                   _failure(t, failed),
+                if (waiting[-1] case final held?)
+                  KeyedSubtree(
+                    key: elsewhere == -1 ? _elsewhere : null,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        const SizedBox(height: 16),
+                        Text(
+                          t.phoneAskOtherChanges,
+                          style: sectionHeading(context),
+                        ),
+                        _changesView(held, 'other'),
+                      ],
+                    ),
+                  ),
               ],
             ),
           ),
@@ -1194,6 +1246,7 @@ class _AskScreenState extends State<AskScreen> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              if (elsewhere != null) _waitingElsewhere(t),
               _settings(t, asking: asking != null),
               const SizedBox(height: 8),
               Row(

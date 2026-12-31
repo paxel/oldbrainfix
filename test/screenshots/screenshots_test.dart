@@ -38,7 +38,6 @@ import 'package:oldbrainfix/src/category_settings.dart';
 import 'package:oldbrainfix/src/account_note_view.dart' show categoryWords;
 import 'package:oldbrainfix/src/l10n.dart';
 import 'package:oldbrainfix/src/agenda_screen.dart';
-import 'package:oldbrainfix/src/ask_review_screen.dart';
 import 'package:oldbrainfix/src/ask_screen.dart';
 import 'package:oldbrainfix/src/all_routines_screen.dart';
 import 'package:oldbrainfix/src/appointments.dart';
@@ -198,6 +197,8 @@ typedef _Texts = ({
   String packStretch,
   String askQuestion,
   String askAnswer,
+  String askChange,
+  String askChanged,
   List<(String, String)> askChats,
 });
 
@@ -290,6 +291,9 @@ const _en = (
   packStretch: 'Stretch after running',
   askQuestion: 'Where is the spare key?',
   askAnswer: 'The spare key is with the [Müllers on the 2nd floor](%s).',
+  askChange:
+      'Sort what is new, mark the hoover bags important and star the spare key',
+  askChanged: 'Done. Accept under this answer keeps it.',
   askChats: [
     ('Where is my passport?', 'In the blue folder in the desk.'),
     ('What is the wifi password?', 'It is on the back of the router.'),
@@ -385,6 +389,8 @@ const _de = (
   packStretch: 'Nach dem Laufen dehnen',
   askQuestion: 'Wo ist der Ersatzschlüssel?',
   askAnswer: 'Der Ersatzschlüssel liegt bei [Müllers im 2. Stock](%s).',
+  askChange: 'Sortiere das Neue ein, mach die Staubsaugerbeutel wichtig und den Ersatzschlüssel zum Favoriten',
+  askChanged: 'Erledigt. Mit „Annehmen“ unter dieser Antwort bleibt es.',
   askChats: [
     ('Wo ist mein Reisepass?', 'In der blauen Mappe im Schreibtisch.'),
     (
@@ -3349,9 +3355,9 @@ void main() {
           });
 
           boxFrame(sharing176, 'ai-task', (tester) async {
-            // The review of what the phone's Ask changed (obf-1288): the
-            // hoover bags made important, the paint filed with the car's
-            // service, the spare key starred.
+            // What the phone's Ask changed, under its answer and opened
+            // with Inspect (obf-1418): the hoover bags made important, the
+            // paint filed with the car's service, the spare key starred.
             final seeded = seed();
             final store = seeded.store;
             Note note(String text) =>
@@ -3370,19 +3376,36 @@ void main() {
                 'favourite': true,
               });
             });
-            final task = store.aiTask;
-            expect(task, isNotNull);
+            store
+              ..allowAsking(fakeClaude)
+              ..keepAskThread([
+                AskThreadEntry(
+                  question: texts.askChange,
+                  answer: AskAnswer(text: texts.askChanged, notes: const []),
+                  provider: fakeClaude.name,
+                  model: fakeClaude.model,
+                  changes: store.askCallIds(),
+                ),
+              ]);
             await start(tester, seeded);
             unawaited(
               Navigator.of(tester.element(find.byType(AgendaScreen))).push(
                 MaterialPageRoute<void>(
-                  builder: (_) =>
-                      AskReviewScreen(store: store, task: task ?? ''),
+                  builder: (_) => AskScreen(
+                    store: store,
+                    bot: fakeBots(),
+                    transport: FakeProvider(),
+                  ),
                 ),
               ),
             );
             await tester.pumpAndSettle();
-            expect(find.byKey(const ValueKey('ask-review-accept')), findsOne);
+            await _tap(tester, find.byKey(const ValueKey('ask-inspect-0')));
+            await tester.ensureVisible(
+              find.byKey(const ValueKey('ask-bubble-0')),
+            );
+            await tester.pumpAndSettle();
+            expect(find.byKey(const ValueKey('ask-accept-0-0')), findsOne);
           });
 
           // Backups, locks and privacy (#177): Backups before and after

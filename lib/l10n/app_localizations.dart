@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:material_ui/material_ui.dart' show GlobalMaterialLocalizations;
 import 'package:intl/intl.dart' as intl;
 
 import 'app_localizations_de.dart';
@@ -78,8 +78,7 @@ abstract class AppLocalizations {
   /// delegates.
   ///
   /// Returns a list of localizations delegates containing this delegate along with
-  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
-  /// and GlobalWidgetsLocalizations.delegate.
+  /// GlobalMaterialLocalizations.delegates.
   ///
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
@@ -87,9 +86,7 @@ abstract class AppLocalizations {
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
         delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
+        ...GlobalMaterialLocalizations.delegates,
       ];
 
   /// A list of this localizations delegate's supported locales.
@@ -12674,163 +12671,187 @@ abstract class AppLocalizations {
   /// **'None'**
   String get phoneAskModelNoneYet;
 
-  /// Line at the top of the Ask page while the AI Task of the phone's Ask waits for Accept or Reject (obf-1288).
+  /// Line over the question field while changes of Ask wait elsewhere in the chat than under the newest answer (obf-1418).
   ///
   /// In en, this message translates to:
-  /// **'Changes by Ask wait for your review'**
+  /// **'Other changes by Ask wait in this chat'**
   String get phoneAskChangesWaiting;
 
-  /// Button beside phoneAskChangesWaiting: opens the review of the changes.
+  /// Button beside phoneAskChangesWaiting: scrolls the chat to those changes (obf-1418).
   ///
   /// In en, this message translates to:
-  /// **'Review'**
-  String get phoneAskReview;
+  /// **'Show'**
+  String get phoneAskChangesShow;
 
-  /// Title of the page that reviews what the phone's Ask changed (obf-1288).
+  /// Over Accept, Reject and Inspect under an answer of Ask: how many changes it made (obf-1418).
   ///
   /// In en, this message translates to:
-  /// **'Review the changes'**
-  String get phoneAskReviewTitle;
+  /// **'{count, plural, =1{1 change, kept once you accept it} other{{count} changes, kept once you accept them}}'**
+  String phoneAskChanged(int count);
 
-  /// At the top of the review page.
+  /// Button under an answer of Ask: opens its changes line by line, in the chat (obf-1418).
   ///
   /// In en, this message translates to:
-  /// **'Nothing of this is kept until you accept it. Where you changed something yourself after Ask did, your edit stays.'**
-  String get phoneAskReviewIntro;
+  /// **'Inspect'**
+  String get phoneAskInspect;
 
-  /// On the review page when the AI Task changes nothing.
+  /// phoneAskInspect while the changes are open.
   ///
   /// In en, this message translates to:
-  /// **'No changes.'**
-  String get phoneAskReviewNone;
+  /// **'Close'**
+  String get phoneAskInspectClose;
 
-  /// Main button of the review page: keeps every change.
+  /// Under a change of Ask cut to its first lines (obf-1418).
+  ///
+  /// In en, this message translates to:
+  /// **'Show all ({count} more lines)'**
+  String phoneAskShowAll(int count);
+
+  /// In a change of a text shown line by line: lines left out because they stay the same (obf-1418).
+  ///
+  /// In en, this message translates to:
+  /// **'… {count, plural, =1{1 unchanged line} other{{count} unchanged lines}}'**
+  String phoneAskFolded(int count);
+
+  /// Under a change of Ask to something the user edited since (obf-1418).
+  ///
+  /// In en, this message translates to:
+  /// **'You changed this yourself after Ask did. Your edit stays.'**
+  String get phoneAskEditStays;
+
+  /// Under Accept and Reject of a change of Ask that needs other ones (obf-1418).
+  ///
+  /// In en, this message translates to:
+  /// **'Accept also keeps: {names}'**
+  String phoneAskAlsoAccepts(String names);
+
+  /// Under Accept and Reject of a change of Ask that other ones need (obf-1418).
+  ///
+  /// In en, this message translates to:
+  /// **'Reject also drops: {names}'**
+  String phoneAskAlsoRejects(String names);
+
+  /// Heading at the end of the chat over changes no answer of this chat made: of another chat or of a question that failed (obf-1418).
+  ///
+  /// In en, this message translates to:
+  /// **'Other changes by Ask that wait'**
+  String get phoneAskOtherChanges;
+
+  /// Button on changes of Ask in the chat: keeps them.
   ///
   /// In en, this message translates to:
   /// **'Accept'**
   String get phoneAskReviewAccept;
 
-  /// Button of the review page: keeps none of the changes.
+  /// Button on changes of Ask in the chat: keeps none of them.
   ///
   /// In en, this message translates to:
   /// **'Reject'**
   String get phoneAskReviewReject;
 
-  /// Announced after Accept on the review page.
+  /// Announced after Accept on changes of Ask.
   ///
   /// In en, this message translates to:
   /// **'The changes by Ask were kept.'**
   String get phoneAskAccepted;
 
-  /// Announced after Reject on the review page.
+  /// Announced after Reject on changes of Ask.
   ///
   /// In en, this message translates to:
   /// **'The changes by Ask were rejected; nothing was kept.'**
   String get phoneAskRejected;
 
-  /// On the review page of Ask's changes (obf-1288): the field where a Note is filed, or a Topic's Area.
+  /// Among Ask's changes in the chat (obf-1288): the field where a Note is filed, or a Topic's Area.
   ///
   /// In en, this message translates to:
   /// **'Area or Topic'**
   String get phoneAskFieldPlace;
 
-  /// On the review page of Ask's changes: the Note a Note is merged into.
+  /// Among Ask's changes in the chat: the Note a Note is merged into.
   ///
   /// In en, this message translates to:
   /// **'Merged into'**
   String get phoneAskFieldMerged;
 
-  /// On the review page instead of a change in a locked Area while it is closed.
+  /// In the chat instead of a change of Ask in a locked Area while it is closed.
   ///
   /// In en, this message translates to:
   /// **'In a locked Area'**
   String get phoneAskReviewLocked;
 
-  /// A changed value on the review page of Ask's changes (obf-1288): what it becomes, then what it was.
-  ///
-  /// In en, this message translates to:
-  /// **'{after} (was {before})'**
-  String phoneAskReviewWas(String after, String before);
-
-  /// Instead of the value after, for a value the change takes away, on the review page.
-  ///
-  /// In en, this message translates to:
-  /// **'removed'**
-  String get phoneAskReviewRemoved;
-
-  /// Group heading on the review page.
+  /// Over a change of Ask in the chat: what kind it is.
   ///
   /// In en, this message translates to:
   /// **'Notes added'**
   String get phoneAskKindNoteAdded;
 
-  /// Group heading on the review page.
+  /// Over a change of Ask in the chat: what kind it is.
   ///
   /// In en, this message translates to:
   /// **'Notes filed'**
   String get phoneAskKindNoteFiled;
 
-  /// Group heading on the review page.
+  /// Over a change of Ask in the chat: what kind it is.
   ///
   /// In en, this message translates to:
   /// **'Notes merged'**
   String get phoneAskKindNoteMerged;
 
-  /// Group heading on the review page.
+  /// Over a change of Ask in the chat: what kind it is.
   ///
   /// In en, this message translates to:
   /// **'Notes moved to the trash'**
   String get phoneAskKindNoteTrashed;
 
-  /// Group heading on the review page.
+  /// Over a change of Ask in the chat: what kind it is.
   ///
   /// In en, this message translates to:
   /// **'Notes restored'**
   String get phoneAskKindNoteRestored;
 
-  /// Group heading on the review page.
+  /// Over a change of Ask in the chat: what kind it is.
   ///
   /// In en, this message translates to:
   /// **'Texts changed'**
   String get phoneAskKindNoteText;
 
-  /// Group heading on the review page.
+  /// Over a change of Ask in the chat: what kind it is.
   ///
   /// In en, this message translates to:
   /// **'Importance changed'**
   String get phoneAskKindNoteImportance;
 
-  /// Group heading on the review page.
+  /// Over a change of Ask in the chat: what kind it is.
   ///
   /// In en, this message translates to:
   /// **'Checklists and Shopping Lists changed'**
   String get phoneAskKindList;
 
-  /// Group heading on the review page.
+  /// Over a change of Ask in the chat: what kind it is.
   ///
   /// In en, this message translates to:
   /// **'Logins changed'**
   String get phoneAskKindLogin;
 
-  /// Group heading on the review page.
+  /// Over a change of Ask in the chat: what kind it is.
   ///
   /// In en, this message translates to:
   /// **'Frogs changed'**
   String get phoneAskKindFrog;
 
-  /// Group heading on the review page.
+  /// Over a change of Ask in the chat: what kind it is.
   ///
   /// In en, this message translates to:
   /// **'Routines and Reminders changed'**
   String get phoneAskKindRoutine;
 
-  /// Group heading on the review page.
+  /// Over a change of Ask in the chat: what kind it is.
   ///
   /// In en, this message translates to:
   /// **'Areas and Topics changed'**
   String get phoneAskKindPlace;
 
-  /// Group heading on the review page.
+  /// Over a change of Ask in the chat: what kind it is.
   ///
   /// In en, this message translates to:
   /// **'Other changes'**
@@ -15818,10 +15839,10 @@ abstract class AppLocalizations {
   /// **'New chat keeps this chat under Chats, where you open it again later.'**
   String get spotAskNewChat;
 
-  /// A Spotlight (obf-1043) on Review beside the line that Ask's changes wait for review, on the Ask page and the desktop's Ask panel (obf-1288). At most 15 words.
+  /// A Spotlight (obf-1043) on the changes under an answer of Ask, on the phone and the desktop (obf-1418). At most 15 words.
   ///
   /// In en, this message translates to:
-  /// **'Review shows what Ask changed; nothing is kept until you accept it.'**
+  /// **'Under its answer, Ask shows what it changed; nothing is kept until you accept it.'**
   String get spotAskReview;
 
   /// A Spotlight (obf-1043) on the first paired Device's Sync now, on the phone's Sync page and the desktop's Sync dialog (obf-1298). At most 15 words.

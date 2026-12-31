@@ -621,16 +621,64 @@ fn a_change_the_model_makes_waits_for_its_review() -> TestResult {
     ask(&mut harness, "Where is my passport?");
     // Asking reads only: no AI Task.
     assert_eq!(harness.state().store().ai_task()?, None);
-    assert!(!shows(&harness, t.ask_task_waits()));
+    assert!(!shows(&harness, &t.phone_ask_changed(1)));
 
     ask(&mut harness, "Sort what's new");
     assert!(harness.state().store().ai_task()?.is_some());
-    assert!(shows(&harness, t.ask_task_waits()));
-    harness
-        .get_by_role_and_label(Role::Button, t.ai_review_open())
-        .click();
+    // Under the answer, not on the review page nor in its banner
+    // (obf-1418).
+    assert!(shows(&harness, &t.phone_ask_changed(1)));
+    assert!(!shows(&harness, t.ai_review_banner()));
+    assert!(!shows(&harness, t.phone_ask_changes_waiting()));
+    assert!(!shows(&harness, t.ai_kind_note_filed()));
+    press(&mut harness, t.phone_ask_inspect());
+    assert!(shows(&harness, t.ai_kind_note_filed()));
+    press(&mut harness, t.phone_ask_review_accept());
+    assert_eq!(harness.state().store().ai_task()?, None);
+    assert_eq!(
+        harness.state().store().logged(&passport, "place")?,
+        Some(area.id)
+    );
+    assert!(!shows(&harness, &t.phone_ask_changed(1)));
+    Ok(())
+}
+
+/// Of two changes under one answer one is accepted and one rejected; a
+/// change of a chat dropped by Start over stands at the end, said over
+/// the question field (obf-1418).
+#[test]
+fn changes_are_judged_one_by_one_and_never_wait_out_of_sight() -> TestResult {
+    let (store, passport) = store()?;
+    let area = Places::new(&store).add_area("Papers")?;
+    let fake = Fake::new(vec![
+        tool_use("find_notes", json!({"words": ["passport"]})),
+        tool_use("file_note", json!({"id": passport, "place": area.id})),
+        tool_use("add_area", json!({"name": "Travel"})),
+        end_turn("Filed, and one Area made."),
+    ]);
+    let t = L10n::new("en");
+    let mut harness = harness(store, &fake);
+    ask(&mut harness, "File my passport and make an Area for travel");
+    assert!(shows(&harness, &t.phone_ask_changed(2)));
+    press(&mut harness, t.phone_ask_inspect());
+    // The first Accept is for both, the next one for the filing alone.
+    let accepts: Vec<_> = harness
+        .get_all_by_role_and_label(Role::Button, t.phone_ask_review_accept())
+        .collect();
+    assert_eq!(accepts.len(), 3);
+    accepts[1].click();
+    drop(accepts);
     harness.run();
-    assert_eq!(harness.state().selection(), &Selection::AiReview);
+    assert!(shows(&harness, &t.phone_ask_changed(1)));
+    let logged = harness.state().store().logged(&passport, "place")?;
+    assert_eq!(logged, Some(area.id));
+
+    press(&mut harness, t.ask_start_over());
+    assert!(shows(&harness, t.phone_ask_other_changes()));
+    assert!(shows(&harness, t.phone_ask_changes_waiting()));
+    press(&mut harness, t.phone_ask_review_reject());
+    assert_eq!(harness.state().store().ai_task()?, None);
+    assert!(!shows(&harness, t.phone_ask_changes_waiting()));
     Ok(())
 }
 
@@ -704,7 +752,7 @@ fn with_changes_off_ask_only_reads_and_a_change_is_refused() -> TestResult {
         }
         assert!(shows(&harness, "I can only read your Notes."));
         assert_eq!(harness.state().store().ai_task()?, None);
-        assert!(!shows(&harness, t.ask_task_waits()));
+        assert!(!shows(&harness, &t.phone_ask_changed(1)));
         let bodies = fake.bodies();
         assert_eq!(bodies.len(), 2);
         for body in &bodies {
@@ -2565,6 +2613,7 @@ fn chat_entry(question: &str, text: &str) -> oldbrainfix_core::ask_thread::Threa
         model: "claude".into(),
         kept: None,
         added: None,
+        changes: Vec::new(),
     }
 }
 

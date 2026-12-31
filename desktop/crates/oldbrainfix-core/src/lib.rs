@@ -19,6 +19,7 @@ pub mod ai_tools;
 pub mod alarms;
 pub mod app_link;
 pub mod ask;
+pub mod ask_judged;
 pub mod ask_thread;
 pub mod axt;
 pub mod backlinks;

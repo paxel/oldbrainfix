@@ -572,6 +572,7 @@ fn the_ask_panels_next_tip_points_at_new_chat_once_a_thread_is_open() -> TestRes
         model: "claude".into(),
         kept: None,
         added: None,
+        changes: Vec::new(),
     }];
     oldbrainfix_core::ask_thread::keep_thread(&store, &thread)?;
     let mut harness = window(&store, Selection::Ask)?;

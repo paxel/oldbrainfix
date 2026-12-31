@@ -786,8 +786,6 @@
   "@askOpenSettings": {"description": "Button in the Ask panel that opens the AI settings at the provider's card (#335)."},
   "askSettingsButton": "Ask panel settings",
   "@askSettingsButton": {"description": "The ⚙ beside the Ask panel's heading (obf-1285), its tooltip and the name a screen reader hears: it opens the AI settings at the provider's card, with its model and API key."},
-  "askTaskWaits": "Changes the AI made wait for your review. Until you decide, they stay on this computer.",
-  "@askTaskWaits": {"description": "In the Ask panel while an AI Task waits for its review."},
   "askFromNotes": "From these Notes",
   "@askFromNotes": {"description": "Above the links to the Notes an answer came from."},
   "askAlsoRead": "Also read",

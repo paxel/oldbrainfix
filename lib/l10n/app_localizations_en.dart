@@ -7868,20 +7868,60 @@ class AppLocalizationsEn extends AppLocalizations {
   String get phoneAskModelNoneYet => 'None';
 
   @override
-  String get phoneAskChangesWaiting => 'Changes by Ask wait for your review';
+  String get phoneAskChangesWaiting => 'Other changes by Ask wait in this chat';
 
   @override
-  String get phoneAskReview => 'Review';
+  String get phoneAskChangesShow => 'Show';
 
   @override
-  String get phoneAskReviewTitle => 'Review the changes';
+  String phoneAskChanged(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count changes, kept once you accept them',
+      one: '1 change, kept once you accept it',
+    );
+    return '$_temp0';
+  }
 
   @override
-  String get phoneAskReviewIntro =>
-      'Nothing of this is kept until you accept it. Where you changed something yourself after Ask did, your edit stays.';
+  String get phoneAskInspect => 'Inspect';
 
   @override
-  String get phoneAskReviewNone => 'No changes.';
+  String get phoneAskInspectClose => 'Close';
+
+  @override
+  String phoneAskShowAll(int count) {
+    return 'Show all ($count more lines)';
+  }
+
+  @override
+  String phoneAskFolded(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count unchanged lines',
+      one: '1 unchanged line',
+    );
+    return '… $_temp0';
+  }
+
+  @override
+  String get phoneAskEditStays =>
+      'You changed this yourself after Ask did. Your edit stays.';
+
+  @override
+  String phoneAskAlsoAccepts(String names) {
+    return 'Accept also keeps: $names';
+  }
+
+  @override
+  String phoneAskAlsoRejects(String names) {
+    return 'Reject also drops: $names';
+  }
+
+  @override
+  String get phoneAskOtherChanges => 'Other changes by Ask that wait';
 
   @override
   String get phoneAskReviewAccept => 'Accept';
@@ -7904,14 +7944,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get phoneAskReviewLocked => 'In a locked Area';
-
-  @override
-  String phoneAskReviewWas(String after, String before) {
-    return '$after (was $before)';
-  }
-
-  @override
-  String get phoneAskReviewRemoved => 'removed';
 
   @override
   String get phoneAskKindNoteAdded => 'Notes added';
@@ -10029,7 +10061,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get spotAskReview =>
-      'Review shows what Ask changed; nothing is kept until you accept it.';
+      'Under its answer, Ask shows what it changed; nothing is kept until you accept it.';
 
   @override
   String get spotSyncNow =>

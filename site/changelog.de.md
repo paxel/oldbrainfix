@@ -6,6 +6,7 @@ Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `
 
 ### Geändert
 
+- Änderungen, die „Fragen“ an deinen Notizen vorschlägt, stehen direkt unter der Antwort, am Handy und Computer; du kannst sie einzeln oder zusammen annehmen oder ablehnen. ([obf-1418](https://github.com/paxel/oldbrainfix/issues/764))
 - Die Anleitung auf der Website erklärt Wörter, die in der App eine eigene Bedeutung haben: am Computer mit der Maus darauf zeigen, am Handy antippen. ([obf-1415](https://github.com/paxel/oldbrainfix/issues/758))
 - Die Anleitung auf der Website wurde neu geschrieben, damit auch Leute, die die App nicht kennen, sie verstehen: erst, worum es geht, dann die Schritte. ([obf-1416](https://github.com/paxel/oldbrainfix/issues/759))
 

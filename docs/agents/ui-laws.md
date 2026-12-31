@@ -1940,15 +1940,20 @@ There are three kinds, and an action takes the first that fits.
   question runs, a status line under it says "Asking Anthropic…", once
   Notes were read "Asking Anthropic… 3 Notes read", with Stop, which
   puts the question back into the field and ends the question at its
-  next round. **While Ask's changes wait** (obf-1288, ADR 0063), a
-  line above the field says "Changes by Ask wait for your review" with
-  Review beside it, greyed while a question runs, also once Changes is
-  Off again; Review opens a page of the changes
-  grouped by kind, each with the Note, Area, Topic or Routine it changes
-  and what each field was and becomes, a password and a one-time code
-  covered and what lies in a locked Area while it is closed named only
-  by that, with Accept, which keeps them all, and Reject, which keeps
-  none, each announced. Until Accept nothing of them shows anywhere
+  next round. **Ask's changes stand under the answer that made them** (obf-1418, ADR
+  0095), on phone and desktop: how many they are, with Accept, Reject and
+  Inspect, also once Changes is Off again. Inspect opens them there as a
+  patch, removed lines on red with "−", added ones on green with "+",
+  never wrapped, scrolling left and right, each change with its own
+  Accept and Reject; more than a few lines are cut until "Show all (N
+  more lines)". A line under the buttons names what goes along. A
+  password and a one-time code are covered, and what lies in a locked
+  Area while it is closed is named only by that. Accept and Reject are
+  greyed while a question runs, and each is announced. Changes of no
+  answer of this chat stand at its end, under "Other changes by Ask that
+  wait", and while any wait elsewhere than under the newest answer a line
+  above the field says so, with Show, which goes to them. The desktop's
+  review page is for the AI port alone. Until Accept nothing of them shows anywhere
   else on the phone: no list, card, alarm, Autofill, sync, send or
   export reads them. A question not answered goes back into the field,
   and its cause and fix stay under it, with Details, until the next is

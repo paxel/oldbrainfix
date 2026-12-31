@@ -34,6 +34,10 @@ pub struct ThreadEntry {
     pub kept: Option<String>,
     /// The Note it was added to last with Add to Note… (#316).
     pub added: Option<String>,
+    /// The tool calls that changed something for this answer, by id
+    /// (obf-1418, ADR 0095): what they drafted stands under it while it
+    /// waits.
+    pub changes: Vec<String>,
 }
 
 impl ThreadEntry {
@@ -54,6 +58,9 @@ impl ThreadEntry {
         }
         if let Some(added) = &self.added {
             out.insert("added".into(), added.clone().into());
+        }
+        if !self.changes.is_empty() {
+            out.insert("changes".into(), ids(&self.changes));
         }
         Value::Object(out)
     }
@@ -88,6 +95,7 @@ impl ThreadEntry {
             model: id("model").unwrap_or_default(),
             kept: id("kept"),
             added: id("added"),
+            changes: ids("changes"),
         })
     }
 
@@ -116,6 +124,7 @@ impl ThreadEntry {
             model: self.model.clone(),
             kept: kept(&self.kept),
             added: kept(&self.added),
+            changes: self.changes.clone(),
         }
     }
 }

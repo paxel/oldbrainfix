@@ -25,6 +25,11 @@ class AskThreadEntry {
   /// The Note it was added to last with Add to Note… (#316).
   final String? added;
 
+  /// The tool calls that changed something for this answer, by id
+  /// (obf-1418, ADR 0095): what they drafted stands under it while it
+  /// waits.
+  final List<String> changes;
+
   const AskThreadEntry({
     required this.question,
     required this.answer,
@@ -32,6 +37,7 @@ class AskThreadEntry {
     required this.model,
     this.kept,
     this.added,
+    this.changes = const [],
   });
 
   /// It as the local setting holds it.
@@ -46,6 +52,7 @@ class AskThreadEntry {
     'model': model,
     'kept': ?kept,
     'added': ?added,
+    if (changes.isNotEmpty) 'changes': changes,
   };
 
   /// The entry in [json], as [toJson] writes it; null for anything
@@ -71,6 +78,7 @@ class AskThreadEntry {
       model: id(json['model']) ?? '',
       kept: id(json['kept']),
       added: id(json['added']),
+      changes: ids(json['changes']),
     );
   }
 }
@@ -276,6 +284,7 @@ extension AskThread on Store {
       model: entry.model,
       kept: gone.contains(entry.kept) ? null : entry.kept,
       added: gone.contains(entry.added) ? null : entry.added,
+      changes: entry.changes,
     );
   }
 }
