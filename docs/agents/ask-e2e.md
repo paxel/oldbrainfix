@@ -14,7 +14,7 @@ tool/ask-e2e.sh test [filter]       # …run against it, as often as needed
 tool/ask-e2e.sh stop
 ```
 
-- The script starts Ollama, pinned by digest, in a `docker` or `podman` container on `127.0.0.1:11435`, beside any Ollama of the user's own on 11434. It pulls the model and loads it once, so no test pays for the model load. The first question after a start still takes longer, while Ollama reads the system prompt and the tools for the first time.
+- The script starts Ollama, pinned by digest, in a `docker` or `podman` container on `127.0.0.1:11435`, beside any Ollama of the user's own on 11434. It pulls the model and loads it once, so no test pays for the model load. The first question after a start still takes longer, while Ollama reads the system prompt and the tools for the first time (about 100 s on a CPU); the desktop's tests therefore ask one untimed question first (`warm`).
 - The models are kept outside the repo in `ASK_E2E_CACHE` (default `~/.cache/oldbrainfix/ask-e2e`). The panel's PNG files go to `ASK_E2E_SHOTS` (default the system's temp folder), never into the repo.
 - Ollama runs with `OLLAMA_CONTEXT_LENGTH` set to `ASK_E2E_CONTEXT` (default 16384). With changes on, Ask's request is about 12700 tokens (64 change tools since obf-1355); Ollama's own default of 4096 cuts it, and the model then makes calls that are all refused. The Ask settings of both apps say so when changes are on.
 - The model is `ASK_E2E_MODEL` (default `qwen2.5:3b`). Pass the user's model, such as `qwen3:4b`, for a ticket about local models.

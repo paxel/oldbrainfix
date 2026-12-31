@@ -364,6 +364,7 @@ fn ask_desktop_in(
     question: &str,
     language: &str,
 ) -> (Result<Asked, AskError>, Duration) {
+    warm(&store);
     let (done, arrived) = std::sync::mpsc::channel();
     let transport = transport.clone();
     let question = question.to_string();
@@ -380,6 +381,32 @@ fn ask_desktop_in(
     match arrived.recv_timeout(hard_cap()) {
         Ok(asked) => (asked, started.elapsed()),
         Err(_) => panic!("no answer within {:?}", hard_cap()),
+    }
+}
+
+/// Whether a question was answered in this run, so that Ollama has read
+/// Ask's system prompt and tools once.
+static WARM: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// One untimed question before the first timed one, as after a Device's
+/// first question: Ollama reads the system prompt and the tools once
+/// (about 100 s on a CPU), and that is not the answer's time. A question
+/// that fails (Ollama stopped, a model it lacks) warms nothing.
+fn warm(store: &Arc<Store>) {
+    use std::sync::atomic::Ordering;
+    if WARM.load(Ordering::SeqCst) {
+        return;
+    }
+    let Ok(provider) = store.ask_provider() else {
+        return;
+    };
+    let now = wall(store.now()).format("%Y-%m-%d %H:%M, %A").to_string();
+    let mut conversation = Conversation::new(provider, &[], "Hello", &now);
+    if store
+        .ask(&mut conversation, &Recorded::new(), &wall)
+        .is_ok()
+    {
+        WARM.store(true, Ordering::SeqCst);
     }
 }
 
