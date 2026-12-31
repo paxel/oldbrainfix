@@ -1006,7 +1006,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Get reminded again until it is Done (oldbrainfix://guide/routines-and-agenda#get-reminded-again-until-it-is-done)",
-      "Let an ignored alarm ring again, and grow more insistent after a while. Re-nag sets the minutes between two rings, from 5 to 60. With the last switch on, an alarm ignored three times becomes a full-screen alarm with sound. On the computer it becomes an urgent notification with sound. On the phone, both show only when the app is set to Advanced. Simple shows the basics, Advanced adds the rest. You set that on the Dashboard under Settings, then Complexity.",
+      "Let an ignored alarm ring again, and grow more insistent after a while. Re-nag sets the minutes between two rings, from 5 to 60. With the last switch on, an alarm ignored three times becomes a full-screen alarm with sound. On the computer it becomes an urgent notification with sound. On the phone, both show only when the app is set to Advanced. Simple shows the basics, Advanced adds the rest. You see and set that on the Dashboard under Settings, then Complexity.",
       "Phone:",
       "1. On the Agenda, tap the Routine's ⋮ ▸ Edit schedule.",
       "2. Tap Ring.",
@@ -8379,7 +8379,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Einen Konflikt lösen (oldbrainfix://guide/sharing-and-sync#einen-konflikt-loesen)",
-      "Ein Konflikt entsteht, wenn zwei Geräte dasselbe geändert haben, bevor sie sich abgeglichen haben. Bis du entscheidest, zeigt jedes Gerät die neuere Fassung. Danach gilt auf allen Geräten die Fassung, die du gewählt hast; die andere wird nicht mehr gezeigt. Den Text, den du nicht gewählt hast, findest du im Verlauf der Notiz; dort kannst du ihn zurückholen. Wo du ihn findest, steht unter „Sehen, was sich an einer Notiz geändert hat“.",
+      "Ein Konflikt entsteht, wenn zwei Geräte dasselbe geändert haben, bevor sie sich abgeglichen haben. Bis du entscheidest, zeigt jedes Gerät die neuere Fassung. Danach zeigen alle Geräte nur die Fassung, die du gewählt hast. Den Text, den du nicht gewählt hast, findest du im Verlauf der Notiz; dort kannst du ihn zurückholen. Wo du ihn findest, steht unter „Sehen, was sich an einer Notiz geändert hat“.",
       "Handy:",
       "1. Tippe nach einem Abgleich oben auf die Meldung.",
       "2. Tippe die Fassung an, die bleibt.",
