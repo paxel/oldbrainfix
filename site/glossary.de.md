@@ -414,7 +414,7 @@ Eine Datei mit Kopien ausgewählter Notizen, die jemand anderes mit der App öff
 _Avoid_: Gesendete Notiz (eine Notiz, verschlüsselt, gehört der Person, die sie schickt), Mit einer App teilen, Import, Bündel (ein Bündel ist ein Weg zum Abgleichen), Exportieren (in der App heißt die Aktion „Als Paket exportieren…“)
 
 **Profil** [Profile]:
-Ein Mensch, so wie die App ihn zeigt: mit einem Namen und einem Bild. Ein Mensch, wie die App ihn zeigt: ein Name und ein Bild, unter einer eigenen Kennung. Jeder Mensch hat ein Profil für alle seine Geräte.
+Der Name und das Bild, unter denen ein Mensch in der App zu sehen ist. Ein Mensch, wie die App ihn zeigt: ein Name und ein Bild, unter einer eigenen Kennung. Jeder Mensch hat ein Profil für alle seine Geräte.
 _Avoid_: Konto, Benutzer, Avatar (das Bild ist nur ein Teil davon)
 
 **AXT-Schlüssel** [AXT key]:

@@ -738,7 +738,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Join a Person you have twice (oldbrainfix://guide/capture-and-sort#join-persons-you-have-twice)",
-      "Let Grooming find two Persons who are the same person, and join them. It shows the two together as a group, and Do it opens their details side by side. Where they differ, Left keeps the detail of the Person shown on the left. Right keeps that of the one on the right. Both, offered for the name and the description, keeps both. The Person joined in goes to the trash. Undo, or Ctrl+Z on the computer, takes the join back.",
+      "Let Grooming find two Persons who are the same person, and join them. It shows the two together as a group, and Do it opens their details side by side. Where they differ, Left keeps the detail of the Person shown on the left. Right keeps that of the one on the right. Both, offered for the name and the description, keeps both. The Person joined in goes to the trash. To take the join back, tap Undo, which the phone shows for ten seconds. On the computer, press Ctrl+Z.",
       "Phone:",
       "1. Tap Grooming on the Dashboard.",
       "2. Tap Same Person at the top.",
@@ -3350,7 +3350,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Settle a Conflict (oldbrainfix://guide/sharing-and-sync#settle-a-conflict)",
-      "A Conflict happens when two Devices changed the same thing before they synced. Until you decide, every Device shows the newer version. The version you pick then shows on every Device; the other no longer shows. A Note's History still lists the text you did not pick, and you can bring it back there. How to open it is in “See what changed in a Note”.",
+      "A Conflict happens when two Devices changed the same thing before they synced. Until you decide, every Device shows the newer version. There is no hurry: both versions are kept until you pick one. The version you pick then shows on every Device; the other no longer shows. A Note's History still lists the text you did not pick, and you can bring it back there. How to open it is in “See what changed in a Note”.",
       "Phone:",
       "1. Tap the announcement at the top after a sync.",
       "2. Tap the version that stays.",
@@ -3825,7 +3825,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Lock the app with a PIN (oldbrainfix://guide/backups-locks-and-privacy#lock-the-app-with-a-pin)",
-      "Make the phone ask for a PIN before it shows your Notes. Lock again after sets how long you may leave the app before it locks again. The desktop app has no App Lock. A forgotten PIN cannot be reset. If Unlock with fingerprint or screen lock is on, unlock that way. Then tap Change PIN in Settings under Privacy. If you can do neither, the app on this phone stays locked.",
+      "Make the phone ask for a PIN before it shows your Notes. Lock again after sets how long you may leave the app before it locks again. The desktop app has no App Lock. A forgotten PIN cannot be reset. If Unlock with fingerprint or screen lock is on, unlock that way. Then tap Change PIN in Settings under Privacy. If the PIN was the only way in, the app and its Notes stay locked on this phone. You then have your Notes only on your other devices and in your backups, if there are any.",
       "Phone:",
       "1. On the Dashboard, tap Settings ▸ Privacy.",
       "2. Switch on App Lock.",
@@ -5767,7 +5767,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Eine doppelte Person vereinen (oldbrainfix://guide/capture-and-sort#doppelte-personen-vereinen)",
-      "Beim Aufräumen findet die App zwei Personen, die derselbe Mensch sind, und du vereinst sie. Sie zeigt die beiden zusammen als Gruppe, und Erledigen öffnet ihre Angaben nebeneinander. Bei Unterschieden behältst du mit Links die linke Angabe, mit Rechts die rechte. Wählst du beim Namen oder bei der Beschreibung Beide, bleiben beide erhalten. Die zweite Person landet im Papierkorb. Rückgängig, am Computer Strg+Z, holt sie zurück.",
+      "Beim Aufräumen findet die App zwei Personen, die derselbe Mensch sind, und du vereinst sie. Sie zeigt die beiden zusammen als Gruppe, und Erledigen öffnet ihre Angaben nebeneinander. Bei Unterschieden behältst du mit Links die linke Angabe, mit Rechts die rechte. Beide gibt es nur bei Name und Beschreibung; dann bleiben beide Angaben erhalten. Die zweite Person landet im Papierkorb. Am Handy erscheint danach zehn Sekunden lang der Knopf Rückgängig; damit holst du sie zurück. Am Computer drückst du dafür Strg+Z.",
       "Handy:",
       "1. Tippe auf der Startseite auf Aufräumen.",
       "2. Tippe oben auf Dieselbe Person.",
@@ -8379,7 +8379,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Einen Konflikt lösen (oldbrainfix://guide/sharing-and-sync#einen-konflikt-loesen)",
-      "Ein Konflikt entsteht, wenn zwei Geräte dasselbe geändert haben, bevor sie sich abgeglichen haben. Bis du entscheidest, zeigt jedes Gerät die neuere Fassung. Danach zeigen alle Geräte nur die Fassung, die du gewählt hast. Den Text, den du nicht gewählt hast, findest du im Verlauf der Notiz; dort kannst du ihn zurückholen. Wo du ihn findest, steht unter „Sehen, was sich an einer Notiz geändert hat“.",
+      "Ein Konflikt entsteht, wenn zwei Geräte dasselbe geändert haben, bevor sie sich abgeglichen haben. Bis du entscheidest, zeigt jedes Gerät die neuere Fassung. Das eilt nicht: Beide Fassungen bleiben erhalten, bis du eine auswählst. Danach zeigen alle Geräte nur die Fassung, die du gewählt hast. Den Text, den du nicht gewählt hast, findest du im Verlauf der Notiz; dort kannst du ihn zurückholen. Wo du ihn findest, steht unter „Sehen, was sich an einer Notiz geändert hat“.",
       "Handy:",
       "1. Tippe nach einem Abgleich oben auf die Meldung.",
       "2. Tippe die Fassung an, die bleibt.",
@@ -8854,7 +8854,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Die App mit einer PIN sperren (oldbrainfix://guide/backups-locks-and-privacy#die-app-mit-einer-pin-sperren)",
-      "Lass das Handy nach einer PIN fragen, bevor es deine Notizen zeigt. Wieder sperren nach legt fest, wie lange du die App verlassen kannst, bevor sie wieder sperrt. Die Desktop-App hat keine App-Sperre. Eine vergessene PIN lässt sich nicht zurücksetzen. Ist Mit Fingerabdruck oder Displaysperre entsperren an, kannst du so entsperren. Danach tippst du in den Einstellungen unter Privatsphäre auf PIN ändern. Geht beides nicht, bleibt die App auf diesem Handy gesperrt.",
+      "Lass das Handy nach einer PIN fragen, bevor es deine Notizen zeigt. Wieder sperren nach legt fest, wie lange du die App verlassen kannst, bevor sie wieder sperrt. Die Desktop-App hat keine App-Sperre. Eine vergessene PIN lässt sich nicht zurücksetzen. Wenn Mit Fingerabdruck oder Displaysperre entsperren eingeschaltet ist, kommst du damit trotzdem in die App. Danach tippst du in den Einstellungen unter Privatsphäre auf PIN ändern. Wenn du nur mit der PIN hineinkommst, bleiben die App und ihre Notizen auf diesem Handy gesperrt. Deine Notizen hast du dann nur noch auf deinen anderen Geräten und in deinen Sicherungen, falls es welche gibt.",
       "Handy:",
       "1. Tippe auf der Startseite auf Einstellungen ▸ Privatsphäre.",
       "2. Schalte die App-Sperre ein.",
