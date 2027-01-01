@@ -11096,8 +11096,9 @@ fn addresses_by_hand_are_read_as_the_dart_core_does() -> TestResult {
 /// the phone's Ask are the AI port's of the same names, word for word,
 /// since obf-1355 every one of them, the phone's model is told the
 /// desktop's `SYSTEM`, and each call drafts the same changes into the AI
-/// Task, with the same outputs, as the AI port's tool does here; what the
-/// Dart core refuses is refused here too.
+/// Task, with the same outputs, as the AI port's tool does here, each
+/// call noted as the chat notes it (obf-1418); what the Dart core refuses
+/// is refused here too.
 #[test]
 fn the_change_tools_of_the_phones_ask_draft_as_the_ai_port_does() -> TestResult {
     use oldbrainfix_core::ai_tools::{ToolContent, tools};
@@ -11135,10 +11136,19 @@ fn the_change_tools_of_the_phones_ask_draft_as_the_ai_port_does() -> TestResult 
     counted_ids(&mut store, 0xa00);
     let task = store.open_ai_task()?;
     assert_eq!(task, text(&fixture["task"])?);
+    let drafted = |store: &Store| -> Result<Vec<String>, Box<dyn std::error::Error>> {
+        let set = store.pending_set(&task)?;
+        Ok(set
+            .iter()
+            .flat_map(|s| s.drafts())
+            .map(|d| d.entity.clone())
+            .collect())
+    };
     let calls = fixture["calls"].as_array().ok_or("calls")?;
     assert!(calls.len() > 40);
     for call in calls {
         let name = text(&call["name"])?;
+        let waited = drafted(&store)?.len();
         let (said, failed) = match store.ai_tool(&task, &name, &call["args"], &berlin) {
             Ok(out) => (
                 out.content
@@ -11153,6 +11163,9 @@ fn the_change_tools_of_the_phones_ask_draft_as_the_ai_port_does() -> TestResult 
             ),
             Err(e) => (e.to_string(), true),
         };
+        if !failed {
+            store.note_ask_call(&drafted(&store)?.split_off(waited))?;
+        }
         assert_eq!(
             json!(failed),
             call["isError"],
