@@ -156,9 +156,10 @@ class ActionRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final end = trailing == null
-        ? const <Widget>[]
-        : [const SizedBox(width: 12), trailing!];
+    final end = switch (trailing) {
+      final trailing? => [const SizedBox(width: 12), trailing],
+      null => const <Widget>[],
+    };
     if (Pictograms.of(context)) {
       return Row(
         children: [
