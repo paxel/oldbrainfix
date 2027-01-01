@@ -2318,7 +2318,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Put a table in a Note (oldbrainfix://guide/formatted-text-transcripts-photo-texts#put-a-table-in-a-note)",
-      "Keep rows and columns, such as meter readings, in a Note's text. On the phone, the format bar is the row of buttons on the keyboard. If a table is too wide for the screen, tap Turn sideways at the top. The app then lies on its side, so turn the phone to read it.",
+      "Keep rows and columns, such as meter readings, in a Note's text. On the phone, the format bar is the row of buttons on the keyboard. If a table is too wide for the screen, tap Turn sideways at the top. This button lays the app on its side, and you see more columns.",
       "Phone:",
       "1. Long-press the Note's card.",
       "2. Tap where the table should go.",
@@ -7350,7 +7350,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Eine Tabelle in eine Notiz setzen (oldbrainfix://guide/formatted-text-transcripts-photo-texts#eine-tabelle-in-eine-notiz-setzen)",
-      "Mit einer Tabelle hältst du Reihen und Spalten, etwa Zählerstände, in einer Notiz fest. Am Handy ist die Formatleiste die Reihe von Knöpfen auf der Tastatur. Ist eine Tabelle zu breit für den Bildschirm, tippe oben auf Quer drehen. Die App liegt dann quer, und du drehst das Handy, um sie zu lesen.",
+      "Mit einer Tabelle hältst du Reihen und Spalten, etwa Zählerstände, in einer Notiz fest. Am Handy ist die Formatleiste die Reihe von Knöpfen auf der Tastatur. Ist eine Tabelle zu breit für den Bildschirm, tippe oben auf Quer drehen. Mit diesem Knopf drehst du die App ins Querformat und siehst mehr Spalten.",
       "Handy:",
       "1. Drücke lange auf die Karte der Notiz.",
       "2. Tippe dorthin, wo die Tabelle hin soll.",

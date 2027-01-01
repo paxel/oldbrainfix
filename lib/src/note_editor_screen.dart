@@ -765,9 +765,13 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
   /// something wide (obf-1420).
   final _turn = PageTurn();
 
-  /// Whether a text of the Note, of a Section or read out of a file holds
-  /// a table or code, as [_load] last read them.
+  /// Whether the text of the Note or of a Section holds a table or code, as
+  /// it stands in the fields, and the texts that was last read from.
   bool _wide = false;
+  List<(String, String)> _wideTexts = const [];
+
+  /// Whether a text read out of a file of the Note holds one.
+  bool _wideRead = false;
 
   /// Its tags are highlighted as they are typed (ADR 0032), a formatted
   /// text formatted, its marks shown in the bottom row (ADR 0033).
@@ -1039,6 +1043,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
       }
     }
     _texts = _fieldTexts();
+    _wideTyped();
     _text
       ..addListener(_typed)
       ..addListener(_findTyped)
@@ -1144,6 +1149,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
   /// A field changed: what was typed is a change for Undo (obf-1051),
   /// unless the editor put it there itself or a box only got its id.
   void _textChanged() {
+    _wideTyped();
     final before = _texts;
     final now = _texts = _fieldTexts();
     if (_quiet > 0 || _history.running) return;
@@ -1398,16 +1404,30 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     }
   }
 
-  bool _holdsWide(Note note) {
-    bool texts(Map<String, String> read) =>
-        read.values.any((text) => holdsWide(TextFormats.markdown, text));
-    return holdsWide(note.textFormat, note.text) ||
-        texts(note.attachmentTexts) ||
-        _sections.any(
-          (section) =>
-              holdsWide(section.textFormat, section.text) ||
-              texts(section.attachmentTexts),
-        );
+  /// The button that turns the page comes as a table or code is typed and
+  /// goes with it; a text read out of a file counts as it was stored.
+  void _wideTyped() {
+    (String, String) typed(TagTextController field) => (
+      field.code
+          ? TextFormats.code
+          : field.markdown
+          ? TextFormats.markdown
+          : TextFormats.plain,
+      field.text,
+    );
+    final texts = [
+      typed(_text),
+      for (final section in _sections)
+        switch (_sectionTexts[section.id]) {
+          final field? => typed(field),
+          null => (section.textFormat, section.text),
+        },
+    ];
+    // The cursor moved: nothing to read again.
+    if (listEquals(texts, _wideTexts)) return;
+    _wideTexts = texts;
+    final wide = texts.any((text) => holdsWide(text.$1, text.$2));
+    if (wide != _wide) setState(() => _wide = wide);
   }
 
   void _load() {
@@ -1490,7 +1510,10 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
       NoteKind.account => const {},
     };
     _sections = widget.notes.sections(widget.noteId);
-    _wide = note != null && _holdsWide(note);
+    _wideRead = [
+      ...?note?.attachmentTexts.values,
+      for (final section in _sections) ...section.attachmentTexts.values,
+    ].any((text) => holdsWide(TextFormats.markdown, text));
     _sectionBeside = {
       for (final section in _sections)
         section.id: photosBesideText(
@@ -1592,6 +1615,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
         (note?.boxes.isNotEmpty ?? false) ||
         _sections.any((section) => section.boxes.isNotEmpty);
     _loadSectionTexts(editable: note != null && !note.isTrashed);
+    _wideTyped();
     _merges = notes.kindMerges(widget.noteId);
     _relates =
         listed &&
@@ -5115,7 +5139,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                   icon: Icons.search,
                 ),
                 // A page turned keeps its way back.
-                if (_wide || _turn.pressed)
+                if (_wide || _wideRead || _turn.pressed)
                   ..._turn.button(context, spotlight: 'editor-turn'),
                 CalendarButton(choices: _calendarChoices),
                 BarAction(

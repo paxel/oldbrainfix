@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:oldbrainfix/src/app.dart';
 import 'package:oldbrainfix/src/page_turn.dart';
+import 'package:oldbrainfix/src/text_marks_view.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import 'open_settings.dart';
@@ -76,5 +77,61 @@ void main() {
     await tester.longPress(find.textContaining('Milk').first);
     await tester.pumpAndSettle();
     expect(key('page-turn'), findsOneWidget);
+  });
+
+  testWidgets('a table put in with the format bar brings the button at once, '
+      'and a text made code does', (tester) async {
+    notes.capture('Shop');
+    await open(tester, 'Shop');
+    expect(key('page-turn'), findsNothing);
+    // Wide enough for the whole bar of formats, then a phone again.
+    tester.view.physicalSize = const Size(1000, 2000);
+    await tester.showKeyboard(find.byType(TextField).first);
+    tester.view.viewInsets = const FakeViewPadding(bottom: 600);
+    addTearDown(tester.view.resetViewInsets);
+    await tester.pumpAndSettle();
+    await tester.tap(key('format-table'));
+    tester.view.physicalSize = const Size(400, 800);
+    tester.view.resetViewInsets();
+    await tester.pumpAndSettle();
+    expect(key('page-turn'), findsOneWidget);
+    final field =
+        tester.widget<TextField>(find.byType(TextField).first).controller!
+            as TagTextController;
+    field.text = 'Shop';
+    await tester.pumpAndSettle();
+    expect(key('page-turn'), findsNothing);
+    field
+      ..markdown = false
+      ..code = true;
+    await tester.pumpAndSettle();
+    expect(key('page-turn'), findsOneWidget);
+  });
+
+  testWidgets('a page over the turned Note lies as the phone has it, and the '
+      'Note is turned again after; a menu changes nothing', (tester) async {
+    final turned = watchTurns(tester);
+    notes.edit(
+      notes.capture('Meters').id,
+      'Meters\n\n$table',
+      format: TextFormats.markdown,
+    );
+    await open(tester, 'Meters');
+    await tester.tap(key('page-turn'));
+    tester.view.physicalSize = const Size(800, 400);
+    await tester.pumpAndSettle();
+    await tester.tap(key('note-history'));
+    await tester.pumpAndSettle();
+    expect(turned.last, <String>[]);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(turned.last, sideways);
+    final asked = turned.length;
+    await tester.tap(key('find-in-note'));
+    await tester.pumpAndSettle();
+    expect(turned, hasLength(asked));
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(turned.last, <String>[]);
   });
 }
