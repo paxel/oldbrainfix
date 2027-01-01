@@ -657,7 +657,7 @@ class _CardAccountState extends State<CardAccount> with SearchesAfterPause {
                         child: OutlinedButton.icon(
                           key: const ValueKey('account-import-statement'),
                           onPressed: _import,
-                          icon: const Icon(Icons.upload_file),
+                          icon: const Icon(Icons.file_download_outlined),
                           label: Text(t.accountImportStatement),
                         ),
                       ),

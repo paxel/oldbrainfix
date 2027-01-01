@@ -109,7 +109,7 @@ void main() {
       expect(
         find.descendant(
           of: find.byKey(const ValueKey('badge-importance')),
-          matching: find.byIcon(Icons.remove),
+          matching: find.byIcon(Icons.horizontal_rule),
         ),
         findsOneWidget,
       );
@@ -199,7 +199,7 @@ void main() {
       await startAtNotes(tester);
       expect(emboss(tester, 'pills').strong, isFalse);
       expect(dimming(tester, 'pills'), isEmpty);
-      expect(find.byIcon(Icons.label_important), findsNothing);
+      expect(find.byIcon(Icons.priority_high), findsNothing);
 
       await edit(tester, find.text('pills'));
       await tap(tester, find.byKey(const ValueKey('badge-importance')));
@@ -216,7 +216,7 @@ void main() {
       expect(
         find.descendant(
           of: find.byWidget(card(tester, 'pills')),
-          matching: find.byIcon(Icons.label_important),
+          matching: find.byIcon(Icons.priority_high),
         ),
         findsOneWidget,
       );
@@ -227,7 +227,7 @@ void main() {
       expect(emboss(tester, 'socks').strong, isFalse);
       expect(emboss(tester, 'plants').strong, isFalse);
       expect(dimming(tester, 'plants'), isEmpty);
-      expect(find.byIcon(Icons.label_important), findsOneWidget);
+      expect(find.byIcon(Icons.priority_high), findsOneWidget);
     });
 
     testWidgets('the editor has no bottom bar', (tester) async {

@@ -284,7 +284,10 @@ void main() {
       await tap(tester, key('allRoutines'));
       final button = key('new-session');
       expect(
-        find.descendant(of: button, matching: find.byIcon(Icons.event_repeat)),
+        find.descendant(
+          of: button,
+          matching: find.byIcon(Icons.fitness_center),
+        ),
         findsOneWidget,
       );
       expect(find.byTooltip('New Session'), findsOneWidget);
@@ -542,7 +545,7 @@ void main() {
       expect(
         find.descendant(
           of: key('badge-session-rule'),
-          matching: find.byIcon(Icons.balance),
+          matching: find.byIcon(Icons.equalizer_outlined),
         ),
         findsOneWidget,
       );

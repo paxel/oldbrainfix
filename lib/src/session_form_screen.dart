@@ -122,7 +122,7 @@ class _SessionFormScreenState extends State<SessionFormScreen> {
     context: context,
     builder: (context) => BadgeDialog(
       setting: context.t.sessionCount,
-      icon: Icons.tag,
+      icon: Icons.onetwothree,
       content: StatefulBuilder(
         builder: (context, setInner) => CountStepper(
           key: const ValueKey('session-count'),
@@ -338,7 +338,7 @@ class _SessionFormScreenState extends State<SessionFormScreen> {
                       SettingBadge(
                         key: const ValueKey('session-form-count'),
                         setting: t.sessionCount,
-                        icon: Icons.tag,
+                        icon: Icons.onetwothree,
                         value: t.sessionPicks(_draft.count),
                         onTap: (_) => _editCount(),
                       ),
@@ -354,7 +354,7 @@ class _SessionFormScreenState extends State<SessionFormScreen> {
                         SettingBadge(
                           key: const ValueKey('session-form-schedule'),
                           setting: t.sessionSchedule,
-                          icon: Icons.event_repeat,
+                          icon: Icons.edit_calendar_outlined,
                           value: scheduleText(t, locale, _schedule.schedule),
                           onTap: (_) => _editSchedule(),
                         ),
@@ -377,7 +377,7 @@ const sessionRuleBadgeIcon = Icons.alt_route;
 IconData sessionRuleIcon(SessionRule rule) => switch (rule) {
   SessionRule.random => Icons.shuffle,
   SessionRule.rolling => Icons.format_list_numbered,
-  SessionRule.least => Icons.balance,
+  SessionRule.least => Icons.equalizer_outlined,
 };
 
 /// The rule [rule] in words, the value of its badge.

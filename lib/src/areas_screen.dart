@@ -865,7 +865,7 @@ class _AreasScreenState extends State<AreasScreen>
                       IconButton(
                         tooltip: t.allNotesTitle,
                         onPressed: _openAllNotes,
-                        icon: const Icon(Icons.notes),
+                        icon: const Icon(Icons.library_books_outlined),
                       ),
                       IconButton(
                         tooltip: t.frogsTitle,

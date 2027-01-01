@@ -175,7 +175,7 @@ class SessionPicks extends StatelessWidget {
             TextButton.icon(
               key: ValueKey('session-another-${pick.noteId}'),
               onPressed: another,
-              icon: const Icon(Icons.swap_horiz),
+              icon: const Icon(Icons.skip_next_outlined),
               label: Text(t.sessionAnother),
             ),
         ],

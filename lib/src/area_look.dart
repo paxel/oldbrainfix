@@ -241,7 +241,7 @@ class _AreaLookScreenState extends State<AreaLookScreen> {
                 selected: area.colour == null,
                 label: t.noColour,
                 onTap: () => _colour(null),
-                child: const Icon(Icons.block),
+                child: const Icon(Icons.format_color_reset),
               ),
               for (final hex in areaPalette)
                 _Choice(
@@ -265,7 +265,7 @@ class _AreaLookScreenState extends State<AreaLookScreen> {
                   selected: picked == null,
                   label: t.noIcon,
                   onTap: () => _icon(null),
-                  child: const Icon(Icons.block),
+                  child: const Icon(Icons.hide_source),
                 ),
               for (final key in group)
                 _Choice(

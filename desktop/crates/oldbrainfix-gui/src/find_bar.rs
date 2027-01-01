@@ -298,7 +298,7 @@ impl FindBar {
                 let shade = if typed { text } else { weak };
                 let all = ui
                     .add_enabled_ui(typed, |ui| {
-                        icon_button(ui, icons::ALL_NOTES, t.search_all_hint(), shade)
+                        icon_button(ui, icons::SEARCH_ALL, t.search_all_hint(), shade)
                     })
                     .inner;
                 if all.clicked() {

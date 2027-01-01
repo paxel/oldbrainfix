@@ -112,12 +112,12 @@ class _SpeechOfferScreenState extends State<SpeechOfferScreen> {
                   ? FilledButton.icon(
                       key: const ValueKey('speech-offer-pick'),
                       onPressed: idle ? widget.onPick : null,
-                      icon: const Icon(Icons.folder_open),
+                      icon: const Icon(Icons.folder_open_outlined),
                       label: Text(t.speechOfferPickAgain),
                     )
                   : FilledButton.icon(
                       onPressed: idle ? widget.onDownload : null,
-                      icon: const Icon(Icons.download),
+                      icon: const Icon(Icons.cloud_download_outlined),
                       label: Text(t.speechModelDownload(megabytes)),
                     );
             },

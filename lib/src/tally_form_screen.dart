@@ -428,7 +428,7 @@ class _TallyFormScreenState extends State<TallyFormScreen> {
               SettingBadge(
                 key: ValueKey('tally-form-target-$index'),
                 setting: t.tallyTargetBadge,
-                icon: Icons.flag_outlined,
+                icon: Icons.track_changes,
                 value: target.isEmpty
                     ? t.tallyNoTarget
                     : unit.isEmpty
@@ -652,7 +652,7 @@ class _TargetDialogState extends State<_TargetDialog> {
     final invalid = typed.isNotEmpty && field.target(widget.system) == null;
     return BadgeDialog(
       setting: t.tallyTargetBadge,
-      icon: Icons.flag_outlined,
+      icon: Icons.track_changes,
       content: TextField(
         key: const ValueKey('tally-field-target'),
         controller: _text,

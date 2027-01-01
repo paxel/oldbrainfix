@@ -274,7 +274,7 @@ List<PopupMenuEntry<VoidCallback>> attachmentMenu(
     if (own && reader.mayReadNow(noteId, file.hash))
       item(
         'file-read-now',
-        Icons.text_snippet_outlined,
+        Icons.document_scanner_outlined,
         t.attachmentReadNow,
         () => unawaited(readAttachmentNow(context, noteId, file.hash)),
       ),

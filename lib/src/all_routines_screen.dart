@@ -174,7 +174,7 @@ class _AllRoutinesScreenState extends State<AllRoutinesScreen>
               key: const ValueKey('new-session'),
               tooltip: t.newSession,
               onPressed: _newSession,
-              icon: const Icon(Icons.event_repeat),
+              icon: const Icon(Icons.fitness_center),
             ),
           if (CalendarScope.of(context).available)
             IconButton(

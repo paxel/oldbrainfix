@@ -102,7 +102,7 @@ mixin SelectsNotes<T extends StatefulWidget> on State<T> {
   /// The bar's "Select", shown while the list does not select.
   BarAction selectButton(BuildContext context) => BarAction(
     key: const ValueKey('selectNotes'),
-    icon: Icons.library_add_check_outlined,
+    icon: Icons.highlight_alt_outlined,
     label: context.t.selectNotes,
     onPressed: startSelecting,
   );
@@ -135,7 +135,7 @@ mixin SelectsNotes<T extends StatefulWidget> on State<T> {
         tooltip: t.stopSelecting,
         isSelected: true,
         onPressed: stopSelecting,
-        icon: const Icon(Icons.library_add_check_outlined),
+        icon: const Icon(Icons.highlight_alt_outlined),
         selectedIcon: const Icon(Icons.close),
       ),
       if (allTicked(shown))
@@ -163,7 +163,7 @@ mixin SelectsNotes<T extends StatefulWidget> on State<T> {
       if (onMerge != null)
         BarAction(
           key: const ValueKey('selection-merge'),
-          icon: Icons.call_merge,
+          icon: Icons.join_full_outlined,
           label: t.mergeInto,
           onPressed: any && merges ? onMerge : null,
         ),
@@ -172,14 +172,14 @@ mixin SelectsNotes<T extends StatefulWidget> on State<T> {
       if (onExportAxt != null)
         BarAction(
           key: const ValueKey('selection-axt'),
-          icon: Icons.upload_file_outlined,
+          icon: Icons.file_upload_outlined,
           label: t.exportAsAxt,
           onPressed: any ? onExportAxt : null,
         ),
       if (onSendNearby != null)
         BarAction(
           key: const ValueKey('selection-nearby'),
-          icon: Icons.wifi_tethering,
+          icon: Icons.send_to_mobile_outlined,
           label: t.nearbySend,
           // Into ⋮ before the others where the bar is full (obf-1033).
           foldsFirst: true,
@@ -188,14 +188,14 @@ mixin SelectsNotes<T extends StatefulWidget> on State<T> {
       if (onWriteToPhone != null)
         BarAction(
           key: const ValueKey('selection-write-to-phone'),
-          icon: Icons.phone_android_outlined,
+          icon: Icons.install_mobile_outlined,
           label: t.writeToPhone,
           onPressed: any ? onWriteToPhone : null,
         ),
       if (onRestore != null)
         BarAction(
           key: const ValueKey('selection-restore'),
-          icon: Icons.restore,
+          icon: Icons.restore_from_trash,
           label: t.restore,
           onPressed: any ? onRestore : null,
         ),
@@ -475,7 +475,7 @@ class _ImportanceButton extends StatelessWidget {
         key: const ValueKey('selection-importance'),
         tooltip: context.t.importance,
         onPressed: set == null ? null : () => _open(button, set),
-        icon: const Icon(Icons.label_important_outline),
+        icon: const Icon(Icons.flag_outlined),
       ),
     );
   }

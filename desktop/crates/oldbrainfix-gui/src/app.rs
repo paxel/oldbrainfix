@@ -26105,7 +26105,7 @@ impl App {
                 if trashed {
                     // Where it is now, to be restored at once.
                     ui.horizontal(|ui| {
-                        icons::show(ui, icons::TRASH, 18.0, weak);
+                        icons::show(ui, icons::OPEN_TRASH, 18.0, weak);
                         ui.label(RichText::new(t.trash_title()).color(text));
                     });
                     if may.changes && crate::alt_keys::button(ui, t.restore(), text).clicked() {
@@ -34060,7 +34060,7 @@ fn missed_card(
     let error = ui.visuals().error_fg_color;
     embossed(ui, tones, true, None, |ui| {
         ui.horizontal(|ui| {
-            icons::show(ui, icons::HISTORY, 20.0, error);
+            icons::show(ui, icons::STATUS_MISSED, 20.0, error);
             ui.label(RichText::new(t.missed_title()).strong().size(16.0));
             ui.add_space((ui.available_width() - 64.0).max(0.0));
             if crate::alt_keys::button(ui, t.missed_seen(), text).clicked() {
@@ -34794,7 +34794,7 @@ fn format_dialog(
 
 fn kind_look(t: &L10n, kind: NoteKind) -> (char, &'static str) {
     match kind {
-        NoteKind::Plain => (icons::ALL_NOTES, t.kind_plain()),
+        NoteKind::Plain => (icons::NOTE, t.kind_plain()),
         NoteKind::Checklist => (icons::CHECKLIST, t.checklist_heading()),
         NoteKind::ShoppingList => (icons::SHOPPING_CART, t.shopping_heading()),
         NoteKind::Tally => (icons::TALLY, t.tally_heading()),

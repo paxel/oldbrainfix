@@ -3052,7 +3052,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
           if (advanced &&
               _kind != NoteKind.session &&
               _placed?.note.textFormat != TextFormats.code)
-            (Spawn.session, const Icon(Icons.event_repeat), t.spawnSession),
+            (Spawn.session, const Icon(Icons.fitness_center), t.spawnSession),
         ])
           PopupMenuItem(
             key: ValueKey('spawn-${spawn.name}'),
@@ -3072,7 +3072,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
   }
 
   /// The icon of the Importance, in its badge and its editor.
-  static const _importanceIcon = Icons.label_important_outline;
+  static const _importanceIcon = Icons.flag_outlined;
 
   /// The icon of Area and Topic, in its badge, the Area's colour.
   static const _placeIcon = Icons.folder_outlined;
@@ -3224,7 +3224,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
           SettingBadge(
             key: const ValueKey('badge-pack-from'),
             setting: t.packTitle,
-            icon: Icons.inventory_2_outlined,
+            icon: Icons.redeem_outlined,
             value: t.packFrom(profileDisplayName(t, from.name)),
             onTap: changes
                 ? (at) => _removePackFrom(profileDisplayName(t, from.name), at)
@@ -3414,7 +3414,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                 key: const ValueKey('editor-paste'),
                 label: t.paste,
                 onPressed: () => unawaited(_paste()),
-                icon: Icons.content_paste,
+                icon: Icons.content_paste_go_outlined,
               ),
             if (FileScope.of(context).pickable)
               _groupButton(
@@ -3434,7 +3434,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                 key: const ValueKey('editor-add-part'),
                 label: t.addAPart,
                 onPressed: () => unawaited(_amend()),
-                icon: Icons.post_add,
+                icon: Icons.playlist_add,
               ),
             ),
           if (_relates)
@@ -3475,7 +3475,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
             _saveText();
             unawaited(exportPack(context, widget.notes.store, widget.noteId));
           },
-          icon: Icons.inventory_2_outlined,
+          icon: Icons.redeem_outlined,
         ),
         // A Person into the phone's contacts, a new contact each time
         // (obf-1242).
@@ -3489,7 +3489,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                 writeToPhone(context, widget.notes.store, [widget.noteId]),
               );
             },
-            icon: Icons.phone_android_outlined,
+            icon: Icons.install_mobile_outlined,
           ),
         _groupButton(
           key: const ValueKey('axt-note'),
@@ -3503,7 +3503,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
               ], title: axtNoteTitle(store, widget.noteId)),
             );
           },
-          icon: Icons.upload_file_outlined,
+          icon: Icons.file_upload_outlined,
         ),
         _groupButton(
           key: const ValueKey('nearby-note'),
@@ -3514,7 +3514,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
               sendToNearby(context, widget.notes.store, [widget.noteId]),
             );
           },
-          icon: Icons.wifi_tethering,
+          icon: Icons.send_to_mobile_outlined,
         ),
       ]),
       ?_group(
@@ -3530,7 +3530,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                 key: const ValueKey('editor-merge'),
                 label: t.mergeInto,
                 onPressed: _merge,
-                icon: Icons.call_merge,
+                icon: Icons.join_full_outlined,
               ),
             ?_shoppingAction(t, note, changes),
             _groupButton(
@@ -3980,7 +3980,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
         key: ValueKey('remove:$hash'),
         label: photo ? t.removePhotoKeepText : t.removeRecording,
         onPressed: () => _removeMedia(id, hash, photo),
-        icon: photo ? Icons.hide_image_outlined : Icons.mic_off_outlined,
+        icon: Icons.delete_outline,
         warns: true,
       ),
     ];
@@ -4098,7 +4098,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
             button(
               'remove',
               file.hash,
-              Icons.link_off,
+              Icons.delete_outline,
               t.removeFileKeepText,
               () async {
                 _saveText();
@@ -5154,7 +5154,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                   onPressed: _history.canUndo
                       ? () => unawaited(_revertAll())
                       : null,
-                  icon: Icons.settings_backup_restore,
+                  icon: Icons.reply_all_outlined,
                 ),
                 // A box on each Line this Device may change, to set their
                 // reappear time at once (obf-1359); always in ⋮.
@@ -5163,7 +5163,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                     key: const ValueKey('editor-select-lines'),
                     label: t.shoppingSelectLines,
                     onPressed: () => _selectingLines.value = {},
-                    icon: Icons.checklist,
+                    icon: Icons.highlight_alt_outlined,
                     inMenu: true,
                   ),
               ],
@@ -5227,7 +5227,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                                     label: t.makeLogin,
                                     onPressed: () =>
                                         unawaited(_makeLoginOfLines()),
-                                    icon: Icons.key_outlined,
+                                    icon: Icons.account_circle_outlined,
                                   ),
                                 ),
                             ],
@@ -5539,7 +5539,7 @@ const textFormatBadgeIcon = Icons.text_format;
 
 /// The value icon of the text format [format] in its badge (#213).
 IconData textFormatIcon(String format) => switch (format) {
-  TextFormats.markdown => Icons.format_bold,
+  TextFormats.markdown => Icons.text_fields,
   TextFormats.code => Icons.code,
   _ => Icons.short_text,
 };
@@ -5558,7 +5558,7 @@ const kindBadgeIcon = Icons.category_outlined;
 /// The value icon of the Importance [importance] in its badge (#192).
 IconData importanceIcon(Importance importance) => switch (importance) {
   Importance.important => Icons.priority_high,
-  Importance.normal => Icons.remove,
+  Importance.normal => Icons.horizontal_rule,
   Importance.unimportant => Icons.low_priority,
 };
 
@@ -5566,7 +5566,7 @@ IconData importanceIcon(Importance importance) => switch (importance) {
 /// Agenda [shows] in its badge (#192, #219).
 IconData listOnAgendaIcon(ListOnAgenda shows) => switch (shows) {
   ListOnAgenda.off => switchIcon(false),
-  ListOnAgenda.count => Icons.numbers,
+  ListOnAgenda.count => Icons.onetwothree,
   ListOnAgenda.lines => Icons.format_list_bulleted,
 };
 
@@ -5576,10 +5576,10 @@ IconData kindIcon(NoteKind kind) => switch (kind) {
   NoteKind.checklist => Icons.checklist,
   NoteKind.shoppingList => Icons.shopping_cart_outlined,
   NoteKind.tally => Icons.bar_chart,
-  NoteKind.session => Icons.event_repeat,
-  NoteKind.login => Icons.vpn_key,
-  NoteKind.person => Icons.person,
-  NoteKind.account => Icons.account_balance_wallet,
+  NoteKind.session => Icons.fitness_center,
+  NoteKind.login => Icons.account_circle_outlined,
+  NoteKind.person => Icons.person_outline,
+  NoteKind.account => Icons.account_balance_wallet_outlined,
 };
 
 /// The kind [kind] in words.

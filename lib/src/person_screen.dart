@@ -467,7 +467,7 @@ class _PersonScreenState extends State<PersonScreen> {
                 key: const ValueKey('unblock-person'),
                 tooltip: t.personUnblock,
                 onPressed: () => _unblock(shownName),
-                icon: const Icon(Icons.how_to_reg_outlined),
+                icon: const Icon(Icons.lock_open_outlined),
               )
             else
               IconButton(
@@ -563,7 +563,7 @@ class _PersonScreenState extends State<PersonScreen> {
                     child: TextButton.icon(
                       key: const ValueKey('compare-codes'),
                       onPressed: () => _compare(theirName, code),
-                      icon: const Icon(Icons.compare_arrows),
+                      icon: const Icon(Icons.verified_user),
                       label: Text(t.sentItemCompare),
                     ),
                   ),
@@ -574,7 +574,7 @@ class _PersonScreenState extends State<PersonScreen> {
                 key: const ValueKey('theirNotes'),
                 contentPadding: const EdgeInsets.symmetric(horizontal: 24),
                 iconColor: accent,
-                leading: const Icon(Icons.notes),
+                leading: const Icon(Icons.library_books_outlined),
                 title: Text(
                   t.personTheirNotes,
                   style: TextStyle(color: accent),

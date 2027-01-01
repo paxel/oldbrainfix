@@ -595,7 +595,7 @@ class _DashboardScreenState extends State<DashboardScreen>
     final buttons = <Widget>[
       DashboardButton(
         key: const ValueKey('dashboard-agenda'),
-        icon: const Icon(Icons.calendar_today_outlined),
+        icon: const Icon(Icons.today_outlined),
         label: t.sidebarAgenda,
         count: count(counts?.dueToday, t.dashboardDueToday),
         onPressed: widget.pager.showAgenda,
@@ -616,7 +616,7 @@ class _DashboardScreenState extends State<DashboardScreen>
       ),
       DashboardButton(
         key: const ValueKey('dashboard-finances'),
-        icon: const Icon(Icons.account_balance_wallet_outlined),
+        icon: const Icon(Icons.payments_outlined),
         label: t.dashboardFinances,
         count: count(counts?.accounts, t.dashboardAccounts),
         onPressed: () => unawaited(_openFinances()),
@@ -664,7 +664,7 @@ class _DashboardScreenState extends State<DashboardScreen>
       if (ImportsScreen.offered(context))
         DashboardButton(
           key: const ValueKey('dashboard-imports'),
-          icon: const Icon(Icons.download_outlined),
+          icon: const Icon(Icons.file_download_outlined),
           label: t.dashboardImports,
           onPressed: () => unawaited(_openImports()),
         ),
@@ -672,7 +672,7 @@ class _DashboardScreenState extends State<DashboardScreen>
       // finished or failed job can be read afterwards (obf-1306).
       DashboardButton(
         key: const ValueKey('dashboard-running'),
-        icon: const Icon(Icons.timelapse),
+        icon: const Icon(Icons.hourglass_top_outlined),
         label: t.jobsTitle,
         onPressed: () => openRunning(context),
       ),

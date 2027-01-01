@@ -150,10 +150,7 @@ void main() {
       await edit(tester, id);
       await tap(tester, key('badge-importance'));
       expect(dialogTitle('Importance'), findsOneWidget);
-      expect(
-        inDialog(find.byIcon(Icons.label_important_outline)),
-        findsOneWidget,
-      );
+      expect(inDialog(find.byIcon(Icons.flag_outlined)), findsOneWidget);
       expect(
         inDialog(
           find.descendant(
@@ -277,7 +274,7 @@ void main() {
         'Checklist',
       ]);
       expect(drawn(tester, 'badge-importance'), [
-        Icons.label_important_outline,
+        Icons.flag_outlined,
         Icons.priority_high,
       ]);
       expect(drawn(tester, 'badge-agenda'), [

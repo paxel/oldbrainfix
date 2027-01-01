@@ -44,7 +44,7 @@ class SideBySideButton extends StatelessWidget {
     onPressed: () => Navigator.of(context).push<void>(
       MaterialPageRoute<void>(builder: (_) => SideBySideScreen(parts: parts())),
     ),
-    icon: const Icon(Icons.vertical_split_outlined),
+    icon: const Icon(Icons.difference_outlined),
     label: Text(context.t.sideBySide),
   );
 }

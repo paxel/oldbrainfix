@@ -291,7 +291,7 @@ fn a_login_shows_the_login_icon_in_the_tree() -> TestResult {
         icons.pop()
     };
     assert_eq!(icon_of("Bank"), Some(icons::LOGIN));
-    assert_eq!(icon_of("Water"), Some(icons::ALL_NOTES));
+    assert_eq!(icon_of("Water"), Some(icons::NOTE));
     Ok(())
 }
 

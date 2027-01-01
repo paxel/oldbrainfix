@@ -382,11 +382,11 @@ void main() {
           of: row,
           matching: find.byIcon(Icons.drive_file_move_outline),
         ),
+        find.descendant(of: row, matching: find.byIcon(Icons.add_alarm)),
         find.descendant(
           of: row,
-          matching: find.byIcon(Icons.alarm_add_outlined),
+          matching: find.byIcon(Icons.join_full_outlined),
         ),
-        find.descendant(of: row, matching: find.byIcon(Icons.call_merge)),
         // The pencil (#281).
         find.descendant(of: row, matching: find.byIcon(Icons.edit_outlined)),
         find.descendant(of: row, matching: find.byIcon(Icons.more_vert)),

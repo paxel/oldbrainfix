@@ -432,7 +432,7 @@ class _SyncScreenState extends State<SyncScreen> {
           child: OutlinedButton.icon(
             key: const ValueKey('pick-folder'),
             onPressed: _pickFolder,
-            icon: const Icon(Icons.folder_open),
+            icon: const Icon(Icons.folder_open_outlined),
             label: Text(t.folderPick),
           ),
         )
@@ -575,7 +575,7 @@ class _SyncScreenState extends State<SyncScreen> {
           OutlinedButton.icon(
             key: const ValueKey('import-bundle'),
             onPressed: _bundleBusy ? null : _importBundle,
-            icon: const Icon(Icons.file_open_outlined),
+            icon: const Icon(Icons.file_download_outlined),
             label: Text(t.bundleImport),
           ),
         ],
@@ -682,7 +682,7 @@ class _SyncScreenState extends State<SyncScreen> {
       key: const ValueKey('conflicts'),
       contentPadding: EdgeInsets.zero,
       iconColor: Theme.of(context).colorScheme.primary,
-      leading: const Icon(Icons.call_split),
+      leading: const Icon(Icons.sync_problem_outlined),
       title: Text(
         t.conflictsTitle,
         style: TextStyle(color: Theme.of(context).colorScheme.primary),

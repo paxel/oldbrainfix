@@ -124,7 +124,7 @@ fn categories(ui: &mut Ui, t: &L10n, shown: &CategoriesShown, asked: &mut Option
     for (value, name) in &shown.list {
         line(ui, name, None, |ui| {
             let heard = format!("{}: {name}", t.remove());
-            if row_button(ui, icons::REMOVE, t.remove(), &heard) {
+            if row_button(ui, icons::CLOSE, t.remove(), &heard) {
                 *asked = Some(CategoryAsk::Remove {
                     value: value.clone(),
                     name: name.clone(),
@@ -162,7 +162,7 @@ fn payee_rules(ui: &mut Ui, t: &L10n, shown: &CategoriesShown, asked: &mut Optio
     for (rule, name) in &shown.rules {
         line(ui, &rule.payee, Some(name), |ui| {
             let heard = format!("{}: {}", t.remove(), rule.payee);
-            if row_button(ui, icons::REMOVE, t.remove(), &heard) {
+            if row_button(ui, icons::CLOSE, t.remove(), &heard) {
                 *asked = Some(CategoryAsk::RemoveRule(rule.clone()));
             }
         });

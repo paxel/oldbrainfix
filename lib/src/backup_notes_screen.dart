@@ -356,7 +356,7 @@ class _BackupNotesScreenState extends State<BackupNotesScreen> {
           child: TextButton.icon(
             key: const ValueKey('backup-notes-unlock'),
             onPressed: _busy ? null : () => unawaited(_unlockLeftOut(opened)),
-            icon: const Icon(Icons.lock_open),
+            icon: const Icon(Icons.lock_open_outlined),
             label: Text(t.backupNotesUnlock),
           ),
         ),

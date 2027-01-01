@@ -39,7 +39,7 @@ String relationWording(
 /// The icon of a Relation of [kind] (obf-1237).
 IconData relationIcon(String kind) => switch (kind) {
   RelationKinds.partOf => Icons.account_tree_outlined,
-  RelationKinds.about => Icons.article_outlined,
+  RelationKinds.about => Icons.topic_outlined,
   RelationKinds.met => Icons.people_outline,
   RelationKinds.follows => Icons.arrow_forward,
   RelationKinds.holds => Icons.account_balance_outlined,

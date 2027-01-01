@@ -1545,7 +1545,7 @@ class _AskScreenState extends State<AskScreen> {
               TextButton.icon(
                 key: ValueKey('ask-copy-$i'),
                 onPressed: () => _copy(asked),
-                icon: const Icon(Icons.copy_outlined),
+                icon: const Icon(Icons.content_copy_outlined),
                 label: Text(t.copyText),
               ),
             kept == null
@@ -1564,7 +1564,7 @@ class _AskScreenState extends State<AskScreen> {
             TextButton.icon(
               key: ValueKey('ask-add-to-note-$i'),
               onPressed: () => unawaited(_addTo(asked)),
-              icon: const Icon(Icons.call_merge),
+              icon: const Icon(Icons.playlist_add),
               label: Text(t.addToNote),
             ),
             if (words)
@@ -1577,7 +1577,7 @@ class _AskScreenState extends State<AskScreen> {
             TextButton.icon(
               key: ValueKey('ask-report-$i'),
               onPressed: () => unawaited(_report(asked)),
-              icon: const Icon(Icons.flag_outlined),
+              icon: const Icon(Icons.report_outlined),
               label: Text(t.phoneAskReport),
             ),
           ],

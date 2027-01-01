@@ -1118,7 +1118,7 @@ class _RoutineEditorScreenState extends State<RoutineEditorScreen> {
               title: Text(once ? t.onDay : t.startsOn),
               control: TextButton.icon(
                 onPressed: _pickStart,
-                icon: const Icon(Icons.event),
+                icon: const Icon(Icons.event_outlined),
                 label: Text(dayText(locale, _start)),
               ),
             ),
@@ -1465,7 +1465,10 @@ class _RoutineEditorScreenState extends State<RoutineEditorScreen> {
             label: Text(t.ringOwnRecord),
           ),
           if (!idle)
-            const Icon(Icons.hourglass_empty, key: ValueKey('ringOwnBusy')),
+            const Icon(
+              Icons.hourglass_top_outlined,
+              key: ValueKey('ringOwnBusy'),
+            ),
         ],
       ],
     );
@@ -1840,7 +1843,7 @@ class _RoutineEditorScreenState extends State<RoutineEditorScreen> {
           title: Text(t.endLastDay),
           control: TextButton.icon(
             onPressed: _pickUntil,
-            icon: const Icon(Icons.event_busy),
+            icon: const Icon(Icons.sports_score_outlined),
             label: Text(dayText(locale, _untilDay)),
           ),
         ),

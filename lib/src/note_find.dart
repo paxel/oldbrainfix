@@ -182,13 +182,13 @@ class FindBar extends StatelessWidget {
         key: const ValueKey('find-previous'),
         tooltip: t.findPrevious,
         onPressed: count == 0 ? null : onPrevious,
-        icon: const Icon(Icons.keyboard_arrow_up),
+        icon: const Icon(Icons.keyboard_double_arrow_up),
       ),
       IconButton(
         key: const ValueKey('find-next'),
         tooltip: t.findNext,
         onPressed: count == 0 ? null : onNext,
-        icon: const Icon(Icons.keyboard_arrow_down),
+        icon: const Icon(Icons.keyboard_double_arrow_down),
       ),
       if (onSearchAll case final searchAll?)
         IconButton(

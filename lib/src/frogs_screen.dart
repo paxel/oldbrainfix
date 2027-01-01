@@ -221,7 +221,7 @@ class FrogRow extends StatelessWidget {
                             if (onAnother != null)
                               TextButton.icon(
                                 onPressed: onAnother,
-                                icon: const Icon(Icons.swap_horiz),
+                                icon: const Icon(Icons.skip_next_outlined),
                                 label: Text(t.anotherFrog),
                               ),
                           ],

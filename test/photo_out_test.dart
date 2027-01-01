@@ -91,8 +91,8 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('photo-menu')));
     await tester.pumpAndSettle();
     for (final (key, icon, label) in [
-      ('photo-save', Icons.download_outlined, 'Save photo'),
-      ('photo-copy', Icons.copy_outlined, 'Copy photo'),
+      ('photo-save', Icons.save_outlined, 'Save photo'),
+      ('photo-copy', Icons.content_copy_outlined, 'Copy photo'),
       ('photo-share', Icons.share_outlined, 'Share to an app'),
     ]) {
       final item = find.byKey(ValueKey(key));

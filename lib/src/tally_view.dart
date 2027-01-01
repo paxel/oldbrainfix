@@ -383,7 +383,7 @@ class _TallySetupState extends State<TallySetup> with ReloadsOnLogChange {
       final t = context.t;
       return BadgeDialog(
         setting: t.tallyPeriod,
-        icon: Icons.bar_chart,
+        icon: Icons.stacked_bar_chart,
         content: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
@@ -419,7 +419,7 @@ class _TallySetupState extends State<TallySetup> with ReloadsOnLogChange {
       final t = context.t;
       return BadgeDialog(
         setting: t.tallySets,
-        icon: Icons.repeat,
+        icon: Icons.filter_3_outlined,
         content: StatefulBuilder(
           builder: (context, setDialogState) => Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -482,7 +482,7 @@ class _TallySetupState extends State<TallySetup> with ReloadsOnLogChange {
                 SettingBadge(
                   key: ValueKey('tally-setup-counts-sets-${field.id}'),
                   setting: t.tallyCountsInSets,
-                  icon: Icons.repeat,
+                  icon: Icons.filter_3_outlined,
                   value: t.tallySetCounter,
                 ),
               // A field counting sets counts no value: no rule, no target.
@@ -511,7 +511,7 @@ class _TallySetupState extends State<TallySetup> with ReloadsOnLogChange {
                 SettingBadge(
                   key: ValueKey('tally-setup-target-${field.id}'),
                   setting: t.tallyTargetBadge,
-                  icon: Icons.flag_outlined,
+                  icon: Icons.track_changes,
                   value: target == null
                       ? t.tallyNoTarget
                       : '${shownValue(target, field.unit, _system, decimal)}'
@@ -565,14 +565,14 @@ class _TallySetupState extends State<TallySetup> with ReloadsOnLogChange {
                     SettingBadge(
                       key: const ValueKey('tally-setup-bar'),
                       setting: t.tallyPeriod,
-                      icon: Icons.bar_chart,
+                      icon: Icons.stacked_bar_chart,
                       value: tallyPeriodName(t, tally.bar),
                       onTap: changes ? (_) => _pickBar(tally) : null,
                     ),
                   SettingBadge(
                     key: const ValueKey('tally-setup-sets'),
                     setting: t.tallySets,
-                    icon: Icons.repeat,
+                    icon: Icons.filter_3_outlined,
                     value: '${tally.sets}',
                     onTap: changes ? (_) => _pickSets(tally) : null,
                   ),
@@ -926,7 +926,7 @@ class _CardTallyState extends State<CardTally> {
             TextButton.icon(
               key: ValueKey('tally-restore-${entry.id}'),
               onPressed: () => _restore(entry),
-              icon: const Icon(Icons.restore),
+              icon: const Icon(Icons.restore_from_trash),
               label: Text(t.restore),
             ),
         ],

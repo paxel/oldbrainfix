@@ -169,7 +169,7 @@ class _PagedTextState extends State<PagedText> {
           TextButton.icon(
             key: ValueKey('read-in-pages:$id'),
             onPressed: () => _setWhole(false),
-            icon: const Icon(Icons.unfold_less),
+            icon: const Icon(Icons.auto_stories_outlined),
             label: Text(t.readInPages),
           ),
         ],
@@ -214,7 +214,7 @@ class _PagedTextState extends State<PagedText> {
             TextButton.icon(
               key: ValueKey('read-whole:$id'),
               onPressed: () => _setWhole(true),
-              icon: const Icon(Icons.unfold_more),
+              icon: const Icon(Icons.receipt_long_outlined),
               label: Text(t.readWholeNote),
             ),
           ],

@@ -187,7 +187,7 @@ class _LockSettingsSectionState extends State<LockSettingsSection> {
             SettingsRow(
               words: [t.relockAfter, t.relockDetail],
               child: ControlBelow(
-                leading: const Icon(Icons.timer_outlined),
+                leading: const Icon(Icons.lock_clock_outlined),
                 title: Text(t.relockAfter),
                 subtitle: Text(t.relockDetail),
                 control: ChoiceChips<int>(
@@ -356,7 +356,7 @@ class _AreaLocksScreenState extends State<AreaLocksScreen> {
                           leading: Icon(
                             _locked.contains(area.id)
                                 ? Icons.lock_outline
-                                : Icons.lock_open,
+                                : Icons.lock_open_outlined,
                           ),
                           title: Text(areaName(t, area)),
                           value: _locked.contains(area.id),

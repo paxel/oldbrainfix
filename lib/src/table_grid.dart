@@ -548,7 +548,7 @@ class TableGridState extends State<TableGrid> {
       column
           ? [
               group(_Group.insert, Icons.add, t.tableInsertMenu),
-              group(_Group.move, Icons.swap_horiz, t.tableMoveMenu),
+              group(_Group.move, Icons.open_with, t.tableMoveMenu),
               group(_Group.align, Icons.format_align_left, t.tableAlignMenu),
               group(_Group.sort, Icons.sort, t.tableSortRowsMenu),
               item(_Op.delete, Icons.delete_outline, t.tableColumnDelete),
@@ -575,8 +575,8 @@ class TableGridState extends State<TableGrid> {
                 ),
             ]
           : [
-              item(_Op.before, Icons.north, t.tableRowAbove),
-              item(_Op.after, Icons.south, t.tableRowBelow),
+              item(_Op.before, Icons.add, t.tableRowAbove),
+              item(_Op.after, Icons.add, t.tableRowBelow),
               item(_Op.back, Icons.arrow_upward, t.tableRowUp),
               item(_Op.forward, Icons.arrow_downward, t.tableRowDown),
               item(_Op.delete, Icons.delete_outline, t.tableRowDelete),
@@ -586,12 +586,12 @@ class TableGridState extends State<TableGrid> {
     if (picked is _Group) {
       picked = await showMenuAt<Object>(context, at, switch (picked) {
         _Group.insert => [
-          item(_Op.before, Icons.west, t.tableColumnBefore),
-          item(_Op.after, Icons.east, t.tableColumnAfter),
+          item(_Op.before, Icons.add, t.tableColumnBefore),
+          item(_Op.after, Icons.add, t.tableColumnAfter),
         ],
         _Group.move => [
-          item(_Op.back, Icons.arrow_back, t.tableColumnLeft),
-          item(_Op.forward, Icons.arrow_forward, t.tableColumnRight),
+          item(_Op.back, Icons.west, t.tableColumnLeft),
+          item(_Op.forward, Icons.east, t.tableColumnRight),
         ],
         _Group.align => [
           item(
@@ -614,8 +614,8 @@ class TableGridState extends State<TableGrid> {
           ),
         ],
         _Group.sort => [
-          item(_Op.sortUp, Icons.arrow_upward, t.tableSortRows),
-          item(_Op.sortDown, Icons.arrow_downward, t.tableSortRowsDown),
+          item(_Op.sortUp, Icons.trending_up, t.tableSortRows),
+          item(_Op.sortDown, Icons.trending_down, t.tableSortRowsDown),
         ],
       });
       if (!mounted) return;
@@ -805,7 +805,7 @@ class TableGridState extends State<TableGrid> {
                   padding: EdgeInsets.zero,
                   iconSize: 20,
                   onPressed: _showLines,
-                  icon: const Icon(Icons.notes),
+                  icon: const Icon(Icons.short_text),
                 ),
               ),
               for (var c = 0; c < table.columns; c++)

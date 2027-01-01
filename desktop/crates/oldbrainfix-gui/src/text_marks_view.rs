@@ -393,9 +393,9 @@ pub(crate) fn paint_sort_arrow(
     );
     if ui.is_rect_visible(at) {
         let icon = if descending {
-            icons::ARROW_DOWN
+            icons::SORTED_DOWN
         } else {
-            icons::ARROW_UP
+            icons::SORTED_UP
         };
         icons::paint(ui.painter(), at, icon, colour);
     }

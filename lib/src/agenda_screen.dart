@@ -1008,7 +1008,7 @@ class _AgendaScreenState extends State<AgendaScreen> with TicksAtOnce {
       _AgendaNew.routine => ('agenda-new-routine', Icons.repeat, t.newRoutine),
       _AgendaNew.session => (
         'agenda-new-session',
-        Icons.event_repeat,
+        Icons.fitness_center,
         t.newSession,
       ),
     };
@@ -1400,7 +1400,7 @@ class _AgendaScreenState extends State<AgendaScreen> with TicksAtOnce {
                 child: TextButton.icon(
                   key: ValueKey('session-another-${pick.noteId}'),
                   onPressed: () => _anotherPick(today, pick, read.noteId),
-                  icon: const Icon(Icons.swap_horiz),
+                  icon: const Icon(Icons.skip_next_outlined),
                   label: Text(t.sessionAnother),
                 ),
               ),
@@ -1726,7 +1726,7 @@ class _AgendaScreenState extends State<AgendaScreen> with TicksAtOnce {
                 key: const ValueKey('allRoutines'),
                 label: t.allRoutinesTitle,
                 onPressed: _openAllRoutines,
-                icon: Icons.format_list_bulleted,
+                icon: Icons.pending_actions_outlined,
                 foldsFirst: true,
               ),
               // The month calendar, whose bar leads to the Calendar page.
@@ -1798,7 +1798,7 @@ class _AgendaScreenState extends State<AgendaScreen> with TicksAtOnce {
                     id: 'agenda-unsorted',
                     child: _CountBanner(
                       bannerKey: const ValueKey('unsortedBanner'),
-                      icon: Icons.move_to_inbox,
+                      icon: Icons.inbox_outlined,
                       text: t.unsortedBanner(_unsorted),
                       onTap: _openUnsorted,
                     ),
@@ -1813,7 +1813,7 @@ class _AgendaScreenState extends State<AgendaScreen> with TicksAtOnce {
                 if (_offers > 0)
                   _CountBanner(
                     bannerKey: const ValueKey('areaOffersWaiting'),
-                    icon: Icons.group_add_outlined,
+                    icon: Icons.mark_email_unread_outlined,
                     text: t.areaOffersWaiting(_offers),
                     onTap: _openOffers,
                   ),

@@ -307,7 +307,7 @@ class _RestoreScreenState extends State<RestoreScreen> {
     final pick = FilledButton.icon(
       key: const ValueKey('restore-pick'),
       onPressed: _busy ? null : _pick,
-      icon: const Icon(Icons.file_open_outlined),
+      icon: const Icon(Icons.folder_open_outlined),
       label: Text(t.restorePick),
     );
     return Scaffold(

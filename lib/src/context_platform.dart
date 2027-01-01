@@ -191,7 +191,7 @@ Future<bool> explainAndAskContext(
       final t = context.t;
       final (icon, title, body) = switch (kind) {
         ContextKind.calendar => (
-          Icons.event_outlined,
+          Icons.event_note_outlined,
           t.calendarExplainTitle,
           t.calendarExplainBody,
         ),

@@ -213,7 +213,7 @@ class _MonthScreenState extends State<MonthScreen> with TicksAtOnce {
               key: const ValueKey('calendarPage'),
               label: t.calendarPageTitle,
               onPressed: _openCalendar,
-              icon: Icons.event_outlined,
+              icon: Icons.event_note_outlined,
             ),
         ],
       ),

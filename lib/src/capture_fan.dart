@@ -24,7 +24,7 @@ enum CaptureWay { text, voice, photo, gallery, paste, file, editor }
       CaptureWay.voice => (Icons.mic_none, t.voice),
       CaptureWay.photo => (Icons.photo_camera_outlined, t.photo),
       CaptureWay.gallery => (Icons.photo_library_outlined, t.gallery),
-      CaptureWay.paste => (Icons.content_paste, t.paste),
+      CaptureWay.paste => (Icons.content_paste_go_outlined, t.paste),
       CaptureWay.file => (Icons.attach_file, t.file),
       CaptureWay.editor => (Icons.edit_outlined, t.captureFanEditor),
     };

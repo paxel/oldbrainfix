@@ -370,7 +370,7 @@ Future<bool> explainAndAskMirror(
     builder: (context) {
       final t = context.t;
       return AlertDialog(
-        icon: const Icon(Icons.event_repeat),
+        icon: const Icon(Icons.upload_outlined),
         title: Text(t.calendarMirrorExplainTitle),
         content: Text(t.calendarMirrorExplainBody),
         actions: [

@@ -193,7 +193,7 @@ pub fn go_to(
         ),
         (
             DashboardAsked::Finances,
-            icons::WALLET,
+            icons::FINANCES,
             t.dashboard_finances().to_string(),
             count(counts.map(|c| c.accounts), &|n| t.dashboard_accounts(n)),
         ),

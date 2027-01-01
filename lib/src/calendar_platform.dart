@@ -234,7 +234,7 @@ class CalendarButton extends StatelessWidget {
     if (!CalendarScope.of(context).available) return const SizedBox.shrink();
     return IconButton(
       tooltip: t.calendarTooltip,
-      icon: const Icon(Icons.event_outlined),
+      icon: const Icon(Icons.event_note_outlined),
       onPressed: () => _pressed(context),
     );
   }

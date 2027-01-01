@@ -509,7 +509,7 @@ fn one_time_code(
                 if design::text_button(ui, icons::EDIT, t.desk_login_replace_code()).clicked() {
                     typed.code_open = true;
                 }
-                if design::text_button(ui, icons::REMOVE, t.desk_login_remove_code()).clicked() {
+                if design::text_button(ui, icons::CLOSE, t.desk_login_remove_code()).clicked() {
                     asks.push(LoginAsk::RemoveCode);
                 }
             });

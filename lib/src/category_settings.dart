@@ -124,7 +124,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
   Widget _categoryRow(AppLocalizations t, String value, String name) =>
       ListTile(
         key: ValueKey('category-$value'),
-        leading: const Icon(Icons.category_outlined),
+        leading: const Icon(Icons.pie_chart_outline),
         title: Text(name),
         trailing: Row(
           mainAxisSize: MainAxisSize.min,
@@ -141,7 +141,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
               key: ValueKey('category-remove-$value'),
               tooltip: t.remove,
               onPressed: () => unawaited(_remove(value, name)),
-              icon: const Icon(Icons.remove_circle_outline),
+              icon: const Icon(Icons.close),
             ),
           ],
         ),
@@ -169,7 +169,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
               // removed.
               ListTile(
                 key: const ValueKey('category-transfer'),
-                leading: const Icon(Icons.swap_horiz),
+                leading: const Icon(Icons.sync_alt),
                 title: Text(t.accountTransfer),
                 subtitle: Text(t.categoryTransferBuiltIn),
               ),
@@ -260,13 +260,13 @@ class _PayeeRulesScreenState extends State<PayeeRulesScreen> {
               for (final (rule, name) in _rules)
                 ListTile(
                   key: ValueKey('payee-rule-${rule.payee}'),
-                  leading: const Icon(Icons.rule),
+                  leading: const Icon(Icons.storefront_outlined),
                   title: Text(rule.payee),
                   subtitle: Text(name),
                   trailing: TextButton.icon(
                     key: ValueKey('payee-rule-remove-${rule.payee}'),
                     onPressed: () => _removeRule(rule),
-                    icon: const Icon(Icons.remove_circle_outline),
+                    icon: const Icon(Icons.close),
                     label: Text(t.remove),
                   ),
                 ),

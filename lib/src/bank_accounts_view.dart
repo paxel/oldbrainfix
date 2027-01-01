@@ -290,7 +290,7 @@ class _IbanTextState extends State<IbanText> {
         IconButton(
           key: ValueKey('${widget.keys}-iban-copy'),
           tooltip: _copied ? t.bankAccountIbanCopied : t.bankAccountCopyIban,
-          icon: Icon(_copied ? Icons.check : Icons.copy),
+          icon: Icon(_copied ? Icons.check : Icons.content_copy_outlined),
           onPressed: () => unawaited(_copy()),
         ),
       ],
@@ -579,7 +579,7 @@ class _AccountBankDetailsState extends State<AccountBankDetails>
               key: const ValueKey('account-set-currency'),
               style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
               onPressed: () => unawaited(_currency()),
-              icon: const Icon(Icons.payments_outlined),
+              icon: const Icon(Icons.euro_outlined),
               label: Text(t.accountCurrency),
             ),
           ),

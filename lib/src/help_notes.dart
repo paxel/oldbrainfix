@@ -81,7 +81,7 @@ String _card(AppLocalizations t) => t.helpIconsCard;
 const helpIconGroups = [
   HelpIconGroup('badges', _badges, [
     HelpIcon(kindBadgeIcon, _kind, _kindMeans),
-    HelpIcon(Icons.label_important_outline, _importance, _importanceMeans),
+    HelpIcon(Icons.flag_outlined, _importance, _importanceMeans),
     HelpIcon(Icons.folder_outlined, _place, _placeMeans),
     HelpIcon(Icons.schedule, _captured, _capturedMeans),
     HelpIcon(Icons.notifications_outlined, _reminder, _reminderMeans),
@@ -90,16 +90,16 @@ const helpIconGroups = [
     HelpIcon(Icons.add, _add, _addMeans),
   ]),
   HelpIconGroup('agenda', _agenda, [
-    HelpIcon(Icons.format_list_bulleted, _allRoutines, _allRoutinesMeans),
+    HelpIcon(Icons.pending_actions_outlined, _allRoutines, _allRoutinesMeans),
     HelpIcon(Icons.add_alarm, _newReminder, _newReminderMeans),
     HelpIcon(Icons.repeat, _newRoutine, _newRoutineMeans),
-    HelpIcon(Icons.event_repeat, _newSession, _newSessionMeans),
-    HelpIcon(Icons.move_to_inbox, _unsorted, _unsortedMeans),
+    HelpIcon(Icons.fitness_center, _newSession, _newSessionMeans),
+    HelpIcon(Icons.inbox_outlined, _unsorted, _unsortedMeans),
   ]),
   HelpIconGroup('card', _card, [
     HelpIcon(Icons.drive_file_move_outline, _fileInto, _fileIntoMeans),
-    HelpIcon(Icons.alarm_add_outlined, _alarm, _alarmMeans),
-    HelpIcon(Icons.call_merge, _merge, _mergeMeans),
+    HelpIcon(Icons.add_alarm, _alarm, _alarmMeans),
+    HelpIcon(Icons.join_full_outlined, _merge, _mergeMeans),
     HelpIcon(Icons.more_vert, _more, _moreMeans),
   ]),
 ];

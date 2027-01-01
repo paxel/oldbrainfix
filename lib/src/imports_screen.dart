@@ -710,7 +710,7 @@ class _ImportsScreenState extends State<ImportsScreen> {
       if (BundleScope.of(context).available)
         row(
           'exportVcards',
-          Icons.upload_file_outlined,
+          Icons.file_upload_outlined,
           t.exportVcards,
           t.exportVcardsDetail,
           () => exportVcards(context, store, shownPersons(context, store)),
@@ -718,7 +718,7 @@ class _ImportsScreenState extends State<ImportsScreen> {
       if (contacts)
         row(
           'writeAllToPhone',
-          Icons.phone_android_outlined,
+          Icons.install_mobile_outlined,
           t.writeAllToPhone,
           t.writeAllToPhoneDetail,
           () => writeToPhone(context, store, shownPersons(context, store)),
@@ -801,7 +801,7 @@ class _ImportsScreenState extends State<ImportsScreen> {
               children: [
                 ListTile(
                   key: const ValueKey('importNearby'),
-                  leading: const Icon(Icons.wifi_tethering),
+                  leading: const Icon(Icons.send_to_mobile_outlined),
                   title: Text(t.nearbyTake),
                   subtitle: Text(t.nearbyTakeDetail),
                   onTap: () => unawaited(

@@ -75,7 +75,7 @@ class MissedSummaryCard extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  Icon(Icons.history, color: scheme.error),
+                  Icon(Icons.cancel, color: scheme.error),
                   const SizedBox(width: 8),
                   Expanded(child: Text(t.missedTitle, style: text.titleMedium)),
                 ],

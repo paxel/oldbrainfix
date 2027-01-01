@@ -447,14 +447,14 @@ class _LegacySpaceScreenState extends State<LegacySpaceScreen> {
                     OutlinedButton.icon(
                       key: showKey,
                       onPressed: count == 0 ? null : onShow,
-                      icon: const Icon(Icons.notes),
+                      icon: const Icon(Icons.library_books_outlined),
                       label: Text(t.legacyShowNotes),
                     ),
                     if (onTakeOver != null)
                       OutlinedButton.icon(
                         key: takeOverKey,
                         onPressed: _taking ? null : onTakeOver,
-                        icon: const Icon(Icons.move_to_inbox_outlined),
+                        icon: const Icon(Icons.assignment_returned_outlined),
                         label: Text(t.legacyTakeOver),
                       ),
                   ],

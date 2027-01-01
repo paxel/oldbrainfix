@@ -317,7 +317,7 @@ class _PersonsScreenState extends State<PersonsScreen>
               id: 'people-join',
               child: action(
                 'people-join',
-                Icons.join_inner,
+                Icons.join_full_outlined,
                 t.peopleJoin,
                 () => unawaited(_join()),
               ),

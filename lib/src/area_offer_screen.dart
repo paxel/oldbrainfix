@@ -288,7 +288,7 @@ class _AreaOfferScreenState extends State<AreaOfferScreen> {
                     child: TextButton.icon(
                       key: const ValueKey('compare-codes'),
                       onPressed: () => _compare(name),
-                      icon: const Icon(Icons.compare_arrows),
+                      icon: const Icon(Icons.verified_user),
                       label: Text(t.sentItemCompare),
                     ),
                   ),
@@ -409,7 +409,7 @@ class _HeldAreaOffersScreenState extends State<HeldAreaOffersScreen> {
                 for (final offer in _held)
                   ListTile(
                     key: ValueKey('offer-${offer.id}'),
-                    leading: const Icon(Icons.group_add_outlined),
+                    leading: const Icon(Icons.mark_email_unread_outlined),
                     title: Text(areaOfferLine(t, offer)),
                     subtitle: Text(when.format(offer.held.toLocal())),
                     onTap: () => _open(offer),

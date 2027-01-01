@@ -185,7 +185,7 @@ class _DayDot extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final day = dayText(locale, tally.day);
     final (icon, colour, label) = tally.empty
-        ? (Icons.remove, scheme.outline, t.dayNothing(day))
+        ? (Icons.horizontal_rule, scheme.outline, t.dayNothing(day))
         : tally.missed > 0
         ? tally.done > 0
               ? (Icons.timelapse, scheme.tertiary, t.dayPartlyDone(day))

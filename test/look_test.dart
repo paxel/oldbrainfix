@@ -538,13 +538,14 @@ void main() {
           brightness,
           TextButton.icon(
             onPressed: () {},
-            icon: const Icon(Icons.copy),
+            icon: const Icon(Icons.content_copy_outlined),
             label: const Text('Copy text'),
           ),
         );
         final accent = LookTones.of(brightness).accent;
         expect(
-          IconTheme.of(tester.element(find.byIcon(Icons.copy))).color,
+          IconTheme.of(tester.element(find.byIcon(Icons.content_copy_outlined)))
+              .color,
           accent,
         );
         expect(

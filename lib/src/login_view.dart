@@ -573,7 +573,7 @@ class _LoginSectionState extends State<LoginSection> with ReloadsOnLogChange {
               if (username != null)
                 button(
                   'login-username-copy',
-                  Icons.copy,
+                  Icons.content_copy_outlined,
                   t.loginCopy,
                   // Copied says nothing: it is on the screen (UI laws).
                   () => unawaited(
@@ -603,7 +603,7 @@ class _LoginSectionState extends State<LoginSection> with ReloadsOnLogChange {
               if (password != null)
                 button(
                   'login-password-copy',
-                  Icons.copy,
+                  Icons.content_copy_outlined,
                   t.loginCopy,
                   () => unawaited(
                     SecretClipboard.copy(password, owner: widget.noteId),
@@ -618,7 +618,7 @@ class _LoginSectionState extends State<LoginSection> with ReloadsOnLogChange {
                 ),
                 button(
                   'login-generate',
-                  Icons.password,
+                  Icons.casino_outlined,
                   t.loginGenerate,
                   () => unawaited(_generate()),
                 ),
@@ -727,7 +727,7 @@ class _LoginSectionState extends State<LoginSection> with ReloadsOnLogChange {
               padding: const EdgeInsets.only(bottom: 8),
               child: Row(
                 children: [
-                  Icon(Icons.key, size: 20, color: weak),
+                  Icon(Icons.key_outlined, size: 20, color: weak),
                   const SizedBox(width: 8),
                   Expanded(child: Text(t.loginHasPasskey, style: value)),
                 ],
@@ -1112,7 +1112,11 @@ class _FieldDialogState extends State<_FieldDialog> {
                   key: const ValueKey('login-field-eye'),
                   tooltip: _hidden ? t.loginShowPassword : t.loginHidePassword,
                   onPressed: () => setState(() => _hidden = !_hidden),
-                  icon: Icon(_hidden ? Icons.visibility : Icons.visibility_off),
+                  icon: Icon(
+                    _hidden
+                        ? Icons.visibility_outlined
+                        : Icons.visibility_off_outlined,
+                  ),
                 )
               : null,
         ),

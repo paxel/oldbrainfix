@@ -580,7 +580,7 @@ class _AccountCardSectionState extends State<AccountCardSection>
               ),
               button(
                 'payment-card-number-copy',
-                Icons.copy,
+                Icons.content_copy_outlined,
                 t.cardCopyNumber,
                 // Digits only, as a payment form takes it.
                 () =>
@@ -601,7 +601,7 @@ class _AccountCardSectionState extends State<AccountCardSection>
             if (expiry != null)
               button(
                 'payment-card-expiry-copy',
-                Icons.copy,
+                Icons.content_copy_outlined,
                 t.cardCopyExpiry,
                 // Copied says nothing: it is on the screen (UI laws).
                 () => unawaited(
@@ -620,7 +620,7 @@ class _AccountCardSectionState extends State<AccountCardSection>
             if (nameOnCard != null)
               button(
                 'payment-card-name-copy',
-                Icons.copy,
+                Icons.content_copy_outlined,
                 t.cardCopyName,
                 () => unawaited(
                   Clipboard.setData(ClipboardData(text: nameOnCard)),
@@ -649,7 +649,7 @@ class _AccountCardSectionState extends State<AccountCardSection>
               ),
               button(
                 'payment-card-code-copy',
-                Icons.copy,
+                Icons.content_copy_outlined,
                 t.cardCopyCode,
                 () => unawaited(SecretClipboard.copy(code, owner: codeOwner)),
               ),

@@ -1650,14 +1650,14 @@ List<Widget> diaryActions(
       onPressed: () =>
           onOrder(byImportance ? DiaryOrder.time : DiaryOrder.importance),
       icon: const Icon(Icons.sort),
-      selectedIcon: const Icon(Icons.label_important_outline),
+      selectedIcon: const Icon(Icons.flag_outlined),
     ),
     IconButton(
       tooltip: hideUnimportant ? t.showUnimportant : t.hideUnimportant,
       isSelected: hideUnimportant,
       onPressed: () => onHideUnimportant(!hideUnimportant),
-      icon: const Icon(Icons.visibility_outlined),
-      selectedIcon: const Icon(Icons.visibility_off_outlined),
+      icon: const Icon(Icons.filter_alt_outlined),
+      selectedIcon: const Icon(Icons.filter_alt_off_outlined),
     ),
   ];
 }
@@ -1730,7 +1730,7 @@ class PersonFilterButton extends StatelessWidget {
       isSelected: !filter.isEveryone,
       onPressed: () => _open(button),
       icon: const Icon(Icons.people_outline),
-      selectedIcon: const Icon(Icons.people),
+      selectedIcon: const Icon(Icons.people_outline),
     ),
   );
 }

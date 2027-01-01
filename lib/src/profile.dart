@@ -243,7 +243,7 @@ class ProfileAvatar extends StatelessWidget {
       ),
       child: initials.isEmpty
           ? Icon(
-              Icons.person,
+              Icons.person_outline,
               size: size * 0.6,
               color: profile == null ? scheme.onSurfaceVariant : Colors.white,
             )

@@ -17,70 +17,85 @@ const SYMBOL_FONTS: [&str; 2] = ["noto-sans-math", "noto-sans-symbols-2"];
 /// The font family the icons live in.
 pub const FAMILY: &str = "icons";
 
-pub const ALL_NOTES: char = '\u{e44c}';
-pub const UNSORTED: char = '\u{e33a}';
+pub const ALL_NOTES: char = '\u{f160}';
+pub const UNSORTED: char = '\u{f126}';
 pub const TRASH: char = '\u{e1bb}';
 /// Opens the Trash: a bin with an arrow up, the plain bin deletes (#166).
 pub const OPEN_TRASH: char = '\u{e535}';
-pub const IMPORTANT: char = '\u{e361}';
+pub const IMPORTANT: char = '\u{e4ec}';
 pub const NO_AREA_ICON: char = '\u{f091}';
 pub const ADD: char = '\u{e047}';
-/// `upload_file`: Import statement on an Account's page (obf-1247).
-pub const UPLOAD_FILE: char = '\u{e696}';
+/// `file_download_outlined`: Import statement on an Account's page (obf-1247).
+pub const UPLOAD_FILE: char = '\u{f05b}';
 /// `tune`, `share_outlined` and `cleaning_services_outlined`: the groups
 /// This Note, Share and Tidy on the Note's bar of tabs (obf-1239), as the phone
 /// marks them.
 pub const TUNE: char = '\u{e683}';
 pub const SHARE: char = '\u{f378}';
 pub const TIDY: char = '\u{ef56}';
-/// `save`, the disk: Save at the end of the Note's row of tabs
+/// `save_outlined`, the disk: Save at the end of the Note's row of tabs
 /// (obf-1300).
-pub const SAVE: char = '\u{e550}';
+pub const SAVE: char = '\u{f334}';
 pub const REMOVE: char = '\u{e516}';
-pub const AGENDA: char = '\u{e66a}';
-pub const SETTINGS: char = '\u{e57f}';
+/// Nothing due, and Importance normal.
+pub const NOTHING_SPECIAL: char = '\u{e31f}';
+/// `add_box_outlined` and `indeterminate_check_box_outlined`, the + and −
+/// in front of a tree's folded and open row (obf-1371), boxed, as the
+/// plain + is for Add.
+pub const OPEN_BRANCH: char = '\u{ee3c}';
+pub const FOLD_BRANCH: char = '\u{f127}';
+/// Search all Notes, from the find bar.
+pub const SEARCH_ALL: char = '\u{e3c7}';
+/// Sorted, the smallest and the largest first.
+pub const SORTED_UP: char = '\u{e67f}';
+pub const SORTED_DOWN: char = '\u{e67d}';
+/// The currency of an Account, and the Finances.
+pub const CURRENCY: char = '\u{f029}';
+pub const FINANCES: char = '\u{f266}';
+pub const AGENDA: char = '\u{f44d}';
+pub const SETTINGS: char = '\u{f36e}';
 pub const ADD_ALARM: char = '\u{e049}';
 pub const REPEAT: char = '\u{e51f}';
-pub const REMINDER: char = '\u{e44f}';
-pub const CHECKED: char = '\u{e157}';
+pub const REMINDER: char = '\u{f237}';
+pub const CHECKED: char = '\u{ef46}';
 pub const UNCHECKED: char = '\u{e158}';
-pub const INBOX: char = '\u{e40c}';
+pub const INBOX: char = '\u{f126}';
 pub const HISTORY: char = '\u{e314}';
 pub const CLOSE: char = '\u{e16a}';
 /// `open_in_new`: a Note in a window of its own (#287).
 pub const OPEN_IN_NEW: char = '\u{e45c}';
-pub const NOTE: char = '\u{e605}';
+pub const NOTE: char = '\u{e44c}';
 pub const PREVIOUS: char = '\u{e15e}';
 pub const NEXT: char = '\u{e15f}';
-pub const MIC: char = '\u{e3e1}';
+pub const MIC: char = '\u{e3e4}';
 pub const STOP: char = '\u{e606}';
 /// `pause_circle_outline`: a paused Routine's line on its Note's card
 /// (obf-1378).
 pub const PAUSE: char = '\u{e47f}';
 pub const PLAY: char = '\u{e4cb}';
-pub const PASTE: char = '\u{e192}';
+pub const PASTE: char = '\u{f05d0}';
 pub const SEARCH: char = '\u{e567}';
-pub const PHOTO: char = '\u{e4b4}';
+pub const PHOTO: char = '\u{f120}';
 /// `drive_file_move_outline`: an Attachment's Move to another Note…
 /// (obf-1404), as the phone's.
 pub const MOVE_FILE: char = '\u{e20a}';
-pub const FOLDER_OPEN: char = '\u{e2a4}';
-pub const PERSON: char = '\u{e491}';
+pub const FOLDER_OPEN: char = '\u{f090}';
+pub const PERSON: char = '\u{e497}';
 pub const MAIL_UNREAD: char = '\u{f1b6}';
-/// `group_add_outlined`, as the phone marks Areas shared from afar.
-pub const GROUP_ADD: char = '\u{f0d8}';
-/// `notifications_off`, on the Agenda's line of a quiet day (obf-1044)
+/// `mark_email_unread_outlined`, as the phone marks Areas shared from afar.
+pub const GROUP_ADD: char = '\u{f1b6}';
+/// `notifications_off_outlined`, on the Agenda's line of a quiet day (obf-1044)
 /// and its Quiet today (obf-1066).
-pub const NOTIFICATIONS_OFF: char = '\u{e452}';
+pub const NOTIFICATIONS_OFF: char = '\u{f236}';
 pub const ARROW_UP: char = '\u{e0a0}';
 pub const ARROW_DOWN: char = '\u{e097}';
 /// `check_circle_outline` and `radio_button_unchecked`, as the phone marks
 /// a Session's picks with an entry and without.
 pub const PICK_DONE: char = '\u{e15a}';
 pub const PICK_OPEN: char = '\u{e504}';
-pub const SWAP: char = '\u{e625}';
-/// `edit`, as Edit in a Note card's ⋮ on the phone.
-pub const EDIT: char = '\u{e21a}';
+pub const SWAP: char = '\u{f3a0}';
+/// `edit_outlined`, as Edit in a Note card's ⋮ on the phone.
+pub const EDIT: char = '\u{f00d}';
 /// `view_agenda_outlined` and `view_headline`, as the phone's Note lists
 /// show their full/compact switch while full and while compact (#114).
 pub const NOTES_FULL: char = '\u{f48f}';
@@ -92,13 +107,13 @@ pub const NOTES_COMPACT: char = '\u{e6b3}';
 pub const CONTEXT_WHEN: char = '\u{e556}';
 pub const CONTEXT_WHERE: char = '\u{f2ac}';
 pub const CONTEXT_APP: char = '\u{e08f}';
-pub const CONTEXT_CALENDAR: char = '\u{f02f}';
+pub const CONTEXT_CALENDAR: char = '\u{f02e}';
 pub const CONTEXT_BLUETOOTH: char = '\u{e0e4}';
 pub const MORE: char = '\u{e402}';
-/// `format_list_bulleted`, as the phone's Agenda bar opens All Routines
+/// `pending_actions_outlined`, as the phone's Agenda bar opens All Routines
 /// and Reminders; `more_vert`, as an Occurrence's ⋮; and
 /// `file_upload_outlined`, as that page's Export.
-pub const ALL_ROUTINES: char = '\u{e2b8}';
+pub const ALL_ROUTINES: char = '\u{f268}';
 pub const MORE_VERT: char = '\u{e404}';
 /// Undo and Redo in the bar of the Note open (obf-1051).
 pub const UNDO: char = '\u{e68c}';
@@ -123,8 +138,8 @@ pub const SHOPPING_CART: char = '\u{f37f}';
 /// `checklist`, as the phone marks a Checklist's row on the Agenda
 /// (#143).
 pub const CHECKLIST: char = '\u{e15b}';
-/// `flag_outlined`, Report answer under an answer of Ask (obf-1193).
-pub const REPORT: char = '\u{f07b}';
+/// `report_outlined`, Report answer under an answer of Ask (obf-1193).
+pub const REPORT: char = '\u{f30f}';
 /// The format bar's, as the phone's (#127): `format_bold`,
 /// `format_italic`, `format_strikethrough`, `format_list_bulleted`,
 /// `format_list_numbered`, `format_quote`, `link`, `code`,
@@ -143,10 +158,10 @@ pub const FORMAT_HIGHLIGHT: char = '\u{e0fa}';
 /// Cover in the format bar (obf-1190), `visibility_off_outlined`, as
 /// [`TALLY_HIDDEN`].
 pub const FORMAT_COVER: char = TALLY_HIDDEN;
-/// `circle_outlined` and `north_east`, the format bar's Ring and Arrow,
+/// `circle_outlined` and `arrow_right_alt`, the format bar's Ring and Arrow,
 /// a doodle on the words (obf-1184).
 pub const DOODLE_RING: char = '\u{ef53}';
-pub const DOODLE_ARROW: char = '\u{e443}';
+pub const DOODLE_ARROW: char = '\u{e09f}';
 pub const FORMAT_BULLETS: char = '\u{e2b8}';
 pub const FORMAT_NUMBERS: char = '\u{e2b9}';
 pub const FORMAT_QUOTE: char = '\u{e2bc}';
@@ -182,70 +197,70 @@ pub const MONTH: char = '\u{f051f}';
 /// among the Material icons ([`crate::frogs_view::FROG`]).
 pub const FROG: char = '\u{1F438}';
 /// The badges of a Note's settings (#160), as the phone's editor draws
-/// them: `label_important_outline` for the Importance, `today_outlined`
+/// them: `flag_outlined` for the Importance, `today_outlined`
 /// for Show on the Agenda and `history_toggle_off` for Show ticks; for
 /// a field of the New Tally page (#161) `functions` for its rule,
-/// `straighten` for its unit and `flag_outlined` for its target; for the
-/// New Session page `tag` for its count, `shuffle` for its rule and
-/// `event_repeat` for its schedule, which also marks a Session; and
+/// `straighten` for its unit and `track_changes` for its target; for the
+/// New Session page the numbers for its count, `shuffle` for its rule and
+/// `fitness_center` for a Session itself; and
 /// `bar_chart` for a Tally and `edit_note` for a Note in the menu of
 /// "+".
-pub const IMPORTANCE: char = '\u{e362}';
+pub const IMPORTANCE: char = '\u{f07b}';
 pub const ON_AGENDA: char = '\u{f44d}';
 pub const SHOW_TICKS: char = '\u{e316}';
 /// A Shopping List Line's reappear time, `autorenew` (#195).
 pub const REAPPEAR: char = '\u{e0c1}';
 pub const TALLY_RULE: char = '\u{e2cd}';
 pub const TALLY_UNIT: char = '\u{e60e}';
-pub const TALLY_TARGET: char = '\u{f07b}';
+pub const TALLY_TARGET: char = '\u{e673}';
 /// A Tally field hidden (#190), `visibility_off_outlined`.
 pub const TALLY_HIDDEN: char = '\u{f4a0}';
-/// A Tally's bar length (#264), `bar_chart`, as [`TALLY`].
-pub const TALLY_BAR: char = TALLY;
-/// Whether a Tally counts in sets (#264), `autorenew`, as [`REAPPEAR`].
-pub const TALLY_SETS: char = REAPPEAR;
+/// A Tally's bar length (#264), `stacked_bar_chart`.
+pub const TALLY_BAR: char = '\u{e5f6}';
+/// Whether a Tally counts in sets (#264), `filter_3_outlined`.
+pub const TALLY_SETS: char = '\u{f060}';
 /// A Tally's Check field (#264), a checked box, as [`CHECKED`].
 pub const TALLY_CHECK: char = CHECKED;
-pub const SESSION_COUNT: char = '\u{e640}';
+pub const SESSION_COUNT: char = '\u{f04b5}';
 pub const SESSION_RULE: char = '\u{e5a1}';
-pub const SESSION: char = '\u{f04fb}';
-/// A Login (obf-1195), `vpn_key`, as the Area icon `key`.
-pub const LOGIN: char = '\u{e6c7}';
-/// An Account (obf-1245), `account_balance_wallet`, as the phone marks
+pub const SESSION: char = '\u{e28d}';
+/// A Login (obf-1195), `account_circle_outlined`.
+pub const LOGIN: char = '\u{ee35}';
+/// An Account (obf-1245), `account_balance_wallet_outlined`, as the phone marks
 /// it.
-pub const ACCOUNT: char = '\u{e041}';
+pub const ACCOUNT: char = '\u{ee33}';
 /// A Login's password shown and covered again (obf-1195),
 /// `visibility_outlined` and `visibility_off_outlined`.
 pub const SHOW_SECRET: char = '\u{f4a1}';
 pub const HIDE_SECRET: char = TALLY_HIDDEN;
 /// The password generator beside a Login's password (obf-1195),
-/// `password`.
-pub const GENERATE_PASSWORD: char = '\u{e47a}';
-/// A Session's weekdays' own counts (#191), `calendar_view_week`.
-pub const SESSION_WEEKDAYS: char = '\u{e125}';
+/// `casino_outlined`.
+pub const GENERATE_PASSWORD: char = '\u{ef32}';
+/// A Session's weekdays' own counts (#191), `date_range_outlined`.
+pub const SESSION_WEEKDAYS: char = '\u{efa5}';
 pub const TALLY: char = '\u{e0cc}';
 pub const NEW_NOTE: char = '\u{f04f6}';
 /// The badges' own icons and their values' (#192): `category_outlined`
-/// for the kind; `priority_high`, `remove` and `low_priority` for
+/// for the kind; `priority_high`, `horizontal_rule` and `low_priority` for
 /// important, normal and unimportant; `toggle_on` and `toggle_off` for an
 /// on-or-off setting; `numbers` for a Shopping List's count on the
 /// Agenda, its Lines `format_list_bulleted` ([`FORMAT_BULLETS`]);
 /// `add_circle_outline` and `vertical_align_top` for a Tally field's Sum
 /// and Max; `alt_route` for a Session's rule, its Random `shuffle`
 /// ([`SESSION_RULE`]), its Rolling `format_list_numbered`
-/// ([`FORMAT_NUMBERS`]) and its Least `balance`; and `folder_outlined`
+/// ([`FORMAT_NUMBERS`]) and its Least `equalizer_outlined`; and `folder_outlined`
 /// for Area and Topic ([`NO_AREA_ICON`]).
 pub const KIND: char = '\u{ef37}';
 pub const IMPORTANCE_HIGH: char = '\u{e4ec}';
-pub const IMPORTANCE_NORMAL: char = '\u{e516}';
+pub const IMPORTANCE_NORMAL: char = '\u{e31f}';
 pub const IMPORTANCE_LOW: char = '\u{e3bd}';
 pub const TOGGLE_ON: char = '\u{e66c}';
 pub const TOGGLE_OFF: char = '\u{e66b}';
-pub const COUNT: char = '\u{f0542}';
+pub const COUNT: char = '\u{f04b5}';
 pub const TALLY_SUM: char = '\u{e050}';
 pub const TALLY_MAX: char = '\u{e69d}';
 pub const SESSION_RULE_BADGE: char = '\u{e080}';
-pub const SESSION_LEAST: char = '\u{f04c6}';
+pub const SESSION_LEAST: char = '\u{f024}';
 /// A folded description of a Note of a kind (#188), `expand_more`, and
 /// one unfolded, `expand_less`.
 pub const EXPAND_MORE: char = '\u{e246}';
@@ -274,26 +289,26 @@ pub const STAR: char = '\u{e5f9}';
 pub const TAG: char = '\u{e640}';
 pub const EXPAND_LESS: char = '\u{e245}';
 /// The lesser actions of an Ask answer, as the phone draws them (#316,
-/// obf-1103): `copy_outlined` Copy text, `note_add_outlined` Keep as
-/// Note, `call_merge` Add to Note…, and `file_download_outlined` Save
+/// obf-1103): `content_copy_outlined` Copy text, `note_add_outlined` Keep as
+/// Note, `playlist_add` Add to Note…, and `save_outlined` Save
 /// as Markdown…, the desktop's alone.
 pub const COPY: char = '\u{ef7f}';
 pub const NOTE_ADD: char = '\u{f22e}';
-pub const ADD_TO_NOTE: char = '\u{e129}';
-pub const SAVE_FILE: char = '\u{f05b}';
-/// `notes` and `grid_on`: a table grid's switch to its lines and back,
+pub const ADD_TO_NOTE: char = '\u{e4d2}';
+pub const SAVE_FILE: char = '\u{f334}';
+/// `short_text` and `grid_on`: a table grid's switch to its lines and back,
 /// as the phone's (obf-1111).
-pub const SHOW_LINES: char = '\u{e44c}';
+pub const SHOW_LINES: char = '\u{e59d}';
 pub const SHOW_GRID: char = '\u{e2e9}';
-/// `find_replace`: the find bar's replace row (obf-1180).
-pub const FIND_REPLACE: char = '\u{e286}';
+/// `swap_horizontal_circle_outlined`: the find bar's replace row (obf-1180).
+pub const FIND_REPLACE: char = '\u{f409}';
 /// `toc`: the Outline of a Note's headings (obf-1180).
 pub const OUTLINE: char = '\u{e669}';
 /// `cleaning_services_outlined`: the place Grooming (obf-1209), as the
 /// phone's row; `schedule`: its Later.
 pub const GROOMING: char = '\u{ef56}';
-/// The Dashboard (obf-1276): `dashboard_outlined`.
-pub const DASHBOARD: char = '\u{efa1}';
+/// The Dashboard (obf-1276): `widgets_outlined`.
+pub const DASHBOARD: char = '\u{f4c7}';
 /// The Dashboard's People: `people_outline`.
 pub const PEOPLE: char = '\u{e488}';
 /// The Dashboard's Finances: `account_balance_wallet_outlined`.
@@ -301,12 +316,12 @@ pub const WALLET: char = '\u{ee33}';
 /// `credit_card`: Add card… on the Finances page and an Account's page
 /// (obf-1379).
 pub const CREDIT_CARD: char = '\u{e19f}';
-/// The Finances page's Categories (obf-1283): `category_outlined`.
-pub const CATEGORY: char = '\u{ef37}';
-/// The Finances page's Payee rules (obf-1283): `rule`.
-pub const RULE: char = '\u{e547}';
-/// The Dashboard's Imports: `download_outlined`.
-pub const DOWNLOAD: char = '\u{eff2}';
+/// The Finances page's Categories (obf-1283): `pie_chart_outline`.
+pub const CATEGORY: char = '\u{e4c5}';
+/// The Finances page's Payee rules (obf-1283): `storefront_outlined`.
+pub const RULE: char = '\u{f3ef}';
+/// The Dashboard's Imports: `file_download_outlined`.
+pub const DOWNLOAD: char = '\u{f05b}';
 /// The Dashboard's Ask: `question_answer_outlined`.
 pub const QUESTION_ANSWER: char = '\u{f2dd}';
 /// The Dashboard's Profile: `person_outline`.
@@ -316,12 +331,12 @@ pub const PERSON_ADD: char = '\u{f275}';
 /// The People page's Import a vCard file (obf-1280):
 /// `contact_page_outlined`.
 pub const CONTACT_PAGE: char = '\u{ef7a}';
-/// The People page's Join two Persons (obf-1281): `join_inner`.
-pub const JOIN: char = '\u{f0527}';
-pub const LATER: char = '\u{e556}';
-/// `swap_vert`: Grooming's Turn round on places of one name (obf-1221),
+/// The People page's Join two Persons (obf-1281): `join_full_outlined`.
+pub const JOIN: char = '\u{f061e}';
+pub const LATER: char = '\u{e5cc}';
+/// `swap_vertical_circle_outlined`: Grooming's Turn round on places of one name (obf-1221),
 /// as the phone's.
-pub const TURN_ROUND: char = '\u{e627}';
+pub const TURN_ROUND: char = '\u{f40b}';
 
 /// How the phone draws each of the core's Area and Topic icons: the
 /// codepoints of the Material icons named, as Flutter's `icons.dart`
@@ -438,7 +453,7 @@ pub fn fonts() -> egui::FontDefinitions {
 /// as the frog, when it lies outside the Private Use Area.
 pub fn paint(painter: &Painter, rect: Rect, icon: char, color: Color32) {
     // The Private Use Areas, the second one's for Material's newer
-    // icons, such as `event_repeat`.
+    // icons, such as `content_paste_go_outlined`.
     let private =
         ('\u{e000}'..='\u{f8ff}').contains(&icon) || ('\u{f0000}'..='\u{ffffd}').contains(&icon);
     if !private {

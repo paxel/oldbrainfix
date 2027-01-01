@@ -1010,7 +1010,7 @@ class _RemovedLinesState extends State<RemovedLines> {
                   TextButton.icon(
                     key: ValueKey('line-restore-${line.id}'),
                     onPressed: restore,
-                    icon: const Icon(Icons.restore),
+                    icon: const Icon(Icons.restore_from_trash),
                     label: Text(t.restore),
                   ),
               ],

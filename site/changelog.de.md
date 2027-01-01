@@ -11,6 +11,7 @@ Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `
 
 ### Geändert
 
+- Jedes Symbol bedeutet jetzt überall in der App dasselbe, und Einfügen, Zusammenführen, Wichtigkeit und einige andere haben ein neues, klareres Symbol. ([obf-1423](https://github.com/paxel/oldbrainfix/issues/769))
 - Änderungen, die „Fragen“ an deinen Notizen vorschlägt, stehen direkt unter der Antwort, am Handy und Computer; du kannst sie einzeln oder zusammen annehmen oder ablehnen. ([obf-1418](https://github.com/paxel/oldbrainfix/issues/764))
 - Bei „Fragen“ legst du jetzt fest, ob die KI deine Notizen ändern darf: Wähle über dem Fragefeld „Nur lesen“ oder „Darf Notizen ändern“. ([obf-1419](https://github.com/paxel/oldbrainfix/issues/765))
 - Die Anleitung auf der Website erklärt Wörter, die in der App eine eigene Bedeutung haben: am Computer mit der Maus darauf zeigen, am Handy antippen. ([obf-1415](https://github.com/paxel/oldbrainfix/issues/758))

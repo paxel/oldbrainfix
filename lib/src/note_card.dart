@@ -699,7 +699,7 @@ class NoteCard extends StatelessWidget {
             key: ValueKey('pack-from-${note.id}'),
             children: [
               Icon(
-                Icons.inventory_2_outlined,
+                Icons.redeem_outlined,
                 size: 16,
                 color: scheme.onSurfaceVariant,
               ),
@@ -726,7 +726,7 @@ class NoteCard extends StatelessWidget {
     final headed = author != null || place != null || actions?.packFrom != null;
     final importantMark = important
         ? Icon(
-            Icons.label_important,
+            Icons.priority_high,
             color: scheme.primary,
             semanticLabel: t.importanceImportant,
           )
@@ -1060,7 +1060,7 @@ class NoteActionRow extends StatelessWidget {
             if (onSchedule case final onSchedule? when spawns.isNotEmpty)
               PopupMenuButton<Spawn>(
                 tooltip: t.routineOrReminder,
-                icon: const Icon(Icons.alarm_add_outlined),
+                icon: const Icon(Icons.add_alarm),
                 onSelected: onSchedule,
                 itemBuilder: (_) => [
                   for (final spawn in offeredSpawns(
@@ -1081,7 +1081,7 @@ class NoteActionRow extends StatelessWidget {
               IconButton(
                 tooltip: t.mergeInto,
                 onPressed: onMerge,
-                icon: const Icon(Icons.call_merge),
+                icon: const Icon(Icons.join_full_outlined),
               ),
           ],
         ),
@@ -1257,7 +1257,7 @@ class _MoreButton extends StatelessWidget {
           if (actions.onImportance case final set?)
             choice(
               'note-importance',
-              Icons.label_important_outline,
+              Icons.flag_outlined,
               t.importance,
               [
                 (Importance.important, t.importanceImportant),
@@ -1282,7 +1282,7 @@ class _MoreButton extends StatelessWidget {
           ))
             item(
               'note-remove-pack-from',
-              Icons.inventory_2_outlined,
+              Icons.redeem_outlined,
               t.removePackFrom(name),
               remove,
             ),
@@ -1328,7 +1328,7 @@ class _MoreButton extends StatelessWidget {
                 switch (spawn) {
                   Spawn.remind => const Icon(Icons.notifications_outlined),
                   Spawn.frog => const FrogIcon(size: 24),
-                  Spawn.session => const Icon(Icons.event_repeat),
+                  Spawn.session => const Icon(Icons.fitness_center),
                 },
                 switch (spawn) {
                   Spawn.remind => t.remindMe,
@@ -1339,10 +1339,10 @@ class _MoreButton extends StatelessWidget {
                 () => schedule(spawn),
               ),
           if (actions.onAmend case final amend?)
-            item('note-amend', Icons.post_add, t.addAPart, amend),
+            item('note-amend', Icons.playlist_add, t.addAPart, amend),
           if (tally == true)
             if (actions.onAddEntry case final add?)
-              item('note-add-entry', Icons.add_chart, t.addTallyEntry, add),
+              item('note-add-entry', Icons.add, t.addTallyEntry, add),
         ];
         final share = <PopupMenuEntry<VoidCallback>>[
           if (actions.onSend case final send?)
@@ -1350,17 +1350,22 @@ class _MoreButton extends StatelessWidget {
           if (actions.onShare case final share?)
             item('note-share', Icons.share_outlined, t.shareToApp, share),
           if (actions.onCopy case final copy?)
-            item('note-copy', Icons.copy_outlined, t.copyText, copy),
+            item('note-copy', Icons.content_copy_outlined, t.copyText, copy),
           if (actions.onExportPack case final pack?)
-            item('note-pack', Icons.inventory_2_outlined, t.exportAsPack, pack),
+            item('note-pack', Icons.redeem_outlined, t.exportAsPack, pack),
           if (actions.onExportAxt case final axt?)
-            item('note-axt', Icons.upload_file_outlined, t.exportAsAxt, axt),
+            item('note-axt', Icons.file_upload_outlined, t.exportAsAxt, axt),
           if (actions.onSendNearby case final nearby?)
-            item('note-nearby', Icons.wifi_tethering, t.nearbySend, nearby),
+            item(
+              'note-nearby',
+              Icons.send_to_mobile_outlined,
+              t.nearbySend,
+              nearby,
+            ),
           if (calendar != null && calendar.add.isNotEmpty)
             item(
               'note-calendar',
-              Icons.event_outlined,
+              Icons.event_available_outlined,
               t.addToCalendar,
               () => runCalendarChoice(button, calendar.add),
             ),
@@ -1374,7 +1379,7 @@ class _MoreButton extends StatelessWidget {
         ];
         final tidy = <PopupMenuEntry<VoidCallback>>[
           if (onMerge case final merge?)
-            item('note-merge', Icons.call_merge, t.mergeInto, merge),
+            item('note-merge', Icons.join_full_outlined, t.mergeInto, merge),
           if (addToShopping case (:final label, :final run))
             item('note-add-to-shopping', Icons.add_shopping_cart, label, run),
           if (list?.uncheckAll case final uncheck?)
@@ -1392,11 +1397,7 @@ class _MoreButton extends StatelessWidget {
               value: removal.run,
               child: Row(
                 children: [
-                  Icon(switch (removal.kind) {
-                    RemovedMedia.photo => Icons.hide_image_outlined,
-                    RemovedMedia.recording => Icons.mic_off_outlined,
-                    RemovedMedia.file => Icons.link_off,
-                  }),
+                  const Icon(Icons.delete_outline),
                   const SizedBox(width: 12),
                   Flexible(
                     child: Column(
@@ -1642,7 +1643,7 @@ class CaptureContextLines extends StatelessWidget {
         (Icons.apps, t.contextSourceApp(app.name), CapturedDetail.app),
       if (capture.calendarEvents.isNotEmpty)
         (
-          Icons.event_outlined,
+          Icons.event_note_outlined,
           t.contextDuring(capture.calendarEvents.join(', ')),
           CapturedDetail.event,
         ),

@@ -675,7 +675,7 @@ class _LegacyContactsScreenState extends State<LegacyContactsScreen> {
               child: FilledButton.icon(
                 key: const ValueKey('legacy-name'),
                 onPressed: () => unawaited(_name()),
-                icon: const Icon(Icons.person_add_alt_outlined),
+                icon: const Icon(Icons.person_add_alt_1_outlined),
                 label: Text(t.legacyNameTitle),
               ),
             ),

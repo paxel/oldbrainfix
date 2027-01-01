@@ -190,7 +190,7 @@ class SpeechModelScreen extends StatelessWidget {
         const SizedBox(height: 16),
         OutlinedButton.icon(
           onPressed: idle ? () => fetchSpeechModel(context, model.pick) : null,
-          icon: const Icon(Icons.folder_open),
+          icon: const Icon(Icons.folder_open_outlined),
           label: Text(t.speechModelPick),
         ),
         const SizedBox(height: 8),

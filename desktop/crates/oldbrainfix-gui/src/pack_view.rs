@@ -21,15 +21,8 @@ use crate::profile_view::{self, Pictures};
 use crate::schedule_text::schedule_text;
 use crate::theme;
 
-/// `inventory_2_outlined`, as the phone marks a Pack.
-pub const PACK_ICON: char = '\u{f134}';
-
-/// `photo_outlined`, `notes`, `mic_none` and `notifications_outlined`, as
-/// the phone's tree marks a photo, a text, a recording and a Reminder.
-const PHOTO_ICON: char = '\u{f29e}';
-const TEXT_ICON: char = '\u{e44c}';
-const RECORDING_ICON: char = '\u{e3e4}';
-const REMINDER_ICON: char = '\u{f237}';
+/// `redeem_outlined`, as the phone marks a Pack.
+pub const PACK_ICON: char = '\u{f2f4}';
 
 /// What a click in a Pack's dialog asks beyond its ticks.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -362,16 +355,17 @@ fn icon(pack: &Pack, item: &PackItem) -> char {
                 // A Person, as a Backup's and a Legacy space's tree hold
                 // one (obf-1382).
                 Some(oldbrainfix_core::note_kinds::NoteKind::Person) => icons::PERSON,
-                _ => icons::ALL_NOTES,
+                _ => icons::NOTE,
             }
         }
-        PackItemKind::Photo => PHOTO_ICON,
-        PackItemKind::PhotoText | PackItemKind::Transcript | PackItemKind::FileText => TEXT_ICON,
-        // Until attached files get their own look (#267).
-        PackItemKind::File => icons::ALL_NOTES,
-        PackItemKind::Recording => RECORDING_ICON,
+        PackItemKind::Photo => icons::PHOTO,
+        PackItemKind::PhotoText | PackItemKind::Transcript | PackItemKind::FileText => {
+            icons::SHORT_TEXT
+        }
+        PackItemKind::File => icons::ATTACH_FILE,
+        PackItemKind::Recording => icons::MIC,
         PackItemKind::Routine => icons::REPEAT,
-        PackItemKind::Reminder => REMINDER_ICON,
+        PackItemKind::Reminder => icons::REMINDER,
         PackItemKind::Frog => icons::FROG,
         PackItemKind::Area | PackItemKind::Topic => icons::NO_AREA_ICON,
     }

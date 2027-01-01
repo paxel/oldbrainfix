@@ -1956,7 +1956,7 @@ impl EntryForm {
                             ui.label(RichText::new(words).strong());
                             if i > 0 {
                                 let remove = t.tally_remove_set((i as i64).saturating_add(1));
-                                if icon_button(ui, icons::REMOVE, &remove, text).clicked() {
+                                if icon_button(ui, icons::CLOSE, &remove, text).clicked() {
                                     removed = Some(i);
                                 }
                             }

@@ -1041,7 +1041,7 @@ class _GroupView extends StatelessWidget {
                 TextButton.icon(
                   key: ValueKey('grooming-later-$id'),
                   onPressed: onLater,
-                  icon: const Icon(Icons.schedule),
+                  icon: const Icon(Icons.snooze),
                   label: Text(t.groomingLater),
                 ),
                 if (rename case (:final label, :final onTap))
@@ -1050,20 +1050,20 @@ class _GroupView extends StatelessWidget {
                       ? OutlinedButton.icon(
                           key: ValueKey('grooming-rename-$id'),
                           onPressed: onTap,
-                          icon: const Icon(Icons.edit),
+                          icon: const Icon(Icons.edit_outlined),
                           label: Text(label),
                         )
                       : TextButton.icon(
                           key: ValueKey('grooming-rename-$id'),
                           onPressed: onTap,
-                          icon: const Icon(Icons.edit),
+                          icon: const Icon(Icons.edit_outlined),
                           label: Text(label),
                         ),
                 if (onTurn case final onTurn?)
                   TextButton.icon(
                     key: ValueKey('grooming-turn-$id'),
                     onPressed: onTurn,
-                    icon: const Icon(Icons.swap_vert),
+                    icon: const Icon(Icons.swap_vertical_circle_outlined),
                     label: Text(t.groomingSameTurn),
                   ),
                 if (onDoIt case final onDoIt?)

@@ -398,20 +398,20 @@ class _FinancesScreenState extends State<FinancesScreen>
             if (FileScope.of(context).pickable && _all.isNotEmpty)
               action(
                 'finances-import-statement',
-                Icons.upload_file,
+                Icons.file_download_outlined,
                 t.accountImportStatement,
                 // Long work, marked again at its end (UI laws).
                 () => unawaited(TapMarks.track(context, _importStatement())),
               ),
             action(
               'finances-categories',
-              Icons.category_outlined,
+              Icons.pie_chart_outline,
               t.settingsCategories,
               () => unawaited(_push(CategoriesScreen(store: _store))),
             ),
             action(
               'finances-payee-rules',
-              Icons.rule,
+              Icons.storefront_outlined,
               t.payeeRulesHeading,
               () => unawaited(_push(PayeeRulesScreen(store: _store))),
             ),

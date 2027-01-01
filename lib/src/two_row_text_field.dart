@@ -2577,7 +2577,7 @@ class _TwoRowTextFieldState extends State<TwoRowTextField>
             _Format.picker(
               key: 'format-image',
               label: t.formatImage,
-              icon: (_) => const Icon(Icons.add_photo_alternate_outlined),
+              icon: (_) => const Icon(Icons.image_outlined),
               active: at.line == MarkdownBlockKind.image,
               pick: (place) => unawaited(_image(place)),
             ),
@@ -2587,7 +2587,7 @@ class _TwoRowTextFieldState extends State<TwoRowTextField>
           _Format(
             key: 'format-ring',
             label: t.formatRing,
-            icon: (_) => const Icon(Icons.radio_button_unchecked),
+            icon: (_) => const Icon(Icons.circle_outlined),
             toggles: true,
             active: here.any((d) => d is MarkdownRing),
             run: () => _ring(here),
@@ -3122,7 +3122,7 @@ Widget _lineKindIcon(MarkdownBlockKind? kind) {
     MarkdownBlockKind.bullet => const Icon(Icons.format_list_bulleted),
     MarkdownBlockKind.numbered => const Icon(Icons.format_list_numbered),
     MarkdownBlockKind.quote => const Icon(Icons.format_quote),
-    MarkdownBlockKind.paragraph => const Icon(Icons.notes),
+    MarkdownBlockKind.paragraph => const Icon(Icons.short_text),
     _ => const Icon(Icons.more_horiz),
   };
 }

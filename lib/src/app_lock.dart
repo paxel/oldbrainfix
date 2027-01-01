@@ -448,7 +448,7 @@ class _LockCover extends StatelessWidget {
                 FilledButton.icon(
                   key: const ValueKey('area-lock-unlock'),
                   onPressed: onUnlock,
-                  icon: const Icon(Icons.lock_open),
+                  icon: const Icon(Icons.lock_open_outlined),
                   label: Text(t.unlockArea(areaName)),
                 ),
               ],

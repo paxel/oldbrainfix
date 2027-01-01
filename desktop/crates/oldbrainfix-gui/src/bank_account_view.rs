@@ -222,7 +222,7 @@ pub fn details(
         asked = Some(DetailsAsk::Mine(mine));
     }
     ui.label(RichText::new(t.account_mine_detail()).small().color(weak));
-    if gives_currency && design::text_button(ui, icons::WALLET, t.account_currency()).clicked() {
+    if gives_currency && design::text_button(ui, icons::CURRENCY, t.account_currency()).clicked() {
         asked = Some(DetailsAsk::Currency);
     }
     asked

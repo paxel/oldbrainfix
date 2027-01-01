@@ -169,7 +169,7 @@ class _SendNoteDialogState extends State<SendNoteDialog> {
                 contentPadding: EdgeInsets.zero,
                 value: -1,
                 title: Text(t.sendAnyone),
-                secondary: const Icon(Icons.lock_open),
+                secondary: const Icon(Icons.lock_open_outlined),
               ),
               if (_picked == -1) Text(t.sendPlainHint),
               if (widget.update)
@@ -594,14 +594,14 @@ class _SentItemScreenState extends State<SentItemScreen> {
                       child: TextButton.icon(
                         key: const ValueKey('compare-codes'),
                         onPressed: () => _compare(name),
-                        icon: const Icon(Icons.compare_arrows),
+                        icon: const Icon(Icons.verified_user),
                         label: Text(t.sentItemCompare),
                       ),
                     ),
                   _Line(
                     icon: opened.encrypted
                         ? Icons.lock_outline
-                        : Icons.lock_open,
+                        : Icons.lock_open_outlined,
                     text: opened.encrypted
                         ? t.sentItemEncrypted
                         : t.sentItemPlain,
@@ -613,7 +613,7 @@ class _SentItemScreenState extends State<SentItemScreen> {
                     ],
                     SentItemState.cancel => [
                       _Line(
-                        icon: Icons.event_busy,
+                        icon: Icons.sports_score_outlined,
                         text: t.sentItemCancelled(
                           coveredVisible(item.textFormat, item.text),
                         ),
@@ -676,7 +676,10 @@ class _SentItemScreenState extends State<SentItemScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     if (changes.restores)
-                      _Line(icon: Icons.restore, text: t.sentItemRestores),
+                      _Line(
+                        icon: Icons.restore_from_trash,
+                        text: t.sentItemRestores,
+                      ),
                     if (changes.textBefore case final before?) ...[
                       _Line(icon: Icons.notes, text: t.sentItemTextWas(before)),
                       _Line(
@@ -727,7 +730,7 @@ class _SentItemScreenState extends State<SentItemScreen> {
                       ),
                     for (final r in changes.rescheduled)
                       _Line(
-                        icon: Icons.schedule,
+                        icon: Icons.edit_calendar_outlined,
                         text: t.sentItemRescheduled(
                           schedule(r.before),
                           schedule(r.after),
@@ -735,12 +738,12 @@ class _SentItemScreenState extends State<SentItemScreen> {
                       ),
                     for (final r in changes.rerung)
                       _Line(
-                        icon: Icons.notifications_active_outlined,
+                        icon: Icons.notifications_outlined,
                         text: t.sentItemRerung(schedule(r.schedule)),
                       ),
                     for (final r in changes.routinesAdded)
                       _Line(
-                        icon: Icons.alarm_add,
+                        icon: Icons.add_alarm,
                         text: t.sentItemRoutineAdded(schedule(r.schedule)),
                       ),
                     for (final r in changes.routinesRemoved)

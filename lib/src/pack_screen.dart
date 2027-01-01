@@ -492,7 +492,7 @@ class _PackImportScreenState extends State<PackImportScreen> {
               OutlinedButton.icon(
                 key: const ValueKey('pack-add-person'),
                 onPressed: () => unawaited(_addPerson()),
-                icon: const Icon(Icons.person_add_alt),
+                icon: const Icon(Icons.person_add_alt_1_outlined),
                 label: Text(t.packAddPerson(name)),
               ),
             ],
@@ -638,10 +638,10 @@ class PackTreeView extends StatelessWidget {
       final i? => Icon(kindIcon(pack.notes[i].kind)),
       null => null,
     },
-    PackItemKind.photo => const Icon(Icons.photo_outlined),
+    PackItemKind.photo => const Icon(Icons.image_outlined),
     PackItemKind.photoText ||
     PackItemKind.transcript ||
-    PackItemKind.fileText => const Icon(Icons.notes),
+    PackItemKind.fileText => const Icon(Icons.short_text),
     // Until attached files get their own look (#267).
     PackItemKind.file => const Icon(Icons.attach_file),
     PackItemKind.recording => const Icon(Icons.mic_none),

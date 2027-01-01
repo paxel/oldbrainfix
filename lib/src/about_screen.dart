@@ -158,7 +158,7 @@ class _AboutScreenState extends State<AboutScreen> {
               onTap: () => _open(url),
             ),
           ListTile(
-            leading: const Icon(Icons.description_outlined),
+            leading: const Icon(Icons.gavel),
             title: Text(t.openSourceLicenses),
             onTap: () => showLicensePage(
               context: context,

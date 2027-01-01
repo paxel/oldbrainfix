@@ -461,7 +461,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             value: ThemeChoice.system,
                             title: Text(t.themeSystem),
                             secondary: const Icon(
-                              Icons.brightness_auto_outlined,
+                              Icons.settings_brightness_outlined,
                             ),
                           ),
                           RadioOption(
@@ -521,7 +521,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   child: Spotlight(
                     id: 'settings-date-style',
                     child: ControlBelow(
-                      leading: const Icon(Icons.calendar_today_outlined),
+                      leading: const Icon(Icons.numbers),
                       title: Text(t.dateStyle),
                       subtitle: Text(t.dateStyleDetail),
                       control: ChoiceChips<DateStyle>(
@@ -723,7 +723,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     words: [t.notificationsHere, t.notificationsHereDetail],
                     child: SwitchBelow(
                       switchKey: const ValueKey('notificationsHere'),
-                      leading: const Icon(Icons.notifications_active_outlined),
+                      leading: const Icon(Icons.notifications_outlined),
                       value: _alertsOn,
                       onChanged: _setAlerts,
                       title: Text(t.notificationsHere),
@@ -751,7 +751,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 SettingsRow(
                   words: [t.renagDevice, t.settingsRenagDetail],
                   child: ControlBelow(
-                    leading: const Icon(Icons.repeat),
+                    leading: const Icon(Icons.replay),
                     title: Text(t.renagDevice),
                     subtitle: Text(t.settingsRenagDetail),
                     control: ChoiceChips<int>(
@@ -806,7 +806,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   words: [t.allDayFrom, t.allDayFromDetail],
                   child: ListTile(
                     key: const ValueKey('allDayFrom'),
-                    leading: const Icon(Icons.wb_sunny_outlined),
+                    leading: const Icon(Icons.wb_twilight),
                     title: Text(t.allDayFrom),
                     subtitle: Text(t.allDayFromDetail),
                     trailing: Text(
@@ -884,7 +884,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   SettingsRow(
                     words: [t.speechModelTitle, t.settingsSpeechModelDetail],
                     child: ListTile(
-                      leading: const Icon(Icons.record_voice_over_outlined),
+                      leading: const Icon(Icons.settings_voice_outlined),
                       title: Text(t.speechModelTitle),
                       subtitle: Text(t.settingsSpeechModelDetail),
                       onTap: () =>
@@ -1579,7 +1579,7 @@ class _NudgeSettingsState extends State<_NudgeSettings> {
               words: [t.quietHours],
               child: SwitchBelow(
                 switchKey: const ValueKey('quietHours'),
-                leading: const Icon(Icons.bedtime_outlined),
+                leading: const Icon(Icons.nights_stay_outlined),
                 title: Text(t.quietHours),
                 value: _quietOn,
                 onChanged: (on) {

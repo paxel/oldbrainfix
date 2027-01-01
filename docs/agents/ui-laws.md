@@ -903,7 +903,7 @@ There are three kinds, and an action takes the first that fits.
   a Plain Note (#213), `text_format` with `short_text`, `format_bold` or
   `code`; Show on the Agenda for a Checklist without a Routine and for a
   Shopping List (#186); Show ticks while it has a box; "From Ann" while
-  a Pack brought the Note unclaimed (#164), `inventory_2` with the
+  a Pack brought the Note unclaimed (#164), `redeem_outlined` with the
   name, its tap offering "Remove “From Ann”" at the finger, which asks
   nothing and is undone (#268). A Tally's setup
   is the Tally's own badges, "One bar per" (#264) and "Sets", its number
@@ -951,14 +951,14 @@ There are three kinds, and an action takes the first that fits.
   placeholder, on its card; one's own Notes show none. Tapping another
   person's picture, anywhere it shows, opens their Profile.
 - **A Note a Pack brought unclaimed says who it came from** (#164):
-  "From Ann" on a weak line with `inventory_2` under the card's top row (#330),
+  "From Ann" on a weak line with `redeem_outlined` under the card's top row (#330),
   in either view, until "Remove “From Ann”" in the card's ⋮ ▸ This Note or its badge
   in the Note editor takes it away.
 - **"Export as Pack…"** (#164) is in the menu of every Area and Topic,
   for anyone who may read them, in a Note card's ⋮ after Copy text
   (under Share ▸, #281, obf-1014) and
   in the Note editor's Share group after Share to an app
-  (`inventory_2`, obf-1073). It
+  (`redeem_outlined`, obf-1073). It
   opens the Pack's tree: Areas and Topics as headings, each Note with
   its kind's icon and its first line, under it its files with their
   sizes, their texts, its Routines, Reminders and Frog, under a Session
@@ -1692,6 +1692,20 @@ There are three kinds, and an action takes the first that fits.
   `lineGap`, `codeStyle`, `codeTint` in `text_marks_view.dart`; desktop:
   `LINE_HEIGHT`, `line_gap`, `spread`, `source_spread` in
   `text_marks_view.rs` and `theme::code_tint`.
+
+### Symbols
+
+- **One symbol, one meaning** (obf-1423): a symbol means the same
+  wherever it stands, and a thing has the same symbol wherever it
+  stands, on the phone and the desktop. The list is
+  [symbols.md](symbols.md): each symbol once, with its meaning;
+  `test/symbols_test.dart` reads it against both apps.
+- **A symbol is clear without its words.** A new one is drawn large and
+  shown to two cold readers who are told only the page it stands on.
+  Both must say what it does. Two that look alike, such as two calendar
+  sheets, are shown on one picture.
+- **Words beside a symbol tell where, the symbol tells what**: a table's
+  four "Insert …" all show the plus.
 
 ### The activity icon
 
@@ -3032,7 +3046,7 @@ There are three kinds, and an action takes the first that fits.
   its find bar.
 - **The Amend box shows only when asked** (obf-1072, C15c): the Note
   editor has no "Add to Note" field or button of its own. An existing
-  Note has **Add a part** (`post_add`) under Add on the editor's bar
+  Note has **Add a part** (`playlist_add`) under Add on the editor's bar
   (obf-1073), for everyone who may Amend it, and so has a card's ⋮ ▸
   Add (obf-1014); it opens the box "Add a part" with its format bar,
   "What's new?" and Add. A Note
@@ -3538,7 +3552,7 @@ There are three kinds, and an action takes the first that fits.
   (ADR 0008), as lists keep theirs, Areas starting unfolded. A folded
   Area still shows the Topic shown under it, marked.
 - **The Dashboard is the sidebar's first row** (obf-1276), a
-  `dashboard_outlined` icon and "Dashboard", and the place the window
+  `widgets_outlined` icon and "Dashboard", and the place the window
   opens on: its heading, the Quick section and the Favourites (below),
   then "Go to" and the buttons of the phone's Dashboard, in the phone's
   order (see Phone ▸ Navigation, "The Dashboard is the start page";

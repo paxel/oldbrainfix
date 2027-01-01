@@ -281,7 +281,7 @@ Future<TextImageAction?> showTextImageMenu(
     _item(
       'text-image-remove',
       TextImageAction.remove,
-      Icons.hide_image_outlined,
+      Icons.close,
       t.textImageRemove,
     ),
   ]);

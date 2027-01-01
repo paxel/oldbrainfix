@@ -2076,7 +2076,7 @@ void main() {
             expect(find.byType(NoteHistoryScreen), findsOneWidget);
             // The older text at the end, with its two buttons.
             await tester.scrollUntilVisible(
-              find.byIcon(Icons.vertical_split_outlined),
+              find.byIcon(Icons.difference_outlined),
               200,
               scrollable: find.byType(Scrollable).last,
             );

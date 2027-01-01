@@ -434,7 +434,7 @@ class _TallyEntryScreenState extends State<TallyEntryScreen> {
                   key: ValueKey('tally-set-remove-$index'),
                   tooltip: t.tallyRemoveSet(index + 1),
                   onPressed: () => _removeSet(index),
-                  icon: const Icon(Icons.remove_circle_outline),
+                  icon: const Icon(Icons.close),
                 ),
             ],
           ),

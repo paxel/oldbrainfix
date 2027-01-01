@@ -41,5 +41,7 @@ Widget foldButton({
   key: key,
   tooltip: tooltip,
   onPressed: onPressed,
-  icon: Icon(open ? Icons.remove : Icons.add),
+  icon: Icon(
+    open ? Icons.indeterminate_check_box_outlined : Icons.add_box_outlined,
+  ),
 );
