@@ -27,6 +27,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 
 - On a phone held sideways, the page Ask now has enough room to read its answers. ([obf-1418](https://github.com/paxel/oldbrainfix/issues/764))
 
+### Security
+
+- On a computer with Linux, another program can no longer cut off the app's notifications or make it use up the memory (RUSTSEC-2026-0740, RUSTSEC-2026-0752). ([obf-1428](https://github.com/paxel/oldbrainfix/issues/774))
+
 ---
 
 Historical changes have been moved to [OLDER_CHANGES.md](OLDER_CHANGES.md).

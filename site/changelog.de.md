@@ -26,6 +26,10 @@ Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `
 
 - Auf Handys im Querformat ist bei „Fragen“ jetzt genug Platz, um die Antworten zu lesen. ([obf-1418](https://github.com/paxel/oldbrainfix/issues/764))
 
+### Sicherheit
+
+- Auf einem Computer mit Linux kann ein anderes Programm die Benachrichtigungen der App nicht mehr abschalten oder den Speicher volllaufen lassen (RUSTSEC-2026-0740, RUSTSEC-2026-0752). ([obf-1428](https://github.com/paxel/oldbrainfix/issues/774))
+
 ## [1.3.2] - 2026-12-28
 
 ### Geändert
