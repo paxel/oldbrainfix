@@ -10,28 +10,46 @@ import 'page_bar.dart';
 import 'place_names.dart';
 import 'system_bars.dart';
 
-/// The colours offered for an Area, as stored (`RRGGBB`): today's nine,
-/// then lighter and darker shades (obf-1156). A colour once offered
+/// The colours offered for an Area, as stored (`RRGGBB`), in the order of
+/// the rainbow, browns and greys last (obf-1425). A colour once offered
 /// stays, so every stored look still reads.
 const areaPalette = [
+  '620E1C',
   'C62828',
+  'FF8A65',
+  'FF9999',
+  '993300',
   'EF6C00',
   'F9A825',
-  '2E7D32',
-  '00838F',
-  '1565C0',
-  '6A1B9A',
-  '8D6E63',
-  '546E7A',
-  'F06292',
-  'FF8A65',
+  'D1B275',
+  '544B1C',
+  '9E9D24',
+  'D9D4BF',
+  '669900',
   'AED581',
+  '1B5E20',
+  '2E7D32',
+  '33E600',
+  '2A4633',
+  '8CBAAB',
+  '00838F',
+  '00EBC4',
+  '1565C0',
   '4FC3F7',
+  '283593',
+  '8C75FF',
+  'B2A6F2',
+  '6A1B9A',
+  'C8BFD9',
+  '462A46',
+  'FF1AD9',
   'BA68C8',
   'AD1457',
-  '9E9D24',
-  '1B5E20',
-  '283593',
+  'F06292',
+  'F2A6CC',
+  '202020',
+  '8D6E63',
+  '546E7A',
 ];
 
 /// How far an Area's colour stands out from the ground, the question
@@ -403,6 +421,7 @@ class _AreaLookScreenState extends State<AreaLookScreen> {
               for (final hex in areaPalette)
                 _Choice(
                   selected: area.colour == hex,
+                  label: t.areaColourName('c$hex'),
                   onTap: () => _colour(hex),
                   child: CircleAvatar(
                     backgroundColor: areaColour(hex, brightness),
@@ -413,12 +432,14 @@ class _AreaLookScreenState extends State<AreaLookScreen> {
           ],
           Text(t.iconHeading, style: heading),
           const SizedBox(height: 8),
-          _Choice(
-            selected: picked == null,
-            label: t.noIcon,
-            onTap: () => _icon(null),
-            child: const Icon(Icons.hide_source),
-          ),
+          choices([
+            _Choice(
+              selected: picked == null,
+              label: t.noIcon,
+              onTap: () => _icon(null),
+              child: const Icon(Icons.hide_source),
+            ),
+          ]),
           // The core's by theme, each under its name (obf-1424).
           for (final MapEntry(key: theme, value: group)
               in areaIconGroups.entries) ...[

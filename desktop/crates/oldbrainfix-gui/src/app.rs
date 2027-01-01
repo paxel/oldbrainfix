@@ -33155,9 +33155,11 @@ fn area_colours(ui: &mut Ui, t: &L10n, colour: &mut Option<String>) {
         for hex in AREA_PALETTE {
             let on = colour.as_deref() == Some(hex);
             let shown = area_colour(Some(hex), dark).unwrap_or(text);
-            if swatch(ui, hex, on, |painter, rect| {
+            let name = t.area_colour_name(&format!("c{hex}"));
+            if swatch(ui, &name, on, |painter, rect| {
                 painter.circle_filled(rect.center(), rect.width() / 2.0 - 3.0, shown);
             })
+            .on_hover_text(name.as_str())
             .clicked()
             {
                 *colour = Some(hex.to_string());

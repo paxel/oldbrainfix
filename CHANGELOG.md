@@ -13,6 +13,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 
 ### Changed
 
+- You can now pick from 36 colours for an Area instead of 18, on phone and desktop; all the old colours are still there. ([obf-1425](https://github.com/paxel/oldbrainfix/issues/771))
 - Areas and Topics now have about 200 symbols (small pictures), not 60, grouped by theme; the one you picked stays until you change it. ([obf-1424](https://github.com/paxel/oldbrainfix/issues/770))
 - Each symbol now means the same everywhere in the app, and Paste, Merge, Importance and some others have a new, clearer one. ([obf-1423](https://github.com/paxel/oldbrainfix/issues/769))
 - Ask shows what it changed right under its answer, on phone and desktop: look at each change, then accept or reject one or all. ([obf-1418](https://github.com/paxel/oldbrainfix/issues/764))

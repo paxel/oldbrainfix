@@ -819,7 +819,7 @@ fn areas_and_topics_are_made_renamed_and_given_a_look() -> TestResult {
     harness.run();
     typing(&harness).type_text("Shed");
     harness.run();
-    harness.get_by_label("6A1B9A").click();
+    harness.get_by_label("Purple").click();
     harness.run();
     harness.get_by_label("Child").click();
     harness.run();

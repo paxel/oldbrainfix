@@ -329,6 +329,12 @@ abstract class AppLocalizations {
   /// **'No icon'**
   String get noIcon;
 
+  /// A colour of an Area (obf-1425), for a screen reader and on a long press or hover. The key is its stored value after a c.
+  ///
+  /// In en, this message translates to:
+  /// **'{colour, select, c620E1C{Dark wine red} cC62828{Red} cFF8A65{Salmon} cFF9999{Light pink} c993300{Rust} cEF6C00{Orange} cF9A825{Amber} cD1B275{Sand} c544B1C{Dark olive} c9E9D24{Olive} cD9D4BF{Cream} c669900{Grass green} cAED581{Light green} c1B5E20{Dark green} c2E7D32{Green} c33E600{Bright green} c2A4633{Fir green} c8CBAAB{Sage green} c00838F{Petrol} c00EBC4{Turquoise} c1565C0{Blue} c4FC3F7{Light blue} c283593{Dark blue} c8C75FF{Blue violet} cB2A6F2{Lavender} c6A1B9A{Purple} cC8BFD9{Pale lilac} c462A46{Aubergine} cFF1AD9{Bright pink} cBA68C8{Orchid} cAD1457{Raspberry} cF06292{Pink} cF2A6CC{Pale pink} c202020{Black} c8D6E63{Brown} c546E7A{Blue grey} other{Colour}}'**
+  String areaColourName(String colour);
+
   /// What a symbol of an Area or a Topic shows (obf-1424), for a screen reader and on a long press or hover.
   ///
   /// In en, this message translates to:

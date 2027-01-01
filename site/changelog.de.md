@@ -12,6 +12,7 @@ Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `
 
 ### Geändert
 
+- Für deine Bereiche kannst du jetzt aus 36 statt bisher 18 Farben wählen, am Handy und am Computer; alle alten Farben sind noch dabei. ([obf-1425](https://github.com/paxel/oldbrainfix/issues/771))
 - Im ⋮-Menü deiner Bereiche und Themen wählst du jetzt aus rund 200 statt 60 Symbolen, nach Gruppen sortiert; bereits gewählte Symbole bleiben erhalten. ([obf-1424](https://github.com/paxel/oldbrainfix/issues/770))
 - Jedes Symbol bedeutet jetzt überall in der App dasselbe, und Einfügen, Zusammenführen, Wichtigkeit und einige andere haben ein neues, klareres Symbol. ([obf-1423](https://github.com/paxel/oldbrainfix/issues/769))
 - Änderungen, die „Fragen“ an deinen Notizen vorschlägt, stehen direkt unter der Antwort, am Handy und Computer; du kannst sie einzeln oder zusammen annehmen oder ablehnen. ([obf-1418](https://github.com/paxel/oldbrainfix/issues/764))

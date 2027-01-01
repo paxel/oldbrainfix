@@ -133,6 +133,50 @@ class AppLocalizationsDe extends AppLocalizations {
   String get noIcon => 'Kein Symbol';
 
   @override
+  String areaColourName(String colour) {
+    String _temp0 = intl.Intl.selectLogic(colour, {
+      'c620E1C': 'Dunkles Weinrot',
+      'cC62828': 'Rot',
+      'cFF8A65': 'Lachs',
+      'cFF9999': 'Hellrosa',
+      'c993300': 'Rostrot',
+      'cEF6C00': 'Orange',
+      'cF9A825': 'Bernstein',
+      'cD1B275': 'Sand',
+      'c544B1C': 'Dunkles Oliv',
+      'c9E9D24': 'Oliv',
+      'cD9D4BF': 'Creme',
+      'c669900': 'Grasgrün',
+      'cAED581': 'Hellgrün',
+      'c1B5E20': 'Dunkelgrün',
+      'c2E7D32': 'Grün',
+      'c33E600': 'Leuchtendes Grün',
+      'c2A4633': 'Tannengrün',
+      'c8CBAAB': 'Salbeigrün',
+      'c00838F': 'Petrol',
+      'c00EBC4': 'Türkis',
+      'c1565C0': 'Blau',
+      'c4FC3F7': 'Hellblau',
+      'c283593': 'Dunkelblau',
+      'c8C75FF': 'Blauviolett',
+      'cB2A6F2': 'Lavendel',
+      'c6A1B9A': 'Lila',
+      'cC8BFD9': 'Blasses Flieder',
+      'c462A46': 'Aubergine',
+      'cFF1AD9': 'Leuchtendes Pink',
+      'cBA68C8': 'Orchidee',
+      'cAD1457': 'Himbeere',
+      'cF06292': 'Rosa',
+      'cF2A6CC': 'Blassrosa',
+      'c202020': 'Schwarz',
+      'c8D6E63': 'Braun',
+      'c546E7A': 'Blaugrau',
+      'other': 'Farbe',
+    });
+    return '$_temp0';
+  }
+
+  @override
   String iconName(String icon) {
     String _temp0 = intl.Intl.selectLogic(icon, {
       'home': 'Haus',
