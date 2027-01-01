@@ -4,7 +4,7 @@ Paste source for the Google Play Console and App Store Connect: the release's Wh
 
 ## Summary
 
-Version 1.3.3. Live: 1.3.1 on Google Play and on the App Store; 1.3.2 was tagged but is live on neither. So every text here describes the `## [1.3.2]` section of `OLDER_CHANGES.md` and the `## [1.3.3]` section of the changelog against 1.3.1. From 1.3.2: app names explained in plain words in the guide (obf-1411); the site's start pages (obf-1410) and the Linux tray fix (obf-1414) are in no store text. From 1.3.3: a way back in after a forgotten App Lock PIN (obf-1427); one emoji as a symbol (obf-1426), about 200 symbols (obf-1424) and 36 colours (obf-1425) for Areas; Pictograms (obf-1422) and one meaning per symbol (obf-1423); a wide Note or PDF turned sideways (obf-1420); two versions side by side (obf-1421); Ask's changes accepted or rejected under its answer (obf-1418) and its two named choices (obf-1419). The website's guide (obf-1415, obf-1416) is in no store text; what it explains in the app's own guide is.
+Version 1.3.3. Live: 1.3.1 on Google Play and on the App Store; 1.3.2 was tagged but is live on neither. So every text here describes the `## [1.3.2]` section of `OLDER_CHANGES.md` and the `## [1.3.3]` section of the changelog against 1.3.1. From 1.3.2: app names explained in plain words in the guide (obf-1411); the site's start pages (obf-1410) and the Linux tray fix (obf-1414) are in no store text. From 1.3.3: a way back in after a forgotten App Lock PIN (obf-1427); one emoji as a symbol (obf-1426), about 200 symbols (obf-1424) and 36 colours (obf-1425) for Areas; Pictograms (obf-1422) and one meaning per symbol (obf-1423); a wide Note or PDF turned sideways (obf-1420); two versions side by side (obf-1421); Ask's changes accepted or rejected under its answer (obf-1418) and its two named choices (obf-1419). The D-Bus fix for Linux (obf-1428) is in no store text. The website's guide (obf-1415, obf-1416) is in none either; what it explains in the app's own guide is.
 
 - [Play Kit](https://claude.ai/artifact/Ds5iewxVwTLoPwAWFbpWiJ)
 - [App Store Kit](https://claude.ai/artifact/PvZUte3cRrwyoHg2feLj1T)
@@ -70,7 +70,7 @@ The guide inside the app is rewritten in plain words for people who are new to i
 
 <!-- block id=appstore_whatsnew_de limit=4000 lang=de title="Neue Funktionen, Deutsch" where="Version information" -->
 ```
-Eine vergessene PIN sperrt dich nicht mehr für immer aus der App aus. Hast du Sicherungen eingerichtet, also verschlüsselte Kopien deiner Notizen, kannst du eine neue PIN festlegen, und deine Notizen bleiben unverändert. Dafür brauchst du das Passwort deiner Sicherungen oder das Wiederherstellungsblatt: eine Seite mit einem langen Code, die du in der App für den Notfall ausdrucken oder speichern kannst. Wenn du eine PIN festlegst, erinnert dich die App daran, Sicherungen einzurichten.
+Eine vergessene PIN sperrt dich nicht mehr für immer aus. Hast du Sicherungen eingerichtet, also verschlüsselte Kopien deiner Notizen, kannst du eine neue PIN festlegen, und deine Notizen bleiben unverändert. Dafür brauchst du das Passwort deiner Sicherungen oder das Wiederherstellungsblatt: eine Seite mit einem langen Code, die du in der App für den Notfall ausdrucken oder speichern kannst. Wenn du eine PIN festlegst, erinnert dich die App daran, Sicherungen einzurichten.
 
 Deine Bereiche, also die Gruppen, in die du deine Notizen einsortierst, lassen sich leichter unterscheiden. Wähle aus etwa 200 Symbolen und 36 Farben oder gib ein beliebiges Emoji ein und verwende es als Symbol.
 
