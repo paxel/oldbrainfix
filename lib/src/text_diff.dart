@@ -221,7 +221,7 @@ final _tokens = RegExp(r'\s+|\S+');
 /// the other has it not in their longest common subsequence.
 (List<DiffWord>, List<DiffWord>) _words(String old, String now) {
   List<String> cut(String text) => [
-    for (final m in _tokens.allMatches(text)) m[0]!,
+    for (final m in _tokens.allMatches(text)) text.substring(m.start, m.end),
   ];
   final a = cut(old);
   final b = cut(now);
