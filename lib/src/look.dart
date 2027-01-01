@@ -469,13 +469,15 @@ ThemeData lookTheme(
           )
         : null,
     // Its higher buttons need a low window's whole height, as with the
-    // keyboard open sideways.
+    // keyboard open sideways. The page behind a dialog is dimmed as
+    // before material_ui 1.12, which lightened its default.
     dialogTheme: pictograms
         ? const DialogThemeData(
+            barrierColor: Colors.black54,
             insetPadding: EdgeInsets.symmetric(horizontal: 24, vertical: 8),
             actionsPadding: EdgeInsets.fromLTRB(24, 0, 24, 8),
           )
-        : null,
+        : const DialogThemeData(barrierColor: Colors.black54),
     // Chips are full pills, round ends at half their height, 32 high
     // inside their outline (UI laws, "Design system", obf-1081):
     // Material's 8 above and below its 20 high words made them 36. The

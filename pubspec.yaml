@@ -23,7 +23,7 @@ dependencies:
   # The Profile card's QR (#107) at error correction L, which the core's
   # Recovery Sheet QR does not use; already the core's. BSD-3-Clause.
   qr: ^4.0.0
-  material_ui: ^1.11.1
+  material_ui: ^1.14.0
 
 dev_dependencies:
   flutter_test:
