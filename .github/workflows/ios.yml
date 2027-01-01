@@ -33,7 +33,7 @@ jobs:
       - name: Flutter version from .fvmrc
         id: flutter
         run: echo "version=$(python3 -c 'import json; print(json.load(open(".fvmrc"))["flutter"])')" >> "$GITHUB_OUTPUT"
-      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
         with:
           channel: stable
           flutter-version: ${{ steps.flutter.outputs.version }}
@@ -69,6 +69,8 @@ jobs:
       # Also writes ios/Flutter/Generated.xcconfig, which xcodebuild needs.
       - name: Build for the simulator
         run: flutter build ios --simulator --debug
+      # On one simulator, without the clones of a parallel run: on
+      # 2026-12-30 a slow runner could not boot the second one in time.
       - name: XCTest (RunnerTests) on an iPhone simulator
         working-directory: ios
         run: |
@@ -84,4 +86,5 @@ jobs:
             -workspace Runner.xcworkspace \
             -scheme Runner \
             -configuration Debug \
+            -parallel-testing-enabled NO \
             -destination "id=$udid"
