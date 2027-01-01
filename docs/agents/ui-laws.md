@@ -88,8 +88,8 @@ There are three kinds, and an action takes the first that fits.
   Note's setting in the Note editor and the Note dialog is a split box
   with radius 8, its icon in a tinted cell on the left and its value on
   the right, a drop-down mark after the value where a tap opens a
-  choice. The phone's Ask page has two over its question field, the
-  model and Changes (obf-1346). It is neither a button nor a chip; the buttons beside it in a
+  choice. The phone's Ask page has one over its question field, the
+  model (obf-1346). It is neither a button nor a chip; the buttons beside it in a
   group keep their own kind and shape. Phone: `setting_badges.dart`.
   Desktop: `setting_badges.rs`. On the desktop's Ask panel one such
   badge stands left of the question field, in its row (obf-1346,
