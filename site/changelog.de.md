@@ -23,7 +23,7 @@ Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `
 
 ### Behoben
 
-- Auf kleinen Handys mit großer Schrift oder im Querformat ist bei „Fragen“ jetzt genug Platz, um die Antworten zu lesen. ([obf-1418](https://github.com/paxel/oldbrainfix/issues/764))
+- Auf Handys im Querformat ist bei „Fragen“ jetzt genug Platz, um die Antworten zu lesen. ([obf-1418](https://github.com/paxel/oldbrainfix/issues/764))
 
 ## [1.3.2] - 2026-12-28
 

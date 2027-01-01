@@ -24,7 +24,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 
 ### Fixed
 
-- On a small phone with large text, or held sideways, the page Ask now has enough room to read its answers. ([obf-1418](https://github.com/paxel/oldbrainfix/issues/764))
+- On a phone held sideways, the page Ask now has enough room to read its answers. ([obf-1418](https://github.com/paxel/oldbrainfix/issues/764))
 
 ---
 

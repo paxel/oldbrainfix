@@ -1363,7 +1363,8 @@ class _AskScreenState extends State<AskScreen> {
         MediaQuery.textScalerOf(context).scale(16) /
         16 *
         (Pictograms.of(context) ? 1.3 : 1);
-    return MediaQuery.sizeOf(context).height < 650 * grown;
+    // In the normal look only a phone held sideways is that low.
+    return MediaQuery.sizeOf(context).height < (grown > 1 ? 650 * grown : 480);
   }
 
   /// The row over the question field (obf-1346): the badge of the model
