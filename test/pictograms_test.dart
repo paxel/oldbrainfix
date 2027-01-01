@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:oldbrainfix/l10n/app_localizations.dart';
+import 'package:oldbrainfix/src/l10n.dart';
 import 'package:oldbrainfix/src/look.dart';
 import 'package:oldbrainfix/src/note_find.dart';
 import 'package:oldbrainfix/src/page_bar.dart';
@@ -105,7 +106,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         locale: const Locale('de'),
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         theme: lookTheme(Brightness.light, fatFingers: fat, pictograms: on),
         home: FatFingersText(
