@@ -1182,147 +1182,188 @@ class _AskScreenState extends State<AskScreen> {
       if (i != last && waiting.containsKey(i)) elsewhere = i;
     }
     if (elsewhere == null && waiting.containsKey(-1)) elsewhere = -1;
-    return Column(
-      children: [
-        Expanded(
-          // Every entry built, so that the newest can be scrolled to:
-          // a thread holds questions asked by hand.
-          child: SingleChildScrollView(
-            key: const ValueKey('ask-thread'),
-            controller: _scroll,
-            padding: EdgeInsets.fromLTRB(
-              16 + bars.left,
-              16,
-              16 + bars.right,
-              8,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (unready == null)
-                  Text(
-                    t.phoneAskSends(name, provider?.model ?? ''),
-                    key: const ValueKey('ask-sends'),
-                    style: theme.textTheme.bodySmall,
-                  ),
-                for (final (i, asked) in _asked.indexed) ...[
-                  _answer(t, asked, i, newest: i == last),
-                  if (waiting[i] case final held?)
-                    KeyedSubtree(
-                      key: i == elsewhere ? _elsewhere : null,
-                      child: _changesView(held, '$i'),
-                    ),
-                ],
-                if (asking != null)
-                  _waiting(t, asking, name)
-                else if (failed != null)
-                  _failure(t, failed),
-                if (waiting[-1] case final held?)
-                  KeyedSubtree(
-                    key: elsewhere == -1 ? _elsewhere : null,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        const SizedBox(height: 16),
-                        Text(
-                          t.phoneAskOtherChanges,
-                          style: sectionHeading(context),
-                        ),
-                        _changesView(held, 'other'),
-                      ],
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        ),
-        Padding(
-          padding: EdgeInsets.fromLTRB(
-            16 + bars.left,
-            8,
-            16 + bars.right,
-            16 + bars.bottom,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (elsewhere != null) _waitingElsewhere(t),
-              _settings(t, asking: asking != null),
-              const SizedBox(height: 8),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
+    final low = _low(context);
+    final page = MediaQuery.sizeOf(context);
+    // Held sideways, such a page has the width and not the height.
+    final beside = low && page.width > page.height;
+    final askButton = FilledButton(
+      key: const ValueKey('ask-button'),
+      onPressed: _mayAsk
+          // Its answer marks the tap once more (obf-1204).
+          ? () => unawaited(_ask(tap: TapMarks.work(context)))
+          : null,
+      child: ActionWords(
+        Icons.question_answer_outlined,
+        Text(t.phoneAskButton),
+      ),
+    );
+    return LayoutBuilder(
+      builder: (context, room) => Column(
+        children: [
+          Expanded(
+            // Every entry built, so that the newest can be scrolled to:
+            // a thread holds questions asked by hand.
+            child: SingleChildScrollView(
+              key: const ValueKey('ask-thread'),
+              controller: _scroll,
+              padding: EdgeInsets.fromLTRB(
+                16 + bars.left,
+                16,
+                16 + bars.right,
+                8,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Expanded(
-                    child: TextField(
-                      key: const ValueKey('ask-question'),
-                      controller: _question,
-                      focusNode: _focus,
-                      enabled: asking == null,
-                      minLines: 1,
-                      maxLines: 4,
-                      textCapitalization: TextCapitalization.sentences,
-                      textInputAction: TextInputAction.send,
-                      onChanged: (_) => _typed(),
-                      onSubmitted: (_) => unawaited(_ask()),
-                      decoration: InputDecoration(
-                        hintText: t.phoneAskHint,
-                        border: const OutlineInputBorder(),
-                        errorText: unready,
-                        errorMaxLines: 6,
+                  if (unready == null)
+                    Text(
+                      t.phoneAskSends(name, provider?.model ?? ''),
+                      key: const ValueKey('ask-sends'),
+                      style: theme.textTheme.bodySmall,
+                    ),
+                  for (final (i, asked) in _asked.indexed) ...[
+                    _answer(t, asked, i, newest: i == last),
+                    if (waiting[i] case final held?)
+                      KeyedSubtree(
+                        key: i == elsewhere ? _elsewhere : null,
+                        child: _changesView(held, '$i'),
+                      ),
+                  ],
+                  if (asking != null)
+                    _waiting(t, asking, name)
+                  else if (failed != null)
+                    _failure(t, failed),
+                  if (waiting[-1] case final held?)
+                    KeyedSubtree(
+                      key: elsewhere == -1 ? _elsewhere : null,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          const SizedBox(height: 16),
+                          Text(
+                            t.phoneAskOtherChanges,
+                            style: sectionHeading(context),
+                          ),
+                          _changesView(held, 'other'),
+                        ],
                       ),
                     ),
-                  ),
-                  const SizedBox(width: 8),
-                  // Beside the field, at its first line's height.
-                  Padding(
-                    padding: const EdgeInsets.only(top: 4),
-                    child: IconButton(
-                      key: const ValueKey('ask-history'),
-                      tooltip: t.phoneAskEarlier,
-                      icon: ActionIcon(Icon(Icons.history), t.phoneAskEarlier),
-                      onPressed: asking == null && _history.isNotEmpty
-                          ? () => unawaited(_earlierQuestions())
-                          : null,
-                    ),
-                  ),
+                  if (low) ...[
+                    const SizedBox(height: 16),
+                    _settings(t, asking: asking != null),
+                  ],
                 ],
               ),
-              if (asking == null) ...[
-                const SizedBox(height: 8),
-                Wrap(
-                  alignment: WrapAlignment.end,
-                  spacing: 8,
-                  runSpacing: 8,
+            ),
+          ),
+          // Never higher than the page: on a low one with the keyboard open
+          // it scrolls by itself.
+          ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: room.maxHeight),
+            child: SingleChildScrollView(
+              primary: false,
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(
+                  16 + bars.left,
+                  8,
+                  16 + bars.right,
+                  16 + bars.bottom,
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    if (unready != null)
-                      OutlinedButton(
-                        key: const ValueKey('ask-set-up'),
-                        onPressed: () => unawaited(_setUp()),
-                        child: ActionWords(
-                          Icons.settings_outlined,
-                          Text(t.phoneAskSetUp),
+                    if (elsewhere != null) _waitingElsewhere(t),
+                    if (!low) ...[
+                      _settings(t, asking: asking != null),
+                      const SizedBox(height: 8),
+                    ],
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: TextField(
+                            key: const ValueKey('ask-question'),
+                            controller: _question,
+                            focusNode: _focus,
+                            enabled: asking == null,
+                            minLines: 1,
+                            maxLines: 4,
+                            textCapitalization: TextCapitalization.sentences,
+                            textInputAction: TextInputAction.send,
+                            onChanged: (_) => _typed(),
+                            onSubmitted: (_) => unawaited(_ask()),
+                            decoration: InputDecoration(
+                              hintText: t.phoneAskHint,
+                              border: const OutlineInputBorder(),
+                              errorText: unready,
+                              errorMaxLines: 6,
+                            ),
+                          ),
                         ),
-                      ),
-                    FilledButton(
-                      key: const ValueKey('ask-button'),
-                      onPressed: _mayAsk
-                          // Its answer marks the tap once more (obf-1204).
-                          ? () => unawaited(_ask(tap: TapMarks.work(context)))
-                          : null,
-                      child: ActionWords(
-                        Icons.question_answer_outlined,
-                        Text(t.phoneAskButton),
-                      ),
+                        const SizedBox(width: 8),
+                        // Beside the field, at its first line's height.
+                        Padding(
+                          padding: const EdgeInsets.only(top: 4),
+                          child: IconButton(
+                            key: const ValueKey('ask-history'),
+                            tooltip: t.phoneAskEarlier,
+                            icon: ActionIcon(
+                              Icon(Icons.history),
+                              t.phoneAskEarlier,
+                            ),
+                            onPressed: asking == null && _history.isNotEmpty
+                                ? () => unawaited(_earlierQuestions())
+                                : null,
+                          ),
+                        ),
+                        if (beside && asking == null) ...[
+                          const SizedBox(width: 8),
+                          askButton,
+                        ],
+                      ],
                     ),
+                    if (asking == null && (!beside || unready != null)) ...[
+                      const SizedBox(height: 8),
+                      Wrap(
+                        alignment: WrapAlignment.end,
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          if (unready != null)
+                            OutlinedButton(
+                              key: const ValueKey('ask-set-up'),
+                              onPressed: () => unawaited(_setUp()),
+                              child: ActionWords(
+                                Icons.settings_outlined,
+                                Text(t.phoneAskSetUp),
+                              ),
+                            ),
+                          if (!beside) askButton,
+                        ],
+                      ),
+                    ],
                   ],
                 ),
-              ],
-            ],
+              ),
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
+  }
+
+  /// Whether this screen is so low, for the size its text and buttons
+  /// have, that the row over the question field would leave no room for
+  /// the answers and the changes under them (obf-1418): it then ends the
+  /// thread and scrolls with it. Told by the whole screen, so that nothing
+  /// moves when the keyboard opens.
+  bool _low(BuildContext context) {
+    final grown =
+        MediaQuery.textScalerOf(context).scale(16) /
+        16 *
+        (Pictograms.of(context) ? 1.3 : 1);
+    return MediaQuery.sizeOf(context).height < 650 * grown;
   }
 
   /// The row over the question field (obf-1346): the badge of the model

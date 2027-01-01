@@ -1860,11 +1860,20 @@ void main() {
       WidgetTester tester,
       FakeProvider claude, {
       Locale locale = const Locale('en'),
+      Size size = const Size(1200, 3600),
+      ThemeData? theme,
     }) {
       store.allowAsking(fakeClaude);
       final bots = AskBotStore(FakeSecrets())
         ..keep(AskBot(anthropic: fakeClaude).allowChanges(true));
-      return pumpAsk(tester, claude, bots: bots, locale: locale);
+      return pumpAsk(
+        tester,
+        claude,
+        bots: bots,
+        locale: locale,
+        size: size,
+        theme: theme,
+      );
     }
 
     Future<void> press(WidgetTester tester, String name) async {
@@ -1921,6 +1930,60 @@ void main() {
       expect(Notes(store).byId(milk.id)?.text, 'Oat milk');
       expect(key('ask-changed-0'), findsNothing);
     });
+
+    for (final pictograms in [false, true]) {
+      testWidgets('on a narrow phone, in German, with Fat fingers'
+          '${pictograms ? ' and Pictograms' : ''}, the changes fit and are '
+          'kept (obf-1418)', (tester) async {
+        final milk = Notes(store).capture('Milch');
+        final bread = Notes(store).capture('Brot');
+        final claude = FakeProvider()
+          ..tool('read_note', {'id': milk.id})
+          ..tool('read_note', {'id': bread.id})
+          ..tool('edit_note', {
+            'id': milk.id,
+            'text': 'Hafermilch ohne Zucker aus dem Laden neben der Schule',
+          })
+          ..tool('edit_note', {'id': bread.id, 'text': 'Roggenbrot'});
+        tester.platformDispatcher.textScaleFactorTestValue = fatFingersScale;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        // Anything too wide for the page fails the test by itself.
+        await pumpChanging(
+          tester,
+          claude,
+          locale: const Locale('de'),
+          size: const Size(360, 720),
+          theme: lookTheme(
+            Brightness.light,
+            fatFingers: true,
+            pictograms: pictograms,
+          ),
+        );
+        await ask(tester, 'Ändere beide');
+        // The answers keep room, the settings row at their end.
+        expect(tester.getSize(key('ask-thread')).height, greaterThan(200));
+        // Held sideways, Ask stands beside its field.
+        tester.view.physicalSize = const Size(720, 360);
+        await tester.pumpAndSettle();
+        expect(
+          tester.getTopLeft(key('ask-button')).dx,
+          greaterThan(tester.getTopRight(key('ask-question')).dx),
+        );
+        expect(tester.getSize(key('ask-thread')).height, greaterThan(70));
+        tester.view.physicalSize = const Size(360, 720);
+        await tester.pumpAndSettle();
+        // The keyboard opens: still nothing too high for the page.
+        tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+        await tester.pumpAndSettle();
+        tester.view.viewInsets = FakeViewPadding.zero;
+        await tester.pumpAndSettle();
+        await press(tester, 'ask-inspect-0');
+        await press(tester, 'ask-accept-0-1');
+        expect(Notes(store).byId(bread.id)?.text, 'Roggenbrot');
+        await press(tester, 'ask-accept-0');
+        expect(Notes(store).byId(milk.id)?.text, startsWith('Hafermilch'));
+      });
+    }
 
     testWidgets('one change of an answer is accepted, the other rejected '
         '(obf-1418)', (tester) async {

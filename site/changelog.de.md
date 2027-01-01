@@ -21,6 +21,10 @@ Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `
 - Die Anleitung auf der Website erklärt Wörter, die in der App eine eigene Bedeutung haben: am Computer mit der Maus darauf zeigen, am Handy antippen. ([obf-1415](https://github.com/paxel/oldbrainfix/issues/758))
 - Die Anleitung auf der Website wurde neu geschrieben, damit auch Leute, die die App nicht kennen, sie verstehen: erst, worum es geht, dann die Schritte. ([obf-1416](https://github.com/paxel/oldbrainfix/issues/759))
 
+### Behoben
+
+- Auf kleinen Handys mit großer Schrift oder im Querformat ist bei „Fragen“ jetzt genug Platz, um die Antworten zu lesen. ([obf-1418](https://github.com/paxel/oldbrainfix/issues/764))
+
 ## [1.3.2] - 2026-12-28
 
 ### Geändert

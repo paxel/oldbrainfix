@@ -1985,7 +1985,11 @@ There are three kinds, and an action takes the first that fits.
   typed and sent is picked; and "Read only" and "May change Notes" side
   by side, the active one filled, the first at first and kept with the
   provider: the second lets Ask change the Notes (obf-1288). A switch whose
-  two states mean different things names both, never a bare toggle. While a
+  two states mean different things names both, never a bare toggle. On a
+  screen too low for its text size (`_low`, obf-1418: Fat fingers or
+  Pictograms on a small phone, any phone held sideways) the row ends the
+  thread and scrolls with it, and sideways Ask stands beside the field, so
+  that the answers and their changes keep room. While a
   question runs none takes a tap, and the model's ▾ is gone. While Ask may
   change Notes with an OpenAI-compatible
   provider, a weak line under the row says that a local model needs a

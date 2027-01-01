@@ -22,6 +22,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 - The website's guide now explains the app's own words: hold the mouse over one on a computer, or tap it on a phone. ([obf-1415](https://github.com/paxel/oldbrainfix/issues/758))
 - The website's guide is rewritten for people new to the app: it says in plain words what each thing is before the steps. ([obf-1416](https://github.com/paxel/oldbrainfix/issues/759))
 
+### Fixed
+
+- On a small phone with large text, or held sideways, the page Ask now has enough room to read its answers. ([obf-1418](https://github.com/paxel/oldbrainfix/issues/764))
+
 ---
 
 Historical changes have been moved to [OLDER_CHANGES.md](OLDER_CHANGES.md).
