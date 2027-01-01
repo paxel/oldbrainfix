@@ -1,11 +1,11 @@
-Mit den Dateien an einer Notiz geht jetzt mehr. Gib eine einzelne Datei an eine andere App, verschiebe sie in eine andere Notiz oder mach eine eigene Notiz daraus. Eine Notiz, die du teilst, nimmt ihre angehängten Dateien mit.
+Eine vergessene PIN sperrt dich nicht mehr für immer aus der App aus. Hast du Sicherungen eingerichtet, also verschlüsselte Kopien deiner Notizen, kannst du eine neue PIN festlegen, und deine Notizen bleiben unverändert. Dafür brauchst du das Passwort deiner Sicherungen oder das Wiederherstellungsblatt: eine Seite mit einem langen Code, die du in der App für den Notfall ausdrucken oder speichern kannst. Wenn du eine PIN festlegst, erinnert dich die App daran, Sicherungen einzurichten.
 
-Aus einer Kontaktdatei an einer Notiz, etwa aus einer E-Mail, werden Personen, also die Leute, die du in der App speicherst: Die App sagt, wie viele Kontakte die Datei enthält, und fragt einmal. Aus einer Kalenderdatei, etwa einer Einladung, werden Erinnerungen: Du siehst ihre Termine, bevor etwas dazukommt.
+Deine Bereiche, also die Gruppen, in die du deine Notizen einsortierst, lassen sich leichter unterscheiden. Wähle aus etwa 200 Symbolen und 36 Farben oder gib ein beliebiges Emoji ein und verwende es als Symbol.
 
-Das Handy liest jetzt den Text in einem PDF mit bis zu zehn Seiten, das per E-Mail kommt, sodass die Suche ihn findet. Bei einer größeren angehängten Datei kannst du das Handy bitten, den Text zu lesen, ganz ohne Computer.
+Wenn dir Bilder leichter fallen als Wörter, stellst du die ganze App auf große Symbole mit kleinem Text darunter um. Auch die Symbole selbst sind klarer: Jedes bedeutet jetzt überall dasselbe.
 
-Überall, wo du ein Passwort oder eine PIN eingibst, kannst du dir die Eingabe zeigen lassen. Und kann die App deine E-Mails nicht abholen, zeigt sie, was dein E-Mail-Anbieter geantwortet hat, damit du siehst, was fehlt.
+Wenn du die KI bittest, etwas an deinen Notizen zu ändern, siehst du jeden Änderungsvorschlag direkt unter ihrer Antwort und nimmst ihn an oder lehnst ihn ab. Du legst auch fest, ob sie überhaupt Änderungen vorschlagen oder deine Notizen nur lesen darf. Die alte und die neue Fassung kannst du nebeneinander ansehen, auch bei früheren Fassungen einer Notiz.
 
-Die Anleitung „Erste Schritte“ und der Anfang jedes Abschnitts ihres Handbuchs erklären Namen der App wie „Bereich“ jetzt in einfachen Worten.
+Breite Tabellen, Programmcode und PDFs drehst du mit einem Tipp quer, egal wie du das Handy hältst.
 
-Behoben: Ein PDF vergrößerst du mit zwei Fingern und mit einem Doppeltipp. Ist die KI für Fragen zu deinen Notizen noch nicht eingerichtet, führt der Hinweis zu der Seite, auf der du sie einrichtest.
+Die Anleitung in der App ist neu geschrieben, in einfachen Worten, auch für alle, die die App gerade erst kennenlernen.
