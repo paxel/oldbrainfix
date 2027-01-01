@@ -34,21 +34,23 @@ Changed
 • 200 symbols and 36 colours for Areas.
 • Clearer symbols on buttons.
 • The guide uses plain words.
+• PIN asked before your Notes go to a new device.
 ```
 
 <!-- block id=play_notes_de limit=500 lang=de title="Versionshinweise, de-DE" where="Internal testing release" -->
 ```
 Neu
 • PIN vergessen? Hast du Sicherungen eingerichtet, kannst du eine neue festlegen.
-• Jedes Emoji als Symbol für einen Bereich.
-• Auf Wunsch überall große Symbole mit kleinem Text.
-• Breite Tabellen und PDFs im Querformat ansehen.
+• Jedes Emoji als Symbol eines Bereichs.
+• Auf Wunsch große Symbole mit kleinem Text.
+• Breite Tabellen und PDFs quer ansehen.
 Geändert
-• Notizen ändern mit KI: Vorschläge direkt unter der Antwort annehmen oder ablehnen.
-• Alten und neuen Text nebeneinander vergleichen.
+• Im KI-Chat Vorschläge für deine Notizen annehmen oder ablehnen.
+• Alten und neuen Text nebeneinander sehen.
 • 200 Symbole und 36 Farben für Bereiche.
 • Klarere Symbole auf Knöpfen.
-• Die Anleitung ist einfacher geschrieben.
+• Einfachere Anleitung.
+• Mit PIN fragt die App danach, bevor du ein neues Gerät verbindest.
 ```
 
 ## App Store: What's New
@@ -56,6 +58,8 @@ Geändert
 <!-- block id=appstore_whatsnew_en limit=4000 lang=en title="What's New, English" where="Version information" -->
 ```
 If you forget the PIN that locks the app, you are no longer locked out. If you have set up backups, encrypted copies of your Notes, you can choose a new PIN, and your Notes stay as they are. You need the password you gave your backups, or the recovery sheet: a page with a long code that the app lets you print or save for emergencies. The app reminds you to set up backups when you choose a PIN.
+
+If you use a PIN, the app now also asks for it before all your Notes go to a new phone or computer, and before you choose someone who can open your backups after your death.
 
 Your Areas, the groups you sort your Notes into, are easier to tell apart. Choose from about 200 symbols and 36 colours, or type any emoji and use it as the symbol.
 
@@ -71,6 +75,8 @@ The guide inside the app is rewritten in plain words for people who are new to i
 <!-- block id=appstore_whatsnew_de limit=4000 lang=de title="Neue Funktionen, Deutsch" where="Version information" -->
 ```
 Eine vergessene PIN sperrt dich nicht mehr für immer aus. Hast du Sicherungen eingerichtet, also verschlüsselte Kopien deiner Notizen, kannst du eine neue PIN festlegen, und deine Notizen bleiben unverändert. Dafür brauchst du das Passwort deiner Sicherungen oder das Wiederherstellungsblatt: eine Seite mit einem langen Code, die du in der App für den Notfall ausdrucken oder speichern kannst. Wenn du eine PIN festlegst, erinnert dich die App daran, Sicherungen einzurichten.
+
+Wenn du eine PIN benutzt, fragt die App jetzt auch danach, bevor alle deine Notizen auf ein neues Handy oder einen Computer übertragen werden und bevor du jemanden einträgst, der nach deinem Tod auf deine Sicherungen zugreifen darf.
 
 Deine Bereiche, also die Gruppen, in die du deine Notizen einsortierst, lassen sich leichter unterscheiden. Wähle aus etwa 200 Symbolen und 36 Farben oder gib ein beliebiges Emoji ein und verwende es als Symbol.
 

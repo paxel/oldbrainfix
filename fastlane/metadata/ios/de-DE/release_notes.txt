@@ -1,5 +1,7 @@
 Eine vergessene PIN sperrt dich nicht mehr für immer aus. Hast du Sicherungen eingerichtet, also verschlüsselte Kopien deiner Notizen, kannst du eine neue PIN festlegen, und deine Notizen bleiben unverändert. Dafür brauchst du das Passwort deiner Sicherungen oder das Wiederherstellungsblatt: eine Seite mit einem langen Code, die du in der App für den Notfall ausdrucken oder speichern kannst. Wenn du eine PIN festlegst, erinnert dich die App daran, Sicherungen einzurichten.
 
+Wenn du eine PIN benutzt, fragt die App jetzt auch danach, bevor alle deine Notizen auf ein neues Handy oder einen Computer übertragen werden und bevor du jemanden einträgst, der nach deinem Tod auf deine Sicherungen zugreifen darf.
+
 Deine Bereiche, also die Gruppen, in die du deine Notizen einsortierst, lassen sich leichter unterscheiden. Wähle aus etwa 200 Symbolen und 36 Farben oder gib ein beliebiges Emoji ein und verwende es als Symbol.
 
 Wenn dir Bilder leichter fallen als Wörter, stellst du die ganze App auf große Symbole mit kleinem Text darunter um. Auch die Symbole selbst sind klarer: Jedes bedeutet jetzt überall dasselbe.

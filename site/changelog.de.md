@@ -28,7 +28,8 @@ Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `
 
 ### Sicherheit
 
-- Wenn du in der Handy-App eine PIN eingerichtet hast, fragt sie jetzt danach, bevor du ein neues Handy oder einen Computer mit deinen Notizen verbindest. ([obf-1427](https://github.com/paxel/oldbrainfix/issues/773))
+- Wenn du in der Handy-App eine PIN hast, fragt sie jetzt danach, bevor alle deine Notizen auf ein neues Handy oder einen Computer übertragen werden. ([obf-1427](https://github.com/paxel/oldbrainfix/issues/773))
+- Hast du eine PIN, fragt die Handy-App jetzt danach, bevor du einen Nachlasskontakt einträgst, der nach deinem Tod auf deine Sicherungen zugreifen darf. ([obf-1427](https://github.com/paxel/oldbrainfix/issues/773))
 - Auf einem Computer mit Linux kann ein anderes Programm die Benachrichtigungen der App nicht mehr abschalten oder den Speicher volllaufen lassen (RUSTSEC-2026-0740, RUSTSEC-2026-0752). ([obf-1428](https://github.com/paxel/oldbrainfix/issues/774))
 
 ## [1.3.2] - 2026-12-28

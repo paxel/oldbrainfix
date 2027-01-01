@@ -1,5 +1,7 @@
 If you forget the PIN that locks the app, you are no longer locked out. If you have set up backups, encrypted copies of your Notes, you can choose a new PIN, and your Notes stay as they are. You need the password you gave your backups, or the recovery sheet: a page with a long code that the app lets you print or save for emergencies. The app reminds you to set up backups when you choose a PIN.
 
+If you use a PIN, the app now also asks for it before all your Notes go to a new phone or computer, and before you choose someone who can open your backups after your death.
+
 Your Areas, the groups you sort your Notes into, are easier to tell apart. Choose from about 200 symbols and 36 colours, or type any emoji and use it as the symbol.
 
 If you find pictures easier than words, you can switch the whole app to large symbols with small text underneath. The symbols themselves are clearer too: each one now means the same thing everywhere.
