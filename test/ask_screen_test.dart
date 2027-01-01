@@ -1931,6 +1931,24 @@ void main() {
       expect(key('ask-changed-0'), findsNothing);
     });
 
+    testWidgets('a symbol and a colour are said by the names of the picker, '
+        'an emoji as itself (obf-1426)', (tester) async {
+      final places = Places(store);
+      final garden = places.addArea('Garten');
+      final beds = places.addTopic(garden.id, 'Beete');
+      final claude = FakeProvider()
+        ..tool('set_area_colour', {'id': garden.id, 'colour': '2E7D32'})
+        ..tool('set_area_icon', {'id': garden.id, 'icon': 'car'})
+        ..tool('set_topic_icon', {'id': beds.id, 'icon': '🌱'});
+      await pumpChanging(tester, claude, locale: const Locale('de'));
+      await ask(tester, 'Mach den Garten grün');
+      await press(tester, 'ask-inspect-0');
+      final t = lookupAppLocalizations(const Locale('de'));
+      expect(find.textContaining(t.areaColourName('c2E7D32')), findsOneWidget);
+      expect(find.textContaining(t.iconName('car')), findsOneWidget);
+      expect(find.textContaining('🌱'), findsOneWidget);
+    });
+
     for (final pictograms in [false, true]) {
       testWidgets('on a narrow phone, in German, with Fat fingers'
           '${pictograms ? ' and Pictograms' : ''}, the changes fit and are '

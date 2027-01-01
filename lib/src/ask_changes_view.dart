@@ -4,6 +4,7 @@ import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 import '../l10n/app_localizations.dart';
 import 'announcements.dart';
 import 'app_lock.dart';
+import 'area_look.dart';
 import 'covered_text.dart';
 import 'l10n.dart';
 import 'pictograms.dart';
@@ -177,6 +178,10 @@ class _AskChangesViewState extends State<AskChangesView> {
         null => v,
       },
       RoutineKeys.sound => shippedSoundName(t, v),
+      // By the names the picker gives them (obf-1424, obf-1425); an emoji
+      // is its own.
+      PlaceKeys.icon when areaIcons.contains(v) => t.iconName(v),
+      PlaceKeys.colour when areaPalette.contains(v) => t.areaColourName('c$v'),
       ChecklistKeys.kind when v.startsWith('${LoginKeys.login}:') =>
         t.kindLogin,
       _ => v,

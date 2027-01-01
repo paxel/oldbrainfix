@@ -407,6 +407,34 @@ fn the_set_ups_of_tallies_lists_frogs_and_sessions_show_in_groups_of_their_own()
 }
 
 #[test]
+fn an_areas_look_reads_by_the_names_of_the_picker_and_an_emoji_as_itself() -> TestResult {
+    let store = device()?;
+    let t = L10n::new("de");
+    let places = Places::new(&store);
+    let garden = places.add_area("Garten")?.id;
+    let beds = places.add_topic(&garden, "Beete")?.id;
+    let task = store.open_ai_task()?;
+    let wall = |at: DateTime<Utc>| at.naive_utc();
+    for (name, args) in [
+        ("set_area_colour", json!({"id": garden, "colour": "2E7D32"})),
+        ("set_area_icon", json!({"id": garden, "icon": "garden"})),
+        ("set_topic_icon", json!({"id": beds, "icon": "🌱"})),
+    ] {
+        let out = store.ai_tool(&task, name, &args, &wall)?;
+        assert!(!out.is_error, "{name}: {out:?}");
+    }
+
+    let harness = window(App::new(store.clone(), "de"));
+    assert_eq!(harness.state().selection(), &Selection::AiReview);
+    let colour = t.area_colour_name("c2E7D32");
+    assert!(shows(&harness, &t.ai_after(&colour)), "{colour}");
+    let icon = t.icon_name("garden");
+    assert!(shows(&harness, &t.ai_after(&icon)), "{icon}");
+    assert!(shows(&harness, &t.ai_after("🌱")));
+    Ok(())
+}
+
+#[test]
 fn a_login_the_task_makes_shows_its_password_covered_until_clicked_and_a_star() -> TestResult {
     let store = device()?;
     let t = L10n::new("en");

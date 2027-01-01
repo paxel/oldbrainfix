@@ -926,6 +926,18 @@ fn value_text(
         (note_keys::TYPE_NOTE, note_keys::MERGED) | (_, routine_keys::NOTE) => {
             note_title(store, t, value)?
         }
+        // By the names the picker gives them (obf-1424, obf-1425); an emoji
+        // is its own.
+        (place_keys::TYPE_AREA | place_keys::TYPE_TOPIC, place_keys::ICON)
+            if crate::icons::area_icon(Some(value)).is_some() =>
+        {
+            t.icon_name(value).to_string()
+        }
+        (place_keys::TYPE_AREA, place_keys::COLOUR)
+            if crate::theme::AREA_PALETTE.contains(&value) =>
+        {
+            t.area_colour_name(&format!("c{value}")).to_string()
+        }
         (routine_keys::TYPE_ROUTINE, routine_keys::BIRTHDAY) => {
             crate::person_note_view::field_text(t, person_keys::BIRTHDAY, Some(value))
         }
