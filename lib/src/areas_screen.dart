@@ -894,7 +894,7 @@ class _AreasScreenState extends State<AreasScreen>
                       IconButton(
                         tooltip: t.frogsTitle,
                         onPressed: _openFrogs,
-                        icon: ActionIcon(FrogIcon(), t.frogsTitle),
+                        icon: ActionIcon(const FrogIcon(), t.frogsTitle),
                       ),
                       IconButton(
                         tooltip: t.trashTitle,
