@@ -8,6 +8,7 @@ import 'l10n.dart';
 import 'look.dart';
 import 'page_bar.dart';
 import 'place_names.dart';
+import 'spotlight.dart';
 import 'system_bars.dart';
 
 /// The colours offered for an Area, as stored (`RRGGBB`), in the order of
@@ -327,6 +328,48 @@ String areaIconTheme(AppLocalizations t, String theme) => switch (theme) {
   _ => theme,
 };
 
+/// The symbol [icon] of an Area or a Topic as every page draws it: a
+/// Material icon in [color], or an emoji in its own colours (obf-1426);
+/// null for none, or for one this version does not know.
+Widget? placeIcon(String? icon, {double? size, Color? color}) {
+  if (areaIconData(icon) case final data?) {
+    return Icon(data, size: size, color: color);
+  }
+  final emoji = icon == null ? null : areaEmoji(icon);
+  return emoji == null ? null : _Emoji(emoji, size: size);
+}
+
+/// An emoji drawn in the square an [Icon] of [size] takes.
+class _Emoji extends StatelessWidget {
+  final String emoji;
+  final double? size;
+
+  const _Emoji(this.emoji, {this.size});
+
+  @override
+  Widget build(BuildContext context) {
+    final side = size ?? IconTheme.of(context).size ?? 24;
+    return ExcludeSemantics(
+      child: SizedBox.square(
+        dimension: side,
+        child: FittedBox(
+          child: Text(
+            emoji,
+            textScaler: TextScaler.noScaling,
+            style: TextStyle(
+              fontSize: side,
+              height: 1,
+              // By its name as well, where nothing falls back on its own
+              // (the screenshots).
+              fontFamilyFallback: const ['Noto Color Emoji'],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// A Topic's icon in its Area's colour (obf-1156), or null while it has
 /// none: a Topic without one draws as before.
 Widget? topicMark(
@@ -335,12 +378,10 @@ Widget? topicMark(
   Topic topic, {
   double? size,
 }) {
-  final icon = areaIconData(topic.icon);
-  if (icon == null) return null;
   final colour =
       areaColour(area.colour, Theme.of(context).brightness) ??
       Theme.of(context).colorScheme.outline;
-  return Icon(icon, size: size, color: colour);
+  return placeIcon(topic.icon, size: size, color: colour);
 }
 
 /// Picks an Area's colour and icon, or a Topic's icon, shown in its
@@ -375,6 +416,44 @@ class _AreaLookScreenState extends State<AreaLookScreen> {
   void _colour(String? hex) {
     widget.places.setColour(widget.placeId, hex);
     _reload();
+  }
+
+  /// The emoji typed as the symbol (obf-1426), and whether what stands
+  /// there is none.
+  late final _own = TextEditingController(text: _emoji);
+  bool _refused = false;
+
+  /// The symbol now, where it is an emoji.
+  String? get _emoji {
+    final icon = _topic == null ? _area?.icon : _topic?.icon;
+    return icon == null || areaIcons.contains(icon) ? null : areaEmoji(icon);
+  }
+
+  @override
+  void dispose() {
+    _own.dispose();
+    super.dispose();
+  }
+
+  /// Takes [text] as the symbol when it is one emoji; an emptied field
+  /// takes the emoji away again, anything else is refused and changes
+  /// nothing.
+  void _typed(String text) {
+    final emoji = areaEmoji(text);
+    final blank = text.trim().isEmpty;
+    setState(() => _refused = emoji == null && !blank);
+    if (emoji != null) {
+      _icon(emoji);
+    } else if (blank && _emoji != null) {
+      _icon(null);
+    }
+  }
+
+  /// A symbol picked below, or none: the field is empty again.
+  void _pick(String? key) {
+    _own.clear();
+    _refused = false;
+    _icon(key);
   }
 
   void _icon(String? key) {
@@ -436,10 +515,32 @@ class _AreaLookScreenState extends State<AreaLookScreen> {
             _Choice(
               selected: picked == null,
               label: t.noIcon,
-              onTap: () => _icon(null),
+              onTap: () => _pick(null),
               child: const Icon(Icons.hide_source),
             ),
           ]),
+          const SizedBox(height: 16),
+          // One emoji of the person's own (obf-1426).
+          Spotlight(
+            id: 'own-emoji',
+            child: TextField(
+              key: const ValueKey('own-emoji'),
+              controller: _own,
+              onChanged: _typed,
+              // As high as the emoji, which a line of text would cut off.
+              strutStyle: StrutStyle.disabled,
+              style: const TextStyle(
+                fontSize: 24,
+                fontFamilyFallback: ['Noto Color Emoji'],
+              ),
+              decoration: InputDecoration(
+                border: const OutlineInputBorder(),
+                labelText: t.ownEmoji,
+                hintText: t.ownEmojiHint,
+                errorText: _refused ? t.ownEmojiRefused : null,
+              ),
+            ),
+          ),
           // The core's by theme, each under its name (obf-1424).
           for (final MapEntry(key: theme, value: group)
               in areaIconGroups.entries) ...[
@@ -454,7 +555,7 @@ class _AreaLookScreenState extends State<AreaLookScreen> {
                 _Choice(
                   selected: picked == key,
                   label: t.iconName(key),
-                  onTap: () => _icon(key),
+                  onTap: () => _pick(key),
                   child: Icon(
                     areaIconData(key),
                     color: shown ?? scheme.onSurface,

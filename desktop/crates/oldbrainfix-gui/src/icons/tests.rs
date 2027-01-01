@@ -17,6 +17,22 @@ fn every_area_icon_of_the_core_has_a_glyph() {
     assert_eq!(area_icon(None), None);
 }
 
+#[test]
+fn an_emoji_is_a_symbol_of_its_own() {
+    assert_eq!(
+        place_icon(Some("home")),
+        area_icon(Some("home")).map(Symbol::Icon)
+    );
+    assert_eq!(place_icon(Some("🚀")), Some(Symbol::Emoji("🚀".into())));
+    assert_eq!(place_icon(Some("nope")), None);
+    assert_eq!(place_icon(None), None);
+    // Its font is for the symbols only: no text falls back on it.
+    let defs = fonts();
+    for family in [FontFamily::Proportional, FontFamily::Monospace] {
+        assert!(!defs.families[&family].iter().any(|f| f == EMOJI));
+    }
+}
+
 /// The faces of `family`'s chain, in order, by name.
 fn chain<'a>(
     defs: &'a egui::FontDefinitions,

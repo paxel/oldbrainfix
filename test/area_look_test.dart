@@ -201,6 +201,11 @@ void main() {
     testWidgets('an Area\'s page still has its colours', (tester) async {
       await show(tester, AreaLookScreen(places: places, placeId: home.id));
       expect(find.text('Colour'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.byIcon(Icons.mail),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
       await tester.tap(find.byIcon(Icons.mail));
       await tester.pumpAndSettle();
       expect(places.areaById(home.id)?.icon, 'mail');
@@ -222,6 +227,57 @@ void main() {
         tester.widget<Icon>(mail).color,
         areaColour('1565C0', Brightness.light),
       );
+    });
+
+    testWidgets('one emoji is the symbol, anything else is refused', (
+      tester,
+    ) async {
+      await show(tester, AreaLookScreen(places: places, placeId: post.id));
+      final field = find.byKey(const ValueKey('own-emoji'));
+      const refused = 'Only a single emoji can be the symbol.';
+      await tester.enterText(field, '🚀');
+      await tester.pumpAndSettle();
+      expect(places.topicById(post.id)?.icon, '🚀');
+      expect(find.text(refused), findsNothing);
+      // Two are refused, and the one before stays.
+      await tester.enterText(field, '🚀🐸');
+      await tester.pumpAndSettle();
+      expect(find.text(refused), findsOneWidget);
+      expect(places.topicById(post.id)?.icon, '🚀');
+      // Emptied, it is taken away.
+      await tester.enterText(field, '');
+      await tester.pumpAndSettle();
+      expect(find.text(refused), findsNothing);
+      expect(places.topicById(post.id)?.icon, isNull);
+      // A symbol picked below empties the field.
+      await tester.enterText(field, '❤');
+      await tester.pumpAndSettle();
+      expect(places.topicById(post.id)?.icon, '❤\u{FE0F}');
+      await tester.scrollUntilVisible(
+        find.byIcon(Icons.mail),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(find.byIcon(Icons.mail));
+      await tester.pumpAndSettle();
+      expect(places.topicById(post.id)?.icon, 'mail');
+      await tester.scrollUntilVisible(
+        field,
+        -200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(tester.widget<TextField>(field).controller?.text, isEmpty);
+    });
+
+    testWidgets('an emoji shows in File into, the page starts with it', (
+      tester,
+    ) async {
+      places.setIcon(home.id, '🏡');
+      await show(tester, FileIntoScreen(places: places));
+      expect(find.text('🏡'), findsOneWidget);
+      await show(tester, AreaLookScreen(places: places, placeId: home.id));
+      final field = find.byKey(const ValueKey('own-emoji'));
+      expect(tester.widget<TextField>(field).controller?.text, '🏡');
     });
   });
 }

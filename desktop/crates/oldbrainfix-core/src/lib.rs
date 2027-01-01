@@ -18,6 +18,7 @@ pub mod ai_task;
 pub mod ai_tools;
 pub mod alarms;
 pub mod app_link;
+mod area_emoji;
 pub mod ask;
 pub mod ask_judged;
 pub mod ask_thread;
@@ -131,6 +132,7 @@ pub(crate) fn base32_symbol(alphabet: &[u8; 32], value: u64) -> char {
 pub use alarms::{
     Alarms, MissedSummary, OpenOccurrence, PlannedAlarm, PlannedHeadsUp, QuietDays, QuietStretch,
 };
+pub use area_emoji::area_emoji;
 pub use backlinks::Backlinks;
 pub use boxes::Boxes;
 pub use cards::{CardOpened, CardTaken};

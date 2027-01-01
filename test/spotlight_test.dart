@@ -118,6 +118,8 @@ const _new133 = {
   'ask': ['ask-side-by-side'],
   // Large symbols over small text (obf-1422).
   'settings': ['settings-pictograms'],
+  // One emoji as the icon of an Area or a Topic (obf-1426).
+  'area-look': ['own-emoji'],
 };
 
 /// The tips [before070] names whose element left its screen since, so

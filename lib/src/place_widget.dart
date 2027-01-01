@@ -411,5 +411,7 @@ String? placeGlyph(String? key) => switch (key) {
   'heartbroken' => '💔',
   'award' => '🏅',
   'pushpin' => '📌',
-  _ => null,
+  // An emoji of the person's own (obf-1426).
+  final own? => areaEmoji(own),
+  null => null,
 };

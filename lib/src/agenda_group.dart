@@ -213,11 +213,9 @@ class AgendaGroup extends StatelessWidget {
             ),
             for (final mark in marks)
               Padding(padding: const EdgeInsets.only(left: 8), child: mark),
-            if (areaIconData(area?.icon) case final icon?)
-              Padding(
-                padding: const EdgeInsets.only(left: 8),
-                child: Icon(icon, size: sizes.areaIcon, color: colour),
-              ),
+            if (placeIcon(area?.icon, size: sizes.areaIcon, color: colour)
+                case final icon?)
+              Padding(padding: const EdgeInsets.only(left: 8), child: icon),
             if (onMenu != null)
               // The same menu as the long press, at the button.
               Builder(

@@ -141,7 +141,11 @@ There are three kinds, and an action takes the first that fits.
   heading (obf-1424), each told apart from the others of its theme at a
   small size and named for what it shows, for a screen reader and on a
   long press or hover. A new one is shown to a reader who does not know
-  the app first; one they cannot name does not join.
+  the app first; one they cannot name does not join. Above them one
+  emoji of the person's own can be typed (obf-1426): it keeps its own
+  colours, stands in the square an icon takes, and is drawn by the same
+  function everywhere (phone `placeIcon`, desktop `place_icon` and
+  `paint_symbol`), on the desktop from the bundled colour font.
 - Its kinds are a Note's card (`NoteCard`, padding 16, on the desktop
   14; the card text is 16), a Settings section's card with its title on top
   (obf-1085, phone `SettingsSection`), and the one card of a Checklist,

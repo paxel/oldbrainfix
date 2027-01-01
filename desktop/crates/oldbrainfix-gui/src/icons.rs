@@ -5,6 +5,14 @@
 use egui::{Align2, Color32, FontFamily, FontId, Painter, Rect, Ui};
 
 static MATERIAL_ICONS: &[u8] = include_bytes!("../assets/MaterialIcons-Regular.otf");
+
+/// Noto's colour emoji as outlines (COLRv1, Unicode 18), for the symbol of
+/// an Area or a Topic only: a Note's text keeps egui's one-coloured ones.
+static NOTO_COLOUR_EMOJI: &[u8] = include_bytes!("../assets/NotoColorEmoji-COLRv1.ttf");
+const EMOJI: &str = "noto-colour-emoji";
+const EMOJI_FAMILY: &str = "colour-emoji";
+/// The font family of the field an emoji is typed in.
+pub const EMOJI_FIELD: &str = "colour-emoji-field";
 /// Arrows, triangles, ballot boxes and other symbols egui's own fonts
 /// lack (#254).
 static NOTO_SYMBOLS_2: &[u8] = include_bytes!("../assets/NotoSansSymbols2-Regular.ttf");
@@ -474,6 +482,51 @@ pub const LATER: char = '\u{e5cc}';
 /// as the phone's.
 pub const TURN_ROUND: char = '\u{f40b}';
 
+/// The symbol of an Area or a Topic as it is drawn: one of the core's
+/// icons, or an emoji of the person's own in its own colours (obf-1426).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Symbol {
+    Icon(char),
+    Emoji(String),
+}
+
+/// The symbol stored as `icon`, as the phone's `placeIcon`; `None` for
+/// none, or for one this version does not know.
+pub fn place_icon(icon: Option<&str>) -> Option<Symbol> {
+    match area_icon(icon) {
+        Some(glyph) => Some(Symbol::Icon(glyph)),
+        None => oldbrainfix_core::area_emoji(icon?).map(Symbol::Emoji),
+    }
+}
+
+/// Paints `symbol` centred in `rect`, an icon in `color`; no emoji before
+/// the fonts are bound (the very first pass).
+pub fn paint_symbol(painter: &Painter, rect: Rect, symbol: &Symbol, color: Color32) {
+    let emoji = match symbol {
+        Symbol::Icon(glyph) => return paint(painter, rect, *glyph, color),
+        Symbol::Emoji(emoji) => emoji,
+    };
+    let family = FontFamily::Name(EMOJI_FAMILY.into());
+    if !painter.ctx().fonts(|f| f.families().contains(&family)) {
+        return;
+    }
+    let lay = |size: f32| {
+        let font = FontId::new(size, family.clone());
+        painter.layout_no_wrap(emoji.clone(), font, color)
+    };
+    // As wide as the square: an emoji is wider than its size says.
+    let first = lay(rect.height());
+    let wide = first.size().max_elem().max(1.0);
+    let galley = lay(rect.height() * rect.height() / wide);
+    painter.galley(rect.center() - galley.size() / 2.0, galley, color);
+}
+
+/// Takes a square of `size` in `ui` and paints `symbol` in it.
+pub fn show_symbol(ui: &mut Ui, symbol: &Symbol, size: f32, color: Color32) {
+    let (rect, _) = ui.allocate_exact_size(egui::vec2(size, size), egui::Sense::hover());
+    paint_symbol(ui.painter(), rect, symbol, color);
+}
+
 /// How the phone draws each of the core's Area and Topic icons: the
 /// codepoints of the Material icons named, as Flutter's `icons.dart`
 /// has them (obf-1156).
@@ -721,6 +774,23 @@ pub fn fonts() -> egui::FontDefinitions {
         FontFamily::Name(FAMILY.into()),
         vec!["material-icons".into()],
     );
+    fonts.font_data.insert(
+        EMOJI.into(),
+        std::sync::Arc::new(egui::FontData::from_static(NOTO_COLOUR_EMOJI)),
+    );
+    fonts
+        .families
+        .insert(FontFamily::Name(EMOJI_FAMILY.into()), vec![EMOJI.into()]);
+    // The field it is typed in: letters as everywhere, emoji in colour.
+    let mut typed = fonts
+        .families
+        .get(&FontFamily::Proportional)
+        .cloned()
+        .unwrap_or_default();
+    typed.insert(typed.len().min(1), EMOJI.into());
+    fonts
+        .families
+        .insert(FontFamily::Name(EMOJI_FIELD.into()), typed);
     fonts
 }
 

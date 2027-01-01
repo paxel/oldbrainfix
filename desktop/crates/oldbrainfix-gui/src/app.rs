@@ -5311,6 +5311,7 @@ impl App {
             None => None,
             Some(Dialog::Import) => Some(spotlight::IMPORTS),
             Some(Dialog::AxtOpened(opened)) if opened.asks() => Some(spotlight::AXT),
+            Some(Dialog::Rename { look: Some(_), .. }) => Some(spotlight::AREA_LOOK),
             Some(_) => return None,
         };
         if !self.spotlights.on()
@@ -13033,10 +13034,12 @@ impl App {
                     PlaceLook::Area(AreaLook {
                         colour: area.colour.clone(),
                         icon: area.icon.clone(),
+                        own: own_emoji(area.icon.as_deref()),
                     })
                 });
                 let topic = self.view.topic(&id).map(|topic| PlaceLook::Topic {
                     icon: topic.icon.clone(),
+                    own: own_emoji(topic.icon.as_deref()),
                     colour: self
                         .view
                         .area(&topic.area_id)
@@ -20856,7 +20859,8 @@ impl App {
                 for (selection, icon, label) in rows {
                     let on = self.selection == selection;
                     let shown = (0.0, RowName::Plain);
-                    let resp = row(ui, tones, on, shown, Some((icon, text)), label, false);
+                    let icon = Some((icons::Symbol::Icon(icon), text));
+                    let resp = row(ui, tones, on, shown, icon, label, false);
                     if resp.clicked() {
                         actions.push(Action::Select(selection));
                     }
@@ -20876,7 +20880,7 @@ impl App {
                 for (area, topics) in &self.view.areas {
                     let colour =
                         area_colour(area.colour.as_deref(), ui.visuals().dark_mode).unwrap_or(text);
-                    let icon = icons::area_icon(area.icon.as_deref()).map(|i| (i, colour));
+                    let icon = icons::place_icon(area.icon.as_deref()).map(|i| (i, colour));
                     let on = self.selection == Selection::Place(area.id.clone());
                     let name = area_name(&t, area);
                     // Being deleted beside the window (obf-1093): how far
@@ -20908,8 +20912,16 @@ impl App {
                     }
                     // Dragged by its row into the person's own order
                     // (#280); a card dropped on it files.
-                    let resp = row(ui, tones, on, (0.0, RowName::Area), icon, &name, true)
-                        .interact(Sense::click_and_drag());
+                    let resp = row(
+                        ui,
+                        tones,
+                        on,
+                        (0.0, RowName::Area),
+                        icon.clone(),
+                        &name,
+                        true,
+                    )
+                    .interact(Sense::click_and_drag());
                     // A shield before its chevron while it is Hidden from
                     // AI (#267).
                     if self.view.hidden_areas.contains(&area.id) {
@@ -21073,7 +21085,7 @@ impl App {
                         }
                         // Its icon in the Area's colour, where it has one
                         // (obf-1156).
-                        let icon = icons::area_icon(topic.icon.as_deref()).map(|i| (i, colour));
+                        let icon = icons::place_icon(topic.icon.as_deref()).map(|i| (i, colour));
                         let shown = (under, RowName::Topic);
                         let resp = row(ui, tones, on, shown, icon, &topic_name(&t, topic), true);
                         place_row(&resp, &topic.id, actions);
@@ -21123,7 +21135,7 @@ impl App {
                 ui.add_space(12.0);
                 // Grooming left for the Dashboard (obf-1278).
                 let on = self.selection == Selection::Trash;
-                let trash = Some((icons::OPEN_TRASH, text));
+                let trash = Some((icons::Symbol::Icon(icons::OPEN_TRASH), text));
                 if row(
                     ui,
                     tones,
@@ -24463,7 +24475,7 @@ impl App {
                 heading(ui, t.favourites_areas());
                 for area in areas {
                     let colour = area_colour(area.colour.as_deref(), dark).unwrap_or(text);
-                    let icon = icons::area_icon(area.icon.as_deref()).map(|i| (i, colour));
+                    let icon = icons::place_icon(area.icon.as_deref()).map(|i| (i, colour));
                     let name = area_name(&t, area);
                     let shown = (0.0, RowName::Area);
                     rows.push((row(ui, tones, false, shown, icon, &name, false), &area.id));
@@ -24476,7 +24488,7 @@ impl App {
                     let colour = area
                         .and_then(|a| area_colour(a.colour.as_deref(), dark))
                         .unwrap_or(text);
-                    let icon = icons::area_icon(topic.icon.as_deref()).map(|i| (i, colour));
+                    let icon = icons::place_icon(topic.icon.as_deref()).map(|i| (i, colour));
                     let name = match area {
                         Some(area) => {
                             format!("{} / {}", area_name(&t, area), topic_name(&t, topic))
@@ -24550,7 +24562,7 @@ impl App {
             heading(ui, t.area_topics_heading());
             for topic in topics {
                 // Its icon in the Area's colour, where it has one.
-                let icon = icons::area_icon(topic.icon.as_deref()).map(|i| (i, colour));
+                let icon = icons::place_icon(topic.icon.as_deref()).map(|i| (i, colour));
                 let shown = (0.0, RowName::Plain);
                 let name = topic_name(&t, topic);
                 if row(ui, tones, false, shown, icon, &name, false).clicked() {
@@ -29252,7 +29264,7 @@ impl App {
                     id: id.clone(),
                     name,
                     under,
-                    icon: icons::area_icon(icon).map(|i| (i, colour)),
+                    icon: icons::place_icon(icon).map(|i| (i, colour)),
                     ticked: self.grooming.ticked(id),
                 })
             })
@@ -29301,7 +29313,7 @@ impl App {
         // Its Area's icon in the Area's colour, as a card shows it.
         let icon = area.and_then(|area| {
             let colour = area_colour(area.colour.as_deref(), dark).unwrap_or(weak);
-            Some((icons::area_icon(area.icon.as_deref())?, colour))
+            Some((icons::place_icon(area.icon.as_deref())?, colour))
         });
         NoteShown {
             id: note.id.clone(),
@@ -30632,6 +30644,8 @@ struct PlaceMenu {
 struct AreaLook {
     colour: Option<String>,
     icon: Option<String>,
+    /// What stands in the field for an emoji (obf-1426).
+    own: String,
 }
 
 /// What the dialog of a place picks besides its name.
@@ -30643,7 +30657,17 @@ enum PlaceLook {
     Topic {
         icon: Option<String>,
         colour: Option<String>,
+        /// As [`AreaLook::own`].
+        own: String,
     },
+}
+
+/// What the field for an emoji starts with: the symbol, where it is one.
+fn own_emoji(icon: Option<&str>) -> String {
+    match icons::place_icon(icon) {
+        Some(icons::Symbol::Emoji(emoji)) => emoji,
+        _ => String::new(),
+    }
 }
 
 /// What may be done to the Note shown (#145), by its id.
@@ -33066,22 +33090,24 @@ fn area_look_form(
     }
     ui.add_space(8.0);
     let mut choices = |ui: &mut Ui| {
-        let (icon, painted) = match look {
+        let (icon, own, painted) = match look {
             PlaceLook::Area(look) => {
                 area_colours(ui, t, &mut look.colour);
-                (&mut look.icon, text)
+                (&mut look.icon, &mut look.own, text)
             }
             // A Topic shows in its Area's colour: it has none of its own.
-            PlaceLook::Topic { icon, colour } => {
+            PlaceLook::Topic { icon, colour, own } => {
                 let shown = area_colour(colour.as_deref(), dark).unwrap_or(text);
-                (icon, shown)
+                (icon, own, shown)
             }
         };
         ui.label(RichText::new(t.icon_heading()).strong());
         let none = egui::Button::selectable(icon.is_none(), RichText::new(t.no_icon()).color(text));
         if crate::alt_keys::add(ui, none, icons::HIDE_SOURCE, t.no_icon(), text).clicked() {
             *icon = None;
+            own.clear();
         }
+        emoji_field(ui, t, icon, own);
         // The core's by theme, each under its name (obf-1424).
         for (theme, group) in AREA_ICON_GROUPS {
             ui.add_space(6.0);
@@ -33100,6 +33126,7 @@ fn area_look_form(
                     .clicked()
                     {
                         *icon = Some(key.to_string());
+                        own.clear();
                     }
                 }
             });
@@ -33115,6 +33142,44 @@ fn area_look_form(
             actions.push(Action::SaveName);
         }
     });
+}
+
+/// The field for one emoji as the symbol (obf-1426), as the phone's: one
+/// emoji is taken as it is typed or pasted, an emptied field takes it
+/// away again, and anything else is refused under the field.
+fn emoji_field(ui: &mut Ui, t: &L10n, icon: &mut Option<String>, own: &mut String) {
+    let text = ui.visuals().text_color();
+    let before = own.clone();
+    ui.add_space(6.0);
+    let label = ui.label(RichText::new(t.own_emoji()).color(text));
+    let mut font = egui::TextStyle::Body.resolve(ui.style());
+    font.family = egui::FontFamily::Name(icons::EMOJI_FIELD.into());
+    let field = ui
+        .add(
+            theme::field(ui, own)
+                .id(Id::unique("own-emoji"))
+                .font(font)
+                .hint_text(t.own_emoji_hint())
+                .text_color(text)
+                .desired_width(f32::INFINITY),
+        )
+        .labelled_by(label.id);
+    spotlight::anchor(ui, "own-emoji", field.rect);
+    text_menu::show(ui, t, &field, own);
+    let emoji = oldbrainfix_core::area_emoji(own);
+    let blank = own.trim().is_empty();
+    if emoji.is_none() && !blank {
+        let error = ui.visuals().error_fg_color;
+        ui.label(RichText::new(t.own_emoji_refused()).small().color(error));
+    }
+    if *own == before {
+        return;
+    }
+    if emoji.is_some() {
+        *icon = emoji;
+    } else if blank && !own_emoji(icon.as_deref()).is_empty() {
+        *icon = None;
+    }
 }
 
 /// The heading over the symbols of `theme`, one of [`AREA_ICON_GROUPS`].
@@ -34253,9 +34318,9 @@ fn agenda_row(
                 if let Some(icon) = row
                     .area
                     .as_ref()
-                    .and_then(|a| icons::area_icon(a.icon.as_deref()))
+                    .and_then(|a| icons::place_icon(a.icon.as_deref()))
                 {
-                    icons::show(ui, icon, 20.0, colour.unwrap_or(weak));
+                    icons::show_symbol(ui, &icon, 20.0, colour.unwrap_or(weak));
                 }
                 if routine.is_reminder() {
                     icons::show(ui, icons::REMINDER, 18.0, weak);
@@ -34403,8 +34468,8 @@ fn list_heading(
             actions.push(Action::SelectNote(note_id.to_string()));
         }
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            if let Some(icon) = area.and_then(|a| icons::area_icon(a.icon.as_deref())) {
-                icons::show(ui, icon, 20.0, colour.unwrap_or(weak));
+            if let Some(icon) = area.and_then(|a| icons::place_icon(a.icon.as_deref())) {
+                icons::show_symbol(ui, &icon, 20.0, colour.unwrap_or(weak));
             }
         });
     });
@@ -34849,7 +34914,7 @@ fn row(
     tones: Tones,
     on: bool,
     (indent, name): (f32, RowName),
-    icon: Option<(char, Color32)>,
+    icon: Option<(icons::Symbol, Color32)>,
     label: &str,
     droppable: bool,
 ) -> egui::Response {
@@ -34884,12 +34949,12 @@ fn row(
             ui.painter().rect_filled(rect, 8.0, fill);
         }
         let mut x = rect.left() + 8.0 + indent;
-        if let Some((glyph, colour)) = icon {
+        if let Some((symbol, colour)) = icon {
             let icon_rect = egui::Rect::from_center_size(
                 egui::pos2(x + 9.0, rect.center().y),
                 egui::vec2(18.0, 18.0),
             );
-            icons::paint(ui.painter(), icon_rect, glyph, colour);
+            icons::paint_symbol(ui.painter(), icon_rect, &symbol, colour);
             x += ROW_ICON_ROOM;
         } else if name == RowName::Topic {
             x += ROW_ICON_ROOM;
@@ -39363,9 +39428,9 @@ fn note_card(
                                 if let Some(icon) = placed
                                     .area
                                     .as_ref()
-                                    .and_then(|a| icons::area_icon(a.icon.as_deref()))
+                                    .and_then(|a| icons::place_icon(a.icon.as_deref()))
                                 {
-                                    icons::show(ui, icon, 16.0, colour.unwrap_or(weak));
+                                    icons::show_symbol(ui, &icon, 16.0, colour.unwrap_or(weak));
                                 }
                                 ui.label(RichText::new(place).color(text));
                             }

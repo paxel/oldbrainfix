@@ -291,10 +291,7 @@ class _RoutineCard extends StatelessWidget {
                   ),
                 },
                 isThreeLine: paused != null || mark != null,
-                trailing: switch (areaIconData(area?.icon)) {
-                  final icon? => Icon(icon, size: 20, color: colour),
-                  null => null,
-                },
+                trailing: placeIcon(area?.icon, size: 20, color: colour),
                 onTap: onTap,
               ),
             ),

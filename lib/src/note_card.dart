@@ -712,8 +712,13 @@ class NoteCard extends StatelessWidget {
           const SizedBox(height: 4),
           Row(
             children: [
-              if (areaIconData(area?.icon) case final icon?) ...[
-                Icon(icon, size: 16, color: colour ?? scheme.onSurfaceVariant),
+              if (placeIcon(
+                    area?.icon,
+                    size: 16,
+                    color: colour ?? scheme.onSurfaceVariant,
+                  )
+                  case final icon?) ...[
+                icon,
                 const SizedBox(width: 4),
               ],
               Flexible(child: Text(place, style: text.labelMedium)),

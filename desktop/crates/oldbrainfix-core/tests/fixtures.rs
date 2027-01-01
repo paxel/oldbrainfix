@@ -946,6 +946,18 @@ fn the_icon_keys_are_the_dart_cores_in_its_groups() -> TestResult {
 }
 
 #[test]
+fn an_emoji_is_read_as_the_dart_core_reads_it() -> TestResult {
+    let fixture = read_json(&fixtures().join("area_emoji.json"))?;
+    let texts = fixture.as_object().ok_or("texts")?;
+    assert!(texts.len() > 30);
+    for (text, theirs) in texts {
+        let ours = oldbrainfix_core::area_emoji(text);
+        assert_eq!(ours.as_deref(), theirs.as_str(), "{text:?}");
+    }
+    Ok(())
+}
+
+#[test]
 fn the_question_marks_lie_where_the_dart_core_puts_them() -> TestResult {
     let fixture = read_json(&fixtures().join("question_marks.json"))?;
     let shapes = fixture["shapes"].as_array().ok_or("shapes")?;

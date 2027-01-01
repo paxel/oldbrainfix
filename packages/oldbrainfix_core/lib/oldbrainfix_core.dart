@@ -81,6 +81,7 @@ export 'src/password_exports.dart';
 export 'src/pending.dart';
 export 'src/person_settings.dart';
 export 'src/photos.dart';
+export 'src/area_emoji.dart';
 export 'src/places.dart';
 export 'src/profiles.dart';
 export 'src/question_marks.dart';

@@ -203,9 +203,9 @@ pub fn frog_row(
                 if let Some(icon) = shown
                     .area
                     .as_ref()
-                    .and_then(|a| icons::area_icon(a.icon.as_deref()))
+                    .and_then(|a| icons::place_icon(a.icon.as_deref()))
                 {
-                    icons::show(ui, icon, 20.0, colour.unwrap_or(weak));
+                    icons::show_symbol(ui, &icon, 20.0, colour.unwrap_or(weak));
                 }
             });
         });

@@ -229,8 +229,8 @@ fn card(
                 }
             });
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                if let Some(icon) = area.and_then(|a| icons::area_icon(a.icon.as_deref())) {
-                    icons::show(ui, icon, 20.0, colour.unwrap_or(weak));
+                if let Some(icon) = area.and_then(|a| icons::place_icon(a.icon.as_deref())) {
+                    icons::show_symbol(ui, &icon, 20.0, colour.unwrap_or(weak));
                 }
             });
         });

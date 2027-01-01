@@ -99,6 +99,8 @@ pub const AXT: &str = "axt";
 pub const SYNC: &str = "sync";
 /// The page Running (obf-1078), as the phone's page.
 pub const RUNNING: &str = "running";
+/// The dialog of an Area's or a Topic's name, colour and icon.
+pub const AREA_LOOK: &str = "area-look";
 
 /// Every screen's tips, in the order each tour shows them. A ticket that
 /// adds something to a screen adds its tip to that screen's list here
@@ -715,6 +717,17 @@ pub const MANIFEST: &[Screen] = &[
                 id: "running-pause",
                 anchor: "running-pause",
                 text: L10n::spot_running_pause,
+            },
+        ],
+    },
+    Screen {
+        id: AREA_LOOK,
+        tips: &[
+            // tip for obf-1426: one emoji typed or pasted is the icon of the Area or Topic.
+            Tip {
+                id: "own-emoji",
+                anchor: "own-emoji",
+                text: L10n::spot_own_emoji,
             },
         ],
     },

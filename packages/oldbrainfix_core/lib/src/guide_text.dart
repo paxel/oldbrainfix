@@ -578,8 +578,6 @@ const guideJson = r'''
       "### The next Unsorted Note comes by itself",
       "A Note opened from Unsorted, or on the phone from \"Waiting to be sorted\", moves on once it is sorted. Sorted means filed, merged, added to a Note, made a Checklist, Shopping List or Tally, or given a Routine, Reminder, Frog or Session. The Note editor, or the Note dialog, then shows the next Unsorted Note. Once none is left, the Agenda shows.",
       "When you sort from the list itself, the list stays; the desktop selects its first card. A Note opened from an Area, the search or the Agenda stays open. A Note moved to the trash does not move on to the next one. On the desktop, Ctrl+Z brings a sorted Note back into Unsorted and shows it there again.",
-      "### Colours and icons of Areas and Topics",
-      "An Area has a colour and an icon. A Topic has an icon only, shown in its Area's colour. On the phone, Colour and icon in an Area's ⋮ and Icon in a Topic's ⋮ pick them; on the desktop, Name, colour and icon… and Name and icon…. About 200 icons stand in groups, such as home, animals, travel and hobbies, beside 36 colours. Hold one on the phone, or point at it on the desktop, to read its name. Each colour is drawn a little darker in the light look, or brighter in the dark one, where it would not stand out enough. A Topic with an icon shows it before its name in the Areas list, File into… and the sidebar.",
       "### Empty the trash",
       "The Trash deletes what is in it for good after 30 days. Empty the trash now does it at once: on the phone in the Trash's bar, on the desktop beside the Trash's search field. It asks once, such as \"Delete 128 Notes and 4 Routines for good? They can't come back.\". Delete for good removes them, with their photos, recordings and files on this Device; Cancel keeps them.",
       "- Notes you may not change in a Shared Area stay in the Trash, and so do Frogs.",
@@ -643,6 +641,33 @@ const guideJson = r'''
       "4. Scroll down to Favourites under Quick."
      ],
      "name": "favourites"
+    },
+    {
+     "box": "give-an-area-or-a-topic-an-icon",
+     "deep": [
+      "An Area has a colour and an icon. A Topic has an icon only, shown in its Area's colour. On the phone, Colour and icon in an Area's ⋮ and Icon in a Topic's ⋮ pick them; on the desktop, Name, colour and icon… and Name and icon….",
+      "About 200 icons stand in groups, such as home, animals, travel and hobbies, beside 36 colours. Hold one on the phone, or point at it on the desktop, to read its name. Each colour is drawn a little darker in the light look, or brighter in the dark one, where it would not stand out enough.",
+      "Your own emoji, above the icons, takes one emoji instead. It keeps its own colours, so the Area's colour does not show in it. Two emoji, or a word, are refused, and the icon stays as it was. Empty the field to take the emoji away.",
+      "A Topic with an icon shows it before its name in the Areas list, File into… and the sidebar.",
+      "### Technical details",
+      "An emoji is stored as text and syncs as a name does. A Device with a version before 1.3.3 shows no icon there and keeps the emoji."
+     ],
+     "lines": [
+      "## Give an Area or a Topic an icon (oldbrainfix://guide/capture-and-sort#give-an-area-or-a-topic-an-icon)",
+      "An icon is the small picture beside the name of an Area or a Topic. Use any emoji, such as 🏡, or pick one of about 200 icons.",
+      "Phone:",
+      "1. Tap Areas on the Dashboard.",
+      "2. Tap the three dots ⋮ beside the Area, then Colour and icon.",
+      "3. For a Topic, tap its ⋮, then Icon.",
+      "4. Type an emoji under Your own emoji, or tap an icon.",
+      "Desktop:",
+      "1. Right-click the Area or the Topic in the sidebar.",
+      "2. For an Area, click Name, colour and icon….",
+      "3. For a Topic, click Name and icon….",
+      "4. Paste an emoji under Your own emoji, or click an icon.",
+      "5. Click Save."
+     ],
+     "name": "own-icon"
     },
     {
      "box": "tidy-up-your-notes",
@@ -5636,8 +5661,6 @@ const guideJson = r'''
       "### Die nächste unsortierte Notiz kommt von selbst",
       "Eine Notiz, die aus „Unsortiert“ geöffnet wurde, am Handy auch aus „Warten aufs Einsortieren“, geht weiter, sobald sie einsortiert ist. Einsortiert heißt: abgelegt, zusammengeführt, zu einer Notiz hinzugefügt, zur Checkliste, Einkaufsliste oder Strichliste gemacht oder mit einer Routine, Erinnerung, einem Frosch oder einer Einheit versehen. Der Notiz-Editor oder der Notiz-Dialog zeigt dann die nächste unsortierte Notiz. Ist keine mehr übrig, erscheint die Agenda.",
       "Sortierst du aus der Liste selbst ein, bleibt die Liste; der Desktop wählt ihre erste Karte aus. Eine Notiz, die aus einem Bereich, der Suche oder der Agenda geöffnet wurde, bleibt offen. Eine Notiz, die in den Papierkorb geht, führt nicht zur nächsten. Am Desktop holt Strg+Z eine einsortierte Notiz nach „Unsortiert“ zurück und zeigt sie dort wieder.",
-      "### Farben und Symbole von Bereichen und Themen",
-      "Ein Bereich hat eine Farbe und ein Symbol. Ein Thema hat nur ein Symbol, in der Farbe seines Bereichs. Auf dem Handy wählen Farbe und Symbol im ⋮ eines Bereichs und Symbol im ⋮ eines Themas sie aus, am Desktop Name, Farbe und Symbol … und Name und Symbol …. Rund 200 Symbole stehen in Gruppen, etwa Zuhause, Tiere, Reisen und Hobbys, dazu 36 Farben. Halte ein Symbol oder eine Farbe auf dem Handy gedrückt oder zeige am Desktop darauf, um den Namen zu lesen. Jede Farbe wird im hellen Aussehen etwas dunkler oder im dunklen etwas heller gezeichnet, wo sie sonst nicht genug hervorträte. Ein Thema mit Symbol zeigt es vor seinem Namen in der Bereichsliste, in Ablegen in … und in der Seitenleiste.",
       "### Den Papierkorb leeren",
       "Der Papierkorb löscht, was in ihm liegt, nach 30 Tagen endgültig. Papierkorb jetzt leeren tut es sofort: am Handy in der Leiste des Papierkorbs, am Desktop neben seinem Suchfeld. Es fragt einmal, etwa „128 Notizen und 4 Routinen endgültig löschen? Sie lassen sich nicht zurückholen.“. Endgültig löschen entfernt sie mit ihren Fotos, Aufnahmen und Dateien auf diesem Gerät; Abbrechen behält sie.",
       "- Notizen eines geteilten Bereichs, die du nicht ändern darfst, bleiben im Papierkorb, ebenso Frösche.",
@@ -5701,6 +5724,33 @@ const guideJson = r'''
       "4. Scrolle hinunter zu Favoriten unter Schnell."
      ],
      "name": "favourites"
+    },
+    {
+     "box": "einem-bereich-oder-thema-ein-symbol-geben",
+     "deep": [
+      "Ein Bereich hat eine Farbe und ein Symbol. Ein Thema hat nur ein Symbol, in der Farbe seines Bereichs. Auf dem Handy wählen Farbe und Symbol im ⋮ eines Bereichs und Symbol im ⋮ eines Themas sie aus, am Desktop Name, Farbe und Symbol … und Name und Symbol ….",
+      "Rund 200 Symbole stehen in Gruppen, etwa Zuhause, Tiere, Reisen und Hobbys, dazu 36 Farben. Halte ein Symbol oder eine Farbe auf dem Handy gedrückt oder zeige am Desktop darauf, um den Namen zu lesen. Jede Farbe wird im hellen Aussehen etwas dunkler oder im dunklen etwas heller gezeichnet, wo sie sonst nicht genug hervorträte.",
+      "Das Feld Eigenes Emoji über den Symbolen nimmt stattdessen ein einzelnes Emoji. Es behält seine eigenen Farben, die Farbe des Bereichs zeigt sich darin also nicht. Zwei Emojis oder ein Wort nimmt das Feld nicht an, und das Symbol bleibt, wie es war. Leere das Feld, um das Emoji wieder zu entfernen.",
+      "Ein Thema mit Symbol zeigt es vor seinem Namen in der Bereichsliste, in Ablegen in … und in der Seitenleiste.",
+      "### Technische Details",
+      "Ein Emoji wird als Text gespeichert und wie ein Name abgeglichen. Ein Gerät mit einer Version vor 1.3.3 zeigt dort kein Symbol und behält das Emoji."
+     ],
+     "lines": [
+      "## Einem Bereich oder Thema ein Symbol geben (oldbrainfix://guide/capture-and-sort#einem-bereich-oder-thema-ein-symbol-geben)",
+      "Das Symbol ist das kleine Bild neben dem Namen eines Bereichs oder Themas. Nimm ein beliebiges Emoji, etwa 🏡, oder wähle eines von rund 200 Symbolen.",
+      "Handy:",
+      "1. Tippe auf der Startseite auf Bereiche.",
+      "2. Tippe beim Bereich auf die drei Punkte ⋮, dann Farbe und Symbol.",
+      "3. Bei einem Thema tippe auf sein ⋮, dann auf Symbol.",
+      "4. Tippe dein Emoji ins Feld Eigenes Emoji oder wähle ein Symbol.",
+      "Desktop:",
+      "1. Öffne mit der rechten Maustaste das Menü eines Bereichs oder Themas.",
+      "2. Klicke bei einem Bereich auf Name, Farbe und Symbol ….",
+      "3. Klicke bei einem Thema auf Name und Symbol ….",
+      "4. Füge dein Emoji ins Feld Eigenes Emoji ein oder wähle ein Symbol.",
+      "5. Klicke auf Speichern."
+     ],
+     "name": "own-icon"
     },
     {
      "box": "deine-notizen-aufraeumen",

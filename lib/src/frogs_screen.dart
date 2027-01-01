@@ -239,10 +239,11 @@ class FrogRow extends StatelessWidget {
                           ],
                         ),
                       ),
-                      if (areaIconData(area?.icon) case final icon?)
+                      if (placeIcon(area?.icon, size: 20, color: colour)
+                          case final icon?)
                         Padding(
                           padding: const EdgeInsets.only(left: 8),
-                          child: Icon(icon, size: 20, color: colour),
+                          child: icon,
                         ),
                     ],
                   ),

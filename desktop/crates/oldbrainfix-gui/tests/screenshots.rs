@@ -1134,6 +1134,34 @@ fn all_guide_frames() -> TestResult {
                 &mut harness,
                 &box_frame("capture-and-sort", "sort-later"),
             )?);
+            // An emoji as the Household's icon (obf-1426), in the dialog of
+            // its name, colour and icon, scrolled to the field.
+            let mut household = None;
+            let mut harness = window_with(texts, language, theme, |store, _| {
+                let places = Places::new(store);
+                let area = places
+                    .areas()?
+                    .into_iter()
+                    .find(|a| a.name == texts.household);
+                if let Some(area) = area {
+                    places.set_icon(&area.id, Some("🏡"))?;
+                    household = Some(area.id);
+                }
+                Ok(())
+            })?;
+            let household = household.ok_or("the Household")?;
+            harness.state_mut().select(Selection::Place(household));
+            harness.run();
+            harness.key_press(egui::Key::F2);
+            harness.run();
+            harness
+                .get_by_label(L10n::new(language).icon_heading())
+                .scroll_to_me();
+            harness.run_steps(50);
+            problems.extend(match_frame(
+                &mut harness,
+                &box_frame("capture-and-sort", "own-icon"),
+            )?);
             // Favourites (obf-1208): the Household, its Repairs and the
             // kitchen tap's Note starred, listed on the Dashboard under
             // its Quick section (obf-1278), scrolled to them.

@@ -1,5 +1,6 @@
 import 'package:meta/meta.dart';
 
+import 'area_emoji.dart';
 import 'device_settings.dart';
 import 'findings.dart';
 import 'hidden_from_ai.dart';
@@ -22,7 +23,8 @@ abstract final class PlaceKeys {
   /// An Area's colour as `RRGGBB` hex.
   static const colour = 'colour';
 
-  /// An Area's or a Topic's icon, one of [areaIcons] (obf-1156). A
+  /// An Area's or a Topic's icon, one of [areaIcons] (obf-1156) or one
+  /// emoji ([areaEmoji], obf-1426). A
   /// Topic has no colour of its own: its icon shows in its Area's.
   static const icon = 'icon';
 
@@ -298,7 +300,8 @@ class Topic {
   /// The Starter Set slug, or null when the user made it.
   final String? starter;
 
-  /// One of [areaIcons], drawn in its Area's colour (obf-1156).
+  /// One of [areaIcons], drawn in its Area's colour (obf-1156), or one
+  /// emoji in its own colours (obf-1426).
   final String? icon;
 
   const Topic({
@@ -465,10 +468,7 @@ class Places {
   /// Sets or clears the icon of the Area [areaId].
   void setIcon(String areaId, String? icon) {
     _requireArea(areaId);
-    if (icon != null && !areaIcons.contains(icon)) {
-      throw ArgumentError.value(icon, 'icon', 'not one of areaIcons');
-    }
-    store.append(areaId, PlaceKeys.icon, icon);
+    store.append(areaId, PlaceKeys.icon, _icon(icon));
   }
 
   /// Sets or clears the icon of the Topic [topicId] (obf-1156), stored as
@@ -478,11 +478,19 @@ class Places {
     if (topicById(topicId) == null) {
       throw ArgumentError.value(topicId, 'topicId', 'not a Topic');
     }
-    if (icon != null && !areaIcons.contains(icon)) {
-      throw ArgumentError.value(icon, 'icon', 'not one of areaIcons');
-    }
-    store.append(topicId, PlaceKeys.icon, icon);
+    store.append(topicId, PlaceKeys.icon, _icon(icon));
   }
+
+  /// [icon] as it is stored: one of [areaIcons] or one emoji
+  /// ([areaEmoji], obf-1426); anything else is refused.
+  static String? _icon(String? icon) => icon == null || areaIcons.contains(icon)
+      ? icon
+      : areaEmoji(icon) ??
+            (throw ArgumentError.value(
+              icon,
+              'icon',
+              'neither one of areaIcons nor one emoji',
+            ));
 
   /// The Area [id], or null when there is none.
   Area? areaById(String id) {

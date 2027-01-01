@@ -470,7 +470,7 @@ pub struct NoteShown {
     pub id: String,
     pub title: String,
     pub under: String,
-    pub icon: Option<(char, Color32)>,
+    pub icon: Option<(icons::Symbol, Color32)>,
 }
 
 /// An empty place (obf-1250) as its row shows it: an Area by its mark
@@ -481,7 +481,7 @@ pub struct PlaceShown {
     pub id: String,
     pub name: String,
     pub under: Option<String>,
-    pub icon: Option<(char, Color32)>,
+    pub icon: Option<(icons::Symbol, Color32)>,
     pub ticked: bool,
 }
 
@@ -706,8 +706,8 @@ fn note_row(ui: &mut Ui, note: &NoteShown, asked: &mut Vec<GroomingAsked>) {
     let text = ui.visuals().text_color();
     let weak = ui.visuals().weak_text_color();
     let line = ui.horizontal(|ui| {
-        match note.icon {
-            Some((icon, colour)) => icons::show(ui, icon, 18.0, colour),
+        match &note.icon {
+            Some((icon, colour)) => icons::show_symbol(ui, icon, 18.0, *colour),
             None => {
                 ui.add_space(18.0);
             }
@@ -749,8 +749,8 @@ fn place_row(ui: &mut Ui, place: &PlaceShown, asked: &mut Vec<GroomingAsked>) {
         }
         // Only the name opens it, never the box beside it.
         let line = ui.horizontal(|ui| {
-            match place.icon {
-                Some((icon, colour)) => icons::show(ui, icon, 18.0, colour),
+            match &place.icon {
+                Some((icon, colour)) => icons::show_symbol(ui, icon, 18.0, *colour),
                 None => {
                     ui.add_space(18.0);
                 }

@@ -513,12 +513,7 @@ class _SidebarState extends State<Sidebar> with ReloadsOnLogChange {
             ShownPlace.area(area.id),
             shown,
             indent: 8,
-            icon: Icon(
-              areaIconData(area.icon) ?? Icons.folder,
-              color:
-                  areaColour(area.colour, Theme.of(context).brightness) ??
-                  Theme.of(context).colorScheme.outline,
-            ),
+            icon: areaMark(area),
             label: areaName(t, area),
             trailing: _closed.contains(area.id)
                 ? Icon(

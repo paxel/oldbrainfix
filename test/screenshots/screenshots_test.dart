@@ -44,6 +44,7 @@ import 'package:oldbrainfix/src/all_routines_screen.dart';
 import 'package:oldbrainfix/src/appointments.dart';
 import 'package:oldbrainfix/src/alarm_platform.dart';
 import 'package:oldbrainfix/src/app.dart';
+import 'package:oldbrainfix/src/area_look.dart';
 import 'package:oldbrainfix/src/area_offer_screen.dart';
 import 'package:oldbrainfix/src/areas_screen.dart';
 import 'package:oldbrainfix/src/axt_nearby_screens.dart';
@@ -1917,6 +1918,46 @@ void main() {
             );
             await _tap(tester, boxes.at(0));
             await _tap(tester, boxes.at(1));
+          });
+
+          // An emoji as the Household's icon (obf-1426), on the page of
+          // its colour and icon, scrolled to the field and the symbols.
+          boxFrame('capture-and-sort', 'own-icon', (tester) async {
+            final seeded = seed();
+            final places = Places(seeded.store);
+            final household = places.areas().firstWhere(
+              (a) => a.starter == 'household',
+            );
+            places.setIcon(household.id, '🏡');
+            await start(tester, seeded);
+            unawaited(
+              tester
+                  .state<NavigatorState>(find.byType(Navigator).first)
+                  .push(
+                    MaterialPageRoute<void>(
+                      builder: (_) =>
+                          AreaLookScreen(places: places, placeId: household.id),
+                    ),
+                  ),
+            );
+            await tester.pumpAndSettle();
+            final field = find.byKey(const ValueKey('own-emoji'));
+            await tester.scrollUntilVisible(
+              field,
+              200,
+              scrollable: find
+                  .descendant(
+                    of: find.byType(AreaLookScreen),
+                    matching: find.byType(Scrollable),
+                  )
+                  .first,
+            );
+            await Scrollable.ensureVisible(
+              tester.element(field),
+              alignment: 0.2,
+            );
+            await tester.pumpAndSettle();
+            expect(find.byType(AreaLookScreen), findsOneWidget);
           });
 
           // Favourites (obf-1208): the Household and the boiler's Note

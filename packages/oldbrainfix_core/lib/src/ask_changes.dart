@@ -496,16 +496,20 @@ List<Map<String, Object?>> askChangeTools() => [
     'set_area_icon',
     'Sets or clears the icon of an Area.',
     {
-      'icon': _nullable("One of the app's Area icons, or null for none"),
+      'icon': _nullable(
+        "One of the app's Area icons, or one emoji, or null for none",
+      ),
       'id': _id('Area'),
     },
     ['id', 'icon'],
   ),
   _tool(
     'set_topic_icon',
-    "Sets or clears the icon of a Topic, one of the Area icons; it shows in its Area's colour.",
+    "Sets or clears the icon of a Topic, one of the Area icons, shown in its Area's colour, or one emoji.",
     {
-      'icon': _nullable("One of the app's Area icons, or null for none"),
+      'icon': _nullable(
+        "One of the app's Area icons, or one emoji, or null for none",
+      ),
       'id': _id('Topic'),
     },
     ['id', 'icon'],

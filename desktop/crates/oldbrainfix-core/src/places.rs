@@ -6,6 +6,7 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 
 use chrono::{DateTime, Utc};
 
+use crate::area_emoji::area_emoji;
 use crate::findings;
 use crate::notes::{Notes, keys as note_keys};
 use crate::routines::Routines;
@@ -268,6 +269,20 @@ pub fn is_area_icon(key: &str) -> bool {
     AREA_ICON_GROUPS
         .iter()
         .any(|(_, group)| group.contains(&key))
+}
+
+/// `icon` as it is stored: one of [`AREA_ICON_GROUPS`] or one emoji
+/// ([`area_emoji`], obf-1426); anything else is refused.
+fn stored_icon(icon: Option<&str>) -> Result<Option<String>> {
+    match icon {
+        Some(key) if !is_area_icon(key) => match area_emoji(key) {
+            Some(emoji) => Ok(Some(emoji)),
+            None => Err(Error::Invalid(format!(
+                "neither an Area icon nor one emoji: {key}"
+            ))),
+        },
+        kept => Ok(kept.map(str::to_string)),
+    }
 }
 
 /// The start of the id of a help Area ([`crate::HelpNotes`]).
@@ -543,31 +558,25 @@ impl<'a> Places<'a> {
     }
 
     /// Sets or clears the icon of the Area `area_id`, one of
-    /// [`AREA_ICON_GROUPS`].
+    /// [`AREA_ICON_GROUPS`] or one emoji ([`area_emoji`], obf-1426).
     pub fn set_icon(&self, area_id: &str, icon: Option<&str>) -> Result<()> {
         self.require_area(area_id)?;
-        if let Some(icon) = icon
-            && !is_area_icon(icon)
-        {
-            return Err(Error::Invalid(format!("not an Area icon: {icon}")));
-        }
-        self.store.append(area_id, keys::ICON, icon, None).map(drop)
+        let icon = stored_icon(icon)?;
+        self.store
+            .append(area_id, keys::ICON, icon.as_deref(), None)
+            .map(drop)
     }
 
     /// Sets or clears the icon of the Topic `topic_id`, one of
-    /// [`AREA_ICON_GROUPS`] (obf-1156), stored as an Area's: an older app
-    /// keeps it, as it writes only the fields it changes.
+    /// [`AREA_ICON_GROUPS`] (obf-1156) or one emoji, stored as an Area's:
+    /// an older app keeps it, as it writes only the fields it changes.
     pub fn set_topic_icon(&self, topic_id: &str, icon: Option<&str>) -> Result<()> {
         if self.topic_by_id(topic_id)?.is_none() {
             return Err(Error::Invalid(format!("not a Topic: {topic_id}")));
         }
-        if let Some(icon) = icon
-            && !is_area_icon(icon)
-        {
-            return Err(Error::Invalid(format!("not an icon: {icon}")));
-        }
+        let icon = stored_icon(icon)?;
         self.store
-            .append(topic_id, keys::ICON, icon, None)
+            .append(topic_id, keys::ICON, icon.as_deref(), None)
             .map(drop)
     }
 

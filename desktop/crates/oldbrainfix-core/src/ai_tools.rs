@@ -441,14 +441,14 @@ pub fn tools() -> Vec<Value> {
             "set_area_icon",
             "Sets or clears the icon of an Area.",
             false,
-            json!({"icon": {"description": "One of the app's Area icons, or null for none", "type": ["string", "null"]}, "id": id("Area")}),
+            json!({"icon": {"description": "One of the app's Area icons, or one emoji, or null for none", "type": ["string", "null"]}, "id": id("Area")}),
             &["id", "icon"],
         ),
         tool(
             "set_topic_icon",
-            "Sets or clears the icon of a Topic, one of the Area icons; it shows in its Area's colour.",
+            "Sets or clears the icon of a Topic, one of the Area icons, shown in its Area's colour, or one emoji.",
             false,
-            json!({"icon": {"description": "One of the app's Area icons, or null for none", "type": ["string", "null"]}, "id": id("Topic")}),
+            json!({"icon": {"description": "One of the app's Area icons, or one emoji, or null for none", "type": ["string", "null"]}, "id": id("Topic")}),
             &["id", "icon"],
         ),
         tool(

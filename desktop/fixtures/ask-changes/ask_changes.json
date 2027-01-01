@@ -351,7 +351,7 @@
       "inputSchema": {
         "properties": {
           "icon": {
-            "description": "One of the app's Area icons, or null for none",
+            "description": "One of the app's Area icons, or one emoji, or null for none",
             "type": [
               "string",
               "null"
@@ -371,11 +371,11 @@
       "name": "set_area_icon"
     },
     {
-      "description": "Sets or clears the icon of a Topic, one of the Area icons; it shows in its Area's colour.",
+      "description": "Sets or clears the icon of a Topic, one of the Area icons, shown in its Area's colour, or one emoji.",
       "inputSchema": {
         "properties": {
           "icon": {
-            "description": "One of the app's Area icons, or null for none",
+            "description": "One of the app's Area icons, or one emoji, or null for none",
             "type": [
               "string",
               "null"

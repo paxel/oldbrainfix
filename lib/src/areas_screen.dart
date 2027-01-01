@@ -2084,7 +2084,8 @@ class _AreaMark extends StatelessWidget {
     final colour =
         areaColour(area.colour, Theme.of(context).brightness) ??
         Theme.of(context).colorScheme.outline;
-    return Icon(areaIconData(area.icon) ?? Icons.folder, color: colour);
+    return placeIcon(area.icon, color: colour) ??
+        Icon(Icons.folder, color: colour);
   }
 }
 

@@ -21339,6 +21339,46 @@ void _versionsFixture(Directory root) {
 }
 
 /// The marks over a region around the origin, negative cells included.
+/// Texts given as the symbol of an Area (obf-1426): emoji of every kind,
+/// then what is none, or more than one.
+const _emoji = [
+  '\u{1F680}',
+  ' \u{1F680} ',
+  '\u{1F1E9}\u{1F1EA}',
+  '\u{1F468}\u{200D}\u{1F469}\u{200D}\u{1F467}',
+  '\u{1F44D}\u{1F3FD}',
+  '\u{2764}',
+  '\u{2764}\u{FE0F}',
+  '\u{2764}\u{FE0E}',
+  '1\u{FE0F}\u{20E3}',
+  '1\u{20E3}',
+  '#\u{FE0F}\u{20E3}',
+  '\u{1F3F4}\u{E0067}\u{E0062}\u{E0073}\u{E0063}\u{E0074}\u{E007F}',
+  '\u{1F3F4}\u{E0067}\u{E0062}',
+  '\u{1F9D1}\u{1F3FB}\u{200D}\u{2764}\u{FE0F}\u{200D}\u{1F48B}\u{200D}\u{1F9D1}\u{1F3FF}',
+  '\u{263A}',
+  '\u{A9}',
+  '\u{2642}\u{FE0F}',
+  '\u{1FAD6}',
+  '',
+  '  ',
+  'a',
+  '1',
+  '\u{1F680}\u{1F438}',
+  '\u{1F680}a',
+  'a\u{1F680}',
+  '\u{1F1E9}',
+  '\u{1F1E9}\u{1F1EA}\u{1F1EB}\u{1F1F7}',
+  '\u{200D}',
+  '\u{FE0F}',
+  '\u{1F680}\u{200D}',
+  '\u{200D}\u{1F680}',
+  '\u{1F44D}\u{1F3FD}\u{1F3FD}',
+  '1\u{20E3}\u{FE0F}',
+  '12\u{20E3}',
+  'home',
+];
+
 Map<String, Object?> _questionMarks() => {
   'shapes': [
     for (final shape in questionMarkShapes)
@@ -23603,6 +23643,10 @@ Future<void> main(List<String> args) async {
   _write(
     File('${root.path}/area_icons.json'),
     '${_json.convert({'themes': areaIconGroups.keys.toList(), 'groups': areaIconGroups.values.toList()})}\n',
+  );
+  _write(
+    File('${root.path}/area_emoji.json'),
+    '${_json.convert({for (final text in _emoji) text: areaEmoji(text)})}\n',
   );
   _write(
     File('${root.path}/schedules.json'),

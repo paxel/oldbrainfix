@@ -3680,6 +3680,7 @@ dependencies = [
  "eframe",
  "egui",
  "egui_kittest",
+ "epaint",
  "futures-lite",
  "global-hotkey",
  "image",

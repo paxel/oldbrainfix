@@ -176,6 +176,15 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get ownEmoji => 'Your own emoji';
+
+  @override
+  String get ownEmojiHint => 'Type or paste one emoji';
+
+  @override
+  String get ownEmojiRefused => 'Only a single emoji can be the symbol.';
+
+  @override
   String iconName(String icon) {
     String _temp0 = intl.Intl.selectLogic(icon, {
       'home': 'Home',
@@ -10370,6 +10379,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get spotAskReview =>
       'Under its answer, Ask shows what it changed; nothing is kept until you accept it.';
+
+  @override
+  String get spotOwnEmoji =>
+      'Type or paste an emoji here, and it becomes the icon.';
 
   @override
   String get spotSyncNow =>

@@ -181,12 +181,6 @@ class _FileIntoScreenState extends State<FileIntoScreen> {
     final filtering = _query.text.trim().isNotEmpty;
     Widget? marked(String id) =>
         id == widget.current ? Icon(Icons.check, color: scheme.primary) : null;
-    Widget areaMark(Area area) => Icon(
-      areaIconData(area.icon) ?? Icons.folder,
-      color:
-          areaColour(area.colour, Theme.of(context).brightness) ??
-          scheme.outline,
-    );
     // The rows' ink shows on the card, not under it.
     Widget card(List<Widget> rows) => Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
