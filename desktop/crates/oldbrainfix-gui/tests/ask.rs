@@ -14,7 +14,7 @@
 //! (obf-1228). The model badge left of the question field offers the
 //! models the provider lists, each with an x, and "Other model…"; the
 //! model picked or typed is asked from then on and shown in the AI
-//! settings (obf-1249, obf-1346). The Changes badge beside it switches
+//! settings (obf-1249, obf-1346). The choice over the field switches
 //! with one click; off, Ask only reads (obf-1346).
 //! New chat keeps the thread among the earlier chats, Chats lists them,
 //! the one left last first, and opens the one clicked, Start over leaves
@@ -695,36 +695,44 @@ fn offered(body: &Value) -> Vec<String> {
 /// The tools of Ask that change the Notes (obf-1346).
 const CHANGE_TOOLS: [&str; 4] = ["file_note", "add_area", "add_topic", "edit_note"];
 
-/// The Changes badge left of the question field is On at first; one
-/// click switches it, with no list or dialog, kept on this computer
-/// (obf-1346).
+/// Read only and May change Notes stand over the question field, the
+/// active one marked; Ask may change at first; one click picks, kept on
+/// this computer (obf-1346, obf-1419).
 #[test]
-fn the_changes_badge_switches_with_one_click_and_is_kept() -> TestResult {
+fn read_only_and_may_change_are_both_named_and_one_click_picks() -> TestResult {
     let (store, _) = store()?;
     let t = L10n::new("en");
     let mut harness = harness(store, &Fake::default());
     harness.key_press_modifiers(Modifiers::COMMAND, Key::J);
     harness.run();
-    let on = t.setting_badge_label(t.desk_ask_changes(), t.setting_on());
-    let off = t.setting_badge_label(t.desk_ask_changes(), t.setting_off());
-    assert!(labelled(&harness, &on));
+    let active = |harness: &Harness<'_, App>, label: &str| {
+        harness
+            .get_by_role_and_label(Role::Button, label)
+            .accesskit_node()
+            .toggled()
+            == Some(Toggled::True)
+    };
+    let (read, change) = (t.phone_ask_read_only(), t.phone_ask_may_change());
+    assert!(active(&harness, change));
+    assert!(!active(&harness, read));
     assert!(harness.state().store().ask_may_change()?);
-    harness.get_by_role_and_label(Role::Button, &on).click();
-    harness.run();
+    press(&mut harness, read);
     assert!(!harness.state().store().ask_may_change()?);
-    assert!(labelled(&harness, &off));
-    assert!(!labelled(&harness, &on));
+    assert!(active(&harness, read));
+    assert!(!active(&harness, change));
     assert_eq!(harness.state().page(), None);
-    // Shown again, it is still off.
+    // The active one clicked again stays.
+    press(&mut harness, read);
+    assert!(!harness.state().store().ask_may_change()?);
+    // Shown again, it still only reads.
     harness.state_mut().select(Selection::Agenda);
     harness.run();
     harness.key_press_modifiers(Modifiers::COMMAND, Key::J);
     harness.run();
-    assert!(labelled(&harness, &off));
-    harness.get_by_role_and_label(Role::Button, &off).click();
-    harness.run();
+    assert!(active(&harness, read));
+    press(&mut harness, change);
     assert!(harness.state().store().ask_may_change()?);
-    assert!(labelled(&harness, &on));
+    assert!(active(&harness, change));
     Ok(())
 }
 
@@ -2514,10 +2522,9 @@ fn off_the_windows_thread_the_models_arrive_and_the_badges_wait_while_asking() -
     );
     assert!(!labelled(&harness, "qwen3:4b"));
     assert!(model_badge(&harness).accesskit_node().is_disabled());
-    let changes = t.setting_badge_label(t.desk_ask_changes(), t.setting_on());
     assert!(
         harness
-            .get_by_role_and_label(Role::Button, &changes)
+            .get_by_role_and_label(Role::Button, t.phone_ask_read_only())
             .accesskit_node()
             .is_disabled()
     );

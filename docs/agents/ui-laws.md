@@ -91,15 +91,16 @@ There are three kinds, and an action takes the first that fits.
   choice. The phone's Ask page has two over its question field, the
   model and Changes (obf-1346). It is neither a button nor a chip; the buttons beside it in a
   group keep their own kind and shape. Phone: `setting_badges.dart`.
-  Desktop: `setting_badges.rs`. On the desktop's Ask panel two such
-  badges stand left of the question field, in its row (obf-1346,
+  Desktop: `setting_badges.rs`. On the desktop's Ask panel one such
+  badge stands left of the question field, in its row (obf-1346,
   `ask_view.rs`): the model, its value the model asked as short text
   with ▾, whose click opens the models the provider listed and were not
   taken off, the one asked marked, each with its ✕, and last the field
-  "Other model…", taken with Enter; and Changes, On or Off as the
-  switch, which one click switches with no popup, On at first, kept on
-  this computer only (`ask:mayChange`). Both are greyed while a question
-  is asked. While Changes is Off, Ask is told the prompt that only reads
+  "Other model…", taken with Enter. Over the field stand two named choices
+  side by side, "Read only" and "May change Notes", the active one filled
+  (obf-1419), the second at first, kept on this computer only
+  (`ask:mayChange`). All are greyed while a question is asked. With Read
+  only, Ask is told the prompt that only reads
   and offered only the tools that read; a change tool called anyway is
   refused and opens no AI Task.
 
@@ -1911,7 +1912,7 @@ There are three kinds, and an action takes the first that fits.
   it, the model, the API key hidden as typed with an eye button that
   shows it and the line that it stays on this phone, for an
   OpenAI-compatible provider "Let the model think"; whether Ask may
-  change the Notes is a badge of the Ask page (obf-1346). What is typed counts
+  change the Notes is chosen on the Ask page (obf-1346, obf-1419). What is typed counts
   at once and is kept in the phone's secure storage (Keychain, Android
   Keystore), never synced and in no Backup; a storage that did not keep
   it is announced at the top. It is a button of the Dashboard (obf-1276),
@@ -1925,16 +1926,17 @@ There are three kinds, and an action takes the first that fits.
   the next question, which stays in the field. While the provider is not
   set up, the question field says what is missing with the fix as its
   error, Ask cannot be pressed, and "Set up provider" beside it opens
-  the provider's page, read again on the way back (#317). **Two setting
-  badges stand in a row right above the question field** (obf-1346):
-  the model asked with ▾, whose tap opens the badge's dialog with the
+  the provider's page, read again on the way back (#317). **The model's badge and two named choices stand in a row right
+  above the question field** (obf-1346, obf-1419): the model asked with ▾, whose tap opens the badge's dialog with the
   models the provider lists less those taken off (obf-1249, ADR 0081),
   the one asked ticked, a tap picking it, each with an x that takes it
   off this phone's list, and "Other model…" at the end, where a name
-  typed and sent is picked; and Changes, On or Off, one tap switching
-  it without a popup, off at first and kept with the provider, which
-  lets Ask change the Notes (obf-1288). While a question runs neither
-  takes a tap, and the model's ▾ is gone. While Changes is On with an OpenAI-compatible
+  typed and sent is picked; and "Read only" and "May change Notes" side
+  by side, the active one filled, the first at first and kept with the
+  provider: the second lets Ask change the Notes (obf-1288). A switch whose
+  two states mean different things names both, never a bare toggle. While a
+  question runs none takes a tap, and the model's ▾ is gone. While Ask may
+  change Notes with an OpenAI-compatible
   provider, a weak line under the row says that a local model needs a
   context of 8192 tokens. While a
   question runs, a status line under it says "Asking Anthropic…", once
@@ -1942,7 +1944,7 @@ There are three kinds, and an action takes the first that fits.
   puts the question back into the field and ends the question at its
   next round. **Ask's changes stand under the answer that made them** (obf-1418, ADR
   0095), on phone and desktop: how many they are, with Accept, Reject and
-  Inspect, also once Changes is Off again. Inspect opens them there as a
+  Inspect, also once Ask only reads again. Inspect opens them there as a
   patch, removed lines on red with "−", added ones on green with "+",
   never wrapped, scrolling left and right, each change with its own
   Accept and Reject; more than a few lines are cut until "Show all (N

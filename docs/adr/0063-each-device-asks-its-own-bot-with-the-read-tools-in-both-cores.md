@@ -95,3 +95,5 @@ Amended by [obf-1345](https://github.com/paxel/oldbrainfix/issues/681): asked "M
 Both run while the AI Task drafts, so that a Note it captured counts. Every change still waits for the user's review.
 
 Amended by [ADR 0095](0095-asks-changes-are-judged-in-the-chat-one-by-one.md) (obf-1418): the phone's review page is gone. On both devices Ask's changes stand under the answer that made them, accepted or rejected together or one by one.
+
+Amended by [obf-1419](https://github.com/paxel/oldbrainfix/issues/765): the Changes badge is two named choices over the question field, "Read only" and "May change Notes", the active one filled; what each device starts with and where it keeps it stays.

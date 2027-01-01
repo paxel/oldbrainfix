@@ -81,9 +81,6 @@ const askReportSubject = 'Old Brain Fix: an answer of Ask';
 /// The model badge's icon over the question field (obf-1346).
 const askModelIcon = Icons.psychology;
 
-/// The icon of the badge that lets Ask change the Notes (obf-1346).
-const askChangesIcon = Icons.edit;
-
 /// Report answer's mail to the developer (obf-1193): the question, the
 /// answer, the provider, the model and the app's [version], nothing
 /// else. The whole link stays within [limit] characters, as mail apps
@@ -521,10 +518,10 @@ class _AskScreenState extends State<AskScreen> {
 
   /// Switches whether Ask may change the Notes with one tap of its badge
   /// (obf-1346), kept on this phone as the provider is.
-  Future<void> _toggleChanges() async {
+  Future<void> _setChanges(bool on) async {
     final bot = await widget.bot.read();
     if (!mounted) return;
-    final next = bot.allowChanges(!bot.mayChange);
+    final next = bot.allowChanges(on);
     setState(() => _mayChange = next.mayChange);
     _keepBot(next);
   }
@@ -1318,10 +1315,10 @@ class _AskScreenState extends State<AskScreen> {
     );
   }
 
-  /// The row of setting badges over the question field (obf-1346): the
-  /// model asked, whose tap opens the list to pick another, and whether
-  /// Ask may change the Notes, switched with one tap; both still while a
-  /// question is asked. Under them, while changes are on with an
+  /// The row over the question field (obf-1346): the badge of the model
+  /// asked, whose tap opens the list to pick another, and whether Ask only
+  /// reads or may change the Notes, two named choices (obf-1419); all still
+  /// while a question is asked. Under them, while changes are on with an
   /// OpenAI-compatible provider, that a local model needs a larger
   /// context (obf-1288).
   Widget _settings(AppLocalizations t, {required bool asking}) {
@@ -1352,13 +1349,22 @@ class _AskScreenState extends State<AskScreen> {
                 ),
               ),
             ),
-            SettingBadge(
+            // Both states named, the active one filled (obf-1419).
+            SegmentedButton<bool>(
               key: const ValueKey('ask-changes'),
-              setting: t.phoneAskChanges,
-              icon: askChangesIcon,
-              value: changes ? t.settingOn : t.settingOff,
-              valueIcon: switchIcon(changes),
-              onTap: asking ? null : (_) => unawaited(_toggleChanges()),
+              showSelectedIcon: false,
+              style: SegmentedButton.styleFrom(
+                selectedBackgroundColor: theme.colorScheme.primary,
+                selectedForegroundColor: theme.colorScheme.onPrimary,
+              ),
+              segments: [
+                ButtonSegment(value: false, label: Text(t.phoneAskReadOnly)),
+                ButtonSegment(value: true, label: Text(t.phoneAskMayChange)),
+              ],
+              selected: {changes},
+              onSelectionChanged: asking
+                  ? null
+                  : (picked) => unawaited(_setChanges(picked.single)),
             ),
           ],
         ),

@@ -1709,8 +1709,6 @@
   "@deskAskModelNone": {"description": "Value of the model badge left of the Ask panel's question field on the desktop (obf-1346) while no model is entered, as an OpenAI-compatible provider has none at first."},
   "deskAskOtherModel": "Other model…",
   "@deskAskOtherModel": {"description": "Hint and screen reader name of the field at the end of the model badge's list on the desktop's Ask panel (obf-1346), where a model's name is typed and taken with Enter."},
-  "deskAskChanges": "Changes",
-  "@deskAskChanges": {"description": "Name of the badge left of the Ask panel's question field on the desktop (obf-1346) that lets Ask change the Notes; its value is On or Off, and one click switches it. Off, Ask only reads."},
   "deskNearbyCode": "The other app's code",
   "@deskNearbyCode": {"description": "Above the field of the desktop's dialog 'Send to an app nearby' (obf-1033), where the code the other app shows under 'Take from an app nearby' is pasted, as the desktop has no camera."},
   "deskNearbySend": "Send",

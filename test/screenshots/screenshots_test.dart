@@ -38,6 +38,7 @@ import 'package:oldbrainfix/src/category_settings.dart';
 import 'package:oldbrainfix/src/account_note_view.dart' show categoryWords;
 import 'package:oldbrainfix/src/l10n.dart';
 import 'package:oldbrainfix/src/agenda_screen.dart';
+import 'package:oldbrainfix/src/ask_bot.dart';
 import 'package:oldbrainfix/src/ask_screen.dart';
 import 'package:oldbrainfix/src/all_routines_screen.dart';
 import 'package:oldbrainfix/src/appointments.dart';
@@ -99,6 +100,7 @@ import '../fake_alarms.dart';
 import '../fake_appointments.dart';
 import '../fake_files.dart';
 import '../fake_ask.dart';
+import '../fake_secrets.dart';
 import '../fake_photos.dart';
 import '../fake_speech.dart';
 import '../fake_voice.dart';
@@ -3393,7 +3395,8 @@ void main() {
                 MaterialPageRoute<void>(
                   builder: (_) => AskScreen(
                     store: store,
-                    bot: fakeBots(),
+                    bot: AskBotStore(FakeSecrets())
+                      ..keep(AskBot(anthropic: fakeClaude).allowChanges(true)),
                     transport: FakeProvider(),
                   ),
                 ),
@@ -3402,7 +3405,7 @@ void main() {
             await tester.pumpAndSettle();
             await _tap(tester, find.byKey(const ValueKey('ask-inspect-0')));
             await tester.ensureVisible(
-              find.byKey(const ValueKey('ask-bubble-0')),
+              find.byKey(const ValueKey('ask-answer-0')),
             );
             await tester.pumpAndSettle();
             expect(find.byKey(const ValueKey('ask-accept-0-0')), findsOne);

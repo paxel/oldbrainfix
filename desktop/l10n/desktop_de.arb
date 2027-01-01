@@ -886,7 +886,6 @@
   "deskAskModelRemove": "{model} aus der Liste entfernen",
   "deskAskModelNone": "Keins",
   "deskAskOtherModel": "Anderes Modell …",
-  "deskAskChanges": "Änderungen",
   "deskNearbyCode": "Der Code der anderen App",
   "deskNearbySend": "Senden",
   "deskSendNotesNearby": "{count, plural, =1{1 Notiz an eine App in der Nähe senden…} other{{count} Notizen an eine App in der Nähe senden…}}",

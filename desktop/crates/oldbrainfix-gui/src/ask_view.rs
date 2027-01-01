@@ -51,7 +51,7 @@ use crate::app::{self, REPORT_MAIL, embossed, name_field};
 use crate::design;
 use crate::icons;
 use crate::l10n::L10n;
-use crate::setting_badges::{BadgeValue, badge, switch_icon};
+use crate::setting_badges::{BadgeValue, badge};
 use crate::text_marks_view::{self, BoxLook};
 use crate::theme::{self, Tones};
 
@@ -275,7 +275,7 @@ pub enum AskAsked {
     OpenNote(String),
     /// Makes the model picked or typed the one asked (obf-1249).
     Model(String),
-    /// Lets the model change the Notes, or only read, the Changes badge
+    /// Lets the model change the Notes, or only read, the choice over the question field
     /// (obf-1346).
     MayChange(bool),
     /// Takes a model off the list the provider offers (obf-1249).
@@ -627,7 +627,8 @@ const MODELS_HEIGHT: f32 = 280.0;
 /// so a long name leaves the question field its room (obf-1346).
 const MODEL_CHARS: usize = 28;
 
-/// The model and Changes badges (obf-1346), the question field, Ask or
+/// The two choices whether the model may change the Notes (obf-1419), the
+/// model's badge (obf-1346), the question field, Ask or
 /// Stop, New chat, Chats and Start over (obf-1232), and
 /// under it what the provider lacks while it cannot be asked (#317). Up
 /// in the empty field fetches the last question (#315).
@@ -665,10 +666,9 @@ fn field_rows(
         }
     }
     ui.horizontal(|ui| {
-        // The badges left of the field, greyed while a question is asked
+        // The badge left of the field, greyed while a question is asked
         // (obf-1346).
         model_badge(ui, (t, tones), panel, provider, asked);
-        changes_badge(ui, (t, tones), asking, may_change, asked);
         let room = buttons_width(ui, t, panel).max(220.0) + ui.spacing().item_spacing.x;
         let width = (ui.available_width() - room).max(160.0);
         // What is typed and its hint at the answers' size, content's
@@ -732,6 +732,8 @@ fn field_rows(
             asked.push(AskAsked::StartOver);
         }
     });
+    ui.add_space(6.0);
+    changes_choice(ui, t, asking, may_change, asked);
 }
 
 /// How wide Chats' list grows before a first question is cut
@@ -903,29 +905,42 @@ fn other_model(ui: &mut Ui, t: &L10n, panel: &mut AskPanel, asked: &mut Vec<AskA
     }
 }
 
-/// The Changes badge left of the question field (obf-1346): On or Off as
-/// the switch, one click switching it, greyed while a question is asked.
-/// Off, the model only reads.
-fn changes_badge(
+/// Whether the model only reads or may change the Notes, over the question
+/// field (obf-1419): both choices named side by side, the active one
+/// filled, greyed while a question is asked.
+fn changes_choice(
     ui: &mut Ui,
-    look: (&L10n, Tones),
+    t: &L10n,
     asking: bool,
     may_change: bool,
     asked: &mut Vec<AskAsked>,
 ) {
-    let t = look.0;
-    let value = if may_change {
-        t.setting_on()
-    } else {
-        t.setting_off()
-    };
-    let value = Some(BadgeValue::Icon(switch_icon(may_change), value));
-    let icon = (icons::ASK_CHANGES, None);
-    let setting = t.desk_ask_changes();
-    let changes = ui.add_enabled_ui(!asking, |ui| badge(ui, look, icon, setting, value, true));
-    if changes.inner.clicked() {
-        asked.push(AskAsked::MayChange(!may_change));
-    }
+    let text = ui.visuals().text_color();
+    ui.add_enabled_ui(!asking, |ui| {
+        ui.horizontal(|ui| {
+            for (change, label) in [
+                (false, t.phone_ask_read_only()),
+                (true, t.phone_ask_may_change()),
+            ] {
+                let active = change == may_change;
+                let choice = match active {
+                    true => theme::primary(ui, !asking, label),
+                    false => crate::alt_keys::button(ui, label, text),
+                };
+                choice.widget_info(|| {
+                    egui::WidgetInfo::selected(
+                        egui::accesskit::Role::Button,
+                        !asking,
+                        active,
+                        label,
+                    )
+                });
+                if choice.clicked() && !active {
+                    asked.push(AskAsked::MayChange(change));
+                }
+            }
+        });
+    });
 }
 
 /// The questions asked, the oldest first (#315), each answered with

@@ -7859,7 +7859,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Changes need a context of 16384 tokens or more. For Ollama, start it with OLLAMA_CONTEXT_LENGTH=16384: its default of 4096 cuts the request, and the model then gets nothing done.';
 
   @override
-  String get phoneAskChanges => 'Changes';
+  String get phoneAskReadOnly => 'Read only';
+
+  @override
+  String get phoneAskMayChange => 'May change Notes';
 
   @override
   String get phoneAskModelOther => 'Other model…';

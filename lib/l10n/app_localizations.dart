@@ -12653,11 +12653,17 @@ abstract class AppLocalizations {
   /// **'Changes need a context of 16384 tokens or more. For Ollama, start it with OLLAMA_CONTEXT_LENGTH=16384: its default of 4096 cuts the request, and the model then gets nothing done.'**
   String get phoneAskBotChangesContext;
 
-  /// Name of the setting badge over the Ask page's question field that lets Ask change the Notes, On or Off with one tap (obf-1346, obf-1288); each change waits for review. A screen reader reads it as 'Changes: On'.
+  /// First of two choices side by side over Ask's question field, the active one filled (obf-1419): Ask only reads the Notes and changes none. Phone and desktop.
   ///
   /// In en, this message translates to:
-  /// **'Changes'**
-  String get phoneAskChanges;
+  /// **'Read only'**
+  String get phoneAskReadOnly;
+
+  /// Second of two choices side by side over Ask's question field, the active one filled (obf-1419): Ask may change the Notes; each change waits under its answer until accepted. Phone and desktop.
+  ///
+  /// In en, this message translates to:
+  /// **'May change Notes'**
+  String get phoneAskMayChange;
 
   /// Label of the field that ends the list the Ask page's model badge opens (obf-1346): a model's name typed there and sent is asked from then on.
   ///

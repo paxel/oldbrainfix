@@ -1016,10 +1016,9 @@
 <h3>Auf dem Handy</h3>
 <p>
   Fragen erledigt sie (siehe <a href="../guide/desktop-app.html#zu-deinen-notizen-fragen">Zu deinen
-  Notizen fragen</a>), solange die Plakette der Änderungen über dem Fragefeld der Seite Fragen Ein
-  zeigt. Ein Tipp schaltet sie ein oder aus. Sie gilt nur für dieses Handy und ist zuerst aus.
-  Ausgeschaltet liest Fragen nur. Mit einem OpenAI-kompatiblen Anbieter sagt eine Zeile unter der
-  Plakette, dass Änderungen einen Kontext von 16384 Token oder mehr brauchen: Starte Ollama mit
+  Notizen fragen</a>), solange über dem Fragefeld der Seite Fragen <strong>Darf Notizen ändern</strong> gefüllt ist. Zuerst
+  ist die andere Auswahl daneben gefüllt, <strong>Nur lesen</strong>: Dann ändert Fragen nichts. Deine
+  Auswahl gilt nur für dieses Handy. Mit einem OpenAI-kompatiblen Anbieter sagt eine Zeile darunter, dass Änderungen einen Kontext von 16384 Token oder mehr brauchen: Starte Ollama mit
   <code>OLLAMA_CONTEXT_LENGTH=16384</code>.
 </p>
 <p>
@@ -1040,7 +1039,7 @@
   darin; eine Zeile unter den Knöpfen nennt dann, was mitgeht.
 </p>
 <p>
-  Änderungen warten, bis du entscheidest, auch wenn du die Plakette ausschaltest oder eine neue
+  Änderungen warten, bis du entscheidest, auch wenn du <strong>Nur lesen</strong> wählst oder eine neue
   Unterhaltung beginnst. Eine Zeile über dem Fragefeld sagt, wenn weiter oben welche warten, und
   <strong>Zeigen</strong> führt dorthin. Die aus einer anderen Unterhaltung stehen am Ende, unter
   <strong>Weitere Änderungen von Fragen, die warten</strong>.

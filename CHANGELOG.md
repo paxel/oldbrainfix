@@ -8,6 +8,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 ### Changed
 
 - Ask shows what it changed right under its answer, on phone and desktop: look at each change, then accept or reject one or all. ([obf-1418](https://github.com/paxel/oldbrainfix/issues/764))
+- Ask now says whether it may change your Notes: pick “Read only” or “May change Notes” above the question field. ([obf-1419](https://github.com/paxel/oldbrainfix/issues/765))
 - The website's guide now explains the app's own words: hold the mouse over one on a computer, or tap it on a phone. ([obf-1415](https://github.com/paxel/oldbrainfix/issues/758))
 - The website's guide is rewritten for people new to the app: it says in plain words what each thing is before the steps. ([obf-1416](https://github.com/paxel/oldbrainfix/issues/759))
 

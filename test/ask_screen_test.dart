@@ -1781,8 +1781,8 @@ void main() {
   });
 
   group('changes by Ask (obf-1288)', () {
-    testWidgets('are off at first; one tap of the Changes badge over the '
-        'question field switches them, kept in the secure storage; the '
+    testWidgets('are off at first; Read only and May change Notes stand over '
+        'the question field, one tap picks, kept in the secure storage; the '
         'provider\'s page has no switch (obf-1346)', (tester) async {
       store.askOn = true;
       final secrets = FakeSecrets();
@@ -1790,15 +1790,15 @@ void main() {
       await showDashboard(tester);
       await tester.tap(key('ask'));
       await tester.pumpAndSettle();
-      Finder changes({required bool on}) => find.descendant(
-        of: key('ask-changes'),
-        matching: find.byIcon(switchIcon(on)),
+      Finder changes({required bool on}) => find.byWidgetPredicate(
+        (w) => w is SegmentedButton<bool> && w.selected.single == on,
       );
       Object? kept() =>
           (jsonDecode(secrets.kept['ask-bot']!) as Map)['mayChange'];
+      expect(find.text('Read only'), findsOneWidget);
       expect(changes(on: false), findsOneWidget);
 
-      await tester.tap(key('ask-changes'));
+      await tester.tap(find.text('May change Notes'));
       await tester.pumpAndSettle();
       expect(changes(on: true), findsOneWidget);
       expect(find.byType(AlertDialog), findsNothing, reason: 'no popup');
@@ -1828,7 +1828,7 @@ void main() {
         find.textContaining('OLLAMA_CONTEXT_LENGTH=16384'),
         findsOneWidget,
       );
-      await tester.tap(key('ask-changes'));
+      await tester.tap(find.text('Read only'));
       await tester.pumpAndSettle();
       expect(changes(on: false), findsOneWidget);
       expect(key('ask-changes-context'), findsNothing);
@@ -2389,15 +2389,12 @@ void main() {
       await tester.tap(key('ask-button'));
       await tester.pump();
       await tester.tap(key('ask-model'), warnIfMissed: false);
-      await tester.tap(key('ask-changes'), warnIfMissed: false);
+      await tester.tap(find.text('May change Notes'), warnIfMissed: false);
       await tester.pump();
       expect(find.byType(AlertDialog), findsNothing);
       expect(
-        find.descendant(
-          of: key('ask-changes'),
-          matching: find.byIcon(switchIcon(false)),
-        ),
-        findsOneWidget,
+        tester.widget<SegmentedButton<bool>>(key('ask-changes')).selected,
+        {false},
       );
       hold.complete();
       await tester.pumpAndSettle();
