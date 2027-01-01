@@ -7,6 +7,8 @@ import 'package:oldbrainfix/src/app_lock.dart';
 import 'package:oldbrainfix/src/area_look.dart';
 import 'package:oldbrainfix/src/file_into_screen.dart';
 import 'package:oldbrainfix/src/look.dart';
+import 'package:oldbrainfix/src/spotlight.dart';
+import 'package:oldbrainfix/src/l10n.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 /// The WCAG relative luminance of an opaque colour, worked out here and
@@ -278,6 +280,34 @@ void main() {
       await show(tester, AreaLookScreen(places: places, placeId: home.id));
       final field = find.byKey(const ValueKey('own-emoji'));
       expect(tester.widget<TextField>(field).controller?.text, '🏡');
+    });
+
+    testWidgets('on a small phone the field shows its tip once', (
+      tester,
+    ) async {
+      tester.view
+        ..physicalSize = const Size(360, 720)
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: appLocalizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          navigatorObservers: [spotlightRoutes],
+          builder: (context, child) => SpotlightScope(
+            store: store,
+            child: child ?? const SizedBox.shrink(),
+          ),
+          home: AreaLookScreen(places: places, placeId: home.id),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final tip = lookupAppLocalizations(const Locale('en')).spotOwnEmoji;
+      expect(find.text(tip), findsOneWidget);
+      expect(
+        tester.getRect(find.byKey(const ValueKey('own-emoji'))).bottom,
+        lessThan(720),
+      );
     });
   });
 }

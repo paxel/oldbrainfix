@@ -900,6 +900,20 @@ fn next_to(harness: &mut Harness<'_, App>, id: &str) -> TestResult {
 }
 
 #[test]
+fn the_dialog_of_an_areas_look_shows_its_tip_on_the_emoji_field() -> TestResult {
+    let store = store()?;
+    let house = Places::new(&store).add_area("Household")?;
+    let mut harness = window(&store, Selection::Place(house.id))?;
+    harness.key_press(egui::Key::F2);
+    for _ in 0..40 {
+        harness.run();
+    }
+    assert_eq!(harness.state().spotlight_showing(), Some("own-emoji"));
+    assert!(harness.state().spotlight_lit().is_some());
+    Ok(())
+}
+
+#[test]
 fn a_tip_follows_its_element_as_the_window_moves_it() -> TestResult {
     let store = store()?;
     let mut harness = window(&store, Selection::Agenda)?;

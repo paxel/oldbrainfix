@@ -2225,7 +2225,7 @@
       "name": "set_topic_icon",
       "args": {
         "id": "topic:00000000000000000000000000000002",
-        "icon": "garden"
+        "icon": "🌱"
       },
       "text": "{\"id\":\"topic:00000000000000000000000000000002\",\"pending\":\"kept once the user accepts it\"}",
       "isError": false
@@ -3233,7 +3233,7 @@
       "field": "icon",
       "made": "2026-01-01T10:04:52.000Z",
       "mark": 233,
-      "value": "garden"
+      "value": "🌱"
     },
     {
       "date": null,

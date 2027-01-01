@@ -11525,7 +11525,7 @@ void _askChangesFixture(Directory root) {
       ('rename_place', {'id': garden.id, 'name': 'Backyard'}),
       ('set_area_colour', {'id': health.id, 'colour': 'green'}),
       ('set_area_icon', {'id': health.id, 'icon': 'health'}),
-      ('set_topic_icon', {'id': garden.id, 'icon': 'garden'}),
+      ('set_topic_icon', {'id': garden.id, 'icon': '🌱'}),
       ('merge_places', {'id': twin, 'into': home.id}),
       (
         'add_routine',
