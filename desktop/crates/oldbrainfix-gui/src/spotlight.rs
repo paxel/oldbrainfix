@@ -229,6 +229,12 @@ pub const MANIFEST: &[Screen] = &[
                 anchor: "note-format-code",
                 text: L10n::spot_desk_note_code_language,
             },
+            // tip for obf-1420: on the phone a button turns a Note with code or a table sideways.
+            Tip {
+                id: "note-turn",
+                anchor: "note-format-code",
+                text: L10n::spot_desk_note_turn,
+            },
             // obf-1034: on the "+" badge whose menu holds it.
             Tip {
                 id: "note-remind",

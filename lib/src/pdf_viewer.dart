@@ -12,6 +12,7 @@ import 'failure_dialog.dart';
 import 'file_platform.dart';
 import 'l10n.dart';
 import 'page_bar.dart';
+import 'page_turn.dart';
 
 /// How many pixels wide the [page], of that size in points, is drawn to
 /// fill a [screen] of that logical size at [ratio] device pixels per
@@ -71,6 +72,7 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
 
   final _pager = PageController();
   final _zoom = TransformationController();
+  final _turn = PageTurn();
 
   /// The pages drawn, by their index, never more than three.
   final _drawn = <int, _Drawn>{};
@@ -202,6 +204,7 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
 
   @override
   void dispose() {
+    _turn.dispose();
     _pager.dispose();
     _zoom.dispose();
     for (final drawn in _drawn.values) {
@@ -351,6 +354,7 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
         context,
         title: aloneFileTitle(context, widget.file),
         actions: [
+          ..._turn.button(context),
           PopupMenuButton<bool>(
             key: const ValueKey('pdf-menu'),
             tooltip: t.more,

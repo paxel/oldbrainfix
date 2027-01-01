@@ -345,6 +345,12 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
+  String get pageTurnSideways => 'Quer drehen';
+
+  @override
+  String get pageTurnUpright => 'Aufrecht drehen';
+
+  @override
   String get findInNote => 'In der Notiz suchen';
 
   @override
@@ -10465,6 +10471,10 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get spotDashboardPlaceWidget =>
       'Ein Widget auf dem Startbildschirm öffnet Bereich, Thema oder Notiz mit einem Tipp.';
+
+  @override
+  String get spotEditorTurn =>
+      'Dreh breite Tabellen, Code oder ein PDF hier quer, egal wie du das Handy hältst.';
 
   @override
   String get spotAskWidget =>

@@ -689,6 +689,18 @@ abstract class AppLocalizations {
   /// **'+{count} more'**
   String findingsMore(int count);
 
+  /// Name of the button in the top bar of a PDF or of a Note with a table or code that lays the page on its side, whatever way the phone is held (obf-1420).
+  ///
+  /// In en, this message translates to:
+  /// **'Turn sideways'**
+  String get pageTurnSideways;
+
+  /// Name of the same button while the page lies on its side; turns it upright again.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn upright'**
+  String get pageTurnUpright;
+
   /// No description provided for @findInNote.
   ///
   /// In en, this message translates to:
@@ -16210,6 +16222,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'A home screen widget opens an Area, Topic or Note with one tap.'**
   String get spotDashboardPlaceWidget;
+
+  /// A Spotlight (obf-1043) on the button of the Note page's top bar that turns the page sideways (obf-1420); a PDF has the same button. At most 15 words.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn a wide table, code or PDF sideways here, however you hold the phone.'**
+  String get spotEditorTurn;
 
   /// A Spotlight (obf-1043) on Ask's model badge: the home-screen widget, and on the iPhone the Capture widget's choice and Control Center control, that opens Ask (obf-1337). At most 15 words.
   ///

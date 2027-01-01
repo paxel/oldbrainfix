@@ -343,6 +343,12 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get pageTurnSideways => 'Turn sideways';
+
+  @override
+  String get pageTurnUpright => 'Turn upright';
+
+  @override
   String get findInNote => 'Find in Note';
 
   @override
@@ -10353,6 +10359,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get spotDashboardPlaceWidget =>
       'A home screen widget opens an Area, Topic or Note with one tap.';
+
+  @override
+  String get spotEditorTurn =>
+      'Turn a wide table, code or PDF sideways here, however you hold the phone.';
 
   @override
   String get spotAskWidget =>

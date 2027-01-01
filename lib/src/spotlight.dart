@@ -93,6 +93,8 @@ final Map<String, List<SpotlightItem>> spotlightManifest = {
     SpotlightItem('editor-account', (t) => t.spotEditorAccount),
     // tip for obf-1287: a Login made of the Note's lines, each field picked or typed.
     SpotlightItem('editor-make-login', (t) => t.spotEditorMakeLogin),
+    // tip for obf-1420: a button turns a Note with a table or code, or a PDF, sideways.
+    SpotlightItem('editor-turn', (t) => t.spotEditorTurn),
     // tip for obf-1247: a bank's CAMT or CSV statement imported into an Account; what is already there is skipped.
     SpotlightItem(
       'editor-import-statement',

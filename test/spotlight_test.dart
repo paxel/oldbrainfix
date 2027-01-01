@@ -110,6 +110,12 @@ const _new131 = {
   'area': ['attachment-menu'],
 };
 
+/// The tips of 1.3.3's new things: never in [before070] either.
+const _new133 = {
+  // Turning a wide Note sideways (obf-1420).
+  'editor': ['editor-turn'],
+};
+
 /// The tips [before070] names whose element left its screen since, so
 /// its screen has them no more: the Profile picture left the Agenda's
 /// bar for the Dashboard (obf-1276), and the capture "+" left the Agenda
@@ -205,6 +211,7 @@ void main() {
         _new121,
         _new130,
         _new131,
+        _new133,
       ]) {
         for (final MapEntry(key: screen, value: ids) in added.entries) {
           for (final id in ids) {

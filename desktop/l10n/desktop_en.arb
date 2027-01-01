@@ -1026,6 +1026,8 @@
   "@spotDashboardFavourites": {"description": "A Spotlight's sentence (obf-1043) on the desktop, beside the Dashboard's Favourites (obf-1278); 'Add to Favourites' as the menus name it."},
   "spotDeskNoteFormatBar": "The Format bar colours, highlights and covers words, draws rings and arrows, and places images.",
   "@spotDeskNoteFormatBar": {"description": "A Spotlight's sentence (obf-1043) on the desktop, beside the format bar above the Note dialog's text in Advanced (colours, highlights, sizes, images, rings and arrows, covered text and the line kind picker: obf-1181 to obf-1184, obf-1189, obf-1190, obf-1214)."},
+  "spotDeskNoteTurn": "On your phone, a button turns a Note with code or a table sideways.",
+  "@spotDeskNoteTurn": {"description": "A Spotlight's sentence (obf-1043) on the Text format badge of the desktop Note dialog while the text is code: that the phone turns such a Note sideways with a button (obf-1420)."},
   "spotDeskAskWidget": "On your phone, a home screen widget opens Ask with one tap.",
   "@spotDeskAskWidget": {"description": "A Spotlight's sentence (obf-1043) on the desktop Ask panel's model box: that the phone has a home screen widget opening Ask (obf-1337)."},
   "spotDeskDashboardPlaceWidget": "On your phone, a home screen widget opens an Area, Topic or Note with one tap.",

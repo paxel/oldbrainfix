@@ -5,6 +5,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 
 ## [1.3.3]
 
+### Added
+
+- On the phone, a button at the top turns a PDF, or a Note with a table or code, sideways, however you hold the phone. ([obf-1420](https://github.com/paxel/oldbrainfix/issues/766))
+
 ### Changed
 
 - Ask shows what it changed right under its answer, on phone and desktop: look at each change, then accept or reject one or all. ([obf-1418](https://github.com/paxel/oldbrainfix/issues/764))

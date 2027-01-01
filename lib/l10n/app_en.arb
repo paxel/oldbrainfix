@@ -191,6 +191,10 @@
       }
     }
   },
+  "pageTurnSideways": "Turn sideways",
+  "@pageTurnSideways": {"description": "Name of the button in the top bar of a PDF or of a Note with a table or code that lays the page on its side, whatever way the phone is held (obf-1420)."},
+  "pageTurnUpright": "Turn upright",
+  "@pageTurnUpright": {"description": "Name of the same button while the page lies on its side; turns it upright again."},
   "findInNote": "Find in Note",
   "findCount": "{at} of {count}",
   "@findCount": {
@@ -5495,6 +5499,8 @@
   "spotDashboardFavourites": "Add to Favourites, in the ⋮ of an Area, Topic or card, lists it here.",
   "@spotDashboardFavourites": {"description": "A Spotlight (obf-1043) on the Dashboard's Favourites (obf-1278), under the Quick section: one sentence of where a star is set; 'Add to Favourites' as the ⋮ menus name it. At most 15 words."},
   "spotDashboardPlaceWidget": "A home screen widget opens an Area, Topic or Note with one tap.",
+  "spotEditorTurn": "Turn a wide table, code or PDF sideways here, however you hold the phone.",
+  "@spotEditorTurn": {"description": "A Spotlight (obf-1043) on the button of the Note page's top bar that turns the page sideways (obf-1420); a PDF has the same button. At most 15 words."},
   "spotAskWidget": "Put the Ask widget on your home screen to ask with one tap.",
   "@spotAskWidget": {"description": "A Spotlight (obf-1043) on Ask's model badge: the home-screen widget, and on the iPhone the Capture widget's choice and Control Center control, that opens Ask (obf-1337). At most 15 words."},
   "@spotDashboardPlaceWidget": {"description": "A Spotlight (obf-1043) on the Dashboard's Favourites (obf-1278): the home-screen widget that opens one Area, Topic or Note (obf-1329), added from the phone's widget list. At most 15 words."},

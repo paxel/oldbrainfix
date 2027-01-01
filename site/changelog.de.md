@@ -4,6 +4,10 @@ Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `
 
 ## [1.3.3]
 
+### Hinzugefügt
+
+- Am Handy dreht ein Knopf oben ein PDF oder eine Notiz mit Tabelle oder Code ins Querformat, egal wie du das Handy hältst. ([obf-1420](https://github.com/paxel/oldbrainfix/issues/766))
+
 ### Geändert
 
 - Änderungen, die „Fragen“ an deinen Notizen vorschlägt, stehen direkt unter der Antwort, am Handy und Computer; du kannst sie einzeln oder zusammen annehmen oder ablehnen. ([obf-1418](https://github.com/paxel/oldbrainfix/issues/764))

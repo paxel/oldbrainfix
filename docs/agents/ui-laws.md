@@ -3163,6 +3163,14 @@ There are three kinds, and an action takes the first that fits.
   wide, 1.3 times with Fat fingers (#224); while the activity icon
   shows, a bar without 24 px to spare counts one button fewer
   (obf-1326).
+- **A page with wide content turns with a button of its bar** (obf-1420):
+  the PDF viewer always has it, a Note's page while a text of the Note, of
+  a Section or read out of a file holds a table or code. "Turn sideways"
+  lays the app on its side whatever way the phone is held, "Turn upright"
+  brings it back; it never goes into ⋮. Once the page goes, the app lies
+  as the phone's setting has it. Other pages have no such button, and
+  neither has a tablet. Phone: `PageTurn` in `page_turn.dart`, owned by
+  the page's state.
 - A destructive action has no special place: last in the order, on the
   bar when there is room; the offer to undo at the top is the guard, or
   for what goes for good its confirm dialog.

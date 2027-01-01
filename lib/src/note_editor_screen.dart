@@ -53,6 +53,7 @@ import 'occurrence_answers.dart';
 import 'ocr_platform.dart';
 import 'pack_screen.dart';
 import 'page_bar.dart';
+import 'page_turn.dart';
 import 'people_cards.dart';
 import 'person_note_view.dart';
 import 'photo_platform.dart';
@@ -760,6 +761,14 @@ typedef _ReadRelations = ({
 });
 
 class _NoteEditorScreenState extends State<NoteEditorScreen> {
+  /// Lays the Note on its side with a button of its bar while it holds
+  /// something wide (obf-1420).
+  final _turn = PageTurn();
+
+  /// Whether a text of the Note, of a Section or read out of a file holds
+  /// a table or code, as [_load] last read them.
+  bool _wide = false;
+
   /// Its tags are highlighted as they are typed (ADR 0032), a formatted
   /// text formatted, its marks shown in the bottom row (ADR 0033).
   late final _text = TagTextController(
@@ -1089,6 +1098,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
 
   @override
   void dispose() {
+    _turn.dispose();
     widget.notes.store.removeListener(_logChanged);
     _linkedFromCache?.removeListener(_linkedFromRead);
     _announcements?.undone.removeListener(_undone);
@@ -1388,6 +1398,18 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     }
   }
 
+  bool _holdsWide(Note note) {
+    bool texts(Map<String, String> read) =>
+        read.values.any((text) => holdsWide(TextFormats.markdown, text));
+    return holdsWide(note.textFormat, note.text) ||
+        texts(note.attachmentTexts) ||
+        _sections.any(
+          (section) =>
+              holdsWide(section.textFormat, section.text) ||
+              texts(section.attachmentTexts),
+        );
+  }
+
   void _load() {
     final note = widget.notes.byId(widget.noteId);
     _placed = note == null ? null : placeNote(widget.places, note);
@@ -1468,6 +1490,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
       NoteKind.account => const {},
     };
     _sections = widget.notes.sections(widget.noteId);
+    _wide = note != null && _holdsWide(note);
     _sectionBeside = {
       for (final section in _sections)
         section.id: photosBesideText(
@@ -5091,6 +5114,9 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                   onPressed: _openFind,
                   icon: Icons.search,
                 ),
+                // A page turned keeps its way back.
+                if (_wide || _turn.pressed)
+                  ..._turn.button(context, spotlight: 'editor-turn'),
                 CalendarButton(choices: _calendarChoices),
                 BarAction(
                   key: const ValueKey('note-history'),
