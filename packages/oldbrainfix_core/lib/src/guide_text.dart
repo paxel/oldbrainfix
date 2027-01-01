@@ -3856,7 +3856,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Lock the app with a PIN (oldbrainfix://guide/backups-locks-and-privacy#lock-the-app-with-a-pin)",
-      "Make the phone ask for a PIN before it shows your Notes. Lock again after sets how long you may leave the app before it locks again. The desktop app has no App Lock. A forgotten PIN cannot be reset. If Unlock with fingerprint or screen lock is on, unlock that way. Then tap Change PIN in Settings under Privacy. If the PIN was the only way in, the app and its Notes stay locked on this phone. You then have your Notes only on your other devices and in your backups, if there are any.",
+      "Make the phone ask for a PIN before it shows your Notes. Lock again after sets how long you may leave the app before it locks again. The desktop app has no App Lock. Also set up Backups, as shown at the top of this page. If you forget the PIN, they get you back to your Notes on this phone.",
       "Phone:",
       "1. On the Dashboard, tap Settings ▸ Privacy.",
       "2. Switch on App Lock.",
@@ -3866,6 +3866,27 @@ const guideJson = r'''
       "1. Lock the computer's own screen when you leave it."
      ],
      "name": "app-lock"
+    },
+    {
+     "box": "get-back-in-after-a-forgotten-pin",
+     "deep": [
+      "Forgot PIN? stands wherever the app asks for the PIN. It takes the passphrase of your Backups or the recovery key on the Recovery Sheet, typed or scanned, and checks it on the phone, without a Backup file. Then you choose a new PIN; your Notes stay as they are. Only the newest passphrase and Recovery Sheet work. While no Backups are set up, the app warns you when you choose a PIN and under App Lock in Settings. Once a PIN is set, setting up Backups and printing or sharing the Recovery Sheet on the phone ask for it first."
+     ],
+     "lines": [
+      "## Get back in after a forgotten PIN (oldbrainfix://guide/backups-locks-and-privacy#get-back-in-after-a-forgotten-pin)",
+      "Choose a new PIN on the phone if you have set up Backups. You need the passphrase you chose for them, or the Recovery Sheet. That is a page with a key, which you printed or saved. Your Notes stay as they are. If you switched on Unlock with fingerprint or screen lock, that still lets you in, even without Backups. Without either, nobody can reset the PIN, and the Notes stay locked on this phone.",
+      "Phone:",
+      "1. Tap Forgot PIN? where the app asks for the PIN.",
+      "2. Type the passphrase, or tap Scan the Recovery Sheet.",
+      "3. Tap Choose a new PIN.",
+      "4. Type the new PIN twice and tap Save.",
+      "Desktop:",
+      "1. If your phone and computer sync, their Recovery Sheet is the same.",
+      "2. Click Sync ▸ Backups….",
+      "3. Click Save the Recovery Sheet… and open the saved file.",
+      "4. Use its key on the phone, as shown under Phone."
+     ],
+     "name": "forgot-pin"
     },
     {
      "box": "hide-an-area-behind-the-pin",
@@ -8939,7 +8960,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Die App mit einer PIN sperren (oldbrainfix://guide/backups-locks-and-privacy#die-app-mit-einer-pin-sperren)",
-      "Lass das Handy nach einer PIN fragen, bevor es deine Notizen zeigt. Wieder sperren nach legt fest, wie lange du die App verlassen kannst, bevor sie wieder sperrt. Die Desktop-App hat keine App-Sperre. Eine vergessene PIN lässt sich nicht zurücksetzen. Wenn Mit Fingerabdruck oder Displaysperre entsperren eingeschaltet ist, kommst du damit trotzdem in die App. Danach tippst du in den Einstellungen unter Privatsphäre auf PIN ändern. Wenn du nur mit der PIN hineinkommst, bleiben die App und ihre Notizen auf diesem Handy gesperrt. Deine Notizen hast du dann nur noch auf deinen anderen Geräten und in deinen Sicherungen, falls es welche gibt.",
+      "Lass das Handy nach einer PIN fragen, bevor es deine Notizen zeigt. Wieder sperren nach legt fest, wie lange du die App verlassen darfst, bevor sie wieder sperrt. Die Desktop-App hat keine App-Sperre. Richte außerdem Sicherungen ein, wie ganz oben auf dieser Seite beschrieben. Damit kommst du auf diesem Handy wieder an deine Notizen, falls du die PIN vergisst.",
       "Handy:",
       "1. Tippe auf der Startseite auf Einstellungen ▸ Privatsphäre.",
       "2. Schalte die App-Sperre ein.",
@@ -8949,6 +8970,27 @@ const guideJson = r'''
       "1. Sperre den Bildschirm des Computers, wenn du ihn verlässt."
      ],
      "name": "app-lock"
+    },
+    {
+     "box": "pin-vergessen",
+     "deep": [
+      "PIN vergessen? steht überall, wo die App nach der PIN fragt. Dort gibst du die Passphrase deiner Sicherungen ein oder den Wiederherstellungsschlüssel vom Wiederherstellungsblatt, getippt oder gescannt. Das Handy prüft ihn selbst, ohne Sicherungsdatei. Dann wählst du eine neue PIN; deine Notizen bleiben, wie sie sind. Nur die neueste Passphrase und das neueste Wiederherstellungsblatt gelten. Solange keine Sicherungen eingerichtet sind, warnt dich die App, wenn du eine PIN wählst, und unter „App-Sperre“ in den Einstellungen. Ist eine PIN gesetzt, fragt das Handy nach ihr, bevor du Sicherungen einrichtest oder das Wiederherstellungsblatt druckst oder teilst."
+     ],
+     "lines": [
+      "## PIN vergessen: wieder in die App kommen (oldbrainfix://guide/backups-locks-and-privacy#pin-vergessen)",
+      "Wenn du Sicherungen eingerichtet hast, kannst du auf dem Handy eine neue PIN wählen. Dafür brauchst du die Passphrase der Sicherungen, das lange Passwort, das du beim Einrichten gewählt hast. Oder du nimmst das Wiederherstellungsblatt: die Seite, die du beim Einrichten gedruckt oder gespeichert hast. Darauf steht ein langer Code, der die Passphrase ersetzt. Deine Notizen bleiben, wie sie sind. Hast du Mit Fingerabdruck oder Displaysperre entsperren eingeschaltet, kommst du auch ohne Sicherungen noch hinein. Ohne beides kann niemand die PIN zurücksetzen, und die Notizen bleiben auf diesem Handy gesperrt. Wie du Sicherungen einrichtest, steht ganz oben auf dieser Seite.",
+      "Handy:",
+      "1. Tippe auf PIN vergessen?, wo die App nach der PIN fragt.",
+      "2. Gib die Passphrase ein oder tippe auf Wiederherstellungsblatt scannen.",
+      "3. Tippe auf Neue PIN wählen.",
+      "4. Gib die neue PIN zweimal ein und tippe auf Speichern.",
+      "Desktop:",
+      "1. Wenn Handy und Computer synchronisieren, haben sie dasselbe Wiederherstellungsblatt.",
+      "2. Klicke auf Synchronisieren ▸ Sicherungen ….",
+      "3. Klicke auf Wiederherstellungsblatt speichern … und öffne die gespeicherte Datei.",
+      "4. Nimm den Schlüssel daraus am Handy, wie unter Handy gezeigt."
+     ],
+     "name": "forgot-pin"
     },
     {
      "box": "einen-bereich-hinter-der-pin-verbergen",

@@ -3881,6 +3881,66 @@ abstract class AppLocalizations {
   /// **'It unlocks the App Lock and the Area Locks on this phone.'**
   String get pinNewExplain;
 
+  /// A button beside every field that asks for the PIN, and the title of the page it opens (obf-1427).
+  ///
+  /// In en, this message translates to:
+  /// **'Forgot PIN?'**
+  String get forgotPin;
+
+  /// Top of the page Forgot PIN? while Backups are set up.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the passphrase of your Backups, or the recovery key on your Recovery Sheet. Then choose a new PIN. Your Notes stay as they are.'**
+  String get forgotPinIntro;
+
+  /// Top of the page Forgot PIN? while no Backups are set up.
+  ///
+  /// In en, this message translates to:
+  /// **'With the passphrase or the Recovery Sheet of your Backups you could set a new PIN here. But Backups are not set up on this phone, so there is neither.'**
+  String get forgotPinNoBackups;
+
+  /// The button that checks the passphrase or recovery key and then asks for a new PIN.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a new PIN'**
+  String get forgotPinContinue;
+
+  /// Beside a spinner while the passphrase is checked.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking…'**
+  String get forgotPinChecking;
+
+  /// Under the form when neither matches.
+  ///
+  /// In en, this message translates to:
+  /// **'This is not the passphrase or recovery key of your Backups. An older passphrase or Recovery Sheet no longer works here.'**
+  String get forgotPinWrong;
+
+  /// Heading over forgotPinStaysLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'If you have neither'**
+  String get forgotPinNeither;
+
+  /// What a forgotten PIN means without passphrase and Recovery Sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody can reset the PIN for you. What it locks stays locked on this phone. If you sync with other devices, your synced Notes are still there. If you reinstall the app, it starts without your Notes on this phone.'**
+  String get forgotPinStaysLocked;
+
+  /// Under a new PIN's fields and under App Lock in the Settings, while no Backups are set up; the button 'backupSetUp' stands below.
+  ///
+  /// In en, this message translates to:
+  /// **'If you forget this PIN, the passphrase or Recovery Sheet of your Backups lets you back in. You have not set up Backups yet.'**
+  String get pinNoWayBack;
+
+  /// A Spotlight (obf-1043) on App Lock in the Settings under Privacy (obf-1427): one sentence of what it does. At most 15 words.
+  ///
+  /// In en, this message translates to:
+  /// **'Forgot the PIN? The passphrase or Recovery Sheet of your Backups lets you back in.'**
+  String get spotSettingsAppLock;
+
   /// No description provided for @pinChange.
   ///
   /// In en, this message translates to:

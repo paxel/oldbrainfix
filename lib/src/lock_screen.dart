@@ -3,6 +3,7 @@ import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import 'app_lock.dart';
 import 'capture_fan.dart';
+import 'forgot_pin_screen.dart';
 import 'iphone_words.dart';
 import 'l10n.dart';
 import 'look.dart';
@@ -55,6 +56,10 @@ class _LockScreenState extends State<LockScreen> {
     }
     _pin.clear();
     setState(() => _wrong = true);
+  }
+
+  Future<void> _forgot() async {
+    if (await openForgotPin(context, widget.lock.store)) widget.lock.unlock();
   }
 
   Future<void> _biometrics() async {
@@ -120,6 +125,8 @@ class _LockScreenState extends State<LockScreen> {
                       Text(t.unlock),
                     ),
                   ),
+                  const SizedBox(height: 8),
+                  ForgotPinButton(onPressed: _forgot),
                 ],
               ),
             ),

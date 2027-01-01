@@ -10,6 +10,7 @@ import 'package:intl/intl.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import '../l10n/app_localizations.dart';
+import 'app_lock.dart';
 import 'auto_sync.dart';
 import 'backup_notes_screen.dart';
 import 'bundle_platform.dart';
@@ -204,6 +205,13 @@ class _BackupScreenState extends State<BackupScreen> {
     if (mounted) setState(() => _autoTooBig = false);
   }
 
+  /// Whether it is the owner, before the page hands out or replaces
+  /// what sets a new PIN (obf-1427); true at once while no PIN is set.
+  Future<bool> _owner(String title) async {
+    final lock = LockScope.of(context);
+    return lock == null || await confirmOwner(context, lock, title: title);
+  }
+
   Future<void> _setUp() async {
     final t = context.t;
     final passphrase = _passphrase.text;
@@ -214,6 +222,7 @@ class _BackupScreenState extends State<BackupScreen> {
       _againError = mismatch ? t.backupPassphraseMismatch : null;
     });
     if (short || mismatch) return;
+    if (!await _owner(t.backupSetUp) || !mounted) return;
     setState(() => _settingUp = true);
     try {
       await setUpBackups(
@@ -239,6 +248,7 @@ class _BackupScreenState extends State<BackupScreen> {
     final bundles = BundleScope.of(context);
     final code = _store.recoveryCode;
     if (code == null) return;
+    if (!await _owner(t.backupSheetTitle) || !mounted) return;
     setState(() => _sheetBusy = true);
     try {
       final path = await bundles.exportPath(recoverySheetName);

@@ -2676,6 +2676,42 @@ class AppLocalizationsDe extends AppLocalizations {
       'Sie entsperrt die App-Sperre und die Bereichssperren auf diesem Handy.';
 
   @override
+  String get forgotPin => 'PIN vergessen?';
+
+  @override
+  String get forgotPinIntro =>
+      'Gib die Passphrase deiner Sicherungen ein oder den Wiederherstellungsschlüssel von deinem Wiederherstellungsblatt. Dann wählst du eine neue PIN. Deine Notizen bleiben, wie sie sind.';
+
+  @override
+  String get forgotPinNoBackups =>
+      'Mit der Passphrase oder dem Wiederherstellungsblatt deiner Sicherungen könntest du hier eine neue PIN festlegen. Auf diesem Handy sind aber keine Sicherungen eingerichtet, also gibt es beides nicht.';
+
+  @override
+  String get forgotPinContinue => 'Neue PIN wählen';
+
+  @override
+  String get forgotPinChecking => 'Wird geprüft …';
+
+  @override
+  String get forgotPinWrong =>
+      'Das ist nicht die Passphrase oder der Wiederherstellungsschlüssel deiner Sicherungen. Eine ältere Passphrase oder ein älteres Wiederherstellungsblatt gilt hier nicht mehr.';
+
+  @override
+  String get forgotPinNeither => 'Wenn du beides nicht hast';
+
+  @override
+  String get forgotPinStaysLocked =>
+      'Niemand kann die PIN für dich zurücksetzen. Was sie sperrt, bleibt auf diesem Handy gesperrt. Wenn du mit anderen Geräten synchronisierst, sind deine synchronisierten Notizen dort noch da. Installierst du die App neu, startet sie auf diesem Handy ohne deine Notizen.';
+
+  @override
+  String get pinNoWayBack =>
+      'Wenn du diese PIN vergisst, kommst du mit der Passphrase oder dem Wiederherstellungsblatt deiner Sicherungen wieder hinein. Du hast noch keine Sicherungen eingerichtet.';
+
+  @override
+  String get spotSettingsAppLock =>
+      'PIN vergessen? Mit der Passphrase oder dem Wiederherstellungsblatt deiner Sicherungen kommst du wieder hinein.';
+
+  @override
   String get pinChange => 'PIN ändern';
 
   @override

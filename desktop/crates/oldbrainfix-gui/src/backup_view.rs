@@ -134,7 +134,8 @@ pub fn card(
     actions: &mut Vec<BackupAction>,
 ) {
     let weak = ui.visuals().weak_text_color();
-    ui.label(RichText::new(t.backups_title()).strong());
+    let title = ui.label(RichText::new(t.backups_title()).strong());
+    crate::spotlight::anchor(ui, "backups-pin", title.rect);
     ui.label(RichText::new(t.backups_intro()).small().color(weak));
     own_backups(ui, t, store, wall, form, actions);
 }

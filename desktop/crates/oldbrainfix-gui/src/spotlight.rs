@@ -101,6 +101,8 @@ pub const SYNC: &str = "sync";
 pub const RUNNING: &str = "running";
 /// The dialog of an Area's or a Topic's name, colour and icon.
 pub const AREA_LOOK: &str = "area-look";
+/// The page Backups (obf-1427).
+pub const BACKUPS: &str = "backups";
 
 /// Every screen's tips, in the order each tour shows them. A ticket that
 /// adds something to a screen adds its tip to that screen's list here
@@ -717,6 +719,17 @@ pub const MANIFEST: &[Screen] = &[
                 id: "running-pause",
                 anchor: "running-pause",
                 text: L10n::spot_running_pause,
+            },
+        ],
+    },
+    Screen {
+        id: BACKUPS,
+        tips: &[
+            // tip for obf-1427: on the phone these Backups' passphrase or Recovery Sheet lets back in after a forgotten PIN.
+            Tip {
+                id: "backups-pin",
+                anchor: "backups-pin",
+                text: L10n::spot_desk_backups_pin,
             },
         ],
     },

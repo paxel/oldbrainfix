@@ -2923,7 +2923,7 @@ fn privacy_frames(
     theme: egui::Theme,
     box_frame: impl Fn(&str) -> String,
 ) -> Result<Vec<String>, Box<dyn std::error::Error>> {
-    let scenes: [(&str, PrivacyScene); 10] = [
+    let scenes: [(&str, PrivacyScene); 11] = [
         ("set-up", |harness, _| {
             harness.state_mut().open(Page::Backups);
             harness.run();
@@ -2936,6 +2936,14 @@ fn privacy_frames(
             // nothing writes there.
             store.set_backup_folder(Some("/home/sam/Backups"))?;
             store.set_local_setting("backup:last", "2026-10-25T19:30:00.000Z")?;
+            harness.state_mut().open(Page::Backups);
+            harness.run();
+            Ok(())
+        }),
+        // The Recovery Sheet, the phone's way back (obf-1427).
+        ("forgot-pin", |harness, _| {
+            let store = harness.state().store();
+            backup::set_up(store, "correct horse", CHEAP, &mut backup::system_random)?;
             harness.state_mut().open(Page::Backups);
             harness.run();
             Ok(())

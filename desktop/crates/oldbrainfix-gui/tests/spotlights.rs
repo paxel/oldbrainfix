@@ -295,6 +295,7 @@ fn an_updated_device_counts_what_it_had_as_shown_and_keeps_the_new_tips() -> Tes
     assert_eq!(due(&store, spotlight::RUNNING)?, ["running-pause"]);
     // 1.3.3's emoji as the icon of an Area or a Topic (obf-1426).
     assert_eq!(due(&store, spotlight::AREA_LOOK)?, ["own-emoji"]);
+    assert_eq!(due(&store, spotlight::BACKUPS)?, ["backups-pin"]);
     // 1.2.0's tips of the Dashboard (obf-1276), its Kind buttons
     // (obf-1299), its Quick section (obf-1277) and its Favourites
     // (obf-1278); 1.3.0's of the phone's place widget (obf-1329).
@@ -897,6 +898,19 @@ fn next_to(harness: &mut Harness<'_, App>, id: &str) -> TestResult {
         click(harness, "Next")?;
     }
     Err(format!("{id} never showed").into())
+}
+
+#[test]
+fn the_backups_page_says_that_it_helps_after_a_forgotten_pin() -> TestResult {
+    let store = store()?;
+    let mut harness = window(&store, Selection::Dashboard)?;
+    harness.state_mut().open(Page::Backups);
+    for _ in 0..40 {
+        harness.run();
+    }
+    assert_eq!(harness.state().spotlight_showing(), Some("backups-pin"));
+    assert!(harness.state().spotlight_lit().is_some());
+    Ok(())
 }
 
 #[test]

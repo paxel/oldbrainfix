@@ -2864,6 +2864,16 @@ There are three kinds, and an action takes the first that fits.
   focused. Without them each Login goes with its name, username and
   addresses. Back or a tap beside it exports nothing. An export without
   a Login asks nothing; the Backup is no export and asks nothing.
+- **"Forgot PIN?" stands beside every field that asks for the PIN**
+  (obf-1427, ADR 0096): on the lock screen under Unlock and in the PIN
+  dialog under the field. Its page takes the Backups' passphrase or the
+  recovery key, typed or scanned, then asks for a new PIN. What stays
+  locked without either stands under "If you have neither"; while no
+  Backups are set up, only that shows. Nothing there deletes anything.
+  While no Backups are set up, a warning with "Set up Backups" stands
+  under a new PIN's fields and under App Lock in the Settings. With a
+  PIN set, setting Backups up and printing or sharing the Recovery
+  Sheet ask for it first.
 - **Legacy Contacts have a page of their own** (obf-1201, ADR 0066):
   on the Backups page, right after the Recovery Sheet, and before
   "Take Notes back" while Backups are not set up, a card "Legacy

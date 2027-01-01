@@ -14,11 +14,14 @@ import 'package:oldbrainfix/src/app.dart';
 import 'package:oldbrainfix/src/app_lock.dart';
 import 'package:oldbrainfix/src/areas_screen.dart';
 import 'package:oldbrainfix/src/all_routines_screen.dart';
+import 'package:oldbrainfix/src/backup_screen.dart';
 import 'package:oldbrainfix/src/calendar_mirror.dart';
 import 'package:oldbrainfix/src/calendar_platform.dart';
 import 'package:oldbrainfix/src/capture_requests.dart';
 import 'package:oldbrainfix/src/capture_screen.dart';
 import 'package:oldbrainfix/src/file_into_screen.dart';
+import 'package:oldbrainfix/src/forgot_pin_screen.dart';
+import 'package:oldbrainfix/src/l10n.dart';
 import 'package:oldbrainfix/src/lock_screen.dart';
 import 'package:oldbrainfix/src/merge_into_screen.dart';
 import 'package:oldbrainfix/src/note_editor_screen.dart';
@@ -1083,6 +1086,202 @@ void main() {
       expect(biometrics.asked, isEmpty);
       await tap(tester, find.widgetWithText(TextButton, en.cancel));
       expect(store.biometricsOn, isFalse);
+    });
+  });
+
+  group('a forgotten PIN (obf-1427)', () {
+    Finder key(String name) => find.byKey(ValueKey(name));
+
+    /// Sets Backups up; their recovery key.
+    Future<String> backups() => setUpBackups(
+      store,
+      'correct horse',
+      kdf: const BackupKdf(memory: 64, iterations: 1),
+    );
+
+    Future<void> typeKey(WidgetTester tester, String code) async {
+      await tester.enterText(key('restore-code'), code);
+      await tester.ensureVisible(key('restore'));
+      await tap(tester, key('restore'));
+    }
+
+    Future<void> newPin(WidgetTester tester, String pin) async {
+      await tester.enterText(key('newPin'), pin);
+      await tester.enterText(key('newPinAgain'), pin);
+      await tap(tester, find.widgetWithText(TextButton, en.save));
+    }
+
+    testWidgets('at the App Lock the recovery key lets a new PIN be set, '
+        'and the app opens', (tester) async {
+      store.appLockOn = true;
+      final code = await backups();
+      await start(tester);
+      await tap(tester, key('forgotPin'));
+      await typeKey(tester, code);
+      // Given up: still locked, the old PIN stays.
+      await tap(tester, find.widgetWithText(TextButton, en.cancel));
+      expect(store.checkPin(pin), isTrue);
+      await tap(tester, key('restore'));
+      await newPin(tester, '97531');
+      expect(lockScreen, findsNothing);
+      expect(store.checkPin('97531'), isTrue);
+      expect(store.checkPin(pin), isFalse);
+    });
+
+    testWidgets('another recovery key opens nothing', (tester) async {
+      store.appLockOn = true;
+      final other = Store.inMemory();
+      addTearDown(other.close);
+      await backups();
+      final code = await setUpBackups(
+        other,
+        'correct horse',
+        kdf: const BackupKdf(memory: 64, iterations: 1),
+      );
+      await start(tester);
+      await tap(tester, key('forgotPin'));
+      await typeKey(tester, code);
+      expect(key('forgotPinWrong'), findsOneWidget);
+      expect(key('newPin'), findsNothing);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(lockScreen, findsOneWidget);
+    });
+
+    testWidgets('the page stays while the camera locks the app again', (
+      tester,
+    ) async {
+      store
+        ..appLockOn = true
+        ..relockAfter = Duration.zero;
+      await backups();
+      await start(tester);
+      await tap(tester, key('forgotPin'));
+      await away(tester, const Duration(minutes: 1));
+      expect(find.byType(ForgotPinScreen), findsOneWidget);
+    });
+
+    testWidgets('without Backups it only says what stays locked', (
+      tester,
+    ) async {
+      store.appLockOn = true;
+      await start(tester);
+      await tap(tester, key('forgotPin'));
+      expect(find.text(en.forgotPinNoBackups), findsOneWidget);
+      expect(find.text(en.forgotPinStaysLocked), findsOneWidget);
+      expect(key('restore'), findsNothing);
+    });
+
+    testWidgets('the passphrase works as well', (tester) async {
+      await backups();
+      bool? set;
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: appLocalizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Builder(
+            builder: (context) => TextButton(
+              onPressed: () async => set = await Navigator.of(context).push(
+                MaterialPageRoute<bool>(
+                  builder: (_) =>
+                      ForgotPinScreen(store: store, derive: backupPassKey),
+                ),
+              ),
+              child: const Text('open'),
+            ),
+          ),
+        ),
+      );
+      await tap(tester, find.text('open'));
+      await tester.enterText(key('restore-passphrase'), 'correct horse');
+      await tap(tester, key('restore'));
+      await newPin(tester, '97531');
+      expect(set, isTrue);
+      expect(store.checkPin('97531'), isTrue);
+    });
+
+    for (final ready in [false, true]) {
+      testWidgets(
+        ready
+            ? 'the Recovery Sheet asks for the PIN first, so it opens no '
+                  'locked Area'
+            : 'setting Backups up asks for the PIN first, so it opens no '
+                  'locked Area',
+        (tester) async {
+          lockedDoctor();
+          if (ready) await backups();
+          final lock = AppLock(store: store, platform: biometrics);
+          addTearDown(lock.dispose);
+          await tester.pumpWidget(
+            MaterialApp(
+              localizationsDelegates: appLocalizationsDelegates,
+              supportedLocales: AppLocalizations.supportedLocales,
+              home: LockScope(
+                lock: lock,
+                child: BackupScreen(store: store, derive: backupPassKey),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          if (ready) {
+            await tap(tester, key('sheet-share'));
+          } else {
+            await tester.enterText(key('passphrase'), 'my own words');
+            await tester.enterText(key('passphrase-again'), 'my own words');
+            await tester.ensureVisible(key('set-up'));
+            await tap(tester, key('set-up'));
+          }
+          expect(key('pinField'), findsOneWidget);
+          await tap(tester, find.widgetWithText(TextButton, en.cancel));
+          expect(store.backupsSetUp, ready);
+        },
+      );
+    }
+
+    testWidgets('a new PIN without Backups warns and leads to them; the '
+        'warning stays in the Settings until they are set up', (tester) async {
+      store.setLocalSetting('lockPin', '');
+      await start(tester);
+      await openSettingsPage(tester, SettingsPage.privacy);
+      expect(key('noWayBack'), findsNothing);
+      await tap(tester, key('appLock'));
+      expect(key('noWayBack'), findsOneWidget);
+      await tester.ensureVisible(key('noWayBackSetUp'));
+      await tap(tester, key('noWayBackSetUp'));
+      expect(find.byType(BackupScreen), findsOneWidget);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      await newPin(tester, '1357');
+      expect(store.appLockOn, isTrue);
+      expect(key('noWayBack'), findsOneWidget);
+      await backups();
+      store.appLockOn = false;
+      await tester.pumpWidget(const SizedBox());
+      await start(tester);
+      await openSettingsPage(tester, SettingsPage.privacy);
+      expect(key('changePin'), findsOneWidget);
+      expect(key('noWayBack'), findsNothing);
+    });
+
+    testWidgets('on a small phone in German with Fat fingers and Pictograms '
+        'nothing overflows', (tester) async {
+      tester.view
+        ..physicalSize = const Size(360, 720)
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      tester.platformDispatcher.localesTestValue = const [Locale('de')];
+      addTearDown(tester.platformDispatcher.clearLocalesTestValue);
+      store
+        ..appLockOn = true
+        ..fatFingers = true
+        ..pictograms = true;
+      await backups();
+      await start(tester);
+      await tester.ensureVisible(key('forgotPin'));
+      await tap(tester, key('forgotPin'));
+      await tester.drag(find.byType(ListView).last, const Offset(0, -900));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
     });
   });
 }

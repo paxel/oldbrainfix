@@ -116,8 +116,9 @@ const _new133 = {
   'editor': ['editor-turn'],
   // Two versions beside each other (obf-1421).
   'ask': ['ask-side-by-side'],
-  // Large symbols over small text (obf-1422).
-  'settings': ['settings-pictograms'],
+  // Large symbols over small text (obf-1422), and the way back after a
+  // forgotten PIN (obf-1427).
+  'settings': ['settings-pictograms', 'settings-app-lock'],
   // One emoji as the icon of an Area or a Topic (obf-1426).
   'area-look': ['own-emoji'],
 };

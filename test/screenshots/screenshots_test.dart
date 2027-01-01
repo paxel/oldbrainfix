@@ -3736,6 +3736,22 @@ void main() {
             expect(find.byKey(const ValueKey('changePin')), findsOneWidget);
           });
 
+          // Opened from the lock screen, Backups set up (obf-1427).
+          boxFrame(privacy177, 'forgot-pin', (tester) async {
+            final seeded = seed();
+            await setUpBackups(
+              seeded.store,
+              'correct horse',
+              kdf: const BackupKdf(memory: 64, iterations: 1),
+            );
+            seeded.store
+              ..setPin('2468', iterations: 1)
+              ..appLockOn = true;
+            await start(tester, seeded);
+            await _tap(tester, find.byKey(const ValueKey('forgotPin')));
+            expect(find.byKey(const ValueKey('restore')), findsOneWidget);
+          });
+
           boxFrame(privacy177, 'area-locks', (tester) async {
             final seeded = seed();
             final places = Places(seeded.store);

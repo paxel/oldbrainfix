@@ -153,6 +153,8 @@ final Map<String, List<SpotlightItem>> spotlightManifest = {
     SpotlightItem('settings-first-day', (t) => t.spotSettingsFirstDay),
     // tip for obf-1422: Pictograms draws a large symbol over every button's text.
     SpotlightItem('settings-pictograms', (t) => t.spotSettingsPictograms),
+    // tip for obf-1427: after a forgotten PIN the Backups' passphrase or Recovery Sheet lets back in.
+    SpotlightItem('settings-app-lock', (t) => t.spotSettingsAppLock),
   ],
   // The page Grooming (obf-1209), its tip waiting while nothing is empty.
   'grooming': [

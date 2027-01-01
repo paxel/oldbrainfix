@@ -433,17 +433,20 @@ extension on _RestoreScreenState {
 /// passphrase, or the recovery key once it reads as one: restoring a
 /// Backup and opening one to take Notes back ask alike (#285).
 class BackupUnlockForm extends StatefulWidget {
-  final BackupHeader header;
+  /// Of the Backup to open; null when no file is opened (obf-1427).
+  final BackupHeader? header;
   final bool busy;
   final String action;
+  final IconData actionIcon;
   final String working;
   final void Function(String? passphrase, String? recoveryCode) onUnlock;
 
   const BackupUnlockForm({
     super.key,
-    required this.header,
+    this.header,
     required this.busy,
     required this.action,
+    this.actionIcon = Icons.restore_page_outlined,
     required this.working,
     required this.onUnlock,
   });
@@ -516,11 +519,13 @@ class _BackupUnlockFormState extends State<BackupUnlockForm> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          t.restoreFile(when.format(widget.header.created.toLocal())),
-          style: sectionHeading(context),
-        ),
-        const SizedBox(height: 16),
+        if (widget.header case final header?) ...[
+          Text(
+            t.restoreFile(when.format(header.created.toLocal())),
+            style: sectionHeading(context),
+          ),
+          const SizedBox(height: 16),
+        ],
         SecretField(
           name: 'restore-passphrase',
           controller: _passphrase,
@@ -579,10 +584,7 @@ class _BackupUnlockFormState extends State<BackupUnlockForm> {
               : FilledButton(
                   key: const ValueKey('restore'),
                   onPressed: _unlock,
-                  child: ActionWords(
-                    Icons.restore_page_outlined,
-                    Text(widget.action),
-                  ),
+                  child: ActionWords(widget.actionIcon, Text(widget.action)),
                 ),
         ),
       ],

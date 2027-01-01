@@ -2661,6 +2661,42 @@ class AppLocalizationsEn extends AppLocalizations {
       'It unlocks the App Lock and the Area Locks on this phone.';
 
   @override
+  String get forgotPin => 'Forgot PIN?';
+
+  @override
+  String get forgotPinIntro =>
+      'Enter the passphrase of your Backups, or the recovery key on your Recovery Sheet. Then choose a new PIN. Your Notes stay as they are.';
+
+  @override
+  String get forgotPinNoBackups =>
+      'With the passphrase or the Recovery Sheet of your Backups you could set a new PIN here. But Backups are not set up on this phone, so there is neither.';
+
+  @override
+  String get forgotPinContinue => 'Choose a new PIN';
+
+  @override
+  String get forgotPinChecking => 'Checking…';
+
+  @override
+  String get forgotPinWrong =>
+      'This is not the passphrase or recovery key of your Backups. An older passphrase or Recovery Sheet no longer works here.';
+
+  @override
+  String get forgotPinNeither => 'If you have neither';
+
+  @override
+  String get forgotPinStaysLocked =>
+      'Nobody can reset the PIN for you. What it locks stays locked on this phone. If you sync with other devices, your synced Notes are still there. If you reinstall the app, it starts without your Notes on this phone.';
+
+  @override
+  String get pinNoWayBack =>
+      'If you forget this PIN, the passphrase or Recovery Sheet of your Backups lets you back in. You have not set up Backups yet.';
+
+  @override
+  String get spotSettingsAppLock =>
+      'Forgot the PIN? The passphrase or Recovery Sheet of your Backups lets you back in.';
+
+  @override
   String get pinChange => 'Change PIN';
 
   @override

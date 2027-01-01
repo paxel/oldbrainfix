@@ -543,6 +543,7 @@
   "spotDashboardFavourites": "„Zu Favoriten hinzufügen“ im Menü eines Bereichs, Themas oder einer Karte listet es hier.",
   "spotDeskNoteFormatBar": "Die Formatleiste färbt, hebt hervor, verdeckt, kreist ein, zeichnet Pfeile und fügt Bilder ein.",
   "spotDeskNoteTurn": "Auf dem Handy dreht ein Knopf eine Notiz mit Code oder einer Tabelle quer.",
+  "spotDeskBackupsPin": "PIN der Handy-App vergessen? Mit dieser Passphrase oder dem Wiederherstellungsblatt kommst du wieder hinein.",
   "spotDeskAskWidget": "Auf dem Handy öffnet ein Widget auf dem Startbildschirm Fragen mit einem Tipp.",
   "spotDeskDashboardPlaceWidget": "Auf dem Handy öffnet ein Widget auf dem Startbildschirm Bereich, Thema oder Notiz mit einem Tipp.",
   "spotDeskNoteLoginPassword": "Ein auf dem Android-Handy in einer anderen App gesendetes Passwort landet in seinem Zugang.",

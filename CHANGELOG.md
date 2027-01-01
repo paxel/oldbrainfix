@@ -7,6 +7,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 
 ### Added
 
+- If you set up backups before forgetting the phone app's PIN, their passphrase or recovery key now lets you choose a new PIN. ([obf-1427](https://github.com/paxel/oldbrainfix/issues/773))
 - You can now use any emoji as the symbol (small picture) of an Area or a Topic, on phone and desktop. ([obf-1426](https://github.com/paxel/oldbrainfix/issues/772))
 - Switch on “Pictograms” in Settings ▸ Look: every button and menu entry then shows a large symbol, its text small underneath, on phone and desktop. ([obf-1422](https://github.com/paxel/oldbrainfix/issues/768))
 - On the phone, a button at the top turns a PDF, or a Note with a table or code, sideways, however you hold the phone. ([obf-1420](https://github.com/paxel/oldbrainfix/issues/766))

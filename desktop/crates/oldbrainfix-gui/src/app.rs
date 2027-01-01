@@ -5334,6 +5334,8 @@ impl App {
             Some(TopDialog::Page) if self.page() == Some(Page::Settings) => spotlight::SETTINGS,
             // The paired Devices' Sync now (obf-1298).
             Some(TopDialog::Page) if self.page() == Some(Page::Sync) => spotlight::SYNC,
+            // Its passphrase, the phone's way back (obf-1427).
+            Some(TopDialog::Page) if self.page() == Some(Page::Backups) => spotlight::BACKUPS,
             // The first job's Pause or Resume (obf-1325).
             Some(TopDialog::Page) if self.page() == Some(Page::Running) => spotlight::RUNNING,
             // The Finances page's Categories (obf-1283).

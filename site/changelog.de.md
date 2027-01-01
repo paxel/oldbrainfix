@@ -6,6 +6,7 @@ Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `
 
 ### Hinzugefügt
 
+- Wenn du Sicherungen eingerichtet hast und die PIN der Handy-App vergisst, kannst du jetzt mit der Passphrase oder dem Wiederherstellungsschlüssel eine neue PIN festlegen. ([obf-1427](https://github.com/paxel/oldbrainfix/issues/773))
 - Auf Handy und Computer kannst du jetzt jedes Emoji als Symbol für einen Bereich oder ein Thema verwenden. ([obf-1426](https://github.com/paxel/oldbrainfix/issues/772))
 - Auf dem Handy und am Computer zeigen alle Knöpfe und Menüs große Symbole mit kleinem Text darunter, wenn du unter Einstellungen ▸ Aussehen „Piktogramme“ einschaltest. ([obf-1422](https://github.com/paxel/oldbrainfix/issues/768))
 - Am Handy dreht ein Knopf oben ein PDF oder eine Notiz mit Tabelle oder Code ins Querformat, egal wie du das Handy hältst. ([obf-1420](https://github.com/paxel/oldbrainfix/issues/766))

@@ -1640,6 +1640,38 @@ void main() {
       expect(recoverySheetPdf(sheet, code), recoverySheetPdf(sheet, code));
     });
   });
+
+  group('the way back after a forgotten PIN (obf-1427)', () {
+    test('takes the passphrase and the recovery key set up here, and '
+        'nothing else', () async {
+      final store = Store.inMemory();
+      addTearDown(store.close);
+      expect(await store.opensOwnBackups(passphrase: 'correct horse'), isFalse);
+      final code = await setUpBackups(store, 'correct horse', kdf: cheap);
+
+      expect(await store.opensOwnBackups(passphrase: 'correct horse'), isTrue);
+      expect(await store.opensOwnBackups(recoveryCode: code), isTrue);
+      expect(
+        await store.opensOwnBackups(recoveryCode: code.toLowerCase()),
+        isTrue,
+      );
+      expect(await store.opensOwnBackups(passphrase: 'wrong horse'), isFalse);
+      expect(await store.opensOwnBackups(passphrase: ''), isFalse);
+      expect(await store.opensOwnBackups(recoveryCode: 'nonsense'), isFalse);
+      expect(await store.opensOwnBackups(), isFalse);
+    });
+
+    test('takes no passphrase or key from before Backups were set up '
+        'again', () async {
+      final store = Store.inMemory();
+      addTearDown(store.close);
+      final old = await setUpBackups(store, 'correct horse', kdf: cheap);
+      await setUpBackups(store, 'battery staple', kdf: cheap);
+      expect(await store.opensOwnBackups(recoveryCode: old), isFalse);
+      expect(await store.opensOwnBackups(passphrase: 'correct horse'), isFalse);
+      expect(await store.opensOwnBackups(passphrase: 'battery staple'), isTrue);
+    });
+  });
 }
 
 /// A Pack's tree item as the fixtures write it.

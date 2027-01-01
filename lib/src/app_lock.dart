@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import '../l10n/app_localizations.dart';
+import 'forgot_pin_screen.dart';
 import 'l10n.dart';
 import 'lock_platform.dart';
 import 'pictograms.dart';
@@ -230,18 +231,32 @@ class _PinDialogState extends State<_PinDialog> {
     setState(() => _wrong = true);
   }
 
+  Future<void> _forgot() async {
+    final set = await openForgotPin(context, widget.store);
+    if (set && mounted) Navigator.of(context).pop(true);
+  }
+
   @override
   Widget build(BuildContext context) {
     final t = context.t;
     return AlertDialog(
       icon: const Icon(Icons.lock_outline),
       title: Text(widget.title),
-      content: PinField(
-        key: const ValueKey('pinField'),
-        controller: _pin,
-        label: t.pinLabel,
-        error: _wrong ? t.pinWrong : null,
-        onSubmitted: _check,
+      scrollable: true,
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          PinField(
+            key: const ValueKey('pinField'),
+            controller: _pin,
+            label: t.pinLabel,
+            error: _wrong ? t.pinWrong : null,
+            onSubmitted: _check,
+          ),
+          const SizedBox(height: 8),
+          ForgotPinButton(onPressed: _forgot),
+        ],
       ),
       actions: [
         TextButton(
@@ -291,12 +306,18 @@ class PinField extends StatelessWidget {
   );
 }
 
-/// Asks for a new PIN twice; the PIN, or null when given up.
-Future<String?> askNewPin(BuildContext context) =>
-    showDialog<String>(context: context, builder: (_) => const _NewPinDialog());
+/// Asks for a new PIN twice, and says when [store] has no way back after
+/// a forgotten one; the PIN, or null when given up.
+Future<String?> askNewPin(BuildContext context, Store store) =>
+    showDialog<String>(
+      context: context,
+      builder: (_) => _NewPinDialog(store: store),
+    );
 
 class _NewPinDialog extends StatefulWidget {
-  const _NewPinDialog();
+  final Store store;
+
+  const _NewPinDialog({required this.store});
 
   @override
   State<_NewPinDialog> createState() => _NewPinDialogState();
@@ -333,6 +354,7 @@ class _NewPinDialogState extends State<_NewPinDialog> {
     return AlertDialog(
       icon: const Icon(Icons.pin_outlined),
       title: Text(t.pinNewTitle),
+      scrollable: true,
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -351,6 +373,8 @@ class _NewPinDialogState extends State<_NewPinDialog> {
             autofocus: false,
             onSubmitted: _done,
           ),
+          const SizedBox(height: 12),
+          NoWayBackNote(store: widget.store),
         ],
       ),
       actions: [
