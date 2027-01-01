@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import 'l10n.dart';
+import 'pictograms.dart';
 
 /// What "Make a Login" was given for the Login's fields (obf-1287): its
 /// first web address, its username and its password, each empty for
@@ -119,12 +120,12 @@ class _MakeLoginDialogState extends State<_MakeLoginDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: Text(t.cancel),
+          child: ActionWords(Icons.close, Text(t.cancel)),
         ),
         FilledButton(
           key: const ValueKey('make-login-create'),
           onPressed: _done,
-          child: Text(t.create),
+          child: ActionWords(Icons.add, Text(t.create)),
         ),
       ],
     );

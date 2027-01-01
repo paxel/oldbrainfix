@@ -27,6 +27,7 @@ import 'mailbox_screen.dart';
 import 'page_bar.dart';
 import 'password_import.dart';
 import 'people_cards.dart';
+import 'pictograms.dart';
 import 'place_names.dart';
 import 'run_over.dart';
 import 'settings_search.dart';
@@ -147,13 +148,19 @@ class _ImportsScreenState extends State<ImportsScreen> {
               OutlinedButton(
                 key: const ValueKey('importKeepZip'),
                 onPressed: () => Navigator.of(context).pop(true),
-                child: Text(context.t.importKeepZip),
+                child: ActionWords(
+                  Icons.insert_drive_file_outlined,
+                  Text(context.t.importKeepZip),
+                ),
               ),
               const SizedBox(height: 8),
               OutlinedButton(
                 key: const ValueKey('importKeepFolder'),
                 onPressed: () => Navigator.of(context).pop(false),
-                child: Text(context.t.importKeepFolder),
+                child: ActionWords(
+                  Icons.folder_outlined,
+                  Text(context.t.importKeepFolder),
+                ),
               ),
             ],
           ),
@@ -161,7 +168,7 @@ class _ImportsScreenState extends State<ImportsScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(),
-            child: Text(context.t.cancel),
+            child: ActionWords(Icons.close, Text(context.t.cancel)),
           ),
         ],
       ),
@@ -373,7 +380,7 @@ class _ImportsScreenState extends State<ImportsScreen> {
                 actions: [
                   TextButton(
                     onPressed: () => Navigator.of(context).pop(),
-                    child: Text(context.t.close),
+                    child: ActionWords(Icons.close, Text(context.t.close)),
                   ),
                   if (area != null)
                     TextButton(
@@ -382,7 +389,10 @@ class _ImportsScreenState extends State<ImportsScreen> {
                         Navigator.of(context).pop();
                         _openImported(navigator, store, trail, area);
                       },
-                      child: Text(context.t.importOpenArea),
+                      child: ActionWords(
+                        Icons.folder_outlined,
+                        Text(context.t.importOpenArea),
+                      ),
                     ),
                 ],
               ),
@@ -546,13 +556,19 @@ class _ImportsScreenState extends State<ImportsScreen> {
               OutlinedButton(
                 key: const ValueKey('importFillIn'),
                 onPressed: () => Navigator.of(context).pop(true),
-                child: Text(context.t.importFillIn),
+                child: ActionWords(
+                  Icons.file_download_outlined,
+                  Text(context.t.importFillIn),
+                ),
               ),
               const SizedBox(height: 8),
               OutlinedButton(
                 key: const ValueKey('importAsNew'),
                 onPressed: () => Navigator.of(context).pop(false),
-                child: Text(context.t.importAsNew),
+                child: ActionWords(
+                  Icons.note_add_outlined,
+                  Text(context.t.importAsNew),
+                ),
               ),
             ],
           ),
@@ -560,7 +576,7 @@ class _ImportsScreenState extends State<ImportsScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(),
-            child: Text(context.t.cancel),
+            child: ActionWords(Icons.close, Text(context.t.cancel)),
           ),
         ],
       ),

@@ -11,6 +11,7 @@ import 'app_lock.dart';
 import 'browser.dart';
 import 'l10n.dart';
 import 'look.dart';
+import 'pictograms.dart';
 import 'spotlight.dart';
 
 /// The locked Areas whose Notes stay out of sight now (obf-1363): those
@@ -216,12 +217,12 @@ class _BankAccountDialogState extends State<BankAccountDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: Text(t.cancel),
+          child: ActionWords(Icons.close, Text(t.cancel)),
         ),
         FilledButton(
           key: const ValueKey('bank-account-save'),
           onPressed: _done,
-          child: Text(widget.action),
+          child: ActionWords(Icons.save_outlined, Text(widget.action)),
         ),
       ],
     );
@@ -290,7 +291,10 @@ class _IbanTextState extends State<IbanText> {
         IconButton(
           key: ValueKey('${widget.keys}-iban-copy'),
           tooltip: _copied ? t.bankAccountIbanCopied : t.bankAccountCopyIban,
-          icon: Icon(_copied ? Icons.check : Icons.content_copy_outlined),
+          icon: ActionIcon(
+            Icon(_copied ? Icons.check : Icons.content_copy_outlined),
+            _copied ? t.bankAccountIbanCopied : t.bankAccountCopyIban,
+          ),
           onPressed: () => unawaited(_copy()),
         ),
       ],
@@ -407,8 +411,8 @@ class _PersonBankAccountsState extends State<PersonBankAccounts>
                   visualDensity: VisualDensity.compact,
                 ),
                 onPressed: () => unawaited(_add()),
-                icon: const Icon(Icons.add),
-                label: Text(t.bankAccountAdd),
+                icon: besideWords(context, const Icon(Icons.add)),
+                label: ActionWords(Icons.add, Text(t.bankAccountAdd)),
               ),
             ),
           ),
@@ -544,7 +548,7 @@ class _AccountBankDetailsState extends State<AccountBankDetails>
               IconButton(
                 key: const ValueKey('account-details-edit'),
                 tooltip: t.edit,
-                icon: const Icon(Icons.edit_outlined),
+                icon: ActionIcon(Icon(Icons.edit_outlined), t.edit),
                 onPressed: () => unawaited(_edit(account)),
               ),
           ],
@@ -579,8 +583,8 @@ class _AccountBankDetailsState extends State<AccountBankDetails>
               key: const ValueKey('account-set-currency'),
               style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
               onPressed: () => unawaited(_currency()),
-              icon: const Icon(Icons.euro_outlined),
-              label: Text(t.accountCurrency),
+              icon: besideWords(context, const Icon(Icons.euro_outlined)),
+              label: ActionWords(Icons.euro_outlined, Text(t.accountCurrency)),
             ),
           ),
       ],

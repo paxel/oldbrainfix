@@ -404,12 +404,16 @@ impl FindBar {
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 let words = t.desk_replace_all();
                 let all = egui::Button::new(RichText::new(words).color(text));
-                if crate::alt_keys::add_enabled(ui, takes, all, words, text).clicked() {
+                if crate::alt_keys::add_enabled(ui, takes, all, icons::FIND_REPLACE, words, text)
+                    .clicked()
+                {
                     asked = Some(Asked::Replace { all: true });
                 }
                 let words = t.desk_replace();
                 let one = egui::Button::new(RichText::new(words).color(text));
-                if crate::alt_keys::add_enabled(ui, takes, one, words, text).clicked() {
+                if crate::alt_keys::add_enabled(ui, takes, one, icons::FIND_REPLACE, words, text)
+                    .clicked()
+                {
                     asked = Some(Asked::Replace { all: false });
                 }
                 ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {

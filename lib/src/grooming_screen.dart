@@ -21,6 +21,7 @@ import 'look.dart' show DestructiveButton;
 import 'note_card.dart';
 import 'note_editor_screen.dart';
 import 'page_bar.dart';
+import 'pictograms.dart';
 import 'place_names.dart';
 import 'routine_editor_screen.dart' show deviceWallClock;
 import 'spotlight.dart';
@@ -475,12 +476,12 @@ class _GroomingScreenState extends State<GroomingScreen> {
           TextButton(
             key: const ValueKey('grooming-empty-cancel'),
             onPressed: () => Navigator.of(context).pop(false),
-            child: Text(t.cancel),
+            child: ActionWords(Icons.close, Text(t.cancel)),
           ),
           DestructiveButton(
             key: const ValueKey('grooming-empty-delete'),
             onPressed: () => Navigator.of(context).pop(true),
-            child: Text(t.delete),
+            child: ActionWords(Icons.delete_outline, Text(t.delete)),
           ),
         ],
       ),
@@ -1041,8 +1042,8 @@ class _GroupView extends StatelessWidget {
                 TextButton.icon(
                   key: ValueKey('grooming-later-$id'),
                   onPressed: onLater,
-                  icon: const Icon(Icons.snooze),
-                  label: Text(t.groomingLater),
+                  icon: besideWords(context, const Icon(Icons.snooze)),
+                  label: ActionWords(Icons.snooze, Text(t.groomingLater)),
                 ),
                 if (rename case (:final label, :final onTap))
                   // The standing action where nothing may be merged.
@@ -1050,28 +1051,40 @@ class _GroupView extends StatelessWidget {
                       ? OutlinedButton.icon(
                           key: ValueKey('grooming-rename-$id'),
                           onPressed: onTap,
-                          icon: const Icon(Icons.edit_outlined),
-                          label: Text(label),
+                          icon: besideWords(
+                            context,
+                            const Icon(Icons.edit_outlined),
+                          ),
+                          label: ActionWords(Icons.edit_outlined, Text(label)),
                         )
                       : TextButton.icon(
                           key: ValueKey('grooming-rename-$id'),
                           onPressed: onTap,
-                          icon: const Icon(Icons.edit_outlined),
-                          label: Text(label),
+                          icon: besideWords(
+                            context,
+                            const Icon(Icons.edit_outlined),
+                          ),
+                          label: ActionWords(Icons.edit_outlined, Text(label)),
                         ),
                 if (onTurn case final onTurn?)
                   TextButton.icon(
                     key: ValueKey('grooming-turn-$id'),
                     onPressed: onTurn,
-                    icon: const Icon(Icons.swap_vertical_circle_outlined),
-                    label: Text(t.groomingSameTurn),
+                    icon: besideWords(
+                      context,
+                      const Icon(Icons.swap_vertical_circle_outlined),
+                    ),
+                    label: ActionWords(
+                      Icons.swap_vertical_circle_outlined,
+                      Text(t.groomingSameTurn),
+                    ),
                   ),
                 if (onDoIt case final onDoIt?)
                   OutlinedButton.icon(
                     key: ValueKey('grooming-do-$id'),
                     onPressed: mayDo ? onDoIt : null,
-                    icon: const Icon(Icons.check),
-                    label: Text(t.groomingDoIt),
+                    icon: besideWords(context, const Icon(Icons.check)),
+                    label: ActionWords(Icons.check, Text(t.groomingDoIt)),
                   ),
               ],
             ),

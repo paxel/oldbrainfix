@@ -13,6 +13,7 @@ import 'found_marks.dart';
 import 'l10n.dart';
 import 'look.dart';
 import 'menu_groups.dart';
+import 'pictograms.dart';
 import 'table_screen.dart';
 import 'tap_mark.dart';
 import 'text_marks_view.dart';
@@ -529,16 +530,10 @@ class TableGridState extends State<TableGrid> {
         _Op.forward => index + 1 < count,
         _ => true,
       },
-      child: Row(
-        children: [
-          Icon(icon),
-          const SizedBox(width: 12),
-          Flexible(child: Text(label)),
-          if (checked) ...[
-            const SizedBox(width: 12),
-            const Icon(Icons.check, size: 20),
-          ],
-        ],
+      child: ActionRow(
+        icon: Icon(icon),
+        words: Text(label),
+        trailing: checked ? const Icon(Icons.check, size: 20) : null,
       ),
     );
     final align = column ? table.aligns[index] : MarkdownAlign.none;
@@ -560,7 +555,10 @@ class TableGridState extends State<TableGrid> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text(t.tableHeadingColumn),
+                      ActionWords(
+                        Icons.view_week_outlined,
+                        Text(t.tableHeadingColumn),
+                      ),
                       LookGrown(
                         child: Switch(
                           value: table.headingColumn,
@@ -805,6 +803,7 @@ class TableGridState extends State<TableGrid> {
                   padding: EdgeInsets.zero,
                   iconSize: 20,
                   onPressed: _showLines,
+                  // Too narrow a place for words, also with Pictograms on.
                   icon: const Icon(Icons.short_text),
                 ),
               ),

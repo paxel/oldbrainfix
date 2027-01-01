@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'l10n.dart';
+import 'pictograms.dart';
 
 /// One setting of a Note in the editor's row of badges (#160), drawn like
 /// a shield: the setting's icon, the same for every value, then its
@@ -105,57 +106,74 @@ class _SettingBadgeState extends State<SettingBadge> {
               ? null
               : (details) => _at = details.globalPosition,
           onTap: widget.onTap == null ? null : _tapped,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 40),
-            child: IntrinsicHeight(
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  // The icon's part, tinted as a shield's label is.
-                  ColoredBox(
-                    color: scheme.secondaryContainer,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 10),
-                      child: Center(child: icon),
+          child: Pictograms.of(context)
+              ? Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  child: Pictogram(
+                    icon: icon,
+                    words: Text(
+                      value == null
+                          ? widget.setting
+                          : context.t.settingBadgeLabel(widget.setting, value),
                     ),
                   ),
-                  if (value != null)
-                    Flexible(
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 8,
+                )
+              : ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 40),
+                  child: IntrinsicHeight(
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        // The icon's part, tinted as a shield's label is.
+                        ColoredBox(
+                          color: scheme.secondaryContainer,
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 10),
+                            child: Center(child: icon),
+                          ),
                         ),
-                        child: Center(
-                          widthFactor: 1,
-                          child: switch (widget.valueIcon) {
-                            final valueIcon? => Icon(valueIcon, size: 18),
-                            null when widget.dropDown && widget.onTap != null =>
-                              Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Flexible(
-                                    child: Text(
-                                      value,
-                                      style: theme.textTheme.labelLarge,
-                                    ),
-                                  ),
-                                  const Icon(Icons.arrow_drop_down, size: 18),
-                                ],
+                        if (value != null)
+                          Flexible(
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 8,
                               ),
-                            null => Text(
-                              value,
-                              style: theme.textTheme.labelLarge,
+                              child: Center(
+                                widthFactor: 1,
+                                child: switch (widget.valueIcon) {
+                                  final valueIcon? => Icon(valueIcon, size: 18),
+                                  null
+                                      when widget.dropDown &&
+                                          widget.onTap != null =>
+                                    Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Flexible(
+                                          child: Text(
+                                            value,
+                                            style: theme.textTheme.labelLarge,
+                                          ),
+                                        ),
+                                        const Icon(
+                                          Icons.arrow_drop_down,
+                                          size: 18,
+                                        ),
+                                      ],
+                                    ),
+                                  null => Text(
+                                    value,
+                                    style: theme.textTheme.labelLarge,
+                                  ),
+                                },
+                              ),
                             ),
-                          },
-                        ),
-                      ),
+                          ),
+                      ],
                     ),
-                ],
-              ),
-            ),
-          ),
+                  ),
+                ),
         ),
       ),
     );
@@ -202,7 +220,7 @@ class BadgeDialog extends StatelessWidget {
         TextButton(
           key: const ValueKey('badge-close'),
           onPressed: () => Navigator.of(context).pop(),
-          child: Text(context.t.close),
+          child: ActionWords(Icons.close, Text(context.t.close)),
         ),
       ],
     );

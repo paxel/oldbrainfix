@@ -11,6 +11,7 @@ import 'look.dart';
 import 'notes_screen.dart';
 import 'page_bar.dart';
 import 'photo_platform.dart';
+import 'pictograms.dart';
 import 'place_names.dart';
 import 'profile.dart';
 import 'profile_card.dart';
@@ -135,12 +136,15 @@ Future<bool> _askBlock(
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(false),
-          child: Text(t.cancel),
+          child: ActionWords(Icons.close, Text(t.cancel)),
         ),
         DestructiveButton(
           key: const ValueKey('block-confirm'),
           onPressed: () => Navigator.of(context).pop(true),
-          child: Text(areas.isEmpty ? t.personBlock : t.personBlockLeave),
+          child: ActionWords(
+            Icons.block,
+            Text(areas.isEmpty ? t.personBlock : t.personBlockLeave),
+          ),
         ),
       ],
     ),
@@ -289,12 +293,15 @@ class _PersonScreenState extends State<PersonScreen> {
           TextButton(
             key: const ValueKey('codes-differ'),
             onPressed: () => Navigator.of(context).pop(false),
-            child: Text(t.sentItemCodesDiffer),
+            child: ActionWords(
+              Icons.gpp_maybe_outlined,
+              Text(t.sentItemCodesDiffer),
+            ),
           ),
           TextButton(
             key: const ValueKey('codes-match'),
             onPressed: () => Navigator.of(context).pop(true),
-            child: Text(t.sentItemCodesMatch),
+            child: ActionWords(Icons.check, Text(t.sentItemCodesMatch)),
           ),
         ],
       ),
@@ -377,12 +384,12 @@ class _PersonScreenState extends State<PersonScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: Text(t.cancel),
+            child: ActionWords(Icons.close, Text(t.cancel)),
           ),
           TextButton(
             key: const ValueKey('unblock-confirm'),
             onPressed: () => Navigator.of(context).pop(true),
-            child: Text(t.personUnblock),
+            child: ActionWords(Icons.lock_open_outlined, Text(t.personUnblock)),
           ),
         ],
       ),
@@ -408,11 +415,29 @@ class _PersonScreenState extends State<PersonScreen> {
       ),
       items: [
         if (widget.platform.canPick)
-          PopupMenuItem(value: 'pick', child: Text(t.profilePictureChoose)),
+          PopupMenuItem(
+            value: 'pick',
+            child: ActionWords(
+              Icons.photo_library_outlined,
+              Text(t.profilePictureChoose),
+            ),
+          ),
         if (camera.available)
-          PopupMenuItem(value: 'take', child: Text(t.profilePictureTake)),
+          PopupMenuItem(
+            value: 'take',
+            child: ActionWords(
+              Icons.photo_camera_outlined,
+              Text(t.profilePictureTake),
+            ),
+          ),
         if (_override?.picture != null)
-          PopupMenuItem(value: 'theirs', child: Text(t.personTheirPicture)),
+          PopupMenuItem(
+            value: 'theirs',
+            child: ActionWords(
+              Icons.person_outline,
+              Text(t.personTheirPicture),
+            ),
+          ),
       ],
     );
     if (picked == null || !mounted) return;
@@ -467,14 +492,17 @@ class _PersonScreenState extends State<PersonScreen> {
                 key: const ValueKey('unblock-person'),
                 tooltip: t.personUnblock,
                 onPressed: () => _unblock(shownName),
-                icon: const Icon(Icons.lock_open_outlined),
+                icon: ActionIcon(
+                  Icon(Icons.lock_open_outlined),
+                  t.personUnblock,
+                ),
               )
             else
               IconButton(
                 key: const ValueKey('block-person'),
                 tooltip: t.personBlock,
                 onPressed: () => _block(shownName),
-                icon: const Icon(Icons.block),
+                icon: ActionIcon(Icon(Icons.block), t.personBlock),
               ),
           ],
         ),
@@ -522,8 +550,8 @@ class _PersonScreenState extends State<PersonScreen> {
                   child: FilledButton.icon(
                     key: const ValueKey('send-back'),
                     onPressed: _sendBack,
-                    icon: const Icon(Icons.reply),
-                    label: Text(t.personSendBack),
+                    icon: besideWords(context, const Icon(Icons.reply)),
+                    label: ActionWords(Icons.reply, Text(t.personSendBack)),
                   ),
                 ),
               ],
@@ -563,8 +591,14 @@ class _PersonScreenState extends State<PersonScreen> {
                     child: TextButton.icon(
                       key: const ValueKey('compare-codes'),
                       onPressed: () => _compare(theirName, code),
-                      icon: const Icon(Icons.verified_user),
-                      label: Text(t.sentItemCompare),
+                      icon: besideWords(
+                        context,
+                        const Icon(Icons.verified_user),
+                      ),
+                      label: ActionWords(
+                        Icons.verified_user,
+                        Text(t.sentItemCompare),
+                      ),
                     ),
                   ),
                 ),
@@ -593,8 +627,14 @@ class _PersonScreenState extends State<PersonScreen> {
                       TextButton.icon(
                         key: const ValueKey('sendChanges'),
                         onPressed: _sending ? null : _sendChanges,
-                        icon: const Icon(Icons.send_outlined),
-                        label: Text(t.personSendChanges(shownName)),
+                        icon: besideWords(
+                          context,
+                          const Icon(Icons.send_outlined),
+                        ),
+                        label: ActionWords(
+                          Icons.send_outlined,
+                          Text(t.personSendChanges(shownName)),
+                        ),
                       ),
                       Padding(
                         padding: const EdgeInsetsDirectional.fromSTEB(

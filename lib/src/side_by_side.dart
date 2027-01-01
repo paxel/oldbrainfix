@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'l10n.dart';
 import 'page_bar.dart';
 import 'page_turn.dart';
+import 'pictograms.dart';
 import 'system_bars.dart';
 import 'text_diff.dart';
 
@@ -44,8 +45,8 @@ class SideBySideButton extends StatelessWidget {
     onPressed: () => Navigator.of(context).push<void>(
       MaterialPageRoute<void>(builder: (_) => SideBySideScreen(parts: parts())),
     ),
-    icon: const Icon(Icons.difference_outlined),
-    label: Text(context.t.sideBySide),
+    icon: besideWords(context, const Icon(Icons.difference_outlined)),
+    label: ActionWords(Icons.difference_outlined, Text(context.t.sideBySide)),
   );
 }
 

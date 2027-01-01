@@ -16,6 +16,7 @@ use egui::{Context, Event, Frame, Id, Key, Margin, Modifiers, RichText, Ui, View
 use oldbrainfix_core::{file_text, text_format};
 
 use crate::design;
+use crate::icons;
 use crate::l10n::L10n;
 use crate::text_menu;
 use crate::theme::{self, Tones};
@@ -152,10 +153,10 @@ pub fn question(ui: &Ui, (t, tones): (&L10n, Tones), id: Id) -> Option<Answer> {
         design::dialog_title(ui, t.rich_paste_question());
         ui.label(RichText::new(t.rich_paste_body()).color(text));
         crate::dialog_box::buttons(ui, |ui| {
-            if design::row_button(ui, t.no()).clicked() {
+            if design::row_button(ui, icons::CLOSE, t.no()).clicked() {
                 answer = Some(false);
             }
-            if theme::primary(ui, true, t.yes()).clicked() {
+            if theme::primary(ui, true, icons::CHECK, t.yes()).clicked() {
                 answer = Some(true);
             }
         });

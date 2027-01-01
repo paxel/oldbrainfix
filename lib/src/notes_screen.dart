@@ -11,6 +11,7 @@ import 'note_card.dart';
 import 'note_editor_screen.dart';
 import 'note_selection.dart';
 import 'page_bar.dart';
+import 'pictograms.dart';
 import 'routine_editor_screen.dart';
 import 'system_bars.dart';
 import 'tap_mark.dart';
@@ -217,7 +218,7 @@ class _AllNotesScreenState extends State<AllNotesScreen>
                     child: FloatingActionButton(
                       tooltip: t.addHere,
                       onPressed: () => _add(button),
-                      child: const Icon(Icons.add),
+                      child: ActionIcon(Icon(Icons.add), t.addHere),
                     ),
                   ),
                 ),

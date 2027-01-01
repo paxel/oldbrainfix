@@ -14,6 +14,7 @@ use oldbrainfix_core::recovery::{self, Sheet};
 
 use crate::app::Wall;
 use crate::backup_view::BackupAction;
+use crate::icons;
 use crate::l10n::L10n;
 
 /// The local setting the core keeps the hash of the copy last handed to
@@ -122,11 +123,13 @@ pub fn card(ui: &mut Ui, t: &L10n, store: &Store, wall: &Wall, actions: &mut Vec
             CopyState::NoCopy => t.desk_legacy_no_copy().to_string(),
         };
         ui.label(RichText::new(state).small().color(weak));
-        ui.horizontal_wrapped(|ui| {
-            if crate::alt_keys::button(ui, t.desk_legacy_sheet_save(), text).clicked() {
+        crate::pictograms::wrapped(ui, |ui| {
+            if crate::alt_keys::button(ui, icons::SAVE_FILE, t.desk_legacy_sheet_save(), text)
+                .clicked()
+            {
                 actions.push(BackupAction::LegacySheet(contact.id.clone()));
             }
-            if crate::alt_keys::button(ui, t.remove(), text).clicked() {
+            if crate::alt_keys::button(ui, icons::TRASH, t.remove(), text).clicked() {
                 actions.push(BackupAction::RemoveLegacy(contact.id.clone()));
             }
         });
@@ -138,14 +141,14 @@ pub fn card(ui: &mut Ui, t: &L10n, store: &Store, wall: &Wall, actions: &mut Vec
     if store.legacy_copy_stale().unwrap_or(false) {
         if store.backup_folder().ok().flatten().is_some() {
             ui.label(RichText::new(t.desk_legacy_stale()).color(text));
-            if crate::alt_keys::button(ui, t.backup_now(), text).clicked() {
+            if crate::alt_keys::button(ui, icons::BACKUP, t.backup_now(), text).clicked() {
                 actions.push(BackupAction::Now);
             }
         } else {
             ui.label(RichText::new(t.desk_legacy_stale_no_folder()).color(text));
         }
     }
-    if crate::alt_keys::button(ui, t.desk_legacy_name(), text).clicked() {
+    if crate::alt_keys::button(ui, icons::EDIT, t.desk_legacy_name(), text).clicked() {
         actions.push(BackupAction::NameLegacy);
     }
 }

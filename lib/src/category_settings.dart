@@ -9,6 +9,7 @@ import 'announcements.dart';
 import 'l10n.dart';
 import 'look.dart';
 import 'page_bar.dart';
+import 'pictograms.dart';
 import 'settings_search.dart';
 import 'spotlight.dart';
 import 'system_bars.dart';
@@ -106,12 +107,12 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: Text(t.cancel),
+            child: ActionWords(Icons.close, Text(t.cancel)),
           ),
           DestructiveButton(
             key: const ValueKey('category-remove-yes'),
             onPressed: () => Navigator.of(context).pop(true),
-            child: Text(t.remove),
+            child: ActionWords(Icons.delete_outline, Text(t.remove)),
           ),
         ],
       ),
@@ -126,6 +127,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
         key: ValueKey('category-$value'),
         leading: const Icon(Icons.pie_chart_outline),
         title: Text(name),
+        visualDensity: actionTileDensity(context),
         trailing: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -133,7 +135,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
               key: ValueKey('category-rename-$value'),
               tooltip: t.rename,
               onPressed: () => unawaited(_rename(value, name)),
-              icon: const Icon(Icons.edit_outlined),
+              icon: ActionIcon(Icon(Icons.edit_outlined), t.rename),
             ),
             // Without words beside it, so the two buttons leave the name
             // room on a narrow phone in German with Fat fingers on.
@@ -141,7 +143,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
               key: ValueKey('category-remove-$value'),
               tooltip: t.remove,
               onPressed: () => unawaited(_remove(value, name)),
-              icon: const Icon(Icons.close),
+              icon: ActionIcon(Icon(Icons.close), t.remove),
             ),
           ],
         ),
@@ -182,8 +184,8 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                     child: OutlinedButton.icon(
                       key: const ValueKey('category-add'),
                       onPressed: () => unawaited(_add()),
-                      icon: const Icon(Icons.add),
-                      label: Text(t.categoryAdd),
+                      icon: besideWords(context, const Icon(Icons.add)),
+                      label: ActionWords(Icons.add, Text(t.categoryAdd)),
                     ),
                   ),
                 ),
@@ -263,11 +265,12 @@ class _PayeeRulesScreenState extends State<PayeeRulesScreen> {
                   leading: const Icon(Icons.storefront_outlined),
                   title: Text(rule.payee),
                   subtitle: Text(name),
+                  visualDensity: actionTileDensity(context),
                   trailing: TextButton.icon(
                     key: ValueKey('payee-rule-remove-${rule.payee}'),
                     onPressed: () => _removeRule(rule),
-                    icon: const Icon(Icons.close),
-                    label: Text(t.remove),
+                    icon: besideWords(context, const Icon(Icons.close)),
+                    label: ActionWords(Icons.close, Text(t.remove)),
                   ),
                 ),
               if (_rules.isEmpty)
@@ -392,12 +395,12 @@ class _CategoryNameDialogState extends State<_CategoryNameDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(false),
-          child: Text(t.cancel),
+          child: ActionWords(Icons.close, Text(t.cancel)),
         ),
         FilledButton(
           key: const ValueKey('category-name-save'),
           onPressed: _takes ? _done : null,
-          child: Text(widget.action),
+          child: ActionWords(Icons.save_outlined, Text(widget.action)),
         ),
       ],
     );

@@ -20,11 +20,12 @@ use oldbrainfix_core::{
     Checklist, Checklists, Note, ShoppingList, ShoppingLists, Store, Tallies, UnitSystem, WallClock,
 };
 
-use crate::app::{icon_button, when};
+use crate::app::{icon_button, more_button, when};
 use crate::app_links::name_of;
 use crate::checklist_view::{self, DragRow};
 use crate::icons;
 use crate::l10n::{self, L10n};
+use crate::pictograms::beside;
 use crate::tally_view::{self, TallyShown, Whose};
 use crate::text_marks_view;
 use crate::theme::{self, Tones};
@@ -208,8 +209,14 @@ pub fn head(ui: &mut Ui, t: &L10n, (parts, at): (&Parts, usize), edits: bool) ->
     let mut asked = None;
     let drawn = ui.horizontal_top(|ui| {
         // Room for the buttons beside the words, which wrap.
-        let buttons = [remove, moves, moves].into_iter().filter(|b| *b).count();
-        let room = ui.available_width() - buttons as f32 * 32.0;
+        let buttons: f32 = [
+            remove.then(|| beside(ui, t.part_take_out(), 32.0)),
+            moves.then(|| 32.0 + beside(ui, t.more(), 32.0)),
+        ]
+        .into_iter()
+        .flatten()
+        .sum();
+        let room = ui.available_width() - buttons;
         let words = ui
             .vertical(|ui| {
                 ui.set_max_width(room.max(40.0));
@@ -232,19 +239,25 @@ pub fn head(ui: &mut Ui, t: &L10n, (parts, at): (&Parts, usize), edits: bool) ->
             if moves {
                 drag_handle(ui, t, (&note.id, &name), weak);
                 let order = parts.ids();
-                let more = icon_button(ui, icons::MORE_VERT, &t.desk_part_more(&name), weak);
+                let more = more_button(ui, t, &t.desk_part_more(&name), weak);
                 egui::Popup::menu(&more).show(|ui| {
                     let steps = [
-                        (PartStep::Up, t.desk_part_move_up()),
-                        (PartStep::Down, t.desk_part_move_down()),
-                        (PartStep::Start, t.desk_part_move_to_start()),
-                        (PartStep::End, t.desk_part_move_to_end()),
+                        (PartStep::Up, icons::ARROW_UP, t.desk_part_move_up()),
+                        (PartStep::Down, icons::ARROW_DOWN, t.desk_part_move_down()),
+                        (
+                            PartStep::Start,
+                            icons::FIRST_PAGE,
+                            t.desk_part_move_to_start(),
+                        ),
+                        (PartStep::End, icons::LAST_PAGE, t.desk_part_move_to_end()),
                     ];
-                    for (step, label) in steps {
+                    for (step, icon, label) in steps {
                         let moved = stepped(&order, &note.id, step);
                         let button = egui::Button::new(RichText::new(label).color(text));
                         let moves = moved.is_some();
-                        if crate::alt_keys::add_enabled(ui, moves, button, label, text).clicked() {
+                        if crate::alt_keys::add_enabled(ui, moves, button, icon, label, text)
+                            .clicked()
+                        {
                             asked = moved.map(PartAsk::Order);
                             ui.close();
                         }

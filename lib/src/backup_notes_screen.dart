@@ -15,6 +15,7 @@ import 'failure_dialog.dart';
 import 'l10n.dart';
 import 'pack_screen.dart';
 import 'page_bar.dart';
+import 'pictograms.dart';
 import 'place_names.dart';
 import 'restore_screen.dart';
 import 'routine_editor_screen.dart' show deviceWallClock;
@@ -356,8 +357,11 @@ class _BackupNotesScreenState extends State<BackupNotesScreen> {
           child: TextButton.icon(
             key: const ValueKey('backup-notes-unlock'),
             onPressed: _busy ? null : () => unawaited(_unlockLeftOut(opened)),
-            icon: const Icon(Icons.lock_open_outlined),
-            label: Text(t.backupNotesUnlock),
+            icon: besideWords(context, const Icon(Icons.lock_open_outlined)),
+            label: ActionWords(
+              Icons.lock_open_outlined,
+              Text(t.backupNotesUnlock),
+            ),
           ),
         ),
       ],
@@ -378,7 +382,7 @@ class _BackupNotesScreenState extends State<BackupNotesScreen> {
                 dimension: 20,
                 child: CircularProgressIndicator(strokeWidth: 2),
               )
-            : Text(t.packAdd),
+            : ActionWords(Icons.playlist_add, Text(t.packAdd)),
       ),
       if (!_picked) ...[const SizedBox(height: 8), Text(t.packNothingTicked)],
     ];

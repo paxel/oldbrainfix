@@ -116,6 +116,8 @@ const _new133 = {
   'editor': ['editor-turn'],
   // Two versions beside each other (obf-1421).
   'ask': ['ask-side-by-side'],
+  // Large symbols over small text (obf-1422).
+  'settings': ['settings-pictograms'],
 };
 
 /// The tips [before070] names whose element left its screen since, so

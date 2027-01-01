@@ -15,6 +15,7 @@ import 'look.dart';
 import 'page_bar.dart';
 import 'pairing_platform.dart';
 import 'photo_platform.dart';
+import 'pictograms.dart';
 import 'secret_field.dart';
 import 'system_bars.dart';
 import 'tap_mark.dart';
@@ -307,8 +308,8 @@ class _RestoreScreenState extends State<RestoreScreen> {
     final pick = FilledButton.icon(
       key: const ValueKey('restore-pick'),
       onPressed: _busy ? null : _pick,
-      icon: const Icon(Icons.folder_open_outlined),
-      label: Text(t.restorePick),
+      icon: besideWords(context, const Icon(Icons.folder_open_outlined)),
+      label: ActionWords(Icons.folder_open_outlined, Text(t.restorePick)),
     );
     return Scaffold(
       appBar: pageBar(
@@ -344,7 +345,7 @@ class _RestoreScreenState extends State<RestoreScreen> {
                 OutlinedButton(
                   key: const ValueKey('restore-skip'),
                   onPressed: _busy ? null : () => Navigator.of(context).pop(),
-                  child: Text(t.restoreFoundSkip),
+                  child: ActionWords(Icons.close, Text(t.restoreFoundSkip)),
                 ),
                 if (BundleScope.of(context).available) pick,
               ],
@@ -388,13 +389,19 @@ extension on _RestoreScreenState {
                 FilledButton.icon(
                   key: const ValueKey('restore-folders-choose'),
                   onPressed: _busy ? null : () => _chooseFolders(result),
-                  icon: const Icon(Icons.folder_open_outlined),
-                  label: Text(t.restoreFoldersChoose),
+                  icon: besideWords(
+                    context,
+                    const Icon(Icons.folder_open_outlined),
+                  ),
+                  label: ActionWords(
+                    Icons.folder_open_outlined,
+                    Text(t.restoreFoldersChoose),
+                  ),
                 ),
                 OutlinedButton(
                   key: const ValueKey('restore-folders-later'),
                   onPressed: _busy ? null : () => _foldersLater(result),
-                  child: Text(t.restoreFoldersLater),
+                  child: ActionWords(Icons.snooze, Text(t.restoreFoldersLater)),
                 ),
               ],
             ),
@@ -532,8 +539,8 @@ class _BackupUnlockFormState extends State<BackupUnlockForm> {
           OutlinedButton.icon(
             key: const ValueKey('restore-scan'),
             onPressed: busy ? null : _scan,
-            icon: const Icon(Icons.qr_code_scanner),
-            label: Text(t.restoreScan),
+            icon: besideWords(context, const Icon(Icons.qr_code_scanner)),
+            label: ActionWords(Icons.qr_code_scanner, Text(t.restoreScan)),
           ),
           const SizedBox(height: 12),
         ],
@@ -572,7 +579,10 @@ class _BackupUnlockFormState extends State<BackupUnlockForm> {
               : FilledButton(
                   key: const ValueKey('restore'),
                   onPressed: _unlock,
-                  child: Text(widget.action),
+                  child: ActionWords(
+                    Icons.restore_page_outlined,
+                    Text(widget.action),
+                  ),
                 ),
         ),
       ],

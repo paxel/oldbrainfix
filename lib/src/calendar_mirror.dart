@@ -7,6 +7,7 @@ import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 import '../l10n/app_localizations.dart';
 import 'app_lock.dart';
 import 'l10n.dart';
+import 'pictograms.dart';
 
 /// A calendar on the Device that events can be written into.
 typedef DeviceCalendar = ({String id, String name, String account});
@@ -376,11 +377,11 @@ Future<bool> explainAndAskMirror(
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: Text(t.notNow),
+            child: ActionWords(Icons.snooze, Text(t.notNow)),
           ),
           TextButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: Text(t.allowAccess),
+            child: ActionWords(Icons.check, Text(t.allowAccess)),
           ),
         ],
       );

@@ -101,6 +101,7 @@ void main() {
       ..themeChoice = ThemeChoice.dark
       ..textSize = TextSize.largest
       ..fatFingers = true
+      ..pictograms = true
       ..renagInterval = const Duration(minutes: 15)
       ..nudgeRepeat = const Duration(minutes: 30)
       ..quietHours = QuietHours(ClockTime(21, 30), ClockTime(7, 0))
@@ -166,6 +167,7 @@ void main() {
         'allDayFrom': '09:05',
         'appLock': 'true',
         'fatFingers': 'true',
+        'pictograms': 'true',
         'folder': '/somewhere/sync',
         'lockBiometrics': 'true',
         'nudgeRepeatMinutes': '30',
@@ -211,6 +213,7 @@ void main() {
         'alertsOff': 'true',
         'allDayFrom': '09:05',
         'fatFingers': 'true',
+        'pictograms': 'true',
         'nudgeRepeatMinutes': '30',
         'quickNoteNudgeButtonsOff': 'true',
         'quietHours': '21:30-07:00',

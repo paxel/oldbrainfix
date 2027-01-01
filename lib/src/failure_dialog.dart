@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'announcements.dart';
 import 'crash_guard.dart';
 import 'l10n.dart';
+import 'pictograms.dart';
 
 /// Mails a problem report with [body] to the developer; the user still
 /// sends or discards the mail.
@@ -57,14 +58,14 @@ Future<void> showFailure(
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: Text(t.close),
+          child: ActionWords(Icons.close, Text(t.close)),
         ),
         TextButton(
           onPressed: () {
             Navigator.of(context).pop();
             unawaited(report(details));
           },
-          child: Text(t.report),
+          child: ActionWords(Icons.bug_report_outlined, Text(t.report)),
         ),
       ],
     );
@@ -148,7 +149,7 @@ void announceDoneWith(
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(),
-            child: Text(context.t.close),
+            child: ActionWords(Icons.close, Text(context.t.close)),
           ),
         ],
       ),

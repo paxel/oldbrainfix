@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'l10n.dart';
+import 'pictograms.dart';
 
 /// Asks once whether the passwords and one-time codes of the [count]
 /// Logins an export holds go along (obf-1200, ADR 0064): Send to a
@@ -23,13 +24,13 @@ Future<bool?> askLoginSecrets(BuildContext context, int count) async {
         TextButton(
           key: const ValueKey('login-secrets-include'),
           onPressed: () => Navigator.of(context).pop(true),
-          child: Text(t.loginSecretsInclude),
+          child: ActionWords(Icons.check, Text(t.loginSecretsInclude)),
         ),
         FilledButton(
           key: const ValueKey('login-secrets-no'),
           autofocus: true,
           onPressed: () => Navigator.of(context).pop(false),
-          child: Text(t.loginSecretsNo),
+          child: ActionWords(Icons.close, Text(t.loginSecretsNo)),
         ),
       ],
     ),

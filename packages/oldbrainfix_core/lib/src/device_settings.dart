@@ -125,6 +125,7 @@ extension DeviceSettings on Store {
   static const _agendaHideChecked = 'agendaHideChecked';
   static const _groomingSections = 'groomingSections';
   static const _fatFingers = 'fatFingers';
+  static const _pictograms = 'pictograms';
   static const _textSize = 'textSize';
   static const _twoRowEditorOff = 'twoRowEditorOff';
   static const _playbackSpeed = 'playbackSpeed';
@@ -388,6 +389,13 @@ extension DeviceSettings on Store {
   bool get fatFingers => localSetting(_fatFingers) == 'true';
 
   set fatFingers(bool on) => setLocalSetting(_fatFingers, '$on');
+
+  /// Whether this Device shows every action as a large symbol with its
+  /// words small under it, "Pictograms" (obf-1422); off until switched
+  /// on.
+  bool get pictograms => localSetting(_pictograms) == 'true';
+
+  set pictograms(bool on) => setLocalSetting(_pictograms, '$on');
 
   /// The step of this Device's text (#326, obf-1019); anything unknown
   /// shows it normal.

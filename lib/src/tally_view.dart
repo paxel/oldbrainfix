@@ -13,6 +13,7 @@ import 'announcements.dart';
 import 'browser.dart';
 import 'l10n.dart';
 import 'look.dart';
+import 'pictograms.dart';
 import 'profile.dart';
 import 'routine_editor_screen.dart';
 import 'setting_badges.dart';
@@ -584,8 +585,8 @@ class _TallySetupState extends State<TallySetup> with ReloadsOnLogChange {
               OutlinedButton.icon(
                 key: const ValueKey('tally-add-field'),
                 onPressed: () => _openField(null),
-                icon: const Icon(Icons.playlist_add),
-                label: Text(t.tallyAddField),
+                icon: besideWords(context, const Icon(Icons.playlist_add)),
+                label: ActionWords(Icons.playlist_add, Text(t.tallyAddField)),
               ),
           ],
         ),
@@ -837,23 +838,17 @@ class _CardTallyState extends State<CardTally> {
         PopupMenuItem(
           key: const ValueKey('tally-entry-edit'),
           value: () => _editEntry(entry),
-          child: Row(
-            children: [
-              const Icon(Icons.edit_outlined),
-              const SizedBox(width: 12),
-              Flexible(child: Text(t.edit)),
-            ],
+          child: ActionRow(
+            icon: const Icon(Icons.edit_outlined),
+            words: Text(t.edit),
           ),
         ),
         PopupMenuItem(
           key: const ValueKey('tally-entry-delete'),
           value: () async => _deleteEntry(entry),
-          child: Row(
-            children: [
-              const Icon(Icons.delete_outline),
-              const SizedBox(width: 12),
-              Flexible(child: Text(t.delete)),
-            ],
+          child: ActionRow(
+            icon: const Icon(Icons.delete_outline),
+            words: Text(t.delete),
           ),
         ),
       ],
@@ -926,8 +921,8 @@ class _CardTallyState extends State<CardTally> {
             TextButton.icon(
               key: ValueKey('tally-restore-${entry.id}'),
               onPressed: () => _restore(entry),
-              icon: const Icon(Icons.restore_from_trash),
-              label: Text(t.restore),
+              icon: besideWords(context, const Icon(Icons.restore_from_trash)),
+              label: ActionWords(Icons.restore_from_trash, Text(t.restore)),
             ),
         ],
       );
@@ -972,8 +967,8 @@ class _CardTallyState extends State<CardTally> {
                 child: OutlinedButton.icon(
                   key: const ValueKey('tally-add-entry'),
                   onPressed: _addEntry,
-                  icon: const Icon(Icons.add),
-                  label: Text(t.addTallyEntry),
+                  icon: besideWords(context, const Icon(Icons.add)),
+                  label: ActionWords(Icons.add, Text(t.addTallyEntry)),
                 ),
               ),
             ),

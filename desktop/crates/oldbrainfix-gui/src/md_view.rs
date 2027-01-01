@@ -548,17 +548,23 @@ impl Viewer {
             ui.with_layout(egui::Layout::right_to_left(Align::Center), |ui| {
                 let more = icon_button(ui, icons::MORE_VERT, t.desk_markdown_more(), text);
                 egui::Popup::menu(&more).show(|ui| {
-                    let entry = |ui: &mut Ui, label: &str, enabled: bool| {
+                    let entry = |ui: &mut Ui, icon: char, label: &str, enabled: bool| {
                         let button = egui::Button::new(RichText::new(label).color(text));
-                        crate::alt_keys::add_enabled(ui, enabled, button, label, text).clicked()
+                        crate::alt_keys::add_enabled(ui, enabled, button, icon, label, text)
+                            .clicked()
                     };
-                    if entry(ui, t.menu_find(), readable) {
+                    if entry(ui, icons::SEARCH, t.menu_find(), readable) {
                         self.open_find(None);
                     }
-                    if entry(ui, t.open_in_other_app(), true) {
+                    if entry(ui, icons::OPEN_IN_NEW, t.open_in_other_app(), true) {
                         asked.push(Asked::OpenElsewhere(self.file.clone()));
                     }
-                    if entry(ui, t.desk_markdown_import(), readable && !importing) {
+                    if entry(
+                        ui,
+                        icons::FILE_TEXT,
+                        t.desk_markdown_import(),
+                        readable && !importing,
+                    ) {
                         import = true;
                     }
                 });
@@ -567,7 +573,16 @@ impl Viewer {
                 } else {
                     let words = t.desk_markdown_import();
                     let button = egui::Button::new(RichText::new(words).color(text));
-                    if crate::alt_keys::add_enabled(ui, readable, button, words, text).clicked() {
+                    if crate::alt_keys::add_enabled(
+                        ui,
+                        readable,
+                        button,
+                        icons::NOTE_ADD,
+                        words,
+                        text,
+                    )
+                    .clicked()
+                    {
                         import = true;
                     }
                 }
@@ -779,16 +794,16 @@ impl Viewer {
             ui.add_space(12.0);
             let mut picked = None;
             crate::dialog_box::buttons(ui, |ui| {
-                if theme::primary(ui, true, t.desk_markdown_with_links()).clicked() {
+                if theme::primary(ui, true, icons::LINK, t.desk_markdown_with_links()).clicked() {
                     picked = Some(true);
                 }
                 let alone = egui::Button::new(RichText::new(t.desk_markdown_alone()).color(text));
-                let alone = ui.add(alone);
-                crate::alt_keys::mark(ui, &alone, t.desk_markdown_alone(), text);
+                let words = t.desk_markdown_alone();
+                let alone = crate::alt_keys::add(ui, alone, icons::NOTE, words, text);
                 if alone.clicked() {
                     picked = Some(false);
                 }
-                if design::row_button(ui, t.cancel()).clicked() {
+                if design::row_button(ui, icons::CLOSE, t.cancel()).clicked() {
                     self.asking = false;
                 }
             });

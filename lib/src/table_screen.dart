@@ -13,6 +13,7 @@ import 'look.dart';
 import 'menu_groups.dart';
 import 'page_bar.dart';
 import 'photo_platform.dart';
+import 'pictograms.dart';
 import 'system_bars.dart';
 import 'tap_mark.dart';
 import 'text_marks_view.dart';
@@ -87,12 +88,12 @@ Future<bool> confirmTableDelete(
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: Text(t.cancel),
+            child: ActionWords(Icons.close, Text(t.cancel)),
           ),
           DestructiveButton(
             key: const ValueKey('table-delete-confirm'),
             onPressed: () => Navigator.of(context).pop(true),
-            child: Text(t.delete),
+            child: ActionWords(Icons.delete_outline, Text(t.delete)),
           ),
         ],
       );
@@ -245,7 +246,7 @@ class _TableMenuButtonState extends State<TableMenuButton> {
     child: IconButton(
       tooltip: context.t.tableMore,
       visualDensity: VisualDensity.compact,
-      icon: const Icon(Icons.more_vert),
+      icon: ActionIcon(Icon(Icons.more_vert), context.t.tableMore),
       onPressed: () {
         final finger = _finger;
         _finger = null;
@@ -280,13 +281,7 @@ Future<TableAction?> showTableMenu(
     key: ValueKey('table-menu-${action.name}'),
     value: action,
     enabled: enabled,
-    child: Row(
-      children: [
-        Icon(icon),
-        const SizedBox(width: 12),
-        Flexible(child: Text(label)),
-      ],
-    ),
+    child: ActionRow(icon: Icon(icon), words: Text(label)),
   );
   return showMenu<TableAction>(
     context: context,
@@ -683,13 +678,7 @@ class _TableScreenState extends State<TableScreen> {
             _Op.forward => index + 1 < count,
             _ => true,
           },
-          child: Row(
-            children: [
-              Icon(icon),
-              const SizedBox(width: 12),
-              Flexible(child: Text(label)),
-            ],
-          ),
+          child: ActionRow(icon: Icon(icon), words: Text(label)),
         );
     var picked = await showMenuAt<Object>(
       context,
@@ -708,7 +697,10 @@ class _TableScreenState extends State<TableScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text(t.tableHeadingColumn),
+                      ActionWords(
+                        Icons.view_week_outlined,
+                        Text(t.tableHeadingColumn),
+                      ),
                       LookGrown(
                         child: Switch(
                           value: table.headingColumn,
@@ -847,7 +839,10 @@ class _TableScreenState extends State<TableScreen> {
                 key: const ValueKey('table-copy'),
                 tooltip: t.tableCopy,
                 onPressed: _copy,
-                icon: const Icon(Icons.content_copy_outlined),
+                icon: ActionIcon(
+                  Icon(Icons.content_copy_outlined),
+                  t.tableCopy,
+                ),
               ),
           ],
         ),

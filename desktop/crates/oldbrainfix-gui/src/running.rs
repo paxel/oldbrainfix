@@ -22,6 +22,7 @@ use oldbrainfix_core::places::Places;
 
 use crate::auto_sync::FOLDER;
 use crate::enrich::Kind;
+use crate::icons;
 use crate::l10n::L10n;
 use crate::names::area_name;
 use crate::profile_view::display_name;
@@ -172,12 +173,15 @@ pub fn page(
                         Abort::Offered => {
                             ui.horizontal(|ui| {
                                 if job.pausable {
-                                    let (label, act) = if job.paused {
-                                        (t.jobs_resume(), Act::Resume(job.id.clone()))
+                                    let ((icon, label), act) = if job.paused {
+                                        (
+                                            (icons::PLAY_CIRCLE_OUTLINE, t.jobs_resume()),
+                                            Act::Resume(job.id.clone()),
+                                        )
                                     } else {
-                                        (t.jobs_pause(), Act::Pause(job.id.clone()))
+                                        ((icons::PAUSE, t.jobs_pause()), Act::Pause(job.id.clone()))
                                     };
-                                    let button = crate::alt_keys::button(ui, label, text);
+                                    let button = crate::alt_keys::button(ui, icon, label, text);
                                     if pause_first == Some(index) {
                                         crate::spotlight::anchor(ui, "running-pause", button.rect);
                                     }
@@ -185,7 +189,9 @@ pub fn page(
                                         asked = Some(act);
                                     }
                                 }
-                                if crate::alt_keys::button(ui, t.running_abort(), text).clicked() {
+                                if crate::alt_keys::button(ui, icons::STOP, t.running_abort(), text)
+                                    .clicked()
+                                {
                                     asked = Some(Act::Abort(job.id.clone()));
                                 }
                             });

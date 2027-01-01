@@ -31,7 +31,8 @@ class FoldRow extends StatelessWidget {
   );
 }
 
-/// The + of a folded row and the − of an open one (obf-1371).
+/// The + of a folded row and the − of an open one (obf-1371), without
+/// words also with Pictograms on: they would be too small to read.
 Widget foldButton({
   Key? key,
   required bool open,

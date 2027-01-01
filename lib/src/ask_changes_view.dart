@@ -6,6 +6,7 @@ import 'announcements.dart';
 import 'app_lock.dart';
 import 'covered_text.dart';
 import 'l10n.dart';
+import 'pictograms.dart';
 import 'place_names.dart';
 import 'ring_sounds.dart';
 import 'schedule_text.dart';
@@ -383,7 +384,10 @@ class _AskChangesViewState extends State<AskChangesView> {
                 TextButton(
                   key: ValueKey('ask-show-all-${item.entity}'),
                   onPressed: () => setState(() => _whole.add(id)),
-                  child: Text(t.phoneAskShowAll(more)),
+                  child: ActionWords(
+                    Icons.expand_more,
+                    Text(t.phoneAskShowAll(more)),
+                  ),
                 ),
               // Only where there are two versions (obf-1421).
               if (parts.any((p) => p.before != null && p.after != null))
@@ -441,16 +445,16 @@ class _AskChangesViewState extends State<AskChangesView> {
               onPressed: widget.enabled
                   ? () => _decide(chosen, accept: true)
                   : null,
-              icon: const Icon(Icons.check),
-              label: Text(t.phoneAskReviewAccept),
+              icon: besideWords(context, const Icon(Icons.check)),
+              label: ActionWords(Icons.check, Text(t.phoneAskReviewAccept)),
             ),
             OutlinedButton.icon(
               key: ValueKey('ask-reject-$name'),
               onPressed: widget.enabled
                   ? () => _decide(chosen, accept: false)
                   : null,
-              icon: const Icon(Icons.close),
-              label: Text(t.phoneAskReviewReject),
+              icon: besideWords(context, const Icon(Icons.close)),
+              label: ActionWords(Icons.close, Text(t.phoneAskReviewReject)),
             ),
             ...more,
           ],
@@ -495,9 +499,15 @@ class _AskChangesViewState extends State<AskChangesView> {
                 TextButton.icon(
                   key: ValueKey('ask-inspect-$name'),
                   onPressed: () => setState(() => _inspects = !_inspects),
-                  icon: Icon(_inspects ? Icons.expand_less : Icons.expand_more),
-                  label: Text(
-                    _inspects ? t.phoneAskInspectClose : t.phoneAskInspect,
+                  icon: besideWords(
+                    context,
+                    Icon(_inspects ? Icons.expand_less : Icons.expand_more),
+                  ),
+                  label: ActionWords(
+                    _inspects ? Icons.expand_less : Icons.expand_more,
+                    Text(
+                      _inspects ? t.phoneAskInspectClose : t.phoneAskInspect,
+                    ),
                   ),
                 ),
               ],

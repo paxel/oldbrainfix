@@ -579,7 +579,7 @@ pub fn page(
         ui.heading(RichText::new(t.desk_grooming_title()).color(text));
     });
     ui.add_space(8.0);
-    ui.horizontal_wrapped(|ui| {
+    crate::pictograms::wrapped(ui, |ui| {
         ui.spacing_mut().item_spacing = egui::vec2(8.0, 8.0);
         for section in GroomingSection::ALL {
             let on = sections.contains(&section);
@@ -674,7 +674,7 @@ fn group_card(ui: &mut Ui, t: &L10n, group: &GroupShown, asked: &mut Vec<Groomin
             let renamed = if group.do_it {
                 design::text_button(ui, icons::EDIT, words)
             } else {
-                crate::alt_keys::button(ui, words, text)
+                crate::alt_keys::button(ui, icons::EDIT, words, text)
             };
             if renamed.clicked() {
                 asked.push(GroomingAsked::Rename(id.clone()));
@@ -690,7 +690,9 @@ fn group_card(ui: &mut Ui, t: &L10n, group: &GroupShown, asked: &mut Vec<Groomin
             ui.add_space(8.0);
             let words = t.desk_grooming_do_it();
             let doit = egui::Button::new(RichText::new(words).color(text));
-            if crate::alt_keys::add_enabled(ui, group.may_do, doit, words, text).clicked() {
+            if crate::alt_keys::add_enabled(ui, group.may_do, doit, icons::CHECK, words, text)
+                .clicked()
+            {
                 asked.push(GroomingAsked::DoIt(group.key.clone()));
             }
         }

@@ -41,6 +41,7 @@ use oldbrainfix_core::{
 
 use crate::account_view::category_words;
 use crate::app::{embossed, list_scroll, row_title, when};
+use crate::icons;
 use crate::l10n::L10n;
 use crate::names::{area_name, topic_name};
 use crate::schedule_text::{schedule_text, weekday_long};
@@ -1099,7 +1100,9 @@ pub fn port_card(ui: &mut Ui, t: &L10n, tones: Tones, shown: PortShown<'_>) -> O
         let Some(url) = shown.url else {
             if shown.waiting {
                 ui.label(RichText::new(t.ai_task_waiting()).color(text));
-                if crate::alt_keys::button(ui, t.ai_review_open(), text).clicked() {
+                if crate::alt_keys::button(ui, icons::SHOW_SECRET, t.ai_review_open(), text)
+                    .clicked()
+                {
                     asked = Some(AiAction::Review);
                 }
             }
@@ -1126,7 +1129,16 @@ pub fn port_card(ui: &mut Ui, t: &L10n, tones: Tones, shown: PortShown<'_>) -> O
             }
             let open = egui::Button::new(RichText::new(t.ai_port_open()).color(text));
             let words = t.ai_port_open();
-            if crate::alt_keys::add_enabled(ui, !shown.no_bridge, open, words, text).clicked() {
+            if crate::alt_keys::add_enabled(
+                ui,
+                !shown.no_bridge,
+                open,
+                icons::LOCK_OPEN,
+                words,
+                text,
+            )
+            .clicked()
+            {
                 asked = Some(AiAction::Open);
             }
             return;
@@ -1145,7 +1157,7 @@ pub fn port_card(ui: &mut Ui, t: &L10n, tones: Tones, shown: PortShown<'_>) -> O
                 t.ai_port_bridged_detail(),
             ),
         ] {
-            if crate::alt_keys::button(ui, label, text).clicked() {
+            if crate::alt_keys::button(ui, icons::COPY, label, text).clicked() {
                 asked = Some(AiAction::Copy(client));
             }
             if !detail.is_empty() {
@@ -1155,7 +1167,7 @@ pub fn port_card(ui: &mut Ui, t: &L10n, tones: Tones, shown: PortShown<'_>) -> O
                 ui.label(RichText::new(t.ai_port_copied()).small().color(weak));
             }
         }
-        if theme::primary(ui, true, t.ai_port_done()).clicked() {
+        if theme::primary(ui, true, icons::CHECK, t.ai_port_done()).clicked() {
             asked = Some(AiAction::DoneReview);
         }
     });
@@ -1192,10 +1204,10 @@ pub fn review_page(
     ui.add_space(4.0);
     ui.horizontal(|ui| {
         if !shown.groups.is_empty() {
-            if theme::primary(ui, true, t.ai_accept_all()).clicked() {
+            if theme::primary(ui, true, icons::CHECK, t.ai_accept_all()).clicked() {
                 *asked = Some(AiAction::Accept);
             }
-            if theme::destructive(ui, true, t.ai_reject_all()).clicked() {
+            if theme::destructive(ui, true, icons::CLOSE, t.ai_reject_all()).clicked() {
                 *asked = Some(AiAction::AskReject);
             }
             // Only an open port can stay open (obf-1212).
@@ -1208,7 +1220,7 @@ pub fn review_page(
             }
         }
         let text = ui.visuals().text_color();
-        if open && crate::alt_keys::button(ui, t.ai_port_close(), text).clicked() {
+        if open && crate::alt_keys::button(ui, icons::CLOSE, t.ai_port_close(), text).clicked() {
             *asked = Some(AiAction::Done);
         }
     });

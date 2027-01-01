@@ -304,16 +304,16 @@ fn paint_buttons(visuals: &mut Visuals, b: ButtonTones) {
 
 /// A dialog's or page's main action (Save, Add, Done, Create): a button
 /// on the accent, greyed unless `enabled`.
-pub fn primary(ui: &mut Ui, enabled: bool, label: &str) -> Response {
-    emphasised(ui, ButtonKind::Primary, enabled, label)
+pub fn primary(ui: &mut Ui, enabled: bool, icon: char, label: &str) -> Response {
+    emphasised(ui, ButtonKind::Primary, enabled, (icon, label))
 }
 
 /// A dialog's main action as [`primary`] draws it, which Ctrl+Enter (Cmd
 /// on macOS) also runs while its dialog is the one on top (#277), and in
 /// a modal dialog Enter while nothing has the keyboard (obf-1303);
 /// whether it was asked for.
-pub fn main_action(ui: &mut Ui, enabled: bool, label: &str) -> bool {
-    let clicked = primary(ui, enabled, label).clicked();
+pub fn main_action(ui: &mut Ui, enabled: bool, icon: char, label: &str) -> bool {
+    let clicked = primary(ui, enabled, icon, label).clicked();
     clicked || (enabled && (ctrl_enter(ui) || enter(ui)))
 }
 
@@ -340,21 +340,22 @@ pub fn ctrl_enter(ui: &Ui) -> bool {
 
 /// An action that deletes or removes: a button on the error colour,
 /// greyed unless `enabled`.
-pub fn destructive(ui: &mut Ui, enabled: bool, label: &str) -> Response {
-    emphasised(ui, ButtonKind::Destructive, enabled, label)
+pub fn destructive(ui: &mut Ui, enabled: bool, icon: char, label: &str) -> Response {
+    emphasised(ui, ButtonKind::Destructive, enabled, (icon, label))
 }
 
-fn emphasised(ui: &mut Ui, kind: ButtonKind, enabled: bool, label: &str) -> Response {
+fn emphasised(
+    ui: &mut Ui,
+    kind: ButtonKind,
+    enabled: bool,
+    (icon, label): (char, &str),
+) -> Response {
     let tones = button_tones(ui.visuals().dark_mode, kind);
-    let resp = ui
-        .scope(|ui| {
-            paint_buttons(ui.visuals_mut(), tones);
-            ui.add_enabled(enabled, Button::new(label))
-        })
-        .inner;
-    // Its Alt letter (obf-1303).
-    crate::alt_keys::mark(ui, &resp, label, tones.text);
-    resp
+    ui.scope(|ui| {
+        paint_buttons(ui.visuals_mut(), tones);
+        crate::alt_keys::add_enabled(ui, enabled, Button::new(label), icon, label, tones.text)
+    })
+    .inner
 }
 
 /// How round a checkbox's box is: a button's radius would make the

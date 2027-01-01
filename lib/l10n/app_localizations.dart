@@ -3329,6 +3329,18 @@ abstract class AppLocalizations {
   /// **'Dark'**
   String get themeDark;
 
+  /// The switch in Settings > Look that shows every action as a large symbol with its words small under it, on this Device (obf-1422).
+  ///
+  /// In en, this message translates to:
+  /// **'Pictograms'**
+  String get pictograms;
+
+  /// Under the switch pictograms.
+  ///
+  /// In en, this message translates to:
+  /// **'Every button and menu entry shows a large symbol, with its text small under it.'**
+  String get pictogramsDetail;
+
   /// The switch in Settings > Look that shows text, icons and tap targets 1.3 times their size on this Device (#224). The desktop calls it Bigger text and icons.
   ///
   /// In en, this message translates to:
@@ -16804,6 +16816,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Pick the day your weeks start on, for the Agenda, Routines and the Month calendar.'**
   String get spotSettingsFirstDay;
+
+  /// A Spotlight (obf-1043) on Pictograms in the Settings under Look (obf-1422): one sentence of what it does. At most 15 words.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch on Pictograms: every button shows a large symbol with its text small underneath.'**
+  String get spotSettingsPictograms;
 
   /// A Spotlight (obf-1043) on Pause… in the Routine editor (obf-1378): one sentence of what it does. At most 15 words.
   ///

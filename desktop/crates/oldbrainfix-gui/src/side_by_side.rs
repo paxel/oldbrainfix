@@ -28,7 +28,7 @@ pub fn toggle(ui: &mut Ui, t: &L10n, id: Id) -> bool {
         false => t.side_by_side(),
     };
     let colour = ui.visuals().text_color();
-    let button = crate::alt_keys::button(ui, words, colour);
+    let button = crate::alt_keys::button(ui, crate::icons::DIFFERENCE, words, colour);
     crate::spotlight::anchor(ui, "side-by-side", button.rect);
     if button.clicked() {
         on = !on;

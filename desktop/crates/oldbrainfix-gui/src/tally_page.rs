@@ -389,7 +389,7 @@ impl TallyPage {
             .id_salt("met with persons")
             .max_height(200.0)
             .show(ui, |ui| {
-                ui.horizontal_wrapped(|ui| {
+                crate::pictograms::wrapped(ui, |ui| {
                     for (id, name) in matching {
                         let picked = self.picked.as_deref() == Some(id.as_str());
                         if design::chip(ui, picked, name).clicked() {
@@ -429,11 +429,11 @@ impl TallyPage {
                     t.new_tally()
                 };
                 crate::design::dialog_title(ui, title);
-                ui.horizontal_wrapped(|ui| {
-                    if theme::main_action(ui, true, t.save()) {
+                crate::pictograms::wrapped(ui, |ui| {
+                    if theme::main_action(ui, true, icons::SAVE_FILE, t.save()) {
                         intent = Some(PageIntent::Save);
                     }
-                    if design::row_button(ui, t.cancel()).clicked() {
+                    if design::row_button(ui, icons::CLOSE, t.cancel()).clicked() {
                         intent = Some(PageIntent::Close);
                     }
                 });
@@ -675,7 +675,7 @@ impl TallyPage {
                     if !matches.is_empty() {
                         // Suggestions that fill in the field, not a choice of
                         // their own.
-                        ui.horizontal_wrapped(|ui| {
+                        crate::pictograms::wrapped(ui, |ui| {
                             for known in matches {
                                 let unit = tally_units::shown_unit(known.code, system);
                                 let chip = ui

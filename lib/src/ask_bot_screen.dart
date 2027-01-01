@@ -8,6 +8,7 @@ import 'ask_bot.dart';
 import 'l10n.dart';
 import 'look.dart';
 import 'page_bar.dart';
+import 'pictograms.dart';
 import 'system_bars.dart';
 
 /// The provider this phone's Ask asks (obf-1192, ADR 0063), from the
@@ -246,10 +247,13 @@ class _AskBotScreenState extends State<AskBotScreen> {
                       tooltip: _showKey
                           ? t.phoneAskBotKeyHide
                           : t.phoneAskBotKeyShow,
-                      icon: Icon(
-                        _showKey
-                            ? Icons.visibility_off_outlined
-                            : Icons.visibility_outlined,
+                      icon: ActionIcon(
+                        Icon(
+                          _showKey
+                              ? Icons.visibility_off_outlined
+                              : Icons.visibility_outlined,
+                        ),
+                        _showKey ? t.phoneAskBotKeyHide : t.phoneAskBotKeyShow,
                       ),
                       onPressed: () => setState(() => _showKey = !_showKey),
                     ),

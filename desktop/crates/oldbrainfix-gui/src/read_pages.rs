@@ -195,7 +195,7 @@ pub fn row(
             turned = true;
         }
     };
-    ui.horizontal_wrapped(|ui| {
+    crate::pictograms::wrapped(ui, |ui| {
         let turns = ui.horizontal(|ui| {
             let first = shown.page == 0;
             if ui

@@ -7,6 +7,7 @@ import 'iphone_words.dart';
 import 'l10n.dart';
 import 'look.dart';
 import 'page_bar.dart';
+import 'pictograms.dart';
 import 'system_bars.dart';
 
 /// What stands in front of the Agenda while the App Lock is locked: the
@@ -94,8 +95,11 @@ class _LockScreenState extends State<LockScreen> {
                     FilledButton.icon(
                       key: const ValueKey('unlockBiometrics'),
                       onPressed: _biometrics,
-                      icon: const Icon(Icons.fingerprint),
-                      label: Text(t.unlockBiometricsHere),
+                      icon: besideWords(context, const Icon(Icons.fingerprint)),
+                      label: ActionWords(
+                        Icons.fingerprint,
+                        Text(t.unlockBiometricsHere),
+                      ),
                     ),
                   ],
                   const SizedBox(height: 16),
@@ -111,7 +115,10 @@ class _LockScreenState extends State<LockScreen> {
                   OutlinedButton(
                     key: const ValueKey('unlockPin'),
                     onPressed: _check,
-                    child: Text(t.unlock),
+                    child: ActionWords(
+                      Icons.lock_open_outlined,
+                      Text(t.unlock),
+                    ),
                   ),
                 ],
               ),

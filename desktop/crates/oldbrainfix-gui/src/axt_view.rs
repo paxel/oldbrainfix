@@ -20,6 +20,7 @@ use oldbrainfix_core::axt::{AxtFile, AxtRecord, AxtRecordKind};
 use oldbrainfix_core::{Area, Day, Note, Notes, Places, Result, Store, Topic};
 
 use crate::design;
+use crate::icons;
 use crate::l10n::L10n;
 use crate::names::{area_name, topic_name};
 use crate::pack_view;
@@ -329,10 +330,10 @@ pub fn opened_form(ui: &mut Ui, t: &L10n, opened: &mut AxtOpened, asked: &mut Op
         .map(|r| r.id.clone())
         .collect();
     ui.horizontal(|ui| {
-        if crate::alt_keys::button(ui, t.pack_tick_all(), text).clicked() {
+        if crate::alt_keys::button(ui, icons::SELECT_ALL, t.pack_tick_all(), text).clicked() {
             opened.ticks = all.iter().cloned().collect();
         }
-        if crate::alt_keys::button(ui, t.pack_untick_all(), text).clicked() {
+        if crate::alt_keys::button(ui, icons::DESELECT, t.pack_untick_all(), text).clicked() {
             opened.ticks.clear();
         }
     });
@@ -423,10 +424,10 @@ pub fn opened_form(ui: &mut Ui, t: &L10n, opened: &mut AxtOpened, asked: &mut Op
         (t.cancel(), t.axt_take())
     };
     crate::dialog_box::buttons(ui, |ui| {
-        if design::row_button(ui, cancel).clicked() {
+        if design::row_button(ui, icons::CLOSE, cancel).clicked() {
             *asked = Some(AxtAsk::Cancel);
         }
-        if theme::main_action(ui, picked, take) {
+        if theme::main_action(ui, picked, icons::DOWNLOAD, take) {
             *asked = Some(AxtAsk::Take);
         }
     });

@@ -15,6 +15,7 @@ import 'l10n.dart';
 import 'note_editor_screen.dart';
 import 'page_bar.dart';
 import 'person_screen.dart';
+import 'pictograms.dart';
 import 'place_names.dart';
 import 'profile.dart';
 import 'system_bars.dart';
@@ -125,12 +126,15 @@ class _AreaOfferScreenState extends State<AreaOfferScreen> {
           TextButton(
             key: const ValueKey('codes-differ'),
             onPressed: () => Navigator.of(context).pop(false),
-            child: Text(t.sentItemCodesDiffer),
+            child: ActionWords(
+              Icons.gpp_maybe_outlined,
+              Text(t.sentItemCodesDiffer),
+            ),
           ),
           TextButton(
             key: const ValueKey('codes-match'),
             onPressed: () => Navigator.of(context).pop(true),
-            child: Text(t.sentItemCodesMatch),
+            child: ActionWords(Icons.check, Text(t.sentItemCodesMatch)),
           ),
         ],
       ),
@@ -166,12 +170,15 @@ class _AreaOfferScreenState extends State<AreaOfferScreen> {
             TextButton(
               key: const ValueKey('offer-folder-later'),
               onPressed: () => Navigator.of(context).pop(false),
-              child: Text(t.areaOfferFolderLater),
+              child: ActionWords(Icons.snooze, Text(t.areaOfferFolderLater)),
             ),
             FilledButton(
               key: const ValueKey('offer-folder-pick'),
               onPressed: () => Navigator.of(context).pop(true),
-              child: Text(t.folderPick),
+              child: ActionWords(
+                Icons.folder_open_outlined,
+                Text(t.folderPick),
+              ),
             ),
           ],
         ),
@@ -288,8 +295,14 @@ class _AreaOfferScreenState extends State<AreaOfferScreen> {
                     child: TextButton.icon(
                       key: const ValueKey('compare-codes'),
                       onPressed: () => _compare(name),
-                      icon: const Icon(Icons.verified_user),
-                      label: Text(t.sentItemCompare),
+                      icon: besideWords(
+                        context,
+                        const Icon(Icons.verified_user),
+                      ),
+                      label: ActionWords(
+                        Icons.verified_user,
+                        Text(t.sentItemCompare),
+                      ),
                     ),
                   ),
                 _Line(
@@ -311,8 +324,8 @@ class _AreaOfferScreenState extends State<AreaOfferScreen> {
                       child: FilledButton.icon(
                         key: const ValueKey('accept-offer'),
                         onPressed: _accept,
-                        icon: const Icon(Icons.check),
-                        label: Text(t.sentItemAccept),
+                        icon: besideWords(context, const Icon(Icons.check)),
+                        label: ActionWords(Icons.check, Text(t.sentItemAccept)),
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -320,8 +333,11 @@ class _AreaOfferScreenState extends State<AreaOfferScreen> {
                       child: OutlinedButton.icon(
                         key: const ValueKey('decline-offer'),
                         onPressed: _decline,
-                        icon: const Icon(Icons.close),
-                        label: Text(t.sentItemDecline),
+                        icon: besideWords(context, const Icon(Icons.close)),
+                        label: ActionWords(
+                          Icons.close,
+                          Text(t.sentItemDecline),
+                        ),
                       ),
                     ),
                   ],
@@ -330,8 +346,8 @@ class _AreaOfferScreenState extends State<AreaOfferScreen> {
                 OutlinedButton.icon(
                   key: const ValueKey('block-offer'),
                   onPressed: () => _declineAndBlock(name),
-                  icon: const Icon(Icons.block),
-                  label: Text(t.sentItemBlock),
+                  icon: besideWords(context, const Icon(Icons.block)),
+                  label: ActionWords(Icons.block, Text(t.sentItemBlock)),
                 ),
               ],
             ),

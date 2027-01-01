@@ -13,6 +13,7 @@ import 'browser.dart';
 import 'card_view.dart';
 import 'l10n.dart';
 import 'look.dart';
+import 'pictograms.dart';
 import 'spotlight.dart';
 import 'tally_view.dart' show decimalSign;
 import 'transaction_screen.dart';
@@ -165,12 +166,12 @@ class _CurrencyDialogState extends State<_CurrencyDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: Text(t.cancel),
+          child: ActionWords(Icons.close, Text(t.cancel)),
         ),
         FilledButton(
           key: const ValueKey('account-currency-create'),
           onPressed: _done,
-          child: Text(widget.action ?? t.create),
+          child: ActionWords(Icons.add, Text(widget.action ?? t.create)),
         ),
       ],
     );
@@ -646,8 +647,11 @@ class _CardAccountState extends State<CardAccount> with SearchesAfterPause {
                     OutlinedButton.icon(
                       key: const ValueKey('account-add-transaction'),
                       onPressed: _add,
-                      icon: const Icon(Icons.add),
-                      label: Text(t.accountAddTransaction),
+                      icon: besideWords(context, const Icon(Icons.add)),
+                      label: ActionWords(
+                        Icons.add,
+                        Text(t.accountAddTransaction),
+                      ),
                     ),
                     if (_mayImport)
                       // Its tip says what it reads and that nothing
@@ -657,8 +661,14 @@ class _CardAccountState extends State<CardAccount> with SearchesAfterPause {
                         child: OutlinedButton.icon(
                           key: const ValueKey('account-import-statement'),
                           onPressed: _import,
-                          icon: const Icon(Icons.file_download_outlined),
-                          label: Text(t.accountImportStatement),
+                          icon: besideWords(
+                            context,
+                            const Icon(Icons.file_download_outlined),
+                          ),
+                          label: ActionWords(
+                            Icons.file_download_outlined,
+                            Text(t.accountImportStatement),
+                          ),
                         ),
                       ),
                   ],
@@ -693,7 +703,10 @@ class _CardAccountState extends State<CardAccount> with SearchesAfterPause {
                           child: OutlinedButton(
                             key: const ValueKey('account-transactions-all'),
                             onPressed: _showAll,
-                            child: Text(t.peopleAll),
+                            child: ActionWords(
+                              Icons.expand_more,
+                              Text(t.peopleAll),
+                            ),
                           ),
                         ),
                       ],

@@ -110,6 +110,7 @@ pub mod payment_card_view;
 pub mod person_note_view;
 pub mod person_view;
 pub mod photo_out;
+pub mod pictograms;
 pub mod popup;
 pub mod profile_view;
 pub mod read_pages;

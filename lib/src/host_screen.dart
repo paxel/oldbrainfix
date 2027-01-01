@@ -12,6 +12,7 @@ import 'failure_dialog.dart';
 import 'l10n.dart';
 import 'page_bar.dart';
 import 'pairing_platform.dart';
+import 'pictograms.dart';
 import 'profile.dart';
 import 'share_area_screen.dart';
 import 'system_bars.dart';
@@ -372,7 +373,7 @@ class _HostScreenState extends State<HostScreen> {
               child: FilledButton(
                 key: const ValueKey('host-continue'),
                 onPressed: onContinue,
-                child: Text(t.hostContinue),
+                child: ActionWords(Icons.arrow_forward, Text(t.hostContinue)),
               ),
             ),
           ],
@@ -386,7 +387,7 @@ class _HostScreenState extends State<HostScreen> {
     child: OutlinedButton(
       key: const ValueKey('host-again'),
       onPressed: _restart,
-      child: Text(label),
+      child: ActionWords(Icons.refresh, Text(label)),
     ),
   );
 }
@@ -408,12 +409,12 @@ class JoinAskDialog extends StatelessWidget {
         TextButton(
           key: const ValueKey('host-decline'),
           onPressed: () => Navigator.of(context).pop(false),
-          child: Text(t.cancel),
+          child: ActionWords(Icons.close, Text(t.cancel)),
         ),
         FilledButton(
           key: const ValueKey('host-allow'),
           onPressed: () => Navigator.of(context).pop(true),
-          child: Text(t.hostAllow),
+          child: ActionWords(Icons.check, Text(t.hostAllow)),
         ),
       ],
     );

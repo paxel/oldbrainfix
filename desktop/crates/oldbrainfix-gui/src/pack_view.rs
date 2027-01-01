@@ -107,10 +107,10 @@ pub fn export_form(
     tick_with_hint(ui, profile, t.pack_add_profile(), t.pack_add_profile_hint());
     let picked = worked.of(pack, ticks).0 > 0;
     crate::dialog_box::buttons(ui, |ui| {
-        if design::row_button(ui, t.cancel()).clicked() {
+        if design::row_button(ui, icons::CLOSE, t.cancel()).clicked() {
             *asked = Some(PackAsk::Cancel);
         }
-        if theme::main_action(ui, picked && !busy, t.pack_save()) {
+        if theme::main_action(ui, picked && !busy, icons::SAVE_FILE, t.pack_save()) {
             *asked = Some(PackAsk::Save);
         }
         if busy {
@@ -140,7 +140,9 @@ pub fn import_form(
             profile_view::person_picture(ui, pictures, from, 40.0, &t.author_picture(name));
             ui.label(RichText::new(&said).strong());
         });
-        if !opened.from_kept && crate::alt_keys::button(ui, t.pack_add_person(name), text).clicked()
+        if !opened.from_kept
+            && crate::alt_keys::button(ui, icons::PERSON_ADD, t.pack_add_person(name), text)
+                .clicked()
         {
             *asked = Some(PackAsk::AddPerson);
         }
@@ -155,10 +157,10 @@ pub fn import_form(
     }
     let picked = worked.of(pack, ticks).0 > 0;
     crate::dialog_box::buttons(ui, |ui| {
-        if design::row_button(ui, t.cancel()).clicked() {
+        if design::row_button(ui, icons::CLOSE, t.cancel()).clicked() {
             *asked = Some(PackAsk::Cancel);
         }
-        if theme::main_action(ui, picked, t.pack_add()) {
+        if theme::main_action(ui, picked, icons::REDEEM, t.pack_add()) {
             *asked = Some(PackAsk::Add);
         }
     });
@@ -173,10 +175,10 @@ fn heading(ui: &mut Ui, title: &str) {
 pub(crate) fn tick_buttons(ui: &mut Ui, t: &L10n, pack: &Pack, ticks: &mut PackTicks) {
     let text = ui.visuals().text_color();
     ui.horizontal(|ui| {
-        if crate::alt_keys::button(ui, t.pack_tick_all(), text).clicked() {
+        if crate::alt_keys::button(ui, icons::SELECT_ALL, t.pack_tick_all(), text).clicked() {
             *ticks = pack.all_keys();
         }
-        if crate::alt_keys::button(ui, t.pack_untick_all(), text).clicked() {
+        if crate::alt_keys::button(ui, icons::DESELECT, t.pack_untick_all(), text).clicked() {
             ticks.clear();
         }
     });

@@ -443,7 +443,8 @@ impl TableView {
                             let menu = (Id::unique("table view menu"), at);
                             let (_, act) =
                                 text_marks_view::table_menu(ui, t, menu, (false, false, false));
-                            let copy = crate::alt_keys::button(ui, t.table_copy(), text);
+                            let copy =
+                                crate::alt_keys::button(ui, icons::COPY, t.table_copy(), text);
                             if copy.clicked() || act == Some(TableAct::Copy) {
                                 if let Some(text) = self.commit() {
                                     asked.push(Asked::Write(text));
@@ -1027,10 +1028,10 @@ pub(crate) fn question(
         crate::design::dialog_title(ui, question);
         ui.label(RichText::new(t.table_delete_body()).color(text));
         crate::dialog_box::buttons(ui, |ui| {
-            if design::row_button(ui, t.cancel()).clicked() {
+            if design::row_button(ui, icons::CLOSE, t.cancel()).clicked() {
                 answer = Some(false);
             }
-            if theme::destructive(ui, true, t.delete()).clicked() {
+            if theme::destructive(ui, true, icons::TRASH, t.delete()).clicked() {
                 answer = Some(true);
             }
         });
@@ -1103,11 +1104,11 @@ pub(crate) fn menu(
             return;
         }
         let items = [
-            (Op::Before, t.table_row_above()),
-            (Op::After, t.table_row_below()),
-            (Op::Back, t.table_row_up()),
-            (Op::Forward, t.table_row_down()),
-            (Op::Delete, t.table_row_delete()),
+            (Op::Before, (icons::ADD, t.table_row_above())),
+            (Op::After, (icons::ADD, t.table_row_below())),
+            (Op::Back, (icons::ARROW_UP, t.table_row_up())),
+            (Op::Forward, (icons::ARROW_DOWN, t.table_row_down())),
+            (Op::Delete, (icons::TRASH, t.table_row_delete())),
         ];
         op_entries(ui, (index, count), items, &mut picked);
     };
@@ -1125,11 +1126,11 @@ pub(crate) fn menu(
 fn op_entries<const N: usize>(
     ui: &mut Ui,
     (index, count): (usize, usize),
-    items: [(Op, &str); N],
+    items: [(Op, (char, &str)); N],
     picked: &mut Option<Op>,
 ) {
     let text = ui.visuals().text_color();
-    for (op, words) in items {
+    for (op, (icon, words)) in items {
         let enabled = match op {
             Op::Back => index > 0,
             Op::Forward => index.saturating_add(1) < count,
@@ -1144,6 +1145,7 @@ fn op_entries<const N: usize>(
             ui,
             enabled,
             egui::Button::new(RichText::new(words).color(colour)),
+            icon,
             words,
             colour,
         )
@@ -1167,42 +1169,65 @@ fn column_entries(
     picked: &mut Option<Op>,
 ) {
     let text = ui.visuals().text_color();
-    ui.menu_button(RichText::new(t.table_insert_menu()).color(text), |ui| {
+    crate::pictograms::menu(ui, icons::ADD, t.table_insert_menu(), text, |ui| {
         let items = [
-            (Op::Before, t.table_column_before()),
-            (Op::After, t.table_column_after()),
+            (Op::Before, (icons::ADD, t.table_column_before())),
+            (Op::After, (icons::ADD, t.table_column_after())),
         ];
         op_entries(ui, (index, count), items, picked);
     });
     let moves = count > 1;
     ui.add_enabled_ui(moves, |ui| {
-        ui.menu_button(RichText::new(t.table_move_menu()).color(text), |ui| {
+        crate::pictograms::menu(ui, icons::OPEN_WITH, t.table_move_menu(), text, |ui| {
             let items = [
-                (Op::Back, t.table_column_left()),
-                (Op::Forward, t.table_column_right()),
+                (Op::Back, (icons::WEST, t.table_column_left())),
+                (Op::Forward, (icons::EAST, t.table_column_right())),
             ];
             op_entries(ui, (index, count), items, picked);
         });
     });
     if let Some(now) = align {
-        ui.menu_button(RichText::new(t.table_align_menu()).color(text), |ui| {
-            let aligns = [
-                (Align::Left, t.table_align_left()),
-                (Align::Center, t.table_align_center()),
-                (Align::Right, t.table_align_right()),
-            ];
-            for (to, words) in aligns {
-                // A column lined up by default reads as left.
-                let on = now == to || (now == Align::None && to == Align::Left);
-                let entry = egui::Button::selectable(on, RichText::new(words).color(text));
-                if crate::alt_keys::add(ui, entry, words, text).clicked() {
-                    *picked = Some(Op::Align(to));
-                    ui.close();
+        crate::pictograms::menu(
+            ui,
+            icons::FORMAT_ALIGN_LEFT,
+            t.table_align_menu(),
+            text,
+            |ui| {
+                let aligns = [
+                    (
+                        Align::Left,
+                        (icons::FORMAT_ALIGN_LEFT, t.table_align_left()),
+                    ),
+                    (
+                        Align::Center,
+                        (icons::FORMAT_ALIGN_CENTER, t.table_align_center()),
+                    ),
+                    (
+                        Align::Right,
+                        (icons::FORMAT_ALIGN_RIGHT, t.table_align_right()),
+                    ),
+                ];
+                for (to, (icon, words)) in aligns {
+                    // A column lined up by default reads as left.
+                    let on = now == to || (now == Align::None && to == Align::Left);
+                    let entry = egui::Button::selectable(on, RichText::new(words).color(text));
+                    if crate::alt_keys::add(
+                        ui,
+                        entry,
+                        crate::pictograms::Symbol::chosen(icon, on),
+                        words,
+                        text,
+                    )
+                    .clicked()
+                    {
+                        *picked = Some(Op::Align(to));
+                        ui.close();
+                    }
                 }
-            }
-        });
+            },
+        );
     }
-    let delete = [(Op::Delete, t.table_column_delete())];
+    let delete = [(Op::Delete, (icons::TRASH, t.table_column_delete()))];
     // Shown sorted, the entry of how it shows now is left out, and As
     // written while the rows show so.
     let (sorting, label) = match sorts {
@@ -1211,20 +1236,32 @@ fn column_entries(
             let this = now.filter(|s| s.column == index).map(|s| s.descending);
             let mut entries = Vec::new();
             if this != Some(false) {
-                entries.push((Op::ShowSorted(false), t.table_show_sorted_up()));
+                entries.push((
+                    Op::ShowSorted(false),
+                    (icons::SORTED_UP, t.table_show_sorted_up()),
+                ));
             }
             if this != Some(true) {
-                entries.push((Op::ShowSorted(true), t.table_show_sorted_down()));
+                entries.push((
+                    Op::ShowSorted(true),
+                    (icons::SORTED_DOWN, t.table_show_sorted_down()),
+                ));
             }
             if now.is_some() {
-                entries.push((Op::AsWritten, t.table_show_as_written()));
+                entries.push((
+                    Op::AsWritten,
+                    (icons::FORMAT_NUMBERS, t.table_show_as_written()),
+                ));
             }
             (entries, t.table_show_sorted_menu())
         }
         Sorts::Rows => (
             vec![
-                (Op::SortRows(false), t.table_sort_rows()),
-                (Op::SortRows(true), t.table_sort_rows_down()),
+                (Op::SortRows(false), (icons::SORTED_UP, t.table_sort_rows())),
+                (
+                    Op::SortRows(true),
+                    (icons::SORTED_DOWN, t.table_sort_rows_down()),
+                ),
             ],
             t.table_sort_rows_menu(),
         ),
@@ -1236,9 +1273,9 @@ fn column_entries(
         op_entries(ui, (index, count), delete, picked);
     }
     if !sorting.is_empty() {
-        ui.menu_button(RichText::new(label).color(text), |ui| {
-            for (op, words) in sorting {
-                if crate::alt_keys::button(ui, words, text).clicked() {
+        crate::pictograms::menu(ui, icons::SORT, label, text, |ui| {
+            for (op, (icon, words)) in sorting {
+                if crate::alt_keys::button(ui, icon, words, text).clicked() {
                     *picked = Some(op);
                     ui.close();
                 }

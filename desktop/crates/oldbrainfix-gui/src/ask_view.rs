@@ -51,6 +51,7 @@ use crate::app::{self, REPORT_MAIL, embossed, name_field};
 use crate::design;
 use crate::icons;
 use crate::l10n::L10n;
+use crate::pictograms::Symbol;
 use crate::setting_badges::{BadgeValue, badge};
 use crate::text_marks_view::{self, BoxLook};
 use crate::theme::{self, Tones};
@@ -378,13 +379,13 @@ fn change_rows(
             .color(text),
     );
     crate::spotlight::anchor(ui, "ask-review", said.rect);
-    ui.horizontal_wrapped(|ui| {
+    crate::pictograms::wrapped(ui, |ui| {
         decide(ui, t, (all, chosen), enabled, asked);
-        let words = match open {
-            true => t.phone_ask_inspect_close(),
-            false => t.phone_ask_inspect(),
+        let (icon, words) = match open {
+            true => (icons::EXPAND_LESS, t.phone_ask_inspect_close()),
+            false => (icons::EXPAND_MORE, t.phone_ask_inspect()),
         };
-        if crate::alt_keys::button(ui, words, text).clicked() {
+        if crate::alt_keys::button(ui, icon, words, text).clicked() {
             open = !open;
             ui.data_mut(|d| d.insert_temp(id, open));
         }
@@ -407,13 +408,16 @@ fn change_rows(
             ui.label(RichText::new(&item.title).strong().color(text));
             let more = ai_view::patch(ui, t, (*kind, item), cut.then_some(FEW));
             let more = i64::try_from(more).unwrap_or(i64::MAX);
-            if more > 0 && crate::alt_keys::button(ui, t.phone_ask_show_all(more), text).clicked() {
+            if more > 0
+                && crate::alt_keys::button(ui, icons::EXPAND_MORE, t.phone_ask_show_all(more), text)
+                    .clicked()
+            {
                 ui.data_mut(|d| d.insert_temp(whole, true));
             }
         }
         if chosen.len() > 1 {
             let one = std::slice::from_ref(at);
-            ui.horizontal_wrapped(|ui| decide(ui, t, (all, one), enabled, asked));
+            crate::pictograms::wrapped(ui, |ui| decide(ui, t, (all, one), enabled, asked));
             goes_along(ui, t, all, one);
         }
     }
@@ -427,8 +431,9 @@ fn decide(
     enabled: bool,
     asked: &mut Vec<AskAsked>,
 ) {
-    let accept = theme::primary(ui, enabled, t.phone_ask_review_accept()).clicked();
-    let reject = theme::destructive(ui, enabled, t.phone_ask_review_reject()).clicked();
+    let accept = theme::primary(ui, enabled, icons::CHECK, t.phone_ask_review_accept()).clicked();
+    let reject =
+        theme::destructive(ui, enabled, icons::CLOSE, t.phone_ask_review_reject()).clicked();
     if accept || reject {
         let changes = chosen
             .iter()
@@ -591,17 +596,25 @@ pub fn page(
     // thread takes the room left above it.
     ui.with_layout(Layout::bottom_up(Align::LEFT), |ui| {
         ui.add_space(8.0);
+        let plain = ui.spacing().interact_size.y;
+        crate::pictograms::high_rows(ui);
         field_rows(ui, (t, tones), panel, (provider, shown.may_change), asked);
         ui.add_space(6.0);
         let mut show = None;
         if let Some(place) = elsewhere {
             ui.horizontal(|ui| {
                 ui.label(RichText::new(t.phone_ask_changes_waiting()).color(text));
-                let button = crate::alt_keys::button(ui, t.phone_ask_changes_show(), text);
+                let button = crate::alt_keys::button(
+                    ui,
+                    icons::SHOW_SECRET,
+                    t.phone_ask_changes_show(),
+                    text,
+                );
                 show = button.clicked().then_some(place);
             });
             ui.add_space(6.0);
         }
+        ui.spacing_mut().interact_size.y = plain;
         ui.with_layout(Layout::top_down(Align::LEFT), |ui| {
             thread(
                 ui,
@@ -648,9 +661,11 @@ fn field_rows(
     // The field says what the provider lacks, and Ask waits (#317).
     if let Some(why) = unready {
         ui.with_layout(Layout::top_down(Align::LEFT), |ui| {
-            ui.horizontal_wrapped(|ui| {
+            crate::pictograms::wrapped(ui, |ui| {
                 ui.label(RichText::new(unready_line(t, why)).color(error));
-                if crate::alt_keys::button(ui, t.ask_open_settings(), text).clicked() {
+                if crate::alt_keys::button(ui, icons::SETTINGS, t.ask_open_settings(), text)
+                    .clicked()
+                {
                     asked.push(AskAsked::Settings);
                 }
             });
@@ -706,17 +721,19 @@ fn field_rows(
         let may = unready.is_none() && !asking && typed;
         let entered = field.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter));
         if asking {
-            if crate::alt_keys::button(ui, t.ask_stop(), text).clicked() {
+            if crate::alt_keys::button(ui, icons::STOP, t.ask_stop(), text).clicked() {
                 asked.push(AskAsked::Stop);
             }
-        } else if theme::main_action(ui, may, t.ask_button()) || (entered && may) {
+        } else if theme::main_action(ui, may, icons::QUESTION_ANSWER, t.ask_button())
+            || (entered && may)
+        {
             asked.push(AskAsked::Ask);
         }
         // New chat and Start over as Start over always was; Chats while
         // there are earlier chats; none while a question runs, so an
         // answer never lands in another chat (obf-1232).
         if !asking && !panel.exchanges.is_empty() {
-            let new_chat = crate::alt_keys::button(ui, t.ask_new_chat(), text);
+            let new_chat = crate::alt_keys::button(ui, icons::ADD_COMMENT, t.ask_new_chat(), text);
             crate::spotlight::anchor(ui, "ask-new-chat", new_chat.rect);
             if new_chat.clicked() {
                 asked.push(AskAsked::NewChat);
@@ -727,7 +744,7 @@ fn field_rows(
         }
         if !asking
             && !panel.exchanges.is_empty()
-            && crate::alt_keys::button(ui, t.ask_start_over(), text).clicked()
+            && crate::alt_keys::button(ui, icons::RESTART_ALT, t.ask_start_over(), text).clicked()
         {
             asked.push(AskAsked::StartOver);
         }
@@ -759,6 +776,12 @@ fn buttons_width(ui: &Ui, t: &L10n, panel: &AskPanel) -> f32 {
     if thread {
         words.push(t.ask_start_over());
     }
+    if crate::pictograms::on(ui.ctx()) {
+        return words
+            .into_iter()
+            .map(|w| crate::pictograms::beside(ui, w, 0.0))
+            .sum();
+    }
     let font = egui::TextStyle::Button.resolve(ui.style());
     let padding = ui.spacing().button_padding.x;
     let gap = ui.spacing().item_spacing.x;
@@ -778,14 +801,14 @@ fn buttons_width(ui: &Ui, t: &L10n, panel: &AskPanel) -> f32 {
 /// opened.
 fn chats_menu(ui: &mut Ui, t: &L10n, panel: &AskPanel, asked: &mut Vec<AskAsked>) {
     let text = ui.visuals().text_color();
-    ui.menu_button(RichText::new(t.ask_chats()).color(text), |ui| {
+    crate::pictograms::menu(ui, icons::FORUM, t.ask_chats(), text, |ui| {
         ui.set_max_width(CHATS_WIDTH);
         egui::ScrollArea::vertical()
             .max_height(CHATS_HEIGHT)
             .show(ui, |ui| {
                 for (at, question) in panel.chats.iter().enumerate() {
                     let row = egui::Button::new(RichText::new(question).color(text)).truncate();
-                    if crate::alt_keys::add(ui, row, question, text).clicked() {
+                    if crate::alt_keys::add(ui, row, icons::FORUM, question, text).clicked() {
                         asked.push(AskAsked::OpenChat(at));
                         ui.close();
                     }
@@ -865,18 +888,32 @@ fn model_rows(
     let text = ui.visuals().text_color();
     for model in offered {
         ui.horizontal(|ui| {
-            let room = (ui.available_width() - 24.0 - ui.spacing().item_spacing.x).max(0.0);
-            let row = egui::Button::selectable(
-                model == provider.model,
-                RichText::new(model.as_str()).color(text),
+            let x = crate::pictograms::beside(ui, t.remove(), 24.0 + ui.spacing().item_spacing.x);
+            let room = (ui.available_width() - x).max(0.0);
+            let on = model == provider.model;
+            let row = egui::Button::selectable(on, RichText::new(model.as_str()).color(text))
+                .min_size(egui::vec2(room, 0.0));
+            if crate::alt_keys::add(
+                ui,
+                row,
+                Symbol::chosen(icons::ASK_MODEL, on),
+                model.as_str(),
+                text,
             )
-            .min_size(egui::vec2(room, 0.0));
-            if crate::alt_keys::add(ui, row, model.as_str(), text).clicked() {
+            .clicked()
+            {
                 asked.push(AskAsked::Model(model.clone()));
                 ui.close();
             }
             let remove = t.desk_ask_model_remove(&model);
-            if app::icon_button(ui, icons::CLOSE, &remove, text).clicked() {
+            let x = match crate::pictograms::on(ui.ctx()) {
+                true => {
+                    let symbol = Symbol::bare(icons::CLOSE).said(&remove);
+                    crate::pictograms::button(ui, symbol, t.remove(), text)
+                }
+                false => app::icon_button(ui, icons::CLOSE, &remove, text),
+            };
+            if x.clicked() {
                 asked.push(AskAsked::RemoveModel(model.clone()));
             }
         });
@@ -918,14 +955,14 @@ fn changes_choice(
     let text = ui.visuals().text_color();
     ui.add_enabled_ui(!asking, |ui| {
         ui.horizontal(|ui| {
-            for (change, label) in [
-                (false, t.phone_ask_read_only()),
-                (true, t.phone_ask_may_change()),
+            for (change, icon, label) in [
+                (false, icons::EDIT_OFF, t.phone_ask_read_only()),
+                (true, icons::EDIT, t.phone_ask_may_change()),
             ] {
                 let active = change == may_change;
                 let choice = match active {
-                    true => theme::primary(ui, !asking, label),
-                    false => crate::alt_keys::button(ui, label, text),
+                    true => theme::primary(ui, !asking, icon, label),
+                    false => crate::alt_keys::button(ui, icon, label, text),
                 };
                 choice.widget_info(|| {
                     egui::WidgetInfo::selected(
@@ -1021,7 +1058,14 @@ fn thread(
                     question_bubble(ui, &failed.question, None);
                     ui.label(RichText::new(&failed.cause).color(error));
                     ui.label(RichText::new(&failed.fix).color(text));
-                    if crate::alt_keys::button(ui, t.ask_failure_details(), text).clicked() {
+                    if crate::alt_keys::button(
+                        ui,
+                        icons::INFO_OUTLINE,
+                        t.ask_failure_details(),
+                        text,
+                    )
+                    .clicked()
+                    {
                         asked.push(AskAsked::Details);
                     }
                 });
@@ -1100,7 +1144,9 @@ fn question_bubble(ui: &mut Ui, question: &str, edit: Option<(&str, bool)>) -> b
                 let text = ui.visuals().text_color();
                 let button = egui::Button::new(label);
                 let words = words_of_edit.unwrap_or_default();
-                clicked = crate::alt_keys::add_enabled(ui, enabled, button, words, text).clicked();
+                clicked =
+                    crate::alt_keys::add_enabled(ui, enabled, button, icons::EDIT, words, text)
+                        .clicked();
             }
         },
     );
@@ -1162,7 +1208,7 @@ fn answer_rows(
     let words = !answer.text.trim().is_empty();
     // Lesser actions inside the card: text buttons with their icons
     // (obf-1103).
-    ui.horizontal_wrapped(|ui| {
+    crate::pictograms::wrapped(ui, |ui| {
         if words && design::text_button(ui, icons::COPY, t.copy_text()).clicked() {
             asked.push(AskAsked::Copy(at));
         }

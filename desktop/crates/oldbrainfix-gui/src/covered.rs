@@ -132,7 +132,13 @@ pub fn toggle_secret(ctx: &Context, key: Id) {
 }
 
 /// The room a field leaves beside it for its [`eye`].
-pub const EYE_ROOM: f32 = 32.0;
+/// With Pictograms on (obf-1422) that is the wider of its two names.
+pub fn eye_room(ui: &Ui, t: &crate::l10n::L10n) -> f32 {
+    [t.secret_show(), t.secret_hide()]
+        .into_iter()
+        .map(|said| crate::pictograms::beside(ui, said, 32.0))
+        .fold(0.0, f32::max)
+}
 
 /// The eye beside a field that hides what is typed (obf-1398), as a
 /// Login's password has it: a click shows what the field at `key`

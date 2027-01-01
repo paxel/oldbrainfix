@@ -19,6 +19,7 @@ import 'login_secrets.dart';
 import 'look.dart' show ControlBelow, StartCheckbox;
 import 'note_editor_screen.dart' show kindIcon;
 import 'page_bar.dart';
+import 'pictograms.dart';
 import 'profile.dart';
 import 'profile_card.dart';
 import 'routine_editor_screen.dart' show deviceWallClock;
@@ -235,13 +236,24 @@ class _PackExportScreenState extends State<PackExportScreen> {
           FilledButton.icon(
             key: const ValueKey('pack-share'),
             onPressed: picked && !_busy ? () => unawaited(_share()) : null,
-            icon: _busy
-                ? const SizedBox.square(
-                    dimension: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : const Icon(Icons.share_outlined),
-            label: Text(t.packShare),
+            icon: besideWords(
+              context,
+              _busy
+                  ? const SizedBox.square(
+                      dimension: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.share_outlined),
+            ),
+            label: ActionWords.drawn(
+              _busy
+                  ? const SizedBox.square(
+                      dimension: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.share_outlined),
+              Text(t.packShare),
+            ),
           ),
           if (!picked) ...[
             const SizedBox(height: 8),
@@ -492,8 +504,14 @@ class _PackImportScreenState extends State<PackImportScreen> {
               OutlinedButton.icon(
                 key: const ValueKey('pack-add-person'),
                 onPressed: () => unawaited(_addPerson()),
-                icon: const Icon(Icons.person_add_alt_1_outlined),
-                label: Text(t.packAddPerson(name)),
+                icon: besideWords(
+                  context,
+                  const Icon(Icons.person_add_alt_1_outlined),
+                ),
+                label: ActionWords(
+                  Icons.person_add_alt_1_outlined,
+                  Text(t.packAddPerson(name)),
+                ),
               ),
             ],
             const Divider(height: 32),
@@ -517,7 +535,7 @@ class _PackImportScreenState extends State<PackImportScreen> {
           FilledButton(
             key: const ValueKey('pack-add'),
             onPressed: picked ? _add : null,
-            child: Text(t.packAdd),
+            child: ActionWords(Icons.playlist_add, Text(t.packAdd)),
           ),
           if (!picked) ...[
             const SizedBox(height: 8),

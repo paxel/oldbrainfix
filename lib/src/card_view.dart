@@ -9,6 +9,7 @@ import 'browser.dart';
 import 'l10n.dart';
 import 'login_view.dart';
 import 'look.dart';
+import 'pictograms.dart';
 import 'routine_editor_screen.dart' show deviceWallClock;
 
 /// What a compact card says of the payment card of [account] (obf-1379,
@@ -277,10 +278,13 @@ class _CardDialogState extends State<CardDialog> {
                 suffixIcon: IconButton(
                   key: const ValueKey('card-dialog-code-show'),
                   tooltip: _codeShown ? t.cardHideCode : t.cardShowCode,
-                  icon: Icon(
-                    _codeShown
-                        ? Icons.visibility_off_outlined
-                        : Icons.visibility_outlined,
+                  icon: ActionIcon(
+                    Icon(
+                      _codeShown
+                          ? Icons.visibility_off_outlined
+                          : Icons.visibility_outlined,
+                    ),
+                    _codeShown ? t.cardHideCode : t.cardShowCode,
                   ),
                   onPressed: () => setState(() => _codeShown = !_codeShown),
                 ),
@@ -295,12 +299,12 @@ class _CardDialogState extends State<CardDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: Text(t.cancel),
+          child: ActionWords(Icons.close, Text(t.cancel)),
         ),
         FilledButton(
           key: const ValueKey('card-dialog-save'),
           onPressed: _done,
-          child: Text(widget.action),
+          child: ActionWords(Icons.save_outlined, Text(widget.action)),
         ),
       ],
     );
@@ -478,7 +482,7 @@ class _AccountCardSectionState extends State<AccountCardSection>
           IconButton(
             key: const ValueKey('payment-card-edit'),
             tooltip: t.edit,
-            icon: const Icon(Icons.edit_outlined),
+            icon: ActionIcon(Icon(Icons.edit_outlined), t.edit),
             onPressed: () => unawaited(_edit()),
           ),
       ],
@@ -495,8 +499,8 @@ class _AccountCardSectionState extends State<AccountCardSection>
               key: const ValueKey('payment-card-add'),
               style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
               onPressed: () => unawaited(_edit()),
-              icon: const Icon(Icons.credit_card),
-              label: Text(t.cardAdd),
+              icon: besideWords(context, const Icon(Icons.credit_card)),
+              label: ActionWords(Icons.credit_card, Text(t.cardAdd)),
             ),
           ),
         ],
@@ -506,7 +510,7 @@ class _AccountCardSectionState extends State<AccountCardSection>
         IconButton(
           key: ValueKey(key),
           tooltip: tip,
-          icon: Icon(icon),
+          icon: ActionIcon(Icon(icon), tip),
           onPressed: onTap,
         );
     // The control goes below its text (UI laws).

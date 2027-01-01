@@ -5,6 +5,7 @@ import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import 'l10n.dart';
 import 'page_bar.dart';
+import 'pictograms.dart';
 import 'speech_platform.dart';
 import 'system_bars.dart';
 
@@ -112,18 +113,33 @@ class _SpeechOfferScreenState extends State<SpeechOfferScreen> {
                   ? FilledButton.icon(
                       key: const ValueKey('speech-offer-pick'),
                       onPressed: idle ? widget.onPick : null,
-                      icon: const Icon(Icons.folder_open_outlined),
-                      label: Text(t.speechOfferPickAgain),
+                      icon: besideWords(
+                        context,
+                        const Icon(Icons.folder_open_outlined),
+                      ),
+                      label: ActionWords(
+                        Icons.folder_open_outlined,
+                        Text(t.speechOfferPickAgain),
+                      ),
                     )
                   : FilledButton.icon(
                       onPressed: idle ? widget.onDownload : null,
-                      icon: const Icon(Icons.cloud_download_outlined),
-                      label: Text(t.speechModelDownload(megabytes)),
+                      icon: besideWords(
+                        context,
+                        const Icon(Icons.cloud_download_outlined),
+                      ),
+                      label: ActionWords(
+                        Icons.cloud_download_outlined,
+                        Text(t.speechModelDownload(megabytes)),
+                      ),
                     );
             },
           ),
           const SizedBox(height: 8),
-          OutlinedButton(onPressed: widget.onSkip, child: Text(t.notNow)),
+          OutlinedButton(
+            onPressed: widget.onSkip,
+            child: ActionWords(Icons.snooze, Text(t.notNow)),
+          ),
         ],
       ),
     );

@@ -12,6 +12,7 @@ import 'l10n.dart';
 import 'merge_into_screen.dart';
 import 'note_card.dart';
 import 'page_bar.dart';
+import 'pictograms.dart';
 
 /// The selection of a phone Note list (#273): "Select" in its bar shows a
 /// box on every card this Device may change, as a long press opens the
@@ -135,8 +136,8 @@ mixin SelectsNotes<T extends StatefulWidget> on State<T> {
         tooltip: t.stopSelecting,
         isSelected: true,
         onPressed: stopSelecting,
-        icon: const Icon(Icons.highlight_alt_outlined),
-        selectedIcon: const Icon(Icons.close),
+        icon: ActionIcon(Icon(Icons.highlight_alt_outlined), t.stopSelecting),
+        selectedIcon: ActionIcon(Icon(Icons.close), t.stopSelecting),
       ),
       if (allTicked(shown))
         BarAction(
@@ -460,7 +461,11 @@ class _ImportanceButton extends StatelessWidget {
           PopupMenuItem(
             key: ValueKey('selection-importance-${value.name}'),
             value: value,
-            child: Text(label),
+            child: ActionWords(switch (value) {
+              Importance.important => Icons.priority_high,
+              Importance.normal => Icons.horizontal_rule,
+              Importance.unimportant => Icons.low_priority,
+            }, Text(label)),
           ),
       ],
     );
@@ -475,7 +480,7 @@ class _ImportanceButton extends StatelessWidget {
         key: const ValueKey('selection-importance'),
         tooltip: context.t.importance,
         onPressed: set == null ? null : () => _open(button, set),
-        icon: const Icon(Icons.flag_outlined),
+        icon: ActionIcon(Icon(Icons.flag_outlined), context.t.importance),
       ),
     );
   }

@@ -27,10 +27,12 @@ page it stands on, what it does. Both must name it; then add its row.
 | `delete_forever_outlined`         | Delete for good                                     |
 | `restore_from_trash`              | The Trash, and taking something back out of it      |
 | `edit_outlined`                   | Edit, change or rename                              |
+| `edit_off_outlined`               | Only read, change nothing                           |
 | `undo`                            | Undo                                                |
 | `redo`                            | Redo                                                |
 | `reply_all_outlined`              | Put a Note back as it was before the changes        |
 | `save_outlined`                   | Save, also as a file                                |
+| `content_cut`                     | Cut out                                             |
 | `content_copy_outlined`           | Copy                                                |
 | `content_paste_go_outlined`       | Paste                                               |
 | `search`                          | Search                                              |
@@ -81,6 +83,8 @@ page it stands on, what it does. Both must name it; then add its row.
 |---------------------------------|------------------------------------|
 | `arrow_upward`                  | Move up                            |
 | `arrow_downward`                | Move down                          |
+| `first_page`                    | Move to the start                  |
+| `last_page`                     | Move to the end                    |
 | `west`                          | Move left                          |
 | `east`                          | Move right                         |
 | `open_with`                     | The ways to move a row or a column |
@@ -115,6 +119,7 @@ page it stands on, what it does. Both must name it; then add its row.
 | `category_outlined`               | The kind of a Note                    |
 | `note_add_outlined`               | Make a Note of it                     |
 | `join_full_outlined`              | Merge: make one of two                |
+| `call_split`                      | Split: make a part a Note of its own  |
 | `sync_problem_outlined`           | Conflicts                             |
 | `drive_file_move_outline`         | File or move it into another place    |
 | `folder`                          | An Area without a symbol of its own   |
@@ -238,6 +243,7 @@ page it stands on, what it does. Both must name it; then add its row.
 | `mic_none`                   | Voice                           |
 | `mic_off_outlined`           | When a recording ends by itself |
 | `graphic_eq`                 | Playing                         |
+| `speed`                      | How fast a recording plays      |
 | `settings_voice_outlined`    | The speech model                |
 | `document_scanner_outlined`  | Read the text out of it         |
 | `hourglass_top_outlined`     | Being worked on, running now    |
@@ -349,19 +355,20 @@ page it stands on, what it does. Both must name it; then add its row.
 
 ## How the app looks
 
-| Symbol                         | Meaning                   |
-|--------------------------------|---------------------------|
-| `palette_outlined`             | Look                      |
-| `settings_brightness_outlined` | As the phone has it       |
-| `light_mode_outlined`          | Light                     |
-| `dark_mode_outlined`           | Dark                      |
-| `touch_app_outlined`           | Fat fingers               |
-| `keyboard_outlined`            | Type in two rows          |
-| `hide_source`                  | No symbol                 |
-| `extension_outlined`           | Other settings            |
-| `lightbulb_outline`            | Show tips                 |
-| `tips_and_updates_outlined`    | Show the tips again       |
-| `add_to_home_screen`           | Put it on the home screen |
+| Symbol                         | Meaning                                   |
+|--------------------------------|-------------------------------------------|
+| `palette_outlined`             | Look                                      |
+| `settings_brightness_outlined` | As the phone has it                       |
+| `light_mode_outlined`          | Light                                     |
+| `dark_mode_outlined`           | Dark                                      |
+| `touch_app_outlined`           | Fat fingers                               |
+| `interests_outlined`           | Pictograms: large symbols on every button |
+| `keyboard_outlined`            | Type in two rows                          |
+| `hide_source`                  | No symbol                                 |
+| `extension_outlined`           | Other settings                            |
+| `lightbulb_outline`            | Show tips                                 |
+| `tips_and_updates_outlined`    | Show the tips again                       |
+| `add_to_home_screen`           | Put it on the home screen                 |
 
 ## The place and the app it came from
 

@@ -6,6 +6,7 @@ import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import '../l10n/app_localizations.dart';
 import 'l10n.dart';
+import 'pictograms.dart';
 
 /// Spotlights (obf-1043): a screen explains itself on a person's first
 /// visit, one element at a time. The page dims, the element shows
@@ -150,6 +151,8 @@ final Map<String, List<SpotlightItem>> spotlightManifest = {
     SpotlightItem('settings-snooze-level', (t) => t.spotSettingsSnoozeLevel),
     // tip for obf-1376: First day of the week sets the day the weeks start on.
     SpotlightItem('settings-first-day', (t) => t.spotSettingsFirstDay),
+    // tip for obf-1422: Pictograms draws a large symbol over every button's text.
+    SpotlightItem('settings-pictograms', (t) => t.spotSettingsPictograms),
   ],
   // The page Grooming (obf-1209), its tip waiting while nothing is empty.
   'grooming': [
@@ -844,18 +847,24 @@ class _SpotlightTipState extends State<SpotlightTip> {
                         TextButton(
                           key: const ValueKey('spotOff'),
                           onPressed: () => _close(SpotlightAnswer.off),
-                          child: Text(t.spotNoMoreTips),
+                          child: ActionWords(
+                            Icons.lightbulb_outline,
+                            Text(t.spotNoMoreTips),
+                          ),
                         ),
                         TextButton(
                           key: const ValueKey('spotSkip'),
                           onPressed: () => _close(SpotlightAnswer.end),
-                          child: Text(t.spotSkip),
+                          child: ActionWords(Icons.close, Text(t.spotSkip)),
                         ),
                         FilledButton(
                           key: const ValueKey('spotNext'),
                           autofocus: true,
                           onPressed: () => _close(SpotlightAnswer.next),
-                          child: Text(widget.isLast ? t.spotDone : t.spotNext),
+                          child: ActionWords(
+                            widget.isLast ? Icons.check : Icons.arrow_forward,
+                            Text(widget.isLast ? t.spotDone : t.spotNext),
+                          ),
                         ),
                       ],
                     ),

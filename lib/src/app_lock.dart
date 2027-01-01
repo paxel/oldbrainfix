@@ -4,6 +4,7 @@ import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 import '../l10n/app_localizations.dart';
 import 'l10n.dart';
 import 'lock_platform.dart';
+import 'pictograms.dart';
 import 'schedule_text.dart';
 import 'secret_field.dart';
 
@@ -245,9 +246,12 @@ class _PinDialogState extends State<_PinDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(false),
-          child: Text(t.cancel),
+          child: ActionWords(Icons.close, Text(t.cancel)),
         ),
-        TextButton(onPressed: _check, child: Text(t.unlock)),
+        TextButton(
+          onPressed: _check,
+          child: ActionWords(Icons.lock_open_outlined, Text(t.unlock)),
+        ),
       ],
     );
   }
@@ -352,9 +356,12 @@ class _NewPinDialogState extends State<_NewPinDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: Text(t.cancel),
+          child: ActionWords(Icons.close, Text(t.cancel)),
         ),
-        TextButton(onPressed: _done, child: Text(t.save)),
+        TextButton(
+          onPressed: _done,
+          child: ActionWords(Icons.save_outlined, Text(t.save)),
+        ),
       ],
     );
   }
@@ -448,8 +455,14 @@ class _LockCover extends StatelessWidget {
                 FilledButton.icon(
                   key: const ValueKey('area-lock-unlock'),
                   onPressed: onUnlock,
-                  icon: const Icon(Icons.lock_open_outlined),
-                  label: Text(t.unlockArea(areaName)),
+                  icon: besideWords(
+                    context,
+                    const Icon(Icons.lock_open_outlined),
+                  ),
+                  label: ActionWords(
+                    Icons.lock_open_outlined,
+                    Text(t.unlockArea(areaName)),
+                  ),
                 ),
               ],
             ),

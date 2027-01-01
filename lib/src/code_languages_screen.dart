@@ -8,6 +8,7 @@ import '../l10n/app_localizations.dart';
 import 'file_platform.dart';
 import 'l10n.dart';
 import 'page_bar.dart';
+import 'pictograms.dart';
 import 'settings_search.dart';
 import 'spotlight.dart';
 import 'system_bars.dart';
@@ -98,10 +99,11 @@ class _CodeLanguagesScreenState extends State<CodeLanguagesScreen> {
       leading: const Icon(Icons.code),
       title: Text(grammar.name),
       subtitle: Text(detail),
+      visualDensity: actionTileDensity(context),
       trailing: TextButton(
         key: ValueKey('grammar-remove-${grammar.scope}'),
         onPressed: () => _remove(grammar.scope),
-        child: Text(t.grammarRemove),
+        child: ActionWords(Icons.delete_outline, Text(t.grammarRemove)),
       ),
     );
   }

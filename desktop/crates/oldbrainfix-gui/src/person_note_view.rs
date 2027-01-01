@@ -25,6 +25,7 @@ use crate::l10n::L10n;
 use crate::login_view;
 use crate::media_view::PhotoCache;
 use crate::month_view;
+use crate::pictograms::Symbol;
 use crate::theme;
 
 /// The Person of the Note open, whether this Device may change it, the
@@ -500,7 +501,7 @@ fn line_row(
             .and_then(|w| login_view::web_address(w));
         if let (Some(url), Some(website)) = (url, stored) {
             let link = egui::Button::new(RichText::new(website).color(accent)).frame(false);
-            if crate::alt_keys::add(ui, link, website, accent)
+            if crate::alt_keys::add(ui, link, Symbol::bare(icons::OPEN_IN_NEW), website, accent)
                 .on_hover_cursor(egui::CursorIcon::PointingHand)
                 .on_hover_text(&url)
                 .clicked()
@@ -530,7 +531,7 @@ fn picture(
     // text and the photos reach into the row below (obf-1354); a vertical
     // scope gives the cell the photos' height.
     ui.vertical(|ui| {
-        ui.horizontal_wrapped(|ui| {
+        crate::pictograms::wrapped(ui, |ui| {
             for hash in &shown.photos {
                 let current = shown.person.photo.as_deref() == Some(hash.as_str());
                 let Some(texture) = cache.get(ui, store, hash) else {

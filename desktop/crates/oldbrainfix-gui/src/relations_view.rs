@@ -184,11 +184,16 @@ pub fn show(
         let adds = edits && row.adds_entry;
         ui.horizontal_top(|ui| {
             // Room for the buttons beside the words, which wrap.
-            let buttons: f32 = [adds, edits, remove, remove]
-                .into_iter()
-                .filter(|shown| *shown)
-                .map(|_| 32.0)
-                .sum();
+            let buttons: f32 = [
+                (adds, t.add_tally_entry()),
+                (edits, t.desk_relation_open()),
+                (remove, t.desk_relation_edit()),
+                (remove, t.desk_relation_remove()),
+            ]
+            .into_iter()
+            .filter(|(shown, _)| *shown)
+            .map(|(_, words)| crate::pictograms::beside(ui, words, 32.0))
+            .sum();
             let room = ui.available_width() - buttons;
             let words = ui
                 .vertical(|ui| {
@@ -305,10 +310,10 @@ pub fn kind_form(
     }
     let mut asked = None;
     crate::dialog_box::buttons(ui, |ui| {
-        if design::row_button(ui, t.cancel()).clicked() {
+        if design::row_button(ui, icons::CLOSE, t.cancel()).clicked() {
             asked = Some(KindAsk::Cancel);
         }
-        if theme::main_action(ui, free, t.desk_relation_relate()) {
+        if theme::main_action(ui, free, icons::HUB, t.desk_relation_relate()) {
             asked = Some(KindAsk::Relate);
         }
     });
@@ -392,10 +397,10 @@ pub fn edit_form(
     }
     let mut asked = None;
     crate::dialog_box::buttons(ui, |ui| {
-        if design::row_button(ui, t.cancel()).clicked() {
+        if design::row_button(ui, icons::CLOSE, t.cancel()).clicked() {
             asked = Some(KindAsk::Cancel);
         }
-        if theme::main_action(ui, true, t.save()) {
+        if theme::main_action(ui, true, icons::SAVE_FILE, t.save()) {
             asked = Some(KindAsk::Relate);
         }
     });

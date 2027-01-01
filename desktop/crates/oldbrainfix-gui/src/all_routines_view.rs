@@ -145,7 +145,9 @@ pub fn page(
                 actions.push(AllRoutinesAction::Export);
             }
             // Sessions are made only in Advanced (#197).
-            if advanced && crate::alt_keys::button(ui, t.new_session(), text).clicked() {
+            if advanced
+                && crate::alt_keys::button(ui, icons::SESSION, t.new_session(), text).clicked()
+            {
                 actions.push(AllRoutinesAction::NewSession);
             }
         });

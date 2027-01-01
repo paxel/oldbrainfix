@@ -5,6 +5,7 @@ import 'app_lock.dart';
 import 'browser.dart';
 import 'l10n.dart';
 import 'page_bar.dart';
+import 'pictograms.dart';
 import 'system_bars.dart';
 
 /// The tag tree (#267, Q623), opened by "All tags…" at the end of the row
@@ -155,7 +156,10 @@ class _TagRow extends StatelessWidget {
                   key: ValueKey('tree-open-${node.tag}'),
                   tooltip: open ? t.tagFold : t.tagUnfold,
                   onPressed: toggle,
-                  icon: Icon(open ? Icons.expand_less : Icons.expand_more),
+                  icon: ActionIcon(
+                    Icon(open ? Icons.expand_less : Icons.expand_more),
+                    open ? t.tagFold : t.tagUnfold,
+                  ),
                 ),
             ],
           ),
@@ -218,8 +222,8 @@ class TagChipRow extends StatelessWidget {
             // First, so it shows without a sideways move (obf-1316).
             ActionChip(
               key: const ValueKey('tag-chips-all'),
-              avatar: const Icon(Icons.tag),
-              label: Text(t.allTags),
+              avatar: besideWords(context, const Icon(Icons.tag)),
+              label: ActionWords(Icons.tag, Text(t.allTags)),
               onPressed: onAll,
             ),
             for (final node in tags)

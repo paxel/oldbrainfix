@@ -5011,6 +5011,29 @@ const guideJson = r'''
      "name": "look"
     },
     {
+     "box": "show-large-symbols-on-every-button",
+     "deep": [
+      "Pictograms is for everyone who finds a button faster by its picture than by its words. It is off at first. Switched on, every button, every menu entry and every tab shows a large symbol with its text small under it. Nothing is hidden, and every button does what it did before.",
+      "A symbol means the same everywhere in the app. The bin, for example, always stands for deleting or for the Trash, and the pencil for changing something.",
+      "Large symbols need more room. Where the bar at the top of a page has no room for all of them, the others are under ⋮. Lists of Notes, and choices such as the days of the week, look as before.",
+      "The switch is in Settings ▸ Look, on the phone under Fat fingers, on the desktop under Bigger text and icons. Each Device keeps its own choice, and a Backup brings it back. Both settings can be on together: the symbols and their text then grow once more.",
+      "### Example",
+      "Switch on Pictograms on the phone and tap ⋮ on the card of a Note. Where the menu had lines of words, it now shows large symbols: two sheets of paper with \"Copy text\" under them, a bin with \"Move to trash\" under it. Tap the two sheets to copy the Note's text."
+     ],
+     "lines": [
+      "## Show large symbols on every button (oldbrainfix://guide/desktop-app#show-large-symbols-on-every-button)",
+      "Pictograms are large symbols. Switch them on, and every button shows one, with its text small underneath.",
+      "Phone:",
+      "1. Open the Dashboard, the app's start page.",
+      "2. Tap Settings ▸ Look.",
+      "3. Switch on Pictograms.",
+      "Desktop:",
+      "1. Click Edit ▸ Settings… ▸ Look.",
+      "2. Tick Pictograms."
+     ],
+     "name": "pictograms"
+    },
+    {
      "box": "know-what-only-the-phone-has",
      "deep": [
       "These stay on the phone:",
@@ -10044,6 +10067,29 @@ const guideJson = r'''
       "4. Hake Größere Schrift und Symbole in Bearbeiten ▸ Einstellungen … ▸ Aussehen an."
      ],
      "name": "look"
+    },
+    {
+     "box": "grosse-symbole-auf-jedem-knopf-zeigen",
+     "deep": [
+      "Piktogramme sind für alle, die einen Knopf schneller an seinem Bild finden als an seinem Text. Sie sind anfangs aus. Eingeschaltet zeigt jeder Knopf, jeder Menüeintrag und jeder Reiter ein großes Symbol, darunter klein seinen Text. Nichts wird versteckt, und jeder Knopf tut dasselbe wie vorher.",
+      "Ein Symbol bedeutet überall in der App dasselbe. Der Mülleimer steht zum Beispiel immer für das Löschen oder den Papierkorb, der Stift für das Ändern.",
+      "Große Symbole brauchen mehr Platz. Passen oben auf einer Seite nicht alle in die Leiste, stehen die übrigen unter ⋮. Listen von Notizen und Auswahlen wie die Wochentage sehen aus wie vorher.",
+      "Der Schalter steht unter Einstellungen ▸ Aussehen, auf dem Handy unter Dicke Finger, am Desktop unter Größere Schrift und Symbole. Jedes Gerät behält seine eigene Wahl, und eine Sicherung bringt sie zurück. Beide Einstellungen gehen auch zusammen: Dann werden die Symbole und ihr Text noch einmal größer.",
+      "### Beispiel",
+      "Schalte auf dem Handy die Piktogramme ein und tippe auf der Karte einer Notiz auf ⋮. Wo vorher Zeilen mit Text standen, siehst du jetzt große Symbole: zwei Blätter mit „Text kopieren“ darunter, einen Mülleimer mit „In den Papierkorb“ darunter. Tippe auf die zwei Blätter, um den Text der Notiz zu kopieren."
+     ],
+     "lines": [
+      "## Große Symbole auf jedem Knopf zeigen (oldbrainfix://guide/desktop-app#grosse-symbole-auf-jedem-knopf-zeigen)",
+      "Piktogramme sind große Symbole. Wenn du sie einschaltest, zeigt jeder Knopf ein Symbol und darunter in kleiner Schrift seinen Text.",
+      "Handy:",
+      "1. Öffne die Startseite, die erste Seite der App.",
+      "2. Tippe auf Einstellungen ▸ Aussehen.",
+      "3. Schalte Piktogramme ein.",
+      "Desktop:",
+      "1. Klicke auf Bearbeiten ▸ Einstellungen … ▸ Aussehen.",
+      "2. Hake Piktogramme an."
+     ],
+     "name": "pictograms"
     },
     {
      "box": "wissen-was-nur-das-handy-hat",

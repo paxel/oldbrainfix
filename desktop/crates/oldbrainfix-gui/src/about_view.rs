@@ -8,6 +8,7 @@ use std::sync::LazyLock;
 use egui::{CollapsingHeader, RichText, Ui};
 
 use crate::app::embossed;
+use crate::icons;
 use crate::l10n::L10n;
 use crate::theme::Tones;
 
@@ -94,12 +95,12 @@ pub fn about(ui: &mut Ui, t: &L10n, tones: Tones) -> bool {
         ui.hyperlink_to(t.privacy_policy(), privacy_policy_url(t.locale()));
         ui.add_space(8.0);
         ui.label(RichText::new(t.source_code()).strong());
-        ui.horizontal_wrapped(|ui| {
+        crate::pictograms::wrapped(ui, |ui| {
             ui.hyperlink(REPO);
             ui.label(RichText::new("Apache-2.0 / MIT").color(weak));
         });
         ui.add_space(8.0);
-        if crate::alt_keys::button(ui, t.open_source_licenses(), text).clicked() {
+        if crate::alt_keys::button(ui, icons::GAVEL, t.open_source_licenses(), text).clicked() {
             asked = true;
         }
     });

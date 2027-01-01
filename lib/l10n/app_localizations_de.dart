@@ -2125,6 +2125,13 @@ class AppLocalizationsDe extends AppLocalizations {
   String get themeDark => 'Dunkel';
 
   @override
+  String get pictograms => 'Piktogramme';
+
+  @override
+  String get pictogramsDetail =>
+      'Jeder Knopf und jeder Menüeintrag zeigt ein großes Symbol, der Text steht klein darunter.';
+
+  @override
   String get fatFingers => 'Dicke Finger';
 
   @override
@@ -10820,6 +10827,10 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get spotSettingsFirstDay =>
       'Wähle den Tag, an dem deine Wochen beginnen, für Agenda, Routinen und Monatskalender.';
+
+  @override
+  String get spotSettingsPictograms =>
+      'Schalte Piktogramme ein: Jeder Knopf zeigt ein großes Symbol und darunter klein seinen Text.';
 
   @override
   String get spotRoutinePause =>

@@ -5,6 +5,7 @@ import 'failure_dialog.dart';
 import 'l10n.dart';
 import 'look.dart';
 import 'page_bar.dart';
+import 'pictograms.dart';
 import 'speech_platform.dart';
 import 'system_bars.dart';
 
@@ -146,7 +147,10 @@ class SpeechModelScreen extends StatelessWidget {
               value: downloading && total != null ? received / total : null,
             ),
             const SizedBox(height: 12),
-            TextButton(onPressed: model.cancel, child: Text(t.cancel)),
+            TextButton(
+              onPressed: model.cancel,
+              child: ActionWords(Icons.close, Text(t.cancel)),
+            ),
           ],
         );
     }
@@ -190,8 +194,11 @@ class SpeechModelScreen extends StatelessWidget {
         const SizedBox(height: 16),
         OutlinedButton.icon(
           onPressed: idle ? () => fetchSpeechModel(context, model.pick) : null,
-          icon: const Icon(Icons.folder_open_outlined),
-          label: Text(t.speechModelPick),
+          icon: besideWords(context, const Icon(Icons.folder_open_outlined)),
+          label: ActionWords(
+            Icons.folder_open_outlined,
+            Text(t.speechModelPick),
+          ),
         ),
         const SizedBox(height: 8),
         Text(t.speechModelPickEither, style: text.bodySmall),

@@ -9,6 +9,7 @@ import 'l10n.dart';
 import 'page_bar.dart';
 import 'photo_out.dart';
 import 'photo_platform.dart';
+import 'pictograms.dart';
 import 'tap_mark.dart';
 
 /// One stored photo, by its hash: square-cropped at [size] for a
@@ -273,13 +274,7 @@ class _PhotoViewerScreenState extends State<PhotoViewerScreen> {
         PopupMenuItem(
           key: ValueKey('photo-${out.name}'),
           value: out,
-          child: Row(
-            children: [
-              Icon(icon),
-              const SizedBox(width: 12),
-              Flexible(child: Text(label)),
-            ],
-          ),
+          child: ActionRow(icon: Icon(icon), words: Text(label)),
         );
     return Scaffold(
       appBar: pageBar(
@@ -290,7 +285,7 @@ class _PhotoViewerScreenState extends State<PhotoViewerScreen> {
             PopupMenuButton<PhotoOut>(
               key: const ValueKey('photo-menu'),
               tooltip: t.more,
-              icon: const Icon(Icons.more_vert),
+              icon: ActionIcon(Icon(Icons.more_vert), t.more),
               onSelected: (out) =>
                   unawaited(photoOut(context, widget.hash, out)),
               itemBuilder: (_) => [

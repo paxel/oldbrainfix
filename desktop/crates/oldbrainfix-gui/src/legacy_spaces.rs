@@ -23,6 +23,7 @@ use oldbrainfix_core::{Error, SigningKey, Store};
 
 use crate::app::Wall;
 use crate::backup_view::BackupAction;
+use crate::icons;
 use crate::l10n::L10n;
 use crate::legacy_view;
 use oldbrainfix_core::ai_port::Wake;
@@ -122,7 +123,9 @@ pub fn card(ui: &mut Ui, t: &L10n, wall: &Wall, held: &Held, actions: &mut Vec<B
         ui.label(RichText::new(who).color(text));
         let made = t.desk_legacy_held_copy(&when(copy.created));
         ui.label(RichText::new(made).small().color(weak));
-        if crate::alt_keys::button(ui, t.desk_legacy_open_held(), text).clicked() {
+        if crate::alt_keys::button(ui, icons::OPEN_IN_NEW, t.desk_legacy_open_held(), text)
+            .clicked()
+        {
             actions.push(BackupAction::OpenLegacy(copy.owner.clone()));
         }
     }
@@ -131,11 +134,15 @@ pub fn card(ui: &mut Ui, t: &L10n, wall: &Wall, held: &Held, actions: &mut Vec<B
         ui.label(RichText::new(name).color(text));
         let opened = t.desk_legacy_space_opened(&when(space.opened));
         ui.label(RichText::new(opened).small().color(weak));
-        ui.horizontal_wrapped(|ui| {
-            if crate::alt_keys::button(ui, t.desk_legacy_show_space(), text).clicked() {
+        crate::pictograms::wrapped(ui, |ui| {
+            if crate::alt_keys::button(ui, icons::SHOW_SECRET, t.desk_legacy_show_space(), text)
+                .clicked()
+            {
                 actions.push(BackupAction::ShowSpace(space.id.clone()));
             }
-            if crate::alt_keys::button(ui, t.desk_legacy_close_space(), text).clicked() {
+            if crate::alt_keys::button(ui, icons::CLOSE, t.desk_legacy_close_space(), text)
+                .clicked()
+            {
                 actions.push(BackupAction::CloseSpace(space.id.clone()));
             }
         });
@@ -222,11 +229,18 @@ pub fn band(ui: &mut Ui, t: &L10n, name: &str, area: Option<(&str, &str)>) -> Op
     let text = ui.visuals().text_color();
     let weak = ui.visuals().weak_text_color();
     let mut asked = None;
-    ui.horizontal_wrapped(|ui| {
+    crate::pictograms::wrapped(ui, |ui| {
         ui.label(RichText::new(t.desk_legacy_banner(name)).strong());
         match area {
             Some((id, called)) => {
-                if crate::alt_keys::button(ui, t.desk_legacy_take_over(called), text).clicked() {
+                if crate::alt_keys::button(
+                    ui,
+                    icons::ASSIGNMENT_RETURNED,
+                    t.desk_legacy_take_over(called),
+                    text,
+                )
+                .clicked()
+                {
                     asked = Some(id.to_string());
                 }
             }

@@ -6,6 +6,7 @@ import 'browser.dart';
 import 'l10n.dart';
 import 'line_editing.dart';
 import 'look.dart';
+import 'pictograms.dart';
 import 'routine_editor_screen.dart';
 import 'tap_mark.dart';
 import 'tick_saves.dart';
@@ -257,21 +258,30 @@ class _LineRow extends StatelessWidget {
     };
     // The checkbox reads with its text and what is beside it; ⋮ stays a
     // button of its own, and so does a field.
+    // A badge as a pictogram (obf-1422) leaves the text no room beside
+    // it: it goes under the text there.
+    final under = trailing != null && Pictograms.of(context);
+    final drawn = field == null
+        ? MergeSemantics(child: Row(children: [box, text, ?beside]))
+        : Row(children: [box, text, ?beside]);
     final row = Row(
       children: [
         Expanded(
-          child: field == null
-              ? MergeSemantics(child: Row(children: [box, text, ?beside]))
-              : Row(children: [box, text, ?beside]),
+          child: under
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [drawn, ?trailing],
+                )
+              : drawn,
         ),
-        ?trailing,
+        if (!under) ?trailing,
         if (menu != null)
           Builder(
             builder: (button) => IconButton(
               key: ValueKey('checklist-menu-${line.id}'),
               tooltip: context.t.more,
               visualDensity: compact ? VisualDensity.compact : null,
-              icon: const Icon(Icons.more_vert),
+              icon: ActionIcon(Icon(Icons.more_vert), context.t.more),
               onPressed: () {
                 final box = button.findRenderObject() as RenderBox?;
                 if (box == null) return;
@@ -782,26 +792,21 @@ class _ChecklistSectionState extends State<ChecklistSection>
           PopupMenuItem(
             key: ValueKey('checklist-${step.name}'),
             value: step,
-            child: Row(
-              children: [
-                Icon(switch (step) {
-                  _LineStep.up => Icons.arrow_upward,
-                  _LineStep.down => Icons.arrow_downward,
-                  _LineStep.indent => Icons.format_indent_increase,
-                  _LineStep.outdent => Icons.format_indent_decrease,
-                  _LineStep.delete => Icons.delete_outline,
-                }),
-                const SizedBox(width: 12),
-                Flexible(
-                  child: Text(switch (step) {
-                    _LineStep.up => t.checklistMoveUp,
-                    _LineStep.down => t.checklistMoveDown,
-                    _LineStep.indent => t.checklistIndent,
-                    _LineStep.outdent => t.checklistOutdent,
-                    _LineStep.delete => t.delete,
-                  }),
-                ),
-              ],
+            child: ActionRow(
+              icon: Icon(switch (step) {
+                _LineStep.up => Icons.arrow_upward,
+                _LineStep.down => Icons.arrow_downward,
+                _LineStep.indent => Icons.format_indent_increase,
+                _LineStep.outdent => Icons.format_indent_decrease,
+                _LineStep.delete => Icons.delete_outline,
+              }),
+              words: Text(switch (step) {
+                _LineStep.up => t.checklistMoveUp,
+                _LineStep.down => t.checklistMoveDown,
+                _LineStep.indent => t.checklistIndent,
+                _LineStep.outdent => t.checklistOutdent,
+                _LineStep.delete => t.delete,
+              }),
             ),
           ),
       ],
@@ -918,8 +923,14 @@ class _ChecklistSectionState extends State<ChecklistSection>
               child: OutlinedButton.icon(
                 key: const ValueKey('checklist-uncheck-all'),
                 onPressed: _uncheckAll,
-                icon: const Icon(Icons.check_box_outline_blank),
-                label: Text(t.checklistUncheckAll),
+                icon: besideWords(
+                  context,
+                  const Icon(Icons.check_box_outline_blank),
+                ),
+                label: ActionWords(
+                  Icons.check_box_outline_blank,
+                  Text(t.checklistUncheckAll),
+                ),
               ),
             ),
           ],
@@ -1010,8 +1021,14 @@ class _RemovedLinesState extends State<RemovedLines> {
                   TextButton.icon(
                     key: ValueKey('line-restore-${line.id}'),
                     onPressed: restore,
-                    icon: const Icon(Icons.restore_from_trash),
-                    label: Text(t.restore),
+                    icon: besideWords(
+                      context,
+                      const Icon(Icons.restore_from_trash),
+                    ),
+                    label: ActionWords(
+                      Icons.restore_from_trash,
+                      Text(t.restore),
+                    ),
                   ),
               ],
             ),

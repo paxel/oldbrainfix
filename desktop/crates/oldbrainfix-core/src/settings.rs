@@ -35,6 +35,7 @@ const STREAKS_OFF: &str = "streaksOff";
 const AGENDA_HIDE_CHECKED: &str = "agendaHideChecked";
 const GROOMING_SECTIONS: &str = "groomingSections";
 const FAT_FINGERS: &str = "fatFingers";
+const PICTOGRAMS: &str = "pictograms";
 const TEXT_SIZE: &str = "textSize";
 const TIPS_OFF: &str = "tipsOff";
 const RECORDING_PAUSE_SECONDS: &str = "recordingPauseSeconds";
@@ -534,6 +535,17 @@ impl<'a> DeviceSettings<'a> {
 
     pub fn set_fat_fingers(&self, on: bool) -> Result<()> {
         self.store.set_local_setting(FAT_FINGERS, &on.to_string())
+    }
+
+    /// Whether this Device shows every action as a large symbol with its
+    /// words small under it, "Pictograms" (obf-1422); off until switched
+    /// on.
+    pub fn pictograms(&self) -> Result<bool> {
+        Ok(self.store.local_setting(PICTOGRAMS)?.as_deref() == Some("true"))
+    }
+
+    pub fn set_pictograms(&self, on: bool) -> Result<()> {
+        self.store.set_local_setting(PICTOGRAMS, &on.to_string())
     }
 
     /// Whether this Device shows its Spotlights (obf-1060): "Show tips"

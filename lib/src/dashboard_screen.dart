@@ -27,6 +27,7 @@ import 'note_card.dart';
 import 'note_editor_screen.dart';
 import 'page_bar.dart';
 import 'persons_screen.dart';
+import 'pictograms.dart';
 import 'place_names.dart';
 import 'profile.dart';
 import 'profile_screen.dart';
@@ -713,7 +714,10 @@ class _DashboardScreenState extends State<DashboardScreen>
             key: const ValueKey('profile'),
             tooltip: t.profileTitle,
             onPressed: () => unawaited(_openProfile()),
-            icon: OwnProfileAvatar(model: widget.profile, size: 24),
+            icon: ActionIcon(
+              OwnProfileAvatar(model: widget.profile, size: 24),
+              t.profileTitle,
+            ),
           ),
         ],
       ),
@@ -818,7 +822,7 @@ class _DashboardScreenState extends State<DashboardScreen>
           trailing: TextButton(
             key: const ValueKey('favourites-unlock'),
             onPressed: () => unawaited(_unlockFavourites()),
-            child: Text(t.unlock),
+            child: ActionWords(Icons.lock_open_outlined, Text(t.unlock)),
           ),
         ),
       if (_starredAreas.isNotEmpty) ...[
@@ -964,30 +968,45 @@ class DashboardButton extends StatelessWidget {
         minimumSize: const Size.fromHeight(88),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          IconTheme.merge(data: const IconThemeData(size: 24), child: icon),
-          const SizedBox(height: 8),
-          Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: theme.textTheme.titleMedium?.copyWith(
-              color: theme.colorScheme.primary,
+      child: Pictograms.of(context)
+          ? Center(
+              child: Pictogram(
+                icon: icon,
+                words: Column(
+                  children: [
+                    Text(label, textAlign: TextAlign.center),
+                    if (count != null) Text(count),
+                  ],
+                ),
+              ),
+            )
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                IconTheme.merge(
+                  data: const IconThemeData(size: 24),
+                  child: icon,
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    color: theme.colorScheme.primary,
+                  ),
+                ),
+                Text(
+                  count ?? '',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
             ),
-          ),
-          Text(
-            count ?? '',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
-          ),
-        ],
-      ),
     );
   }
 }
@@ -1011,10 +1030,15 @@ class QuickButton extends StatelessWidget {
   Widget build(BuildContext context) => OutlinedButton.icon(
     onPressed: onPressed,
     style: OutlinedButton.styleFrom(
-      alignment: AlignmentDirectional.centerStart,
+      alignment: Pictograms.of(context)
+          ? Alignment.center
+          : AlignmentDirectional.centerStart,
       minimumSize: const Size.fromHeight(48),
     ),
-    icon: Icon(icon),
-    label: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
+    icon: besideWords(context, Icon(icon)),
+    label: ActionWords(
+      icon,
+      Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
+    ),
   );
 }

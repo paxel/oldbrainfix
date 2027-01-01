@@ -31,6 +31,7 @@ use egui::{
 use oldbrainfix_core::settings::DeviceSettings;
 use oldbrainfix_core::{Result, Store};
 
+use crate::icons;
 use crate::l10n::L10n;
 use crate::theme::{self, Tones};
 
@@ -540,6 +541,12 @@ pub const MANIFEST: &[Screen] = &[
                 id: "settings-first-day",
                 anchor: "settings-first-day",
                 text: L10n::spot_settings_first_day,
+            },
+            // tip for obf-1422: Pictograms draws a large symbol over every button's text.
+            Tip {
+                id: "settings-pictograms",
+                anchor: "settings-pictograms",
+                text: L10n::spot_settings_pictograms,
             },
         ],
     },
@@ -1269,16 +1276,31 @@ impl Spotlights {
                             ui.scope_builder(
                                 UiBuilder::new().layout(egui::Layout::right_to_left(Align::Center)),
                                 |ui| {
-                                    let next = if last { t.spot_done() } else { t.spot_next() };
-                                    if theme::primary(ui, true, next).clicked() {
+                                    let (icon, next) = match last {
+                                        true => (icons::CHECK, t.spot_done()),
+                                        false => (icons::ARROW_FORWARD, t.spot_next()),
+                                    };
+                                    if theme::primary(ui, true, icon, next).clicked() {
                                         answer =
                                             Some(if last { Answer::End } else { Answer::Next });
                                     }
-                                    if crate::alt_keys::button(ui, t.spot_skip(), text).clicked() {
+                                    if crate::alt_keys::button(
+                                        ui,
+                                        icons::CLOSE,
+                                        t.spot_skip(),
+                                        text,
+                                    )
+                                    .clicked()
+                                    {
                                         answer = Some(Answer::End);
                                     }
-                                    if crate::alt_keys::button(ui, t.spot_no_more_tips(), text)
-                                        .clicked()
+                                    if crate::alt_keys::button(
+                                        ui,
+                                        icons::LIGHTBULB_OUTLINE,
+                                        t.spot_no_more_tips(),
+                                        text,
+                                    )
+                                    .clicked()
                                     {
                                         answer = Some(Answer::Off);
                                     }

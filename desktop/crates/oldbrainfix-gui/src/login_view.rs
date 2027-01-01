@@ -27,6 +27,7 @@ use crate::covered;
 use crate::design;
 use crate::icons;
 use crate::l10n::L10n;
+use crate::pictograms::Symbol;
 use crate::theme;
 
 /// How long a password or a one-time code copied stays on the
@@ -350,7 +351,7 @@ fn addresses(
                 ui.label(RichText::new(t.desk_login_app(package)).color(text));
             } else if let Some(url) = web_address(address) {
                 let link = egui::Button::new(RichText::new(address).color(accent)).frame(false);
-                if crate::alt_keys::add(ui, link, address, accent)
+                if crate::alt_keys::add(ui, link, Symbol::bare(icons::OPEN_IN_NEW), address, accent)
                     .on_hover_cursor(egui::CursorIcon::PointingHand)
                     .on_hover_text(&url)
                     .clicked()
@@ -532,7 +533,9 @@ fn one_time_code(
             // "Buttons").
             let words = t.desk_login_save_code();
             let save = egui::Button::new(RichText::new(words).color(text));
-            if (crate::alt_keys::add_enabled(ui, some, save, words, text).clicked() || entered)
+            if (crate::alt_keys::add_enabled(ui, some, save, icons::SAVE_FILE, words, text)
+                .clicked()
+                || entered)
                 && some
             {
                 asks.push(LoginAsk::SetCode);
@@ -613,7 +616,7 @@ fn generator(ui: &mut Ui, t: &L10n, typed: &mut Typed, asks: &mut Vec<LoginAsk>)
             theme::checkbox(ui, &mut rules.digits, t.desk_login_digits());
             theme::checkbox(ui, &mut rules.signs, t.desk_login_symbols());
             let some = rules.letters || rules.digits || rules.signs;
-            if theme::primary(ui, some, t.desk_login_generate()).clicked()
+            if theme::primary(ui, some, icons::GENERATE_PASSWORD, t.desk_login_generate()).clicked()
                 && let Ok(made) = logins::generate_password(rules)
             {
                 typed.password = made;

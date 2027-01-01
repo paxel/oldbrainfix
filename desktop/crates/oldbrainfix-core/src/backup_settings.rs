@@ -115,12 +115,13 @@ const fn both(key: &'static str, offered: fn(&str) -> bool) -> Carried {
 /// with its provider, keys and the questions allowed, the autostart and
 /// the capture key chord, the window and the folds, and what the Device
 /// only notes for itself.
-const CARRIED: [Carried; 18] = [
+const CARRIED: [Carried; 19] = [
     both("agendaHideChecked", switch),
     both("alertsOff", switch),
     both("allDayFrom", clock),
     both("fatFingers", switch),
     both("nudgeRepeatMinutes", minutes),
+    both("pictograms", switch),
     both("quickNoteNudgeButtonsOff", switch),
     both("quietHours", quiet_hours),
     both("quietHoursOff", switch),

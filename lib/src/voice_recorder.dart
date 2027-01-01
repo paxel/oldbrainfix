@@ -6,6 +6,7 @@ import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import 'activity_icon.dart';
 import 'l10n.dart';
+import 'pictograms.dart';
 import 'recording_pause.dart';
 import 'voice_platform.dart';
 
@@ -237,11 +238,14 @@ class VoicePanel extends StatelessWidget {
                         const SizedBox(height: 16),
                         FilledButton(
                           onPressed: onRetry,
-                          child: Text(t.allowAccess),
+                          child: ActionWords(Icons.check, Text(t.allowAccess)),
                         ),
                         TextButton(
                           onPressed: onTypeInstead,
-                          child: Text(t.typeInstead),
+                          child: ActionWords(
+                            Icons.edit_outlined,
+                            Text(t.typeInstead),
+                          ),
                         ),
                       ],
                     )
@@ -268,10 +272,22 @@ class VoicePanel extends StatelessWidget {
                               shape: const CircleBorder(),
                               padding: EdgeInsets.zero,
                             ),
-                            child: Icon(
-                              Icons.stop,
-                              size: 96,
-                              semanticLabel: t.stopRecording,
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.stop,
+                                  size: 96,
+                                  semanticLabel: t.stopRecording,
+                                ),
+                                if (Pictograms.of(context))
+                                  ExcludeSemantics(
+                                    child: Text(
+                                      t.stopRecording,
+                                      textAlign: TextAlign.center,
+                                    ),
+                                  ),
+                              ],
                             ),
                           ),
                         ),

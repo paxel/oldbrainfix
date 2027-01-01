@@ -4461,6 +4461,12 @@ void main() {
             expect(find.byKey(const ValueKey('fatFingers')), findsOneWidget);
           });
 
+          boxFrame(desktop178, 'pictograms', (tester) async {
+            await start(tester, seed()..store.pictograms = true);
+            await _showDashboard(tester);
+            expect(find.byType(DashboardScreen), findsOneWidget);
+          });
+
           boxFrame(desktop178, 'missing', agenda);
 
           // Sync with family and friends (#198): Sync at its shared

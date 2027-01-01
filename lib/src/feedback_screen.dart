@@ -18,6 +18,7 @@ import 'look.dart' show ControlBelow, StartCheckbox;
 import 'notification_taps.dart';
 import 'pack_screen.dart';
 import 'page_bar.dart';
+import 'pictograms.dart';
 import 'place_names.dart';
 import 'system_bars.dart';
 
@@ -458,7 +459,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
               child: TextButton(
                 key: const ValueKey('feedback-pick-notes'),
                 onPressed: () => unawaited(_pickNotes()),
-                child: Text(t.feedbackPickNotes),
+                child: ActionWords(Icons.notes, Text(t.feedbackPickNotes)),
               ),
             ),
           const SizedBox(height: 16),
@@ -493,8 +494,8 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
                   onPressed: ready && fits
                       ? () => unawaited(widget.mail(body))
                       : null,
-                  icon: const Icon(Icons.mail_outline),
-                  label: Text(t.feedbackMail),
+                  icon: besideWords(context, const Icon(Icons.mail_outline)),
+                  label: ActionWords(Icons.mail_outline, Text(t.feedbackMail)),
                 ),
               ),
               const SizedBox(width: 8),
@@ -504,13 +505,24 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
                   onPressed: ready && !_busy
                       ? () => unawaited(_share(body))
                       : null,
-                  icon: _busy
-                      ? const SizedBox.square(
-                          dimension: 20,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Icon(Icons.share_outlined),
-                  label: Text(t.feedbackShare),
+                  icon: besideWords(
+                    context,
+                    _busy
+                        ? const SizedBox.square(
+                            dimension: 20,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.share_outlined),
+                  ),
+                  label: ActionWords.drawn(
+                    _busy
+                        ? const SizedBox.square(
+                            dimension: 20,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.share_outlined),
+                    Text(t.feedbackShare),
+                  ),
                 ),
               ),
             ],

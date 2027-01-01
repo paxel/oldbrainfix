@@ -4,6 +4,7 @@ import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 import 'found_marks.dart';
 import 'l10n.dart';
 import 'person_screen.dart';
+import 'pictograms.dart';
 import 'spotlight.dart';
 
 /// The local setting that shows a long Note's text whole instead of in
@@ -169,8 +170,11 @@ class _PagedTextState extends State<PagedText> {
           TextButton.icon(
             key: ValueKey('read-in-pages:$id'),
             onPressed: () => _setWhole(false),
-            icon: const Icon(Icons.auto_stories_outlined),
-            label: Text(t.readInPages),
+            icon: besideWords(context, const Icon(Icons.auto_stories_outlined)),
+            label: ActionWords(
+              Icons.auto_stories_outlined,
+              Text(t.readInPages),
+            ),
           ),
         ],
       );
@@ -184,8 +188,8 @@ class _PagedTextState extends State<PagedText> {
         TextButton.icon(
           key: ValueKey('read-back:$id'),
           onPressed: page == 0 ? null : () => _turn(page - 1),
-          icon: const Icon(Icons.chevron_left),
-          label: Text(t.readPageBack),
+          icon: besideWords(context, const Icon(Icons.chevron_left)),
+          label: ActionWords(Icons.chevron_left, Text(t.readPageBack)),
         ),
         Text(
           t.readPageOf(page + 1, pages.length),
@@ -195,9 +199,9 @@ class _PagedTextState extends State<PagedText> {
         TextButton.icon(
           key: ValueKey('read-next:$id'),
           onPressed: page == pages.length - 1 ? null : () => _turn(page + 1),
-          icon: const Icon(Icons.chevron_right),
+          icon: besideWords(context, const Icon(Icons.chevron_right)),
           iconAlignment: IconAlignment.end,
-          label: Text(t.readPageNext),
+          label: ActionWords(Icons.chevron_right, Text(t.readPageNext)),
         ),
       ],
     );
@@ -214,8 +218,14 @@ class _PagedTextState extends State<PagedText> {
             TextButton.icon(
               key: ValueKey('read-whole:$id'),
               onPressed: () => _setWhole(true),
-              icon: const Icon(Icons.receipt_long_outlined),
-              label: Text(t.readWholeNote),
+              icon: besideWords(
+                context,
+                const Icon(Icons.receipt_long_outlined),
+              ),
+              label: ActionWords(
+                Icons.receipt_long_outlined,
+                Text(t.readWholeNote),
+              ),
             ),
           ],
         ),

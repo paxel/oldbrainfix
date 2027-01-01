@@ -35,6 +35,7 @@ use crate::design;
 use crate::icons;
 use crate::l10n::L10n;
 use crate::leave_saves::Leaving;
+use crate::pictograms::Symbol;
 use crate::profile_view;
 use crate::schedule_text::{day_text, month_short, short_day_text, weekday_text};
 use crate::setting_badges::BadgeValue::{self, Icon, Text};
@@ -575,7 +576,9 @@ pub fn setup(
             } else {
                 let strong = ui.visuals().strong_text_color();
                 let button = egui::Button::new(name).frame(false);
-                if crate::alt_keys::add(ui, button, &field.name, strong).clicked() {
+                if crate::alt_keys::add(ui, button, Symbol::bare(icons::EDIT), &field.name, strong)
+                    .clicked()
+                {
                     actions.push(TallyAction::OpenField(Some(field.id.clone())));
                 }
             }
@@ -736,7 +739,7 @@ pub fn card(ui: &mut Ui, t: &L10n, shown: &TallyShown, actions: &mut Vec<TallyAc
                 let button = egui::Button::new(RichText::new(&said).color(weak))
                     .frame(false)
                     .selected(shown.all_shown);
-                crate::alt_keys::add(ui, button, &said, weak)
+                crate::alt_keys::add(ui, button, Symbol::bare(icon), &said, weak)
             });
             if fold.inner.clicked() {
                 actions.push(TallyAction::AllShown(!shown.all_shown));
@@ -797,7 +800,7 @@ fn entry_row(
         .join(" · ");
     if removed {
         if shown.changes
-            && crate::alt_keys::button(ui, t.restore(), text)
+            && crate::alt_keys::button(ui, icons::OPEN_TRASH, t.restore(), text)
                 .on_hover_text(&label)
                 .clicked()
         {
@@ -824,11 +827,11 @@ fn entry_row(
     open.context_menu(|ui| {
         // A pick closes the menu, also one by keyboard or screen reader,
         // which no pointer click closes.
-        if crate::alt_keys::button(ui, t.edit(), text).clicked() {
+        if crate::alt_keys::button(ui, icons::EDIT, t.edit(), text).clicked() {
             actions.push(TallyAction::EditEntry(entry.id.clone()));
             ui.close();
         }
-        if crate::alt_keys::button(ui, t.delete(), text).clicked() {
+        if crate::alt_keys::button(ui, icons::TRASH, t.delete(), text).clicked() {
             actions.push(TallyAction::Delete(entry.id.clone()));
             ui.close();
         }
@@ -1100,14 +1103,14 @@ impl TallyForm {
 pub(crate) fn page_bar(ui: &mut Ui, t: &L10n, heading: &str, delete: bool) -> Option<FormIntent> {
     let mut intent = None;
     crate::design::dialog_title(ui, heading);
-    ui.horizontal_wrapped(|ui| {
-        if theme::main_action(ui, true, t.save()) {
+    crate::pictograms::wrapped(ui, |ui| {
+        if theme::main_action(ui, true, icons::SAVE_FILE, t.save()) {
             intent = Some(FormIntent::Save);
         }
-        if design::row_button(ui, t.cancel()).clicked() {
+        if design::row_button(ui, icons::CLOSE, t.cancel()).clicked() {
             intent = Some(FormIntent::Close);
         }
-        if delete && theme::destructive(ui, true, t.delete()).clicked() {
+        if delete && theme::destructive(ui, true, icons::TRASH, t.delete()).clicked() {
             intent = Some(FormIntent::Delete);
         }
     });
@@ -1471,7 +1474,7 @@ impl FieldForm {
                         if !matches.is_empty() {
                             // Suggestions that fill in the field, not a
                             // choice of their own.
-                            ui.horizontal_wrapped(|ui| {
+                            crate::pictograms::wrapped(ui, |ui| {
                                 for known in matches {
                                     let shown = tally_units::shown_unit(known.code, self.system);
                                     let chip = ui
@@ -1531,12 +1534,12 @@ impl FieldForm {
                 // A secondary state change: a row at the bottom.
                 if let Some(field) = &self.field {
                     embossed(ui, tones, false, None, |ui| {
-                        let label = if field.hidden {
-                            t.tally_show_field()
+                        let (icon, label) = if field.hidden {
+                            (icons::SHOW_SECRET, t.tally_show_field())
                         } else {
-                            t.tally_hide_field()
+                            (icons::HIDE_SECRET, t.tally_hide_field())
                         };
-                        if crate::alt_keys::button(ui, label, text).clicked() {
+                        if crate::alt_keys::button(ui, icon, label, text).clicked() {
                             intent = Some(FormIntent::Hide(!field.hidden));
                         }
                         ui.label(
@@ -2055,7 +2058,7 @@ impl EntryForm {
     /// The day the entry counts for: a day back or on, or typed.
     fn day_editor(&mut self, ui: &mut Ui, t: &L10n, (label, focus): (Id, bool)) {
         let text = ui.visuals().text_color();
-        ui.horizontal_wrapped(|ui| {
+        crate::pictograms::wrapped(ui, |ui| {
             let mut moved = false;
             if icon_button(ui, icons::PREVIOUS, t.day_before(), text).clicked() {
                 self.day = self.day.add_days(-1);

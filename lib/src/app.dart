@@ -345,6 +345,7 @@ class OldBrainFixApp extends StatefulWidget {
 class _OldBrainFixAppState extends State<OldBrainFixApp> {
   final _scroll = ParallaxScroll();
   late var _fatFingers = widget.store.fatFingers;
+  late var _pictograms = widget.store.pictograms;
   late var _textSize = widget.store.textSize;
 
   /// The "!" of the taps (obf-1143, obf-1204) while this Device has them
@@ -358,12 +359,14 @@ class _OldBrainFixAppState extends State<OldBrainFixApp> {
   late var _light = lookTheme(
     Brightness.light,
     fatFingers: _fatFingers,
+    pictograms: _pictograms,
     textSize: _textSize,
     tapMarks: _tapInk,
   );
   late var _dark = lookTheme(
     Brightness.dark,
     fatFingers: _fatFingers,
+    pictograms: _pictograms,
     textSize: _textSize,
     tapMarks: _tapInk,
   );
@@ -860,16 +863,19 @@ class _OldBrainFixAppState extends State<OldBrainFixApp> {
     shownFirstDay = widget.store.firstDay;
     _themeMode = themeModeOf(widget.store.themeChoice);
     _fatFingers = widget.store.fatFingers;
+    _pictograms = widget.store.pictograms;
     _textSize = widget.store.textSize;
     _light = lookTheme(
       Brightness.light,
       fatFingers: _fatFingers,
+      pictograms: _pictograms,
       textSize: _textSize,
       tapMarks: _tapInk,
     );
     _dark = lookTheme(
       Brightness.dark,
       fatFingers: _fatFingers,
+      pictograms: _pictograms,
       textSize: _textSize,
       tapMarks: _tapInk,
     );

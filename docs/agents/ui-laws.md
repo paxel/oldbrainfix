@@ -1645,6 +1645,21 @@ There are three kinds, and an action takes the first that fits.
   `LookGrown`. The Agenda's measures (`AgendaSizes`) grow by the same
   factor, and the widget's text with them. On the desktop it is egui's
   zoom at 1.3.
+- **Pictograms** (obf-1422): one switch of the Device, off at first, in
+  Settings ▸ Look under Fat fingers, on the desktop under "Bigger text
+  and icons". With it on every action, a button, a menu entry or a tab,
+  shows its symbol large with its words small under it; nothing is
+  hidden and the words always stay. So an action is always written as a
+  symbol and its words together: on the phone `ActionWords`,
+  `ActionIcon` and `ActionRow` (`pictograms.dart`), on the desktop the
+  `icon` argument of `alt_keys::button`, `theme::primary` and their kin
+  (`pictograms.rs`). `test/pictograms_test.dart` fails on a button
+  without one. What is no action stays as it is: the rows of a list, a
+  chip, radio button or checkbox that picks a value, the handle that
+  drags a Line, a fold's chevron or its + and −, a swatch of colour. A
+  bar shows as many pictograms as fit, the rest under ⋮; buttons that
+  never go there shrink together where they need more room. A word is
+  never broken in the middle.
 - **The text has a size of its own** (#326, obf-1019, Q729): Text size,
   a local setting of the Device, Normal (1), Larger (1.15) or Largest
   (1.3), normal at first and for anything unknown, on the phone in

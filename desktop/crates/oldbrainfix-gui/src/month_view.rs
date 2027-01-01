@@ -164,7 +164,10 @@ fn days(
                 actions.push(MonthAction::Show(before));
             }
             let title = month_title(t, first);
-            let room = (width - 2.0 * 24.0 - 2.0 * ui.spacing().item_spacing.x).max(0.0);
+            let usual = 24.0 + ui.spacing().item_spacing.x;
+            let before = crate::pictograms::beside(ui, t.month_previous(), usual);
+            let after = crate::pictograms::beside(ui, t.month_next(), usual);
+            let room = (width - before - after).max(0.0);
             ui.allocate_ui_with_layout(
                 egui::vec2(room, CELL),
                 egui::Layout::centered_and_justified(egui::Direction::LeftToRight),

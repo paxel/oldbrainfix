@@ -2982,7 +2982,7 @@ fn privacy_frames(
             harness.state_mut().select_note(&id);
             harness.run();
             let make = harness.state().t().make_login().to_string();
-            harness.get_by_label(&make).click();
+            harness.get_by_label(&make).click_accesskit();
             harness.run();
             let lines = harness.state().t().make_login_lines().to_string();
             harness
@@ -3078,7 +3078,7 @@ fn desktop_frames(
     let mut harness = Box::new(first_start(language, theme)?);
     problems.extend(match_frame(&mut harness, &box_frame("install"))?);
     drop(harness);
-    let scenes: [(&str, DesktopScene); 8] = [
+    let scenes: [(&str, DesktopScene); 9] = [
         ("cards", |harness, texts| {
             show_household(harness, texts)?;
             // Ctrl-clicked, each after a pause, so no click counts double.
@@ -3146,6 +3146,11 @@ fn desktop_frames(
         ("look", |harness, _| {
             let view = harness.state().t().menu_view().to_string();
             click_last(harness, &view)
+        }),
+        // Large symbols with their words under them (obf-1422).
+        ("pictograms", |harness, texts| {
+            oldbrainfix_core::DeviceSettings::new(harness.state().store()).set_pictograms(true)?;
+            show_household(harness, texts)
         }),
         // File ▸ Export as vault… (#267).
         ("vault", |harness, _| {

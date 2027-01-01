@@ -557,6 +557,7 @@ fn a_change_waits_and_a_read_shows_it_as_the_user_sees_it() -> TestResult {
     DeviceSettings::new(&store).set_quick_note_shows(QuickNoteControl::FileInto, true)?;
     DeviceSettings::new(&store).set_agenda_hides_checked(true)?;
     DeviceSettings::new(&store).set_fat_fingers(true)?;
+    DeviceSettings::new(&store).set_pictograms(true)?;
     DeviceSettings::new(&store).set_text_size(crate::settings::TextSize::Larger)?;
     PersonSettings::new(&store).set_trashes_done_reminder(true)?;
     let settings = call(&store, &task, "read_settings", &json!({}))?;
@@ -588,6 +589,7 @@ fn a_change_waits_and_a_read_shows_it_as_the_user_sees_it() -> TestResult {
         Some(&json!(["duplicates"]))
     );
     assert_eq!(read.pointer("/fatFingers"), Some(&json!(true)));
+    assert_eq!(read.pointer("/pictograms"), Some(&json!(true)));
     // The text's own step (#326, obf-1019), read only as every setting.
     assert_eq!(read.pointer("/textSize"), Some(&json!("larger")));
     assert_eq!(read.pointer("/trashesDoneReminder"), Some(&json!(true)));

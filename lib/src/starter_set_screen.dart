@@ -5,6 +5,7 @@ import 'features_choice.dart';
 import 'l10n.dart';
 import 'look.dart';
 import 'page_bar.dart';
+import 'pictograms.dart';
 import 'place_names.dart';
 import 'system_bars.dart';
 import 'tap_mark.dart';
@@ -65,7 +66,7 @@ class _StarterSetScreenState extends State<StarterSetScreen> {
         actions: [
           TextButton(
             onPressed: () => widget.onDone({..._picked}, _advanced),
-            child: Text(t.starterSetDone),
+            child: ActionWords(Icons.check, Text(t.starterSetDone)),
           ),
         ],
       ),

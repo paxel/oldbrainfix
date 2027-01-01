@@ -466,7 +466,7 @@ pub fn shopping_picker(
         let entry = if on {
             crate::alt_keys::radio(ui, true, words, text)
         } else {
-            crate::alt_keys::button(ui, words, text)
+            crate::alt_keys::button(ui, icons::ADD_SHOPPING_CART, words, text)
         };
         if entry.clicked() {
             ui.close();
@@ -558,6 +558,9 @@ pub fn open_in_editor(ui: &mut Ui, t: &L10n, enabled: bool) -> Response {
     let text = ui.visuals().text_color();
     let pencil = egui::IdSalt::new("open in the editor pencil");
     ui.add_enabled_ui(enabled, |ui| {
+        if crate::pictograms::on(ui.ctx()) {
+            return crate::pictograms::wide(ui, icons::EDIT, t.capture_open_in_editor(), text);
+        }
         // The pencil and the words in the middle of the width.
         let atoms = (
             Atom::grow(),

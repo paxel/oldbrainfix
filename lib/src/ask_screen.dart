@@ -23,6 +23,7 @@ import 'l10n.dart';
 import 'look.dart';
 import 'merge_into_screen.dart';
 import 'page_bar.dart';
+import 'pictograms.dart';
 import 'routine_editor_screen.dart' show deviceWallClock;
 import 'setting_badges.dart';
 import 'spotlight.dart';
@@ -1089,7 +1090,10 @@ class _AskScreenState extends State<AskScreen> {
               ),
             );
           },
-          child: Text(t.phoneAskChangesShow),
+          child: ActionWords(
+            Icons.visibility_outlined,
+            Text(t.phoneAskChangesShow),
+          ),
         ),
       ],
     ),
@@ -1146,13 +1150,13 @@ class _AskScreenState extends State<AskScreen> {
       FilledButton(
         key: const ValueKey('ask-allow'),
         onPressed: _allow,
-        child: Text(t.phoneAskAllow),
+        child: ActionWords(Icons.check, Text(t.phoneAskAllow)),
       ),
       const SizedBox(height: 8),
       OutlinedButton(
         key: const ValueKey('ask-not-now'),
         onPressed: () => Navigator.of(context).maybePop(),
-        child: Text(t.notNow),
+        child: ActionWords(Icons.snooze, Text(t.notNow)),
       ),
     ];
   }
@@ -1276,7 +1280,7 @@ class _AskScreenState extends State<AskScreen> {
                     child: IconButton(
                       key: const ValueKey('ask-history'),
                       tooltip: t.phoneAskEarlier,
-                      icon: const Icon(Icons.history),
+                      icon: ActionIcon(Icon(Icons.history), t.phoneAskEarlier),
                       onPressed: asking == null && _history.isNotEmpty
                           ? () => unawaited(_earlierQuestions())
                           : null,
@@ -1295,7 +1299,10 @@ class _AskScreenState extends State<AskScreen> {
                       OutlinedButton(
                         key: const ValueKey('ask-set-up'),
                         onPressed: () => unawaited(_setUp()),
-                        child: Text(t.phoneAskSetUp),
+                        child: ActionWords(
+                          Icons.settings_outlined,
+                          Text(t.phoneAskSetUp),
+                        ),
                       ),
                     FilledButton(
                       key: const ValueKey('ask-button'),
@@ -1303,7 +1310,10 @@ class _AskScreenState extends State<AskScreen> {
                           // Its answer marks the tap once more (obf-1204).
                           ? () => unawaited(_ask(tap: TapMarks.work(context)))
                           : null,
-                      child: Text(t.phoneAskButton),
+                      child: ActionWords(
+                        Icons.question_answer_outlined,
+                        Text(t.phoneAskButton),
+                      ),
                     ),
                   ],
                 ),
@@ -1358,8 +1368,20 @@ class _AskScreenState extends State<AskScreen> {
                 selectedForegroundColor: theme.colorScheme.onPrimary,
               ),
               segments: [
-                ButtonSegment(value: false, label: Text(t.phoneAskReadOnly)),
-                ButtonSegment(value: true, label: Text(t.phoneAskMayChange)),
+                ButtonSegment(
+                  value: false,
+                  label: ActionWords(
+                    Icons.edit_off_outlined,
+                    Text(t.phoneAskReadOnly),
+                  ),
+                ),
+                ButtonSegment(
+                  value: true,
+                  label: ActionWords(
+                    Icons.edit_outlined,
+                    Text(t.phoneAskMayChange),
+                  ),
+                ),
               ],
               selected: {changes},
               onSelectionChanged: asking
@@ -1413,7 +1435,7 @@ class _AskScreenState extends State<AskScreen> {
             TextButton(
               key: const ValueKey('ask-stop'),
               onPressed: _stop,
-              child: Text(t.phoneAskStop),
+              child: ActionWords(Icons.stop, Text(t.phoneAskStop)),
             ),
           ],
         ),
@@ -1448,7 +1470,10 @@ class _AskScreenState extends State<AskScreen> {
           child: TextButton(
             key: const ValueKey('ask-failure-details'),
             onPressed: () => _details(failed),
-            child: Text(t.phoneAskFailureDetails),
+            child: ActionWords(
+              Icons.info_outline,
+              Text(t.phoneAskFailureDetails),
+            ),
           ),
         ),
       ],
@@ -1483,8 +1508,8 @@ class _AskScreenState extends State<AskScreen> {
             TextButton.icon(
               key: ValueKey('ask-edit-$i'),
               onPressed: _asking == null ? () => _edit(asked) : null,
-              icon: const Icon(Icons.edit_outlined),
-              label: Text(t.edit),
+              icon: besideWords(context, const Icon(Icons.edit_outlined)),
+              label: ActionWords(Icons.edit_outlined, Text(t.edit)),
             ),
             const SizedBox(width: 8),
             Flexible(
@@ -1527,8 +1552,8 @@ class _AskScreenState extends State<AskScreen> {
                 child: TextButton.icon(
                   key: ValueKey('$key-$i-$id'),
                   onPressed: () => _open(id),
-                  icon: const Icon(Icons.notes),
-                  label: Text(title),
+                  icon: besideWords(context, const Icon(Icons.notes)),
+                  label: ActionWords(Icons.notes, Text(title)),
                 ),
               ),
           ],
@@ -1545,40 +1570,52 @@ class _AskScreenState extends State<AskScreen> {
               TextButton.icon(
                 key: ValueKey('ask-copy-$i'),
                 onPressed: () => _copy(asked),
-                icon: const Icon(Icons.content_copy_outlined),
-                label: Text(t.copyText),
+                icon: besideWords(
+                  context,
+                  const Icon(Icons.content_copy_outlined),
+                ),
+                label: ActionWords(
+                  Icons.content_copy_outlined,
+                  Text(t.copyText),
+                ),
               ),
             kept == null
                 ? OutlinedButton.icon(
                     key: ValueKey('ask-keep-$i'),
                     onPressed: () => _keep(asked),
-                    icon: const Icon(Icons.note_add_outlined),
-                    label: Text(t.phoneAskKeep),
+                    icon: besideWords(
+                      context,
+                      const Icon(Icons.note_add_outlined),
+                    ),
+                    label: ActionWords(
+                      Icons.note_add_outlined,
+                      Text(t.phoneAskKeep),
+                    ),
                   )
                 : TextButton.icon(
                     key: ValueKey('ask-kept-$i'),
                     onPressed: () => _open(kept),
-                    icon: const Icon(Icons.check),
-                    label: Text(t.phoneAskKept),
+                    icon: besideWords(context, const Icon(Icons.check)),
+                    label: ActionWords(Icons.check, Text(t.phoneAskKept)),
                   ),
             TextButton.icon(
               key: ValueKey('ask-add-to-note-$i'),
               onPressed: () => unawaited(_addTo(asked)),
-              icon: const Icon(Icons.playlist_add),
-              label: Text(t.addToNote),
+              icon: besideWords(context, const Icon(Icons.playlist_add)),
+              label: ActionWords(Icons.playlist_add, Text(t.addToNote)),
             ),
             if (words)
               TextButton.icon(
                 key: ValueKey('ask-share-$i'),
                 onPressed: () => unawaited(_share(asked)),
-                icon: const Icon(Icons.share_outlined),
-                label: Text(t.shareToApp),
+                icon: besideWords(context, const Icon(Icons.share_outlined)),
+                label: ActionWords(Icons.share_outlined, Text(t.shareToApp)),
               ),
             TextButton.icon(
               key: ValueKey('ask-report-$i'),
               onPressed: () => unawaited(_report(asked)),
-              icon: const Icon(Icons.report_outlined),
-              label: Text(t.phoneAskReport),
+              icon: besideWords(context, const Icon(Icons.report_outlined)),
+              label: ActionWords(Icons.report_outlined, Text(t.phoneAskReport)),
             ),
           ],
         ),
@@ -1588,8 +1625,8 @@ class _AskScreenState extends State<AskScreen> {
             child: TextButton.icon(
               key: ValueKey('ask-added-$i'),
               onPressed: () => _open(id),
-              icon: const Icon(Icons.check),
-              label: Text(t.phoneAskAddedTo(title)),
+              icon: besideWords(context, const Icon(Icons.check)),
+              label: ActionWords(Icons.check, Text(t.phoneAskAddedTo(title))),
             ),
           ),
       ],
@@ -1872,7 +1909,7 @@ class _AskModelsState extends State<_AskModels> {
           child: IconButton(
             key: ValueKey('ask-model-remove-$model'),
             tooltip: t.phoneAskModelRemove(model),
-            icon: const Icon(Icons.close),
+            icon: ActionIcon(Icon(Icons.close), t.remove),
             onPressed: () => widget.onRemove(model),
           ),
         ),

@@ -14,6 +14,7 @@ import 'l10n.dart';
 import 'look.dart';
 import 'note_card.dart';
 import 'page_bar.dart';
+import 'pictograms.dart';
 import 'system_bars.dart';
 import 'tally_view.dart';
 import 'text_marks_view.dart';
@@ -281,6 +282,7 @@ class RelationsPart extends StatelessWidget {
               [] => null,
               final lines => Text(lines.join('\n')),
             },
+            visualDensity: actionTileDensity(context),
             trailing: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -288,13 +290,16 @@ class RelationsPart extends StatelessWidget {
                   IconButton(
                     key: ValueKey('relation-add-entry:${shown.relation.id}'),
                     tooltip: t.addTallyEntry,
-                    icon: const Icon(Icons.add),
+                    icon: ActionIcon(Icon(Icons.add), t.addTallyEntry),
                     onPressed: () => onAddEntry(shown.other.id),
                   ),
                 IconButton(
                   key: ValueKey('relation-open:${shown.relation.id}'),
                   tooltip: t.relationOpenNote,
-                  icon: const Icon(Icons.edit_outlined),
+                  icon: ActionIcon(
+                    Icon(Icons.edit_outlined),
+                    t.relationOpenNote,
+                  ),
                   onPressed: () => followAppLink(
                     context,
                     AppLink(AppLinkKind.note, shown.other.id),
@@ -304,13 +309,13 @@ class RelationsPart extends StatelessWidget {
                   IconButton(
                     key: ValueKey('relation-edit:${shown.relation.id}'),
                     tooltip: t.editRelation,
-                    icon: const Icon(Icons.tune),
+                    icon: ActionIcon(Icon(Icons.tune), t.editRelation),
                     onPressed: () => onEdit(shown),
                   ),
                   IconButton(
                     key: ValueKey('relation-remove:${shown.relation.id}'),
                     tooltip: t.removeRelation,
-                    icon: const Icon(Icons.close),
+                    icon: ActionIcon(Icon(Icons.close), t.removeRelation),
                     onPressed: () => onRemove(shown.relation),
                   ),
                 ],
@@ -530,14 +535,17 @@ class _RelateDialogState extends State<_RelateDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: Text(t.cancel),
+          child: ActionWords(Icons.close, Text(t.cancel)),
         ),
         TextButton(
           key: const ValueKey('relate-confirm'),
           onPressed: _tooLong
               ? null
               : () => Navigator.of(context).pop((_kind, _note.text.trim())),
-          child: Text(widget.kind == null ? t.relate : t.save),
+          child: ActionWords(
+            widget.kind == null ? Icons.hub_outlined : Icons.save_outlined,
+            Text(widget.kind == null ? t.relate : t.save),
+          ),
         ),
       ],
     );

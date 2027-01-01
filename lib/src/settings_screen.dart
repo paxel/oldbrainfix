@@ -23,6 +23,7 @@ import 'named_places_screen.dart';
 import 'notifications_here.dart';
 import 'page_bar.dart';
 import 'passkey_platform.dart';
+import 'pictograms.dart';
 import 'print_platform.dart';
 import 'recording_pause.dart';
 import 'routine_editor_screen.dart';
@@ -199,6 +200,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   late ThemeChoice _theme = widget.store.themeChoice;
   late bool _fatFingers = widget.store.fatFingers;
+  late bool _pictograms = widget.store.pictograms;
   late TextSize _textSize = widget.store.textSize;
   late Duration _renag = widget.store.renagInterval;
   late SnoozeLevel _snoozeLevel = widget.store.snoozeLevel;
@@ -246,6 +248,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
     widget.store.firstDay = day;
     shownFirstDay = day;
     setState(() => _firstDay = day);
+    widget.onThemeChanged?.call();
+  }
+
+  void _setPictograms(bool on) {
+    widget.store.pictograms = on;
+    setState(() => _pictograms = on);
     widget.onThemeChanged?.call();
   }
 
@@ -591,6 +599,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     onChanged: _setFatFingers,
                     title: Text(t.fatFingers),
                     subtitle: Text(t.fatFingersDetail),
+                  ),
+                ),
+                SettingsRow(
+                  words: [t.pictograms, t.pictogramsDetail],
+                  child: Spotlight(
+                    id: 'settings-pictograms',
+                    child: SwitchBelow(
+                      switchKey: const ValueKey('pictograms'),
+                      leading: const Icon(Icons.interests_outlined),
+                      value: _pictograms,
+                      onChanged: _setPictograms,
+                      title: Text(t.pictograms),
+                      subtitle: Text(t.pictogramsDetail),
+                    ),
                   ),
                 ),
                 SettingsRow(
@@ -1367,8 +1389,8 @@ class _PrintServiceRowState extends State<_PrintServiceRow> {
       control: TextButton.icon(
         key: const ValueKey('printService-open'),
         onPressed: () => unawaited(widget.printing.openSettings()),
-        icon: const Icon(Icons.open_in_new),
-        label: Text(t.printServiceOpen),
+        icon: besideWords(context, const Icon(Icons.open_in_new)),
+        label: ActionWords(Icons.open_in_new, Text(t.printServiceOpen)),
       ),
     );
   }
@@ -1446,22 +1468,22 @@ class _PasswordsRowState extends State<_PasswordsRow> {
       control = TextButton.icon(
         key: const ValueKey('passwords-open'),
         onPressed: () => unawaited(widget.passkeys.openSettings()),
-        icon: const Icon(Icons.open_in_new),
-        label: Text(t.passwordsChangeInAndroid),
+        icon: besideWords(context, const Icon(Icons.open_in_new)),
+        label: ActionWords(Icons.open_in_new, Text(t.passwordsChangeInAndroid)),
       );
     } else if (state.passwords == on) {
       control = TextButton.icon(
         key: const ValueKey('passwords-off'),
         onPressed: () => unawaited(_turnOff()),
-        icon: const Icon(Icons.power_settings_new),
-        label: Text(t.passwordsTurnOff),
+        icon: besideWords(context, const Icon(Icons.power_settings_new)),
+        label: ActionWords(Icons.power_settings_new, Text(t.passwordsTurnOff)),
       );
     } else {
       control = TextButton.icon(
         key: const ValueKey('passwords-open'),
         onPressed: () => unawaited(widget.autofill.openSettings()),
-        icon: const Icon(Icons.open_in_new),
-        label: Text(t.autofillServiceTurnOn),
+        icon: besideWords(context, const Icon(Icons.open_in_new)),
+        label: ActionWords(Icons.open_in_new, Text(t.autofillServiceTurnOn)),
       );
     }
     // Where Logins reach other apps and sites save passkeys, nowhere else

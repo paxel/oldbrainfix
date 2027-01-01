@@ -202,6 +202,15 @@ pub fn facts(t: &L10n, file: &Attachment) -> String {
 /// How wide and tall the ⋮ of a file's row is.
 const MORE: f32 = 24.0;
 
+/// The same with Pictograms on (obf-1422), whose symbols are larger.
+fn more_side(ui: &Ui) -> f32 {
+    if crate::pictograms::on(ui.ctx()) {
+        MORE * 1.5
+    } else {
+        MORE
+    }
+}
+
 /// Where a file's row lies: its words, whose click opens it, and the ⋮
 /// after them (obf-1401).
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -219,6 +228,7 @@ pub fn row(ui: &mut Ui, t: &L10n, file: &Attachment, large: bool) -> RowAt {
     let weak = ui.visuals().weak_text_color();
     let accent = theme::tones(ui.visuals()).accent;
     let gap = ui.spacing().item_spacing.x;
+    let side = more_side(ui);
     let drawn = ui.horizontal(|ui| {
         icons::show(
             ui,
@@ -228,7 +238,7 @@ pub fn row(ui: &mut Ui, t: &L10n, file: &Attachment, large: bool) -> RowAt {
         );
         ui.vertical(|ui| {
             // A long name leaves the ⋮ its room.
-            ui.set_max_width((ui.available_width() - MORE - gap).max(0.0));
+            ui.set_max_width((ui.available_width() - side - gap).max(0.0));
             ui.spacing_mut().item_spacing.y = 2.0;
             let size = if large { 18.0 } else { 15.0 };
             // Its name with the places a search found in it (obf-1047).
@@ -240,7 +250,7 @@ pub fn row(ui: &mut Ui, t: &L10n, file: &Attachment, large: bool) -> RowAt {
             }
             ui.label(RichText::new(facts(t, file)).size(12.0).color(weak));
         });
-        ui.allocate_exact_size(egui::vec2(MORE, MORE), Sense::hover())
+        ui.allocate_exact_size(egui::vec2(side, side), Sense::hover())
             .0
     });
     let (all, room) = (drawn.response.rect, drawn.inner);
@@ -248,7 +258,7 @@ pub fn row(ui: &mut Ui, t: &L10n, file: &Attachment, large: bool) -> RowAt {
         words: all.with_max_x(room.left() - gap),
         more: egui::Rect::from_center_size(
             egui::pos2(room.center().x, all.center().y),
-            egui::vec2(MORE, MORE),
+            egui::vec2(side, side),
         ),
     }
 }
@@ -419,7 +429,8 @@ pub fn editor_files(
         if media_view::again_button(ui, t, offered, true) {
             asked = Some(Asked::Again(file.hash.clone()));
         }
-        if offered.remove_file && theme::destructive(ui, true, t.remove_file_keep_text()).clicked()
+        if offered.remove_file
+            && theme::destructive(ui, true, icons::TRASH, t.remove_file_keep_text()).clicked()
         {
             asked = Some(Asked::Remove(file.hash.clone()));
         }

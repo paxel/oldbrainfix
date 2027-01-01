@@ -18,6 +18,7 @@ import 'note_card.dart';
 import 'page_bar.dart';
 import 'pairing_platform.dart';
 import 'photo_platform.dart';
+import 'pictograms.dart';
 import 'place_names.dart';
 import 'routine_editor_screen.dart' show deviceWallClock;
 import 'system_bars.dart';
@@ -197,8 +198,11 @@ class _LegacyOpenScreenState extends State<LegacyOpenScreen> {
                   onPressed: _busy
                       ? null
                       : () => unawaited(_scan(camera: true)),
-                  icon: const Icon(Icons.qr_code_scanner),
-                  label: Text(t.legacyOpenScan),
+                  icon: besideWords(context, const Icon(Icons.qr_code_scanner)),
+                  label: ActionWords(
+                    Icons.qr_code_scanner,
+                    Text(t.legacyOpenScan),
+                  ),
                 ),
               if (photos.pickable)
                 OutlinedButton.icon(
@@ -206,8 +210,11 @@ class _LegacyOpenScreenState extends State<LegacyOpenScreen> {
                   onPressed: _busy
                       ? null
                       : () => unawaited(_scan(camera: false)),
-                  icon: const Icon(Icons.image_outlined),
-                  label: Text(t.loginCodePicture),
+                  icon: besideWords(context, const Icon(Icons.image_outlined)),
+                  label: ActionWords(
+                    Icons.image_outlined,
+                    Text(t.loginCodePicture),
+                  ),
                 ),
             ],
           ),
@@ -231,7 +238,10 @@ class _LegacyOpenScreenState extends State<LegacyOpenScreen> {
                     // Its end marks the tap once more (obf-1204).
                     onPressed: () =>
                         unawaited(_open(tap: TapMarks.work(context))),
-                    child: Text(t.legacyOpen),
+                    child: ActionWords(
+                      Icons.folder_outlined,
+                      Text(t.legacyOpen),
+                    ),
                   ),
           ),
         ],
@@ -447,15 +457,27 @@ class _LegacySpaceScreenState extends State<LegacySpaceScreen> {
                     OutlinedButton.icon(
                       key: showKey,
                       onPressed: count == 0 ? null : onShow,
-                      icon: const Icon(Icons.library_books_outlined),
-                      label: Text(t.legacyShowNotes),
+                      icon: besideWords(
+                        context,
+                        const Icon(Icons.library_books_outlined),
+                      ),
+                      label: ActionWords(
+                        Icons.library_books_outlined,
+                        Text(t.legacyShowNotes),
+                      ),
                     ),
                     if (onTakeOver != null)
                       OutlinedButton.icon(
                         key: takeOverKey,
                         onPressed: _taking ? null : onTakeOver,
-                        icon: const Icon(Icons.assignment_returned_outlined),
-                        label: Text(t.legacyTakeOver),
+                        icon: besideWords(
+                          context,
+                          const Icon(Icons.assignment_returned_outlined),
+                        ),
+                        label: ActionWords(
+                          Icons.assignment_returned_outlined,
+                          Text(t.legacyTakeOver),
+                        ),
                       ),
                   ],
                 ),

@@ -13,6 +13,7 @@ import 'l10n.dart';
 import 'look.dart';
 import 'note_editor_screen.dart';
 import 'page_bar.dart';
+import 'pictograms.dart';
 import 'system_bars.dart';
 import 'tap_mark.dart';
 import 'tick_saves.dart';
@@ -78,7 +79,12 @@ Future<void> frogMenu(
       overlay.globalToLocal(at) & Size.zero,
       Offset.zero & overlay.size,
     ),
-    items: [PopupMenuItem(value: true, child: Text(t.moveToTrash))],
+    items: [
+      PopupMenuItem(
+        value: true,
+        child: ActionWords(Icons.delete_outline, Text(t.moveToTrash)),
+      ),
+    ],
   );
   if (choice != true || !context.mounted) return;
   trashFrog(context, frogs, frog);
@@ -221,8 +227,14 @@ class FrogRow extends StatelessWidget {
                             if (onAnother != null)
                               TextButton.icon(
                                 onPressed: onAnother,
-                                icon: const Icon(Icons.skip_next_outlined),
-                                label: Text(t.anotherFrog),
+                                icon: besideWords(
+                                  context,
+                                  const Icon(Icons.skip_next_outlined),
+                                ),
+                                label: ActionWords(
+                                  Icons.skip_next_outlined,
+                                  Text(t.anotherFrog),
+                                ),
                               ),
                           ],
                         ),

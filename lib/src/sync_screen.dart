@@ -12,6 +12,7 @@ import 'app_lock.dart';
 import 'auto_sync.dart';
 import 'bundle_platform.dart';
 import 'page_bar.dart';
+import 'pictograms.dart';
 import 'sent_item_screen.dart';
 import 'spotlight.dart';
 import 'conflicts_screen.dart';
@@ -432,8 +433,8 @@ class _SyncScreenState extends State<SyncScreen> {
           child: OutlinedButton.icon(
             key: const ValueKey('pick-folder'),
             onPressed: _pickFolder,
-            icon: const Icon(Icons.folder_open_outlined),
-            label: Text(t.folderPick),
+            icon: besideWords(context, const Icon(Icons.folder_open_outlined)),
+            label: ActionWords(Icons.folder_open_outlined, Text(t.folderPick)),
           ),
         )
       else
@@ -446,7 +447,7 @@ class _SyncScreenState extends State<SyncScreen> {
           control: TextButton(
             key: const ValueKey('forget-folder'),
             onPressed: _folderBusy ? null : _forgetFolder,
-            child: Text(t.folderForget),
+            child: ActionWords(Icons.link_off, Text(t.folderForget)),
           ),
         ),
     ];
@@ -569,14 +570,20 @@ class _SyncScreenState extends State<SyncScreen> {
           OutlinedButton.icon(
             key: const ValueKey('send-bundle'),
             onPressed: _bundleBusy ? null : _sendBundle,
-            icon: const Icon(Icons.send_outlined),
-            label: Text(t.bundleSend),
+            icon: besideWords(context, const Icon(Icons.send_outlined)),
+            label: ActionWords(Icons.send_outlined, Text(t.bundleSend)),
           ),
           OutlinedButton.icon(
             key: const ValueKey('import-bundle'),
             onPressed: _bundleBusy ? null : _importBundle,
-            icon: const Icon(Icons.file_download_outlined),
-            label: Text(t.bundleImport),
+            icon: besideWords(
+              context,
+              const Icon(Icons.file_download_outlined),
+            ),
+            label: ActionWords(
+              Icons.file_download_outlined,
+              Text(t.bundleImport),
+            ),
           ),
         ],
       ),
@@ -606,8 +613,8 @@ class _SyncScreenState extends State<SyncScreen> {
             FilledButton.icon(
               key: const ValueKey('scan'),
               onPressed: _busy ? null : _scan,
-              icon: const Icon(Icons.qr_code_scanner),
-              label: Text(t.syncScan),
+              icon: besideWords(context, const Icon(Icons.qr_code_scanner)),
+              label: ActionWords(Icons.qr_code_scanner, Text(t.syncScan)),
             ),
           const SizedBox(height: 16),
           TextField(
@@ -645,7 +652,10 @@ class _SyncScreenState extends State<SyncScreen> {
                 : OutlinedButton(
                     key: const ValueKey('join'),
                     onPressed: _sync,
-                    child: Text(t.syncJoin),
+                    child: ActionWords(
+                      Icons.devices_outlined,
+                      Text(t.syncJoin),
+                    ),
                   ),
           ),
           const SizedBox(height: 16),
@@ -656,8 +666,8 @@ class _SyncScreenState extends State<SyncScreen> {
             child: OutlinedButton.icon(
               key: const ValueKey('show-code'),
               onPressed: _busy ? null : _showCode,
-              icon: const Icon(Icons.qr_code_2),
-              label: Text(t.syncShowCode),
+              icon: besideWords(context, const Icon(Icons.qr_code_2)),
+              label: ActionWords(Icons.qr_code_2, Text(t.syncShowCode)),
             ),
           ),
           if (!widget.firstStart) ..._rest(t, when),
@@ -727,18 +737,21 @@ class _SyncScreenState extends State<SyncScreen> {
                         (_auto?.asked(device.id) ?? false)
                     ? null
                     : () => _auto?.syncNow(device.id),
-                icon: const Icon(Icons.sync),
-                label: Text(
-                  (_auto?.asked(device.id) ?? false)
-                      ? t.syncSyncing
-                      : t.pairedSyncNow,
+                icon: besideWords(context, const Icon(Icons.sync)),
+                label: ActionWords(
+                  Icons.sync,
+                  Text(
+                    (_auto?.asked(device.id) ?? false)
+                        ? t.syncSyncing
+                        : t.pairedSyncNow,
+                  ),
                 ),
               ),
             ),
             TextButton.icon(
               onPressed: () => _forget(device),
-              icon: const Icon(Icons.link_off),
-              label: Text(t.forgetDevice),
+              icon: besideWords(context, const Icon(Icons.link_off)),
+              label: ActionWords(Icons.link_off, Text(t.forgetDevice)),
             ),
           ],
         ),

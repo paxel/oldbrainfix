@@ -9,6 +9,7 @@ import 'l10n.dart';
 import 'login_view.dart';
 import 'note_editor_screen.dart';
 import 'page_bar.dart';
+import 'pictograms.dart';
 import 'place_names.dart';
 import 'side_by_side.dart';
 import 'system_bars.dart';
@@ -135,7 +136,7 @@ class _NoteHistoryScreenState extends State<NoteHistoryScreen> {
                 TextButton(
                   key: ValueKey('use-version-$i'),
                   onPressed: () => _use(change),
-                  child: Text(t.useThisVersion),
+                  child: ActionWords(Icons.check, Text(t.useThisVersion)),
                 ),
               // The older text beside the one showing now (obf-1421).
               if (_history.nowOf(change) case final now?)

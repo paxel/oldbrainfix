@@ -17,6 +17,7 @@ import 'l10n.dart';
 import 'look.dart';
 import 'photo_platform.dart';
 import 'photo_views.dart';
+import 'pictograms.dart';
 import 'selection_toolbar.dart';
 import 'table_grid.dart';
 import 'table_screen.dart';
@@ -472,6 +473,11 @@ class TwoRowTextField extends StatefulWidget {
   /// The height of the bar of formats above it.
   static const barHeight = 48.0;
 
+  /// How high the bar of formats is: higher with Pictograms on (obf-1422),
+  /// for the words under its symbols.
+  static double barHeightOf(BuildContext context) =>
+      Pictograms.of(context) ? 84 : barHeight;
+
   /// How high what rides on the keyboard shows (obf-1239): the bar of
   /// formats and the bottom row of the field that shows them, 0 while
   /// none does, so what stands at a page's bottom stands above them.
@@ -540,8 +546,11 @@ class TwoRowTextField extends StatefulWidget {
 
   /// The height of what rides on the keyboard above a field that types
   /// in [twoRows], with the bar of formats or ☐ when [bar].
-  static double above({required bool twoRows, required bool bar}) =>
-      (twoRows ? rowHeight : 0) + (bar ? barHeight : 0);
+  static double above(
+    BuildContext context, {
+    required bool twoRows,
+    required bool bar,
+  }) => (twoRows ? rowHeight : 0) + (bar ? barHeightOf(context) : 0);
 
   @override
   State<TwoRowTextField> createState() => _TwoRowTextFieldState();
@@ -1009,12 +1018,12 @@ class _TwoRowTextFieldState extends State<TwoRowTextField>
           TextButton(
             key: const ValueKey('rich-paste-no'),
             onPressed: () => Navigator.of(context).pop(false),
-            child: Text(t.no),
+            child: ActionWords(Icons.close, Text(t.no)),
           ),
           FilledButton(
             key: const ValueKey('rich-paste-yes'),
             onPressed: () => Navigator.of(context).pop(true),
-            child: Text(t.yes),
+            child: ActionWords(Icons.check, Text(t.yes)),
           ),
         ],
       ),
@@ -1172,16 +1181,10 @@ class _TwoRowTextFieldState extends State<TwoRowTextField>
           key: ValueKey('${format.key}-more'),
           value: format,
           enabled: format.enabled,
-          child: Row(
-            children: [
-              SizedBox(width: 32, child: format.icon(context)),
-              const SizedBox(width: 12),
-              Flexible(child: Text(format.label)),
-              if (format.active) ...[
-                const SizedBox(width: 12),
-                const Icon(Icons.check, size: 20),
-              ],
-            ],
+          child: ActionRow(
+            icon: SizedBox(width: 32, child: format.icon(context)),
+            words: Text(format.label),
+            trailing: format.active ? const Icon(Icons.check, size: 20) : null,
           ),
         ),
     ]);
@@ -1386,16 +1389,19 @@ class _TwoRowTextFieldState extends State<TwoRowTextField>
       PopupMenuItem(
         key: const ValueKey('doodle-arrow-new'),
         value: (arrow: null),
-        child: Text(t.doodleArrowNew),
+        child: ActionWords(Icons.arrow_right_alt, Text(t.doodleArrowNew)),
       ),
       for (final arrow in here)
         PopupMenuItem(
           key: ValueKey('doodle-arrow-remove-${arrow.number}'),
           value: (arrow: arrow),
-          child: Text(
-            _inWords(arrow.from, selection)
-                ? t.doodleRemoveArrowTo(_wordsOf(text, arrow.to))
-                : t.doodleRemoveArrowFrom(_wordsOf(text, arrow.from)),
+          child: ActionWords(
+            Icons.delete_outline,
+            Text(
+              _inWords(arrow.from, selection)
+                  ? t.doodleRemoveArrowTo(_wordsOf(text, arrow.to))
+                  : t.doodleRemoveArrowFrom(_wordsOf(text, arrow.from)),
+            ),
           ),
         ),
     ]);
@@ -2155,7 +2161,8 @@ class _TwoRowTextFieldState extends State<TwoRowTextField>
       20,
       20,
       20,
-      20 + TwoRowTextField.above(twoRows: widget.twoRows, bar: _hasBar),
+      20 +
+          TwoRowTextField.above(context, twoRows: widget.twoRows, bar: _hasBar),
     );
     if (!widget.twoRows) {
       // The text typed grows with the Device's text size (#326,
@@ -2321,7 +2328,7 @@ class _TwoRowTextFieldState extends State<TwoRowTextField>
     final bar = _barShown;
     final row = _rowShown;
     final high =
-        (bar ? TwoRowTextField.barHeight : 0.0) +
+        (bar ? TwoRowTextField.barHeightOf(context) : 0.0) +
         (row ? TwoRowTextField.rowHeight : 0.0);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _ride(high);
@@ -2362,7 +2369,7 @@ class _TwoRowTextFieldState extends State<TwoRowTextField>
       elevation: 3,
       color: theme.colorScheme.surfaceContainer,
       child: SizedBox(
-        height: TwoRowTextField.barHeight,
+        height: TwoRowTextField.barHeightOf(context),
         child: Row(
           children: [
             const SizedBox(width: 12),
@@ -2382,8 +2389,8 @@ class _TwoRowTextFieldState extends State<TwoRowTextField>
             TextButton.icon(
               key: const ValueKey('doodle-arrow-cancel'),
               onPressed: _cancelArrow,
-              icon: const Icon(Icons.close),
-              label: Text(t.cancel),
+              icon: besideWords(context, const Icon(Icons.close)),
+              label: ActionWords(Icons.close, Text(t.cancel)),
             ),
             const SizedBox(width: 4),
           ],
@@ -2620,10 +2627,11 @@ class _TwoRowTextFieldState extends State<TwoRowTextField>
       elevation: 3,
       color: Theme.of(context).colorScheme.surfaceContainer,
       child: SizedBox(
-        height: TwoRowTextField.barHeight,
+        height: TwoRowTextField.barHeightOf(context),
         child: LayoutBuilder(
           builder: (context, constraints) {
-            final room = (constraints.maxWidth / _FormatButton.width).floor();
+            final room = (constraints.maxWidth / _FormatButton.widthOf(context))
+                .floor();
             final fits = formats.length <= room;
             final shown = fits ? formats : formats.take(room - 1).toList();
             final rest = fits ? const <_Format>[] : formats.skip(room - 1);
@@ -2999,7 +3007,9 @@ class _FormatsAt {
 /// A button of the bar of formats; it never takes the focus. A screen
 /// reader reads its name and, for a format, whether the cursor is in it.
 class _FormatButton extends StatelessWidget {
-  static const width = 44.0;
+  /// How wide each is: wider with Pictograms on, for its words.
+  static double widthOf(BuildContext context) =>
+      Pictograms.of(context) ? barPictogramWidth + 8 : 44;
 
   final _Format format;
 
@@ -3049,14 +3059,14 @@ class _FormatButton extends StatelessWidget {
               borderRadius: BorderRadius.circular(8),
             ),
             child: SizedBox(
-              width: width - 8,
+              width: widthOf(context) - 8,
               height: double.infinity,
               child: Center(
                 child: IconTheme.merge(
                   data: IconThemeData(size: 24, color: colour),
                   child: DefaultTextStyle.merge(
                     style: TextStyle(color: colour),
-                    child: format.icon(context),
+                    child: ActionIcon(format.icon(context), format.label),
                   ),
                 ),
               ),
@@ -3184,19 +3194,25 @@ class _Choice extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) => Row(
-    children: [
-      if (leading case final leading?) ...[
-        SizedBox(width: 32, child: leading),
-        const SizedBox(width: 12),
-      ],
-      Flexible(child: Text(label, style: style)),
-      if (chosen) ...[
-        const SizedBox(width: 12),
-        const Icon(Icons.check, size: 20),
-      ],
-    ],
-  );
+  Widget build(BuildContext context) => Pictograms.of(context)
+      ? ActionRow(
+          icon: leading ?? const Icon(Icons.format_size),
+          words: Text(label),
+          trailing: chosen ? const Icon(Icons.check, size: 20) : null,
+        )
+      : Row(
+          children: [
+            if (leading case final leading?) ...[
+              SizedBox(width: 32, child: leading),
+              const SizedBox(width: 12),
+            ],
+            Flexible(child: Text(label, style: style)),
+            if (chosen) ...[
+              const SizedBox(width: 12),
+              const Icon(Icons.check, size: 20),
+            ],
+          ],
+        );
 }
 
 /// ⋮ at the end of the bar of formats, with the buttons that found no
@@ -3225,11 +3241,13 @@ class _MoreButton extends StatelessWidget {
         onTap(details.globalPosition);
       },
       child: SizedBox(
-        width: _FormatButton.width,
+        width: _FormatButton.widthOf(context),
         height: double.infinity,
-        child: Icon(
-          Icons.more_vert,
-          color: Theme.of(context).colorScheme.primary,
+        child: Center(
+          child: ActionIcon(
+            Icon(Icons.more_vert, color: Theme.of(context).colorScheme.primary),
+            label,
+          ),
         ),
       ),
     ),
@@ -3295,12 +3313,12 @@ class _LinkDialogState extends State<_LinkDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: Text(t.cancel),
+          child: ActionWords(Icons.close, Text(t.cancel)),
         ),
         TextButton(
           key: const ValueKey('link-done'),
           onPressed: () => Navigator.of(context).pop(_address.text),
-          child: Text(t.linkSet),
+          child: ActionWords(Icons.link, Text(t.linkSet)),
         ),
       ],
     );

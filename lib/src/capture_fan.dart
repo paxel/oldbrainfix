@@ -8,6 +8,7 @@ import '../l10n/app_localizations.dart';
 import 'file_platform.dart';
 import 'l10n.dart';
 import 'photo_platform.dart';
+import 'pictograms.dart';
 import 'tap_mark.dart';
 import 'voice_platform.dart';
 
@@ -101,8 +102,8 @@ class FanRoute<T> extends PopupRoute<T> {
             key: key,
             heroTag: null,
             onPressed: () => Navigator.of(context).pop(value),
-            icon: icon,
-            label: Text(label),
+            icon: besideWords(context, icon),
+            label: ActionWords.drawn(icon, Text(label)),
           ),
         ),
       );
@@ -142,7 +143,10 @@ class FanRoute<T> extends PopupRoute<T> {
                   heroTag: null,
                   tooltip: context.t.captureFanClose,
                   onPressed: () => Navigator.of(context).pop(),
-                  child: const Icon(Icons.close),
+                  child: ActionIcon(
+                    Icon(Icons.close),
+                    context.t.captureFanClose,
+                  ),
                 ),
               ),
             ),
@@ -210,7 +214,7 @@ class CapturePlus extends StatelessWidget {
                 key: plusKey,
                 heroTag: heroTag,
                 onPressed: onPressed,
-                child: const Icon(Icons.add),
+                child: ActionIcon(const Icon(Icons.add), t.add),
               ),
             ),
           ),

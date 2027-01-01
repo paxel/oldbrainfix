@@ -441,7 +441,7 @@ fn picks(ui: &mut Ui, t: &L10n, shown: &PicksShown, actions: &mut Vec<SessionAct
             let another = ui.horizontal(|ui| {
                 ui.add_space(26.0);
                 icons::show(ui, icons::SWAP, 18.0, text);
-                crate::alt_keys::button(ui, t.session_another(), text)
+                crate::alt_keys::button(ui, icons::SWAP, t.session_another(), text)
             });
             if another.inner.clicked() {
                 actions.push(SessionAction::Another {

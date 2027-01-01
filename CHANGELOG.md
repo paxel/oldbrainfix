@@ -7,6 +7,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 
 ### Added
 
+- Switch on “Pictograms” in Settings ▸ Look: every button and menu entry then shows a large symbol, its text small underneath, on phone and desktop. ([obf-1422](https://github.com/paxel/oldbrainfix/issues/768))
 - On the phone, a button at the top turns a PDF, or a Note with a table or code, sideways, however you hold the phone. ([obf-1420](https://github.com/paxel/oldbrainfix/issues/766))
 - On phone and desktop, a “Side by side” button shows old next to new text, in a Note's History or when AI changes it. ([obf-1421](https://github.com/paxel/oldbrainfix/issues/767))
 

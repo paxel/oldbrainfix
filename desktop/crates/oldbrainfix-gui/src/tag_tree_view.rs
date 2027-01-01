@@ -16,6 +16,7 @@ use oldbrainfix_core::tag_tree::TagNode;
 use crate::design::Chip;
 use crate::icons;
 use crate::l10n::L10n;
+use crate::pictograms::Symbol;
 use crate::theme::{self, Tones};
 
 /// How many tags the search offers at most, as on the phone.
@@ -110,7 +111,7 @@ fn rows(
             }
         }
         let tag = egui::Button::new(RichText::new(name.as_str()).color(tones.accent)).frame(false);
-        if crate::alt_keys::add(ui, tag, name, tones.accent)
+        if crate::alt_keys::add(ui, tag, Symbol::bare(icons::TAG), name, tones.accent)
             .on_hover_cursor(egui::CursorIcon::PointingHand)
             .clicked()
         {
@@ -141,7 +142,7 @@ pub fn suggestions(ui: &mut Ui, t: &L10n, found: &[String], height: f32) -> Opti
         return None;
     }
     let mut picked = None;
-    let row = ui.horizontal_wrapped(|ui| {
+    let row = crate::pictograms::wrapped(ui, |ui| {
         for tag in found {
             if Chip::new(tag).height(height).show(ui).clicked() {
                 picked = Some(tag.clone());

@@ -14,8 +14,7 @@
 use std::hash::Hash;
 
 use egui::{
-    Align, Context, Frame, Id, LayerId, Layout, ModalResponse, Order, Rect, ScrollArea, Ui,
-    UiBuilder, Vec2, vec2,
+    Context, Frame, Id, LayerId, ModalResponse, Order, Rect, ScrollArea, Ui, UiBuilder, Vec2, vec2,
 };
 
 /// The share of the window a dialog takes at most, either way.
@@ -219,9 +218,9 @@ pub fn buttons<R>(ui: &mut Ui, row: impl FnOnce(&mut Ui) -> R) -> R {
         .data(|d| d.get_temp::<Slot>(slot_id()))
         .filter(|s| s.drawn.is_none());
     let Some(slot) = slot else {
-        return ui.horizontal_wrapped(row).inner;
+        return crate::pictograms::wrapped(ui, row).inner;
     };
-    let layout = Layout::left_to_right(Align::Center).with_main_wrap(true);
+    let layout = crate::pictograms::wrapping(ui);
     let mut child = ui.new_child(
         UiBuilder::new()
             .id_salt("dialog box buttons")

@@ -4,6 +4,7 @@ import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 import 'import_run.dart';
 import 'l10n.dart';
 import 'page_bar.dart';
+import 'pictograms.dart';
 
 /// The page of a running Import (obf-1061, C4): what it reads, then how
 /// many of its Notes are in ("120 of 340 Notes"), the activity icon on
@@ -51,7 +52,10 @@ class ImportScreen extends StatelessWidget {
                       Navigator.of(context).pop();
                       onOpen(area);
                     },
-                    child: Text(t.importOpenArea),
+                    child: ActionWords(
+                      Icons.folder_outlined,
+                      Text(t.importOpenArea),
+                    ),
                   ),
                 ],
               ] else ...[

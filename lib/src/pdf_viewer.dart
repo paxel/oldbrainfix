@@ -13,6 +13,7 @@ import 'file_platform.dart';
 import 'l10n.dart';
 import 'page_bar.dart';
 import 'page_turn.dart';
+import 'pictograms.dart';
 
 /// How many pixels wide the [page], of that size in points, is drawn to
 /// fill a [screen] of that logical size at [ratio] device pixels per
@@ -358,18 +359,15 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
           PopupMenuButton<bool>(
             key: const ValueKey('pdf-menu'),
             tooltip: t.more,
-            icon: const Icon(Icons.more_vert),
+            icon: ActionIcon(Icon(Icons.more_vert), t.more),
             onSelected: (_) => unawaited(_openElsewhere()),
             itemBuilder: (_) => [
               PopupMenuItem<bool>(
                 key: const ValueKey('pdf-open'),
                 value: true,
-                child: Row(
-                  children: [
-                    const Icon(Icons.open_in_new),
-                    const SizedBox(width: 12),
-                    Flexible(child: Text(t.openInOtherApp)),
-                  ],
+                child: ActionRow(
+                  icon: const Icon(Icons.open_in_new),
+                  words: Text(t.openInOtherApp),
                 ),
               ),
             ],

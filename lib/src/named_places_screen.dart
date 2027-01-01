@@ -9,6 +9,7 @@ import 'location.dart';
 import 'look.dart';
 import 'note_card.dart';
 import 'page_bar.dart';
+import 'pictograms.dart';
 import 'system_bars.dart';
 import 'tap_mark.dart';
 
@@ -112,11 +113,11 @@ class _NamedPlacesScreenState extends State<NamedPlacesScreen> {
             actions: [
               TextButton(
                 onPressed: () => Navigator.of(context).pop(false),
-                child: Text(t.cancel),
+                child: ActionWords(Icons.close, Text(t.cancel)),
               ),
               DestructiveButton(
                 onPressed: () => Navigator.of(context).pop(true),
-                child: Text(t.delete),
+                child: ActionWords(Icons.delete_outline, Text(t.delete)),
               ),
             ],
           ),
@@ -154,16 +155,27 @@ class _NamedPlacesScreenState extends State<NamedPlacesScreen> {
                           '${t.radiusMetres(place.radius.round())} · '
                           '${coordinatesText(place.centre)}',
                         ),
+                        visualDensity: actionTileDensity(context),
                         trailing: PopupMenuButton<_Action>(
+                          icon: ActionIcon(
+                            Icon(Icons.more_vert),
+                            context.t.more,
+                          ),
                           onSelected: (action) => _act(place, action),
                           itemBuilder: (_) => [
                             PopupMenuItem(
                               value: _Action.edit,
-                              child: Text(t.editNamedPlace),
+                              child: ActionWords(
+                                Icons.edit_outlined,
+                                Text(t.editNamedPlace),
+                              ),
                             ),
                             PopupMenuItem(
                               value: _Action.delete,
-                              child: Text(t.delete),
+                              child: ActionWords(
+                                Icons.delete_outline,
+                                Text(t.delete),
+                              ),
                             ),
                           ],
                         ),
@@ -181,7 +193,7 @@ class _NamedPlacesScreenState extends State<NamedPlacesScreen> {
                   dimension: 24,
                   child: CircularProgressIndicator(strokeWidth: 3),
                 )
-              : const Icon(Icons.add_location_alt_outlined),
+              : ActionIcon(const Icon(Icons.add_location_alt_outlined), t.add),
         ),
       ),
     );
@@ -262,9 +274,12 @@ class _NamedPlaceDialogState extends State<_NamedPlaceDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: Text(t.cancel),
+          child: ActionWords(Icons.close, Text(t.cancel)),
         ),
-        TextButton(onPressed: _done, child: Text(t.save)),
+        TextButton(
+          onPressed: _done,
+          child: ActionWords(Icons.save_outlined, Text(t.save)),
+        ),
       ],
     );
   }

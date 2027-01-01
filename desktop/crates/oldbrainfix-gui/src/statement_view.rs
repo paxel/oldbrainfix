@@ -285,7 +285,7 @@ impl ColumnsForm {
             ui.label(RichText::new(t.statement_column_choose()).color(weak));
         }
         let mut picked = None;
-        ui.horizontal_wrapped(|ui| {
+        crate::pictograms::wrapped(ui, |ui| {
             ui.ctx().accesskit_node_builder(ui.unique_id(), |node| {
                 node.set_role(egui::accesskit::Role::RadioGroup);
             });
@@ -322,7 +322,7 @@ impl ColumnsForm {
         ui.label(RichText::new(t.account_text()).strong());
         let mut removed = None;
         if !self.text.is_empty() {
-            ui.horizontal_wrapped(|ui| {
+            crate::pictograms::wrapped(ui, |ui| {
                 for (place, at) in self.text.iter().enumerate() {
                     let Some(words) = self.named(*at) else {
                         continue;
@@ -345,7 +345,7 @@ impl ColumnsForm {
                 self.adding_text = !self.adding_text;
             }
             if self.adding_text {
-                ui.horizontal_wrapped(|ui| {
+                crate::pictograms::wrapped(ui, |ui| {
                     for at in &offered {
                         let Some(words) = self.named(*at) else {
                             continue;

@@ -5,6 +5,7 @@ import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import '../l10n/app_localizations.dart';
 import 'l10n.dart';
+import 'pictograms.dart';
 import 'place_names.dart';
 
 // The mark Hidden from AI on the phone (#267, ADR 0049): what a card,
@@ -89,7 +90,7 @@ Future<bool> showToAiFirst(
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(),
-            child: Text(t.close),
+            child: ActionWords(Icons.close, Text(t.close)),
           ),
         ],
       ),
@@ -107,12 +108,15 @@ Future<bool> showToAiFirst(
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(false),
-          child: Text(t.cancel),
+          child: ActionWords(Icons.close, Text(t.cancel)),
         ),
         TextButton(
           key: const ValueKey('hidden-from-ai-show'),
           onPressed: () => Navigator.of(context).pop(true),
-          child: Text(t.hiddenFromAiShow),
+          child: ActionWords(
+            Icons.visibility_outlined,
+            Text(t.hiddenFromAiShow),
+          ),
         ),
       ],
     ),
@@ -162,18 +166,14 @@ PopupMenuItem<T> hiddenFromAiMenuItem<T>(
   value: value,
   child: Semantics(
     toggled: on,
-    child: Row(
-      children: [
-        const Icon(hiddenFromAiIcon),
-        const SizedBox(width: 12),
-        Expanded(child: Text(context.t.hiddenFromAi)),
-        const SizedBox(width: 12),
-        ExcludeSemantics(
-          child: IgnorePointer(
-            child: Switch(value: on, onChanged: (_) {}),
-          ),
+    child: ActionRow(
+      icon: const Icon(hiddenFromAiIcon),
+      words: Text(context.t.hiddenFromAi),
+      trailing: ExcludeSemantics(
+        child: IgnorePointer(
+          child: Switch(value: on, onChanged: (_) {}),
         ),
-      ],
+      ),
     ),
   ),
 );

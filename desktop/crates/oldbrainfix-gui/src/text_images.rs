@@ -313,14 +313,22 @@ fn menu(ui: &mut Ui, t: &L10n, id: Id, spot: &ImageSpot) -> Option<ImageAct> {
     Popup::menu(&resp).id(id.with("popup")).show(|ui| {
         let text = ui.visuals().text_color();
         let entries = [
-            (ImageAct::Open, t.desk_image_open(), spot.opens),
-            (ImageAct::Remove, t.desk_image_remove(), true),
-            (ImageAct::Up, t.table_up(), up),
-            (ImageAct::Down, t.table_down(), down),
+            (
+                ImageAct::Open,
+                (icons::OPEN_IN_FULL, t.desk_image_open()),
+                spot.opens,
+            ),
+            (
+                ImageAct::Remove,
+                (icons::TRASH, t.desk_image_remove()),
+                true,
+            ),
+            (ImageAct::Up, (icons::ARROW_UP, t.table_up()), up),
+            (ImageAct::Down, (icons::ARROW_DOWN, t.table_down()), down),
         ];
-        for (act, words, enabled) in entries {
+        for (act, (icon, words), enabled) in entries {
             let entry = egui::Button::new(RichText::new(words).color(text));
-            if crate::alt_keys::add_enabled(ui, enabled, entry, words, text).clicked() {
+            if crate::alt_keys::add_enabled(ui, enabled, entry, icon, words, text).clicked() {
                 picked = Some(act);
                 ui.close();
             }
@@ -506,7 +514,7 @@ pub fn entries(
         if !beside.is_empty() {
             ui.separator();
         }
-        if crate::alt_keys::button(ui, t.desk_image_add(), text).clicked() {
+        if crate::alt_keys::button(ui, icons::ADD, t.desk_image_add(), text).clicked() {
             picked = Some(ImagePick::Add);
         }
     }

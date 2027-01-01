@@ -75,7 +75,7 @@ pub fn card_line(ui: &mut Ui, t: &L10n, account: &AccountNote, expired: bool) {
         return;
     }
     let weak = ui.visuals().weak_text_color();
-    ui.horizontal_wrapped(|ui| {
+    crate::pictograms::wrapped(ui, |ui| {
         if let Some(masked) = masked {
             ui.label(RichText::new(masked).color(weak));
         }
@@ -469,14 +469,14 @@ pub fn dialog(ui: &mut Ui, t: &L10n, form: &mut CardForm, focus: bool) -> Option
     }
     let mut asked = None;
     crate::dialog_box::buttons(ui, |ui| {
-        if design::row_button(ui, t.cancel()).clicked() {
+        if design::row_button(ui, icons::CLOSE, t.cancel()).clicked() {
             asked = Some(CardFormAsk::Cancel);
         }
-        let done = match adds {
-            true => t.create(),
-            false => t.save(),
+        let (icon, done) = match adds {
+            true => (icons::ADD, t.create()),
+            false => (icons::SAVE_FILE, t.save()),
         };
-        if theme::main_action(ui, true, done) {
+        if theme::main_action(ui, true, icon, done) {
             asked = Some(CardFormAsk::Done);
         }
     });

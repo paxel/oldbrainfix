@@ -81,6 +81,7 @@ final List<_Carried> _carried = [
   (key: 'allDayFrom', offered: _clock, phone: true, desktop: true),
   (key: 'fatFingers', offered: _switch, phone: true, desktop: true),
   (key: 'nudgeRepeatMinutes', offered: _minutes, phone: true, desktop: true),
+  (key: 'pictograms', offered: _switch, phone: true, desktop: true),
   (
     key: 'quickNoteNudgeButtonsOff',
     offered: _switch,

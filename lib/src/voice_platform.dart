@@ -7,6 +7,7 @@ import 'package:intl/intl.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import 'l10n.dart';
+import 'pictograms.dart';
 
 /// The platform seam for voice Notes: the microphone and playing a
 /// recording back (android/…/Voice.kt). Widget tests hand in a fake.
@@ -381,13 +382,16 @@ class RecordingButton extends StatelessWidget {
               IconButton.filledTonal(
                 tooltip: on ? t.stopPlaying : t.playRecording,
                 onPressed: onPressed,
-                icon: icon,
+                icon: ActionIcon(icon, on ? t.stopPlaying : t.playRecording),
               )
             else
               OutlinedButton.icon(
                 onPressed: onPressed,
-                icon: icon,
-                label: Text(on ? t.stopPlaying : t.voiceRecording),
+                icon: besideWords(context, icon),
+                label: ActionWords.drawn(
+                  icon,
+                  Text(on ? t.stopPlaying : t.voiceRecording),
+                ),
               ),
             PlaybackSpeedButton(playback: playback),
           ],
@@ -442,16 +446,15 @@ class _PlaybackSpeedButtonState extends State<PlaybackSpeedButton> {
             child: Semantics(
               checked: speed == current,
               inMutuallyExclusiveGroup: true,
-              child: Row(
-                children: [
-                  Icon(
-                    speed == current
-                        ? Icons.radio_button_checked
-                        : Icons.radio_button_unchecked,
-                  ),
-                  const SizedBox(width: 12),
-                  Text(t.playbackSpeedOption(speedNumber(t.localeName, speed))),
-                ],
+              child: ActionRow(
+                icon: Icon(
+                  speed == current
+                      ? Icons.radio_button_checked
+                      : Icons.radio_button_unchecked,
+                ),
+                words: Text(
+                  t.playbackSpeedOption(speedNumber(t.localeName, speed)),
+                ),
               ),
             ),
           ),
@@ -471,10 +474,13 @@ class _PlaybackSpeedButtonState extends State<PlaybackSpeedButton> {
         builder: (context, speed, _) => TextButton(
           key: const ValueKey('playbackSpeed'),
           onPressed: () => unawaited(_open()),
-          child: Text(
-            t.playbackSpeedLabel(speedNumber(t.localeName, speed)),
-            semanticsLabel: t.playbackSpeedSemantics(
-              speedNumber(t.localeName, speed),
+          child: ActionWords(
+            Icons.speed,
+            Text(
+              t.playbackSpeedLabel(speedNumber(t.localeName, speed)),
+              semanticsLabel: t.playbackSpeedSemantics(
+                speedNumber(t.localeName, speed),
+              ),
             ),
           ),
         ),
@@ -501,11 +507,11 @@ Future<bool> explainAndAskMicrophone(
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: Text(t.notNow),
+            child: ActionWords(Icons.snooze, Text(t.notNow)),
           ),
           TextButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: Text(t.allowAccess),
+            child: ActionWords(Icons.check, Text(t.allowAccess)),
           ),
         ],
       );

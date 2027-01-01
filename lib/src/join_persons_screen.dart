@@ -8,6 +8,7 @@ import 'look.dart';
 import 'page_bar.dart';
 import 'person_note_view.dart' show personBirthdayText;
 import 'photo_views.dart';
+import 'pictograms.dart';
 import 'system_bars.dart';
 
 /// Joins the Person [other] into the Person [keep] (obf-1281): at once
@@ -184,7 +185,7 @@ class _JoinPersonsScreenState extends State<JoinPersonsScreen> {
           FilledButton(
             key: const ValueKey('join-do'),
             onPressed: () => Navigator.of(context).pop(Map.of(_picks)),
-            child: Text(t.peopleJoinDo),
+            child: ActionWords(Icons.join_full_outlined, Text(t.peopleJoinDo)),
           ),
         ],
       ),

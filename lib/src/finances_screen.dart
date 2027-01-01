@@ -20,6 +20,7 @@ import 'note_card.dart';
 import 'note_editor_screen.dart';
 import 'note_selection.dart';
 import 'page_bar.dart';
+import 'pictograms.dart';
 import 'routine_editor_screen.dart' show deviceWallClock, spawnFromNote;
 import 'settings_search.dart';
 import 'spotlight.dart';
@@ -312,7 +313,7 @@ class _FinancesScreenState extends State<FinancesScreen>
                     child: OutlinedButton(
                       key: const ValueKey('finances-all'),
                       onPressed: _showAll,
-                      child: Text(t.peopleAll),
+                      child: ActionWords(Icons.expand_more, Text(t.peopleAll)),
                     ),
                   ),
                 ],
@@ -383,8 +384,8 @@ class _FinancesScreenState extends State<FinancesScreen>
         OutlinedButton.icon(
           key: ValueKey(key),
           onPressed: run,
-          icon: Icon(icon),
-          label: Text(label),
+          icon: besideWords(context, Icon(icon)),
+          label: ActionWords(icon, Text(label)),
         );
     return Spotlight(
       id: 'finances-actions',

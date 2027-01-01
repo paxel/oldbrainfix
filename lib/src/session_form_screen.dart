@@ -8,6 +8,7 @@ import 'leave_saves.dart';
 import 'look.dart';
 import 'note_editor_screen.dart';
 import 'page_bar.dart';
+import 'pictograms.dart';
 import 'routine_editor_screen.dart';
 import 'schedule_text.dart';
 import 'session_editor.dart';
@@ -302,7 +303,7 @@ class _SessionFormScreenState extends State<SessionFormScreen> {
             TextButton(
               key: const ValueKey('session-form-save'),
               onPressed: _save,
-              child: Text(t.save),
+              child: ActionWords(Icons.save_outlined, Text(t.save)),
             ),
           ],
         ),

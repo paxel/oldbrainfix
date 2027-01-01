@@ -6,6 +6,7 @@ Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `
 
 ### Hinzugefügt
 
+- Auf dem Handy und am Computer zeigen alle Knöpfe und Menüs große Symbole mit kleinem Text darunter, wenn du unter Einstellungen ▸ Aussehen „Piktogramme“ einschaltest. ([obf-1422](https://github.com/paxel/oldbrainfix/issues/768))
 - Am Handy dreht ein Knopf oben ein PDF oder eine Notiz mit Tabelle oder Code ins Querformat, egal wie du das Handy hältst. ([obf-1420](https://github.com/paxel/oldbrainfix/issues/766))
 - Am Handy und Computer zeigt ein Knopf „Nebeneinander“ den alten neben dem neuen Text, etwa im Verlauf einer Notiz oder wenn die KI sie ändert. ([obf-1421](https://github.com/paxel/oldbrainfix/issues/767))
 

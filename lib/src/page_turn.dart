@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import 'l10n.dart';
+import 'pictograms.dart';
 import 'spotlight.dart';
 
 /// Turns a page whose content is wide onto its side and back with a button
@@ -79,7 +80,10 @@ class PageTurn {
     final button = IconButton(
       key: const ValueKey('page-turn'),
       tooltip: wide ? t.pageTurnUpright : t.pageTurnSideways,
-      icon: const Icon(Icons.screen_rotation),
+      icon: ActionIcon(
+        Icon(Icons.screen_rotation),
+        wide ? t.pageTurnUpright : t.pageTurnSideways,
+      ),
       onPressed: () => _lay(context, sideways: !wide),
     );
     return [

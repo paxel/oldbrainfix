@@ -5,6 +5,7 @@ import 'agenda_group.dart';
 import 'app_lock.dart';
 import 'l10n.dart';
 import 'look.dart';
+import 'pictograms.dart';
 import 'schedule_text.dart';
 import 'tap_mark.dart';
 
@@ -144,8 +145,8 @@ class MissedSummaryCard extends StatelessWidget {
                 alignment: AlignmentDirectional.centerStart,
                 child: TextButton.icon(
                   onPressed: onSeen,
-                  icon: const Icon(Icons.done_all),
-                  label: Text(t.missedSeen),
+                  icon: besideWords(context, const Icon(Icons.done_all)),
+                  label: ActionWords(Icons.done_all, Text(t.missedSeen)),
                 ),
               ),
             ],

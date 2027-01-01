@@ -15,6 +15,7 @@ import 'look.dart';
 import 'note_card.dart';
 import 'note_selection.dart';
 import 'page_bar.dart';
+import 'pictograms.dart';
 import 'run_over.dart';
 import 'schedule_text.dart';
 import 'system_bars.dart';
@@ -149,12 +150,15 @@ class _TrashScreenState extends State<TrashScreen>
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: Text(t.cancel),
+            child: ActionWords(Icons.close, Text(t.cancel)),
           ),
           DestructiveButton(
             key: const ValueKey('trash-empty-confirm'),
             onPressed: () => Navigator.of(context).pop(true),
-            child: Text(t.deleteForGood),
+            child: ActionWords(
+              Icons.delete_forever_outlined,
+              Text(t.deleteForGood),
+            ),
           ),
         ],
       ),
@@ -273,7 +277,10 @@ class _TrashScreenState extends State<TrashScreen>
       context.t.goneIn(_daysLeft(purgeAt)),
       style: Theme.of(context).textTheme.bodySmall,
     ),
-    control: TextButton(onPressed: restore, child: Text(context.t.restore)),
+    control: TextButton(
+      onPressed: restore,
+      child: ActionWords(Icons.restore_from_trash, Text(context.t.restore)),
+    ),
   );
 
   /// A Routine or Reminder: what it reminds of and when.
@@ -386,7 +393,10 @@ class _TrashScreenState extends State<TrashScreen>
                   alignment: Alignment.centerLeft,
                   child: TextButton(
                     onPressed: () => _restoreFrog(frog),
-                    child: Text(t.restore),
+                    child: ActionWords(
+                      Icons.restore_from_trash,
+                      Text(t.restore),
+                    ),
                   ),
                 ),
             ],
