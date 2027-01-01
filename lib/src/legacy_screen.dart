@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import '../l10n/app_localizations.dart';
+import 'app_lock.dart';
 import 'auto_sync.dart';
 import 'bundle_platform.dart';
 import 'failure_dialog.dart';
@@ -405,6 +406,14 @@ class _LegacyContactsScreenState extends State<LegacyContactsScreen> {
     ];
   }
 
+  /// Whether it is the owner, before someone else is given a way to
+  /// open everything, locked Areas included (obf-1427); true at once
+  /// while no PIN is set.
+  Future<bool> _owner(String title) async {
+    final lock = LockScope.of(context);
+    return lock == null || await confirmOwner(context, lock, title: title);
+  }
+
   /// Asks which Device to name, in a dialog of its own, and names it.
   Future<void> _name() async {
     final t = context.t;
@@ -440,6 +449,7 @@ class _LegacyContactsScreenState extends State<LegacyContactsScreen> {
       ),
     );
     if (!mounted || picked == null) return;
+    if (!await _owner(t.legacyNameTitle) || !mounted) return;
     // Still one to name: a sync meanwhile may have named it already.
     if (_store.legacyCandidates.contains(picked)) {
       _store.nameLegacyContact(picked);
@@ -511,6 +521,7 @@ class _LegacyContactsScreenState extends State<LegacyContactsScreen> {
     final t = context.t;
     final locale = Localizations.localeOf(context).toString();
     final bundles = BundleScope.of(context);
+    if (!await _owner(t.legacySheetTitle) || !mounted) return;
     setState(() => _sheetBusy = true);
     try {
       final path = await bundles.exportPath(legacySheetName);

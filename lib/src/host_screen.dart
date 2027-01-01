@@ -228,20 +228,32 @@ class _HostScreenState extends State<HostScreen> {
   /// Whether to let the Device asking in.
   Future<bool> _ask(JoinAsk ask, ProfileChoice? profile) async {
     if (!mounted) return false;
+    final since = LockScope.of(context)?.timesAway.value;
     if (widget.inviting != null) {
       // Invited without a Profile: the core refuses it whatever is said.
       if (profile == null) return false;
       final sure = await showDialog<bool>(
         context: context,
-        builder: (_) => InviteConfirmDialog(area: widget.area, other: profile),
+        builder: (_) => GoneWhenAway(
+          store: widget.store,
+          since: since,
+          child: InviteConfirmDialog(area: widget.area, other: profile),
+        ),
       );
-      if (sure ?? false) _confirmed = profile;
-      return sure ?? false;
+      if (!mounted || !(sure ?? false)) return false;
+      _confirmed = profile;
+      return true;
     }
     final sure = await showDialog<bool>(
       context: context,
-      builder: (_) => JoinAskDialog(name: ask.name),
+      builder: (_) => GoneWhenAway(
+        store: widget.store,
+        since: since,
+        child: JoinAskDialog(name: ask.name),
+      ),
     );
+    // The page went away with the phone: nobody is let in any more.
+    if (!mounted) return false;
     if (!(sure ?? false)) widget.onDeclined?.call();
     return sure ?? false;
   }
@@ -357,27 +369,30 @@ class _HostScreenState extends State<HostScreen> {
       ];
     }
     final onContinue = widget.onContinue;
-    return Scaffold(
-      appBar: pageBar(context, title: widget.title),
-      body: ListView(
-        padding: clearOfSystemBars(
-          context,
-          const EdgeInsets.fromLTRB(16, 8, 16, 24),
-        ),
-        children: [
-          ...children,
-          if (_synced && onContinue != null) ...[
-            const SizedBox(height: 16),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: FilledButton(
-                key: const ValueKey('host-continue'),
-                onPressed: onContinue,
-                child: ActionWords(Icons.arrow_forward, Text(t.hostContinue)),
+    return GoneWhenAway(
+      store: widget.store,
+      child: Scaffold(
+        appBar: pageBar(context, title: widget.title),
+        body: ListView(
+          padding: clearOfSystemBars(
+            context,
+            const EdgeInsets.fromLTRB(16, 8, 16, 24),
+          ),
+          children: [
+            ...children,
+            if (_synced && onContinue != null) ...[
+              const SizedBox(height: 16),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: FilledButton(
+                  key: const ValueKey('host-continue'),
+                  onPressed: onContinue,
+                  child: ActionWords(Icons.arrow_forward, Text(t.hostContinue)),
+                ),
               ),
-            ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }

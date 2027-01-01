@@ -467,10 +467,6 @@ class _BackupUnlockFormState extends State<BackupUnlockForm> {
   /// until it changes.
   var _codeInvalid = false;
 
-  /// Whether the camera is open for the Recovery Sheet: the key it reads
-  /// stays, however long that took.
-  var _scanning = false;
-
   @override
   void initState() {
     super.initState();
@@ -479,7 +475,7 @@ class _BackupUnlockFormState extends State<BackupUnlockForm> {
 
   void _empty() {
     _passphrase.clear();
-    if (!_scanning) _code.clear();
+    _code.clear();
   }
 
   @override
@@ -491,19 +487,15 @@ class _BackupUnlockFormState extends State<BackupUnlockForm> {
   }
 
   /// Takes a photo of the Recovery Sheet and reads the key in its QR.
+  /// Reading ends after the app is back from the camera, so the key stays
+  /// where [BackupUnlockForm.emptyOn] emptied the fields then.
   Future<void> _scan() async {
     final t = context.t;
     final photos = PhotoScope.of(context);
     final pairing = PairingScope.of(context);
-    String? code;
-    _scanning = true;
-    try {
-      final photo = await photos.takePhoto();
-      if (!mounted || photo == null) return;
-      code = await pairing.readQr(photo);
-    } finally {
-      _scanning = false;
-    }
+    final photo = await photos.takePhoto();
+    if (!mounted || photo == null) return;
+    final code = await pairing.readQr(photo);
     if (!mounted) return;
     if (code == null || decodeRecoveryCode(code) == null) {
       announceFailure(
@@ -518,7 +510,7 @@ class _BackupUnlockFormState extends State<BackupUnlockForm> {
     }
     setState(() {
       _codeInvalid = false;
-      _code.text = code ?? '';
+      _code.text = code;
     });
   }
 

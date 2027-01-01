@@ -2872,8 +2872,11 @@ There are three kinds, and an action takes the first that fits.
   Backups are set up, only that shows. Nothing there deletes anything.
   While no Backups are set up, a warning with "Set up Backups" stands
   under a new PIN's fields and under App Lock in the Settings. With a
-  PIN set, setting Backups up and printing or sharing the Recovery
-  Sheet ask for it first.
+  PIN set, setting Backups up, printing or sharing the Recovery Sheet
+  or a Legacy Sheet, naming a Legacy Contact, syncing with a code and
+  sending a bundle ask for it first. Back after the re-lock time, the
+  fields for a PIN, the passphrase and the key are empty, and the New
+  PIN dialog and the page with this Device's code are gone.
 - **Legacy Contacts have a page of their own** (obf-1201, ADR 0066):
   on the Backups page, right after the Recovery Sheet, and before
   "Take Notes back" while Backups are not set up, a card "Legacy

@@ -31,6 +31,7 @@ import 'package:oldbrainfix/src/note_editor_screen.dart';
 import 'package:oldbrainfix/src/missed_summary_card.dart';
 import 'package:oldbrainfix/src/notes_screen.dart';
 import 'package:oldbrainfix/src/nudge_screen.dart';
+import 'package:oldbrainfix/src/pairing_platform.dart';
 import 'package:oldbrainfix/src/photo_platform.dart';
 import 'package:oldbrainfix/src/ring_screen.dart';
 import 'package:oldbrainfix/src/routine_editor_screen.dart';
@@ -49,6 +50,16 @@ import 'fake_mirror.dart';
 import 'fake_photos.dart';
 import 'open_settings.dart';
 import 'open_capture.dart';
+
+/// Reads [code] out of every photo.
+class _ReadsCode extends NoPairing {
+  final String code;
+
+  const _ReadsCode(this.code);
+
+  @override
+  Future<String?> readQr(Uint8List photo) async => code;
+}
 
 void main() {
   late Store store;
@@ -1193,6 +1204,163 @@ void main() {
       expect(find.text(code), findsNothing);
       expect(find.byType(ForgotPinScreen), findsOneWidget);
       expect(store.checkPin(pin), isTrue);
+    });
+
+    /// [page] over a first page, with the [AppLock] it listens to.
+    Future<AppLock> over(
+      WidgetTester tester,
+      Widget page, {
+      PairingPlatform pairing = const NoPairing(),
+    }) async {
+      final lock = AppLock(store: store, platform: biometrics);
+      addTearDown(lock.dispose);
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: appLocalizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          builder: (context, child) => LockScope(
+            lock: lock,
+            child: PhotoScope(
+              photos: photos,
+              bytes: (_) => null,
+              child: PairingScope(
+                pairing: pairing,
+                child: child ?? const SizedBox.shrink(),
+              ),
+            ),
+          ),
+          home: Builder(
+            builder: (context) => TextButton(
+              onPressed: () =>
+                  Navigator.of(context)
+                      .push(MaterialPageRoute<void>(builder: (_) => page)),
+              child: const Text('open'),
+            ),
+          ),
+        ),
+      );
+      await tap(tester, find.text('open'));
+      return lock;
+    }
+
+    /// The phone is put down until after the re-lock time; no frame is
+    /// drawn meanwhile.
+    void putDown(AppLock lock) {
+      lock.hidden();
+      now = now.add(store.relockAfter);
+      lock.shown();
+    }
+
+    testWidgets('a check that ends while the phone is put down lets nobody '
+        'set a PIN', (tester) async {
+      await backups();
+      final derived = Completer<Uint8List>();
+      final lock = await over(
+        tester,
+        ForgotPinScreen(store: store, derive: (_, _, _) => derived.future),
+      );
+      await tester.enterText(key('restore-passphrase'), 'correct horse');
+      await tester.ensureVisible(key('restore'));
+      await tester.tap(key('restore'));
+      await tester.pump();
+      lock.hidden();
+      derived.complete(
+        await tester.runAsync(
+          () => backupPassKey(
+            'correct horse',
+            store.backupPass!.kdf,
+            store.backupPass!.salt,
+          ),
+        ),
+      );
+      await tester.idle();
+      now = now.add(store.relockAfter);
+      lock.shown();
+      await tester.pumpAndSettle();
+      expect(key('newPin'), findsNothing);
+      expect(find.byType(ForgotPinScreen), findsOneWidget);
+      expect(store.checkPin(pin), isTrue);
+    });
+
+    testWidgets('a page opened over the New PIN dialog stays when the dialog '
+        'goes', (tester) async {
+      final lock = await over(tester, const Scaffold(body: Text('below')));
+      final context = tester.element(find.text('below'));
+      String? given = 'nothing yet';
+      unawaited(askNewPin(context, store).then((p) => given = p));
+      await tester.pumpAndSettle();
+      unawaited(
+        Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => const Scaffold(body: Text('an alarm')),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      putDown(lock);
+      await tester.pumpAndSettle();
+      expect(find.text('an alarm'), findsOneWidget);
+      expect(given, isNull);
+      Navigator.of(context).pop();
+      await tester.pumpAndSettle();
+      expect(key('newPin'), findsNothing);
+      expect(find.text('below'), findsOneWidget);
+    });
+
+    testWidgets('a scanned key stays, a typed one is gone after a long time '
+        'in the camera', (tester) async {
+      final code = await backups();
+      photos.camera = Completer();
+      final lock = await over(
+        tester,
+        ForgotPinScreen(store: store),
+        pairing: _ReadsCode(code),
+      );
+      await tester.enterText(key('restore-code'), 'typed');
+      await tap(tester, key('restore-scan'));
+      putDown(lock);
+      await tester.pumpAndSettle();
+      expect(find.text('typed'), findsNothing);
+      photos.camera!.complete(Uint8List(1));
+      await tester.pumpAndSettle();
+      expect(find.text(code), findsOneWidget);
+    });
+
+    testWidgets('the page with this Device\'s code goes when the phone is put '
+        'down, and lets nobody in', (tester) async {
+      late Future<bool> Function(JoinAsk, ProfileChoice?) asks;
+      final lock = await over(
+        tester,
+        HostScreen(
+          store: store,
+          title: 'Pair',
+          start:
+              (
+                _, {
+                required name,
+                required ask,
+                inviting,
+                required onSession,
+              }) async {
+                asks = ask;
+                throw StateError('no network here');
+              },
+        ),
+      );
+      var let = true;
+      unawaited(
+        asks(
+          const JoinAsk(device: 'x', name: 'Stranger'),
+          null,
+        ).then((v) => let = v),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(JoinAskDialog), findsOneWidget);
+      putDown(lock);
+      await tester.pumpAndSettle();
+      expect(find.byType(JoinAskDialog), findsNothing);
+      expect(find.byType(HostScreen), findsNothing);
+      expect(let, isFalse);
     });
 
     testWidgets('at Change PIN a new PIN is asked for once', (tester) async {

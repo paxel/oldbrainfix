@@ -12,7 +12,8 @@ Whoever forgot the phone's PIN and had not switched on biometrics was locked out
 
 - Setting Backups up and handing out the Recovery Sheet on the phone ask for the PIN or biometrics first, once a PIN is set. Without that, whoever holds the open app could make a passphrase, or print the sheet, and open every locked Area with it.
 - Syncing with a code, shown or typed, asks for the PIN as well: a Device paired as one's own gets the backup key, and every Note of the locked Areas. Sending a bundle file asks too, for the Notes' sake; it carries no key. Inviting another person to an Area does not ask, as it sends neither.
-- A right passphrase or key counts once, for the new PIN asked right then. Coming back to the app after the re-lock time empties every field for a PIN, the passphrase and the key, and takes the New PIN dialog away, so a phone put down halfway lets nobody in. Only the key read by the camera stays, however long the photo took.
+- Naming a Legacy Contact and printing or sharing a Legacy Sheet ask too: together they open a copy with every lock (ADR 0066).
+- A right passphrase or key counts once, for the new PIN asked right then. Coming back to the app after the re-lock time empties every field for a PIN, the passphrase and the key, and takes away the New PIN dialog and the page with the Device's pair code, which stops hosting, so a phone put down halfway lets nobody in. A page over them, such as an alarm or Capture, stays. Only a key the camera reads is filled in after that, however long the photo took.
 - While no Backups are set up, the app says so where a PIN is chosen and under App Lock in the Settings, with the way to set them up. Saving the PIN works anyway.
 
 ## Considered Options

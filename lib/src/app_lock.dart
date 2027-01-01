@@ -346,11 +346,75 @@ class _PinFieldState extends State<PinField> {
 /// a forgotten one; the PIN, or null when given up, which coming back
 /// after the re-lock time counts as while a PIN is set: the owner who
 /// was let in here may have put the phone down (obf-1427).
-Future<String?> askNewPin(BuildContext context, Store store) =>
-    showDialog<String>(
-      context: context,
-      builder: (_) => _NewPinDialog(store: store),
-    );
+Future<String?> askNewPin(BuildContext context, Store store) async {
+  final away = LockScope.of(context)?.timesAway;
+  final since = away?.value;
+  final pin = await showDialog<String>(
+    context: context,
+    builder: (_) => GoneWhenAway(
+      store: store,
+      since: since,
+      child: _NewPinDialog(store: store),
+    ),
+  );
+  return store.hasPin && away?.value != since ? null : pin;
+}
+
+/// Takes the page or dialog it stands on away when the app comes back
+/// after the re-lock time while a PIN is set: the owner who was let in
+/// there may have put the phone down (obf-1427). Only its own route
+/// goes, so Capture and an alarm over it stay.
+class GoneWhenAway extends StatefulWidget {
+  final Store store;
+
+  /// [AppLock.timesAway] when the route was asked for: one opened while
+  /// the app was in the background is built only after it came back.
+  final int? since;
+  final Widget child;
+
+  const GoneWhenAway({
+    super.key,
+    required this.store,
+    this.since,
+    required this.child,
+  });
+
+  @override
+  State<GoneWhenAway> createState() => _GoneWhenAwayState();
+}
+
+class _GoneWhenAwayState extends State<GoneWhenAway> {
+  late final _away = LockScope.of(context)?.timesAway;
+
+  @override
+  void initState() {
+    super.initState();
+    final away = _away;
+    if (away == null) return;
+    away.addListener(_go);
+    final since = widget.since;
+    if (since != null && since != away.value) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _go());
+    }
+  }
+
+  void _go() {
+    if (!mounted || !widget.store.hasPin) return;
+    final route = ModalRoute.of(context);
+    if (route != null && route.isActive) {
+      Navigator.of(context).removeRoute(route);
+    }
+  }
+
+  @override
+  void dispose() {
+    _away?.removeListener(_go);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
+}
 
 class _NewPinDialog extends StatefulWidget {
   final Store store;
@@ -365,26 +429,9 @@ class _NewPinDialogState extends State<_NewPinDialog> {
   final _pin = TextEditingController();
   final _again = TextEditingController();
   String? _error;
-  late final _away = LockScope.of(context)?.timesAway;
-
-  @override
-  void initState() {
-    super.initState();
-    _away?.addListener(_giveUp);
-  }
-
-  /// Takes the dialog away, with whatever was opened from it.
-  void _giveUp() {
-    final route = ModalRoute.of(context);
-    if (!widget.store.hasPin || route == null || !route.isActive) return;
-    Navigator.of(context)
-      ..popUntil((r) => r == route)
-      ..pop();
-  }
 
   @override
   void dispose() {
-    _away?.removeListener(_giveUp);
     _pin.dispose();
     _again.dispose();
     super.dispose();
