@@ -3042,7 +3042,7 @@ fn a_note_is_made_a_login_with_its_values_as_a_pending_change() -> TestResult {
     for out in [made, set] {
         assert_eq!(
             text_of(&out)?,
-            format!("{{\"id\":\"{wifi}\",\"pending\":\"kept once the user accepts the AI Task\"}}")
+            format!("{{\"id\":\"{wifi}\",\"pending\":\"kept once the user accepts it\"}}")
         );
     }
     // Without such a title, outside a question: none is taken.

@@ -1216,6 +1216,53 @@ fn tool_call(
     )?)
 }
 
+/// The port and Ask draft into one task (ADR 0095): the review page shows
+/// and decides only what the port's client changed, Ask's change waits on
+/// in its chat.
+fn beside_a_change_of_ask(decide: &str, milk_after: &str) -> TestResult {
+    let store = device()?;
+    let t = L10n::new("en");
+    let milk = Notes::new(&store).capture("Milk", None, None)?;
+    let bread = Notes::new(&store).capture("Bread", None, None)?;
+    let asked = store.open_ai_task()?;
+    store.drafting(&asked, || Notes::new(&store).edit(&bread.id, "Rye bread"))?;
+    store.note_ask_call(std::slice::from_ref(&bread.id))?;
+    let mut harness = reviewing_open(&store, &milk.id)?;
+    assert_eq!(task(&harness)?, asked);
+    assert!(shows(&harness, "Milk and eggs"));
+    assert!(!shows(&harness, "Rye bread"));
+
+    click(&mut harness, decide);
+    // Reject all asks once.
+    if shows(&harness, t.ai_reject_question()) {
+        click(&mut harness, decide);
+    }
+    let logged = |id: &str| -> Result<Option<String>, Box<dyn std::error::Error>> {
+        Ok(store
+            .log_only(|| Notes::new(&store).by_id(id))?
+            .map(|n| n.text))
+    };
+    assert_eq!(logged(&milk.id)?.as_deref(), Some(milk_after));
+    assert_eq!(logged(&bread.id)?.as_deref(), Some("Bread"));
+    assert!(store.port_review()?.is_empty());
+    let waiting = store.ask_changes()?;
+    assert_eq!(waiting.len(), 1);
+    assert!(!shows(&harness, t.ai_review_banner()));
+    store.accept_ask_changes(&waiting)?;
+    assert_eq!(logged(&bread.id)?.as_deref(), Some("Rye bread"));
+    Ok(())
+}
+
+#[test]
+fn accept_all_leaves_a_change_of_ask_waiting_in_its_chat() -> TestResult {
+    beside_a_change_of_ask(L10n::new("en").ai_accept_all(), "Milk and eggs")
+}
+
+#[test]
+fn reject_all_leaves_a_change_of_ask_waiting_in_its_chat() -> TestResult {
+    beside_a_change_of_ask(L10n::new("en").ai_reject_all(), "Milk")
+}
+
 #[test]
 fn kept_open_accept_all_keeps_the_port_and_the_next_task_starts_on_it() -> TestResult {
     let store = device()?;

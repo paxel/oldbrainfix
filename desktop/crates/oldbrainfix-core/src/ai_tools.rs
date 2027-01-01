@@ -1633,7 +1633,7 @@ const SESSION: &str = "session";
 const LOGIN: &str = "login";
 const PERSON: &str = "person";
 const ACCOUNT: &str = "account";
-const PENDING: &str = "kept once the user accepts the AI Task";
+const PENDING: &str = "kept once the user accepts it";
 
 /// The days an answer is narrowed to, both included.
 struct Range {

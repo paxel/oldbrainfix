@@ -2084,7 +2084,7 @@
       "args": {
         "text": "Call the bank\nabout the card"
       },
-      "text": "{\"id\":\"note:00000000000000000000000000000a02\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "text": "{\"id\":\"note:00000000000000000000000000000a02\",\"pending\":\"kept once the user accepts it\"}",
       "isError": false
     },
     {
@@ -2094,7 +2094,7 @@
         "place": "topic:00000000000000000000000000000002",
         "textFormat": "plain"
       },
-      "text": "{\"id\":\"note:00000000000000000000000000000a03\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "text": "{\"id\":\"note:00000000000000000000000000000a03\",\"pending\":\"kept once the user accepts it\"}",
       "isError": false
     },
     {
@@ -2103,7 +2103,7 @@
         "id": "note:00000000000000000000000000000006",
         "text": "Milk\nOat milk, two litres"
       },
-      "text": "{\"id\":\"note:00000000000000000000000000000006\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "text": "{\"id\":\"note:00000000000000000000000000000006\",\"pending\":\"kept once the user accepts it\"}",
       "isError": false
     },
     {
@@ -2112,7 +2112,7 @@
         "id": "note:00000000000000000000000000000006",
         "text": "Or soy"
       },
-      "text": "{\"id\":\"section:00000000000000000000000000000a04\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "text": "{\"id\":\"section:00000000000000000000000000000a04\",\"pending\":\"kept once the user accepts it\"}",
       "isError": false
     },
     {
@@ -2121,7 +2121,7 @@
         "id": "section:00000000000000000000000000000008",
         "text": "Friday at 9:00"
       },
-      "text": "{\"id\":\"section:00000000000000000000000000000008\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "text": "{\"id\":\"section:00000000000000000000000000000008\",\"pending\":\"kept once the user accepts it\"}",
       "isError": false
     },
     {
@@ -2130,7 +2130,7 @@
         "id": "note:00000000000000000000000000000007",
         "place": "area:00000000000000000000000000000003"
       },
-      "text": "{\"id\":\"note:00000000000000000000000000000007\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "text": "{\"id\":\"note:00000000000000000000000000000007\",\"pending\":\"kept once the user accepts it\"}",
       "isError": false
     },
     {
@@ -2139,7 +2139,7 @@
         "id": "note:0000000000000000000000000000000a",
         "into": "note:00000000000000000000000000000009"
       },
-      "text": "{\"id\":\"note:0000000000000000000000000000000a\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "text": "{\"id\":\"note:0000000000000000000000000000000a\",\"pending\":\"kept once the user accepts it\"}",
       "isError": false
     },
     {
@@ -2148,7 +2148,7 @@
         "id": "note:00000000000000000000000000000007",
         "importance": "important"
       },
-      "text": "{\"id\":\"note:00000000000000000000000000000007\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "text": "{\"id\":\"note:00000000000000000000000000000007\",\"pending\":\"kept once the user accepts it\"}",
       "isError": false
     },
     {
@@ -2157,7 +2157,7 @@
         "id": "note:00000000000000000000000000000006",
         "format": "markdown"
       },
-      "text": "{\"id\":\"note:00000000000000000000000000000006\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "text": "{\"id\":\"note:00000000000000000000000000000006\",\"pending\":\"kept once the user accepts it\"}",
       "isError": false
     },
     {
@@ -2166,7 +2166,7 @@
         "id": "note:00000000000000000000000000000007",
         "detail": "place"
       },
-      "text": "{\"id\":\"note:00000000000000000000000000000007\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "text": "{\"id\":\"note:00000000000000000000000000000007\",\"pending\":\"kept once the user accepts it\"}",
       "isError": false
     },
     {
@@ -2174,7 +2174,7 @@
       "args": {
         "id": "note:0000000000000000000000000000000f"
       },
-      "text": "{\"id\":\"note:0000000000000000000000000000000f\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "text": "{\"id\":\"note:0000000000000000000000000000000f\",\"pending\":\"kept once the user accepts it\"}",
       "isError": false
     },
     {
@@ -2182,7 +2182,7 @@
       "args": {
         "name": "Car"
       },
-      "text": "{\"id\":\"area:00000000000000000000000000000a05\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "text": "{\"id\":\"area:00000000000000000000000000000a05\",\"pending\":\"kept once the user accepts it\"}",
       "isError": false
     },
     {
@@ -2191,7 +2191,7 @@
         "area": "area:00000000000000000000000000000003",
         "name": "Teeth"
       },
-      "text": "{\"id\":\"topic:00000000000000000000000000000a06\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "text": "{\"id\":\"topic:00000000000000000000000000000a06\",\"pending\":\"kept once the user accepts it\"}",
       "isError": false
     },
     {
@@ -2200,7 +2200,7 @@
         "id": "topic:00000000000000000000000000000002",
         "name": "Backyard"
       },
-      "text": "{\"id\":\"topic:00000000000000000000000000000002\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "text": "{\"id\":\"topic:00000000000000000000000000000002\",\"pending\":\"kept once the user accepts it\"}",
       "isError": false
     },
     {
@@ -2209,7 +2209,7 @@
         "id": "area:00000000000000000000000000000003",
         "colour": "green"
       },
-      "text": "{\"id\":\"area:00000000000000000000000000000003\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "text": "{\"id\":\"area:00000000000000000000000000000003\",\"pending\":\"kept once the user accepts it\"}",
       "isError": false
     },
     {
@@ -2218,7 +2218,7 @@
         "id": "area:00000000000000000000000000000003",
         "icon": "health"
       },
-      "text": "{\"id\":\"area:00000000000000000000000000000003\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "text": "{\"id\":\"area:00000000000000000000000000000003\",\"pending\":\"kept once the user accepts it\"}",
       "isError": false
     },
     {
@@ -2227,7 +2227,7 @@
         "id": "topic:00000000000000000000000000000002",
         "icon": "garden"
       },
-      "text": "{\"id\":\"topic:00000000000000000000000000000002\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "text": "{\"id\":\"topic:00000000000000000000000000000002\",\"pending\":\"kept once the user accepts it\"}",
       "isError": false
     },
     {
@@ -2236,7 +2236,7 @@
         "id": "area:00000000000000000000000000000004",
         "into": "area:00000000000000000000000000000001"
       },
-      "text": "{\"id\":\"area:00000000000000000000000000000001\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "text": "{\"id\":\"area:00000000000000000000000000000001\",\"pending\":\"kept once the user accepts it\"}",
       "isError": false
     },
     {
@@ -2248,7 +2248,7 @@
           "09:00"
         ]
       },
-      "text": "{\"id\":\"routine:00000000000000000000000000000a07\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "text": "{\"id\":\"routine:00000000000000000000000000000a07\",\"pending\":\"kept once the user accepts it\"}",
       "isError": false
     },
     {
@@ -2259,7 +2259,7 @@
         "times": [],
         "rule": "FREQ=WEEKLY;BYDAY=SA"
       },
-      "text": "{\"id\":\"routine:00000000000000000000000000000a09\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "text": "{\"id\":\"routine:00000000000000000000000000000a09\",\"pending\":\"kept once the user accepts it\"}",
       "isError": false
     },
     {
@@ -2272,7 +2272,7 @@
         ],
         "rule": "FREQ=DAILY"
       },
-      "text": "{\"id\":\"routine:0000000000000000000000000000000c\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "text": "{\"id\":\"routine:0000000000000000000000000000000c\",\"pending\":\"kept once the user accepts it\"}",
       "isError": false
     },
     {
@@ -2281,7 +2281,7 @@
         "id": "routine:0000000000000000000000000000000c",
         "minutes": 10
       },
-      "text": "{\"id\":\"routine:0000000000000000000000000000000c\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "text": "{\"id\":\"routine:0000000000000000000000000000000c\",\"pending\":\"kept once the user accepts it\"}",
       "isError": false
     },
     {
@@ -2290,7 +2290,7 @@
         "id": "routine:0000000000000000000000000000000c",
         "after": 3
       },
-      "text": "{\"id\":\"routine:0000000000000000000000000000000c\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "text": "{\"id\":\"routine:0000000000000000000000000000000c\",\"pending\":\"kept once the user accepts it\"}",
       "isError": false
     },
     {
@@ -2299,7 +2299,7 @@
         "id": "routine:0000000000000000000000000000000c",
         "sound": "bell"
       },
-      "text": "{\"id\":\"routine:0000000000000000000000000000000c\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "text": "{\"id\":\"routine:0000000000000000000000000000000c\",\"pending\":\"kept once the user accepts it\"}",
       "isError": false
     },
     {
@@ -2311,7 +2311,7 @@
           60
         ]
       },
-      "text": "{\"id\":\"routine:0000000000000000000000000000000c\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "text": "{\"id\":\"routine:0000000000000000000000000000000c\",\"pending\":\"kept once the user accepts it\"}",
       "isError": false
     },
     {
@@ -2319,7 +2319,7 @@
       "args": {
         "id": "routine:0000000000000000000000000000000d"
       },
-      "text": "{\"id\":\"routine:0000000000000000000000000000000d\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "text": "{\"id\":\"routine:0000000000000000000000000000000d\",\"pending\":\"kept once the user accepts it\"}",
       "isError": false
     },
     {
@@ -2332,7 +2332,7 @@
         ],
         "oneTimeCode": "JBSW Y3DP EHPK 3PXP"
       },
-      "text": "{\"id\":\"note:0000000000000000000000000000000e\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "text": "{\"id\":\"note:0000000000000000000000000000000e\",\"pending\":\"kept once the user accepts it\"}",
       "isError": false
     },
     {
@@ -2341,7 +2341,7 @@
         "id": "note:0000000000000000000000000000000e",
         "username": "ada.l"
       },
-      "text": "{\"id\":\"note:0000000000000000000000000000000e\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "text": "{\"id\":\"note:0000000000000000000000000000000e\",\"pending\":\"kept once the user accepts it\"}",
       "isError": false
     },
     {
@@ -2350,7 +2350,7 @@
         "id": "area:00000000000000000000000000000003",
         "favourite": true
       },
-      "text": "{\"id\":\"area:00000000000000000000000000000003\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "text": "{\"id\":\"area:00000000000000000000000000000003\",\"pending\":\"kept once the user accepts it\"}",
       "isError": false
     },
     {
@@ -2359,7 +2359,7 @@
         "id": "note:00000000000000000000000000000011",
         "favourite": false
       },
-      "text": "{\"id\":\"note:00000000000000000000000000000011\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "text": "{\"id\":\"note:00000000000000000000000000000011\",\"pending\":\"kept once the user accepts it\"}",
       "isError": false
     },
     {
@@ -2367,7 +2367,7 @@
       "args": {
         "id": "routine:0000000000000000000000000000000c"
       },
-      "text": "{\"id\":\"routine:0000000000000000000000000000000c\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "text": "{\"id\":\"routine:0000000000000000000000000000000c\",\"pending\":\"kept once the user accepts it\"}",
       "isError": false
     },
     {
@@ -2375,7 +2375,7 @@
       "args": {
         "id": "note:00000000000000000000000000000009"
       },
-      "text": "{\"id\":\"note:00000000000000000000000000000009\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "text": "{\"id\":\"note:00000000000000000000000000000009\",\"pending\":\"kept once the user accepts it\"}",
       "isError": false
     },
     {
@@ -2384,7 +2384,7 @@
         "id": "topic:00000000000000000000000000000002",
         "notesGo": "area"
       },
-      "text": "{\"id\":\"topic:00000000000000000000000000000002\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "text": "{\"id\":\"topic:00000000000000000000000000000002\",\"pending\":\"kept once the user accepts it\"}",
       "isError": false
     },
     {
@@ -2393,7 +2393,7 @@
         "id": "note:00000000000000000000000000000012",
         "language": "source.rust"
       },
-      "text": "{\"id\":\"note:00000000000000000000000000000012\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "text": "{\"id\":\"note:00000000000000000000000000000012\",\"pending\":\"kept once the user accepts it\"}",
       "isError": false
     },
     {
@@ -2413,7 +2413,7 @@
         "bar": "week",
         "sets": 3
       },
-      "text": "{\"fields\":[\"00000000000000000000000000000a0b\",\"00000000000000000000000000000a0c\"],\"id\":\"note:0000000000000000000000000000001b\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "text": "{\"fields\":[\"00000000000000000000000000000a0b\",\"00000000000000000000000000000a0c\"],\"id\":\"note:0000000000000000000000000000001b\",\"pending\":\"kept once the user accepts it\"}",
       "isError": false
     },
     {
@@ -2422,7 +2422,7 @@
         "id": "note:00000000000000000000000000000016",
         "name": "Rounds"
       },
-      "text": "{\"field\":\"00000000000000000000000000000a0d\",\"id\":\"note:00000000000000000000000000000016\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "text": "{\"field\":\"00000000000000000000000000000a0d\",\"id\":\"note:00000000000000000000000000000016\",\"pending\":\"kept once the user accepts it\"}",
       "isError": false
     },
     {
@@ -2432,7 +2432,7 @@
         "field": "00000000000000000000000000000014",
         "name": "Squats"
       },
-      "text": "{\"id\":\"note:00000000000000000000000000000013\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "text": "{\"id\":\"note:00000000000000000000000000000013\",\"pending\":\"kept once the user accepts it\"}",
       "isError": false
     },
     {
@@ -2442,7 +2442,7 @@
         "field": "00000000000000000000000000000014",
         "target": 30
       },
-      "text": "{\"id\":\"note:00000000000000000000000000000013\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "text": "{\"id\":\"note:00000000000000000000000000000013\",\"pending\":\"kept once the user accepts it\"}",
       "isError": false
     },
     {
@@ -2451,7 +2451,7 @@
         "id": "note:00000000000000000000000000000013",
         "sets": 2
       },
-      "text": "{\"id\":\"note:00000000000000000000000000000013\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "text": "{\"id\":\"note:00000000000000000000000000000013\",\"pending\":\"kept once the user accepts it\"}",
       "isError": false
     },
     {
@@ -2460,7 +2460,7 @@
         "id": "note:00000000000000000000000000000013",
         "field": "00000000000000000000000000000015"
       },
-      "text": "{\"id\":\"note:00000000000000000000000000000013\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "text": "{\"id\":\"note:00000000000000000000000000000013\",\"pending\":\"kept once the user accepts it\"}",
       "isError": false
     },
     {
@@ -2479,7 +2479,7 @@
         ],
         "rule": "FREQ=WEEKLY;BYDAY=SA"
       },
-      "text": "{\"id\":\"note:00000000000000000000000000000a0e\",\"pending\":\"kept once the user accepts the AI Task\",\"routine\":\"routine:00000000000000000000000000000a0f\"}",
+      "text": "{\"id\":\"note:00000000000000000000000000000a0e\",\"pending\":\"kept once the user accepts it\",\"routine\":\"routine:00000000000000000000000000000a0f\"}",
       "isError": false
     },
     {
@@ -2494,7 +2494,7 @@
           "6": 1
         }
       },
-      "text": "{\"id\":\"note:0000000000000000000000000000001a\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "text": "{\"id\":\"note:0000000000000000000000000000001a\",\"pending\":\"kept once the user accepts it\"}",
       "isError": false
     },
     {
@@ -2503,7 +2503,7 @@
         "id": "note:00000000000000000000000000000029",
         "list": "checklist"
       },
-      "text": "{\"id\":\"note:00000000000000000000000000000029\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "text": "{\"id\":\"note:00000000000000000000000000000029\",\"pending\":\"kept once the user accepts it\"}",
       "isError": false
     },
     {
@@ -2512,7 +2512,7 @@
         "id": "note:00000000000000000000000000000029",
         "text": "Charger"
       },
-      "text": "{\"id\":\"note:00000000000000000000000000000029\",\"line\":\"line:00000000000000000000000000000a13\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "text": "{\"id\":\"note:00000000000000000000000000000029\",\"line\":\"line:00000000000000000000000000000a13\",\"pending\":\"kept once the user accepts it\"}",
       "isError": false
     },
     {
@@ -2521,7 +2521,7 @@
         "id": "line:0000000000000000000000000000001f",
         "text": "Hand saw"
       },
-      "text": "{\"id\":\"line:0000000000000000000000000000001f\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "text": "{\"id\":\"line:0000000000000000000000000000001f\",\"pending\":\"kept once the user accepts it\"}",
       "isError": false
     },
     {
@@ -2530,7 +2530,7 @@
         "id": "line:00000000000000000000000000000020",
         "under": true
       },
-      "text": "{\"id\":\"line:00000000000000000000000000000020\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "text": "{\"id\":\"line:00000000000000000000000000000020\",\"pending\":\"kept once the user accepts it\"}",
       "isError": false
     },
     {
@@ -2538,7 +2538,7 @@
       "args": {
         "id": "line:0000000000000000000000000000001e"
       },
-      "text": "{\"id\":\"line:0000000000000000000000000000001e\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "text": "{\"id\":\"line:0000000000000000000000000000001e\",\"pending\":\"kept once the user accepts it\"}",
       "isError": false
     },
     {
@@ -2546,7 +2546,7 @@
       "args": {
         "id": "line:00000000000000000000000000000021"
       },
-      "text": "{\"id\":\"line:00000000000000000000000000000021\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "text": "{\"id\":\"line:00000000000000000000000000000021\",\"pending\":\"kept once the user accepts it\"}",
       "isError": false
     },
     {
@@ -2555,7 +2555,7 @@
         "id": "note:0000000000000000000000000000001c",
         "agenda": "count"
       },
-      "text": "{\"id\":\"note:0000000000000000000000000000001c\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "text": "{\"id\":\"note:0000000000000000000000000000001c\",\"pending\":\"kept once the user accepts it\"}",
       "isError": false
     },
     {
@@ -2563,7 +2563,7 @@
       "args": {
         "id": "note:00000000000000000000000000000022"
       },
-      "text": "{\"id\":\"note:00000000000000000000000000000022\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "text": "{\"id\":\"note:00000000000000000000000000000022\",\"pending\":\"kept once the user accepts it\"}",
       "isError": false
     },
     {
@@ -2571,7 +2571,7 @@
       "args": {
         "id": "note:00000000000000000000000000000025"
       },
-      "text": "{\"id\":\"note:00000000000000000000000000000025\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "text": "{\"id\":\"note:00000000000000000000000000000025\",\"pending\":\"kept once the user accepts it\"}",
       "isError": false
     },
     {
@@ -2582,7 +2582,7 @@
         "count": 2,
         "unit": "week"
       },
-      "text": "{\"id\":\"line:0000000000000000000000000000002c\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "text": "{\"id\":\"line:0000000000000000000000000000002c\",\"pending\":\"kept once the user accepts it\"}",
       "isError": false
     },
     {
@@ -2591,7 +2591,7 @@
         "id": "note:0000000000000000000000000000002a",
         "agenda": "lines"
       },
-      "text": "{\"id\":\"note:0000000000000000000000000000002a\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "text": "{\"id\":\"note:0000000000000000000000000000002a\",\"pending\":\"kept once the user accepts it\"}",
       "isError": false
     },
     {
@@ -2599,7 +2599,7 @@
       "args": {
         "id": "note:0000000000000000000000000000002e"
       },
-      "text": "{\"frog\":\"frog:00000000000000000000000000000a16\",\"id\":\"note:0000000000000000000000000000002e\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "text": "{\"frog\":\"frog:00000000000000000000000000000a16\",\"id\":\"note:0000000000000000000000000000002e\",\"pending\":\"kept once the user accepts it\"}",
       "isError": false
     },
     {
@@ -2607,7 +2607,7 @@
       "args": {
         "id": "note:0000000000000000000000000000002f"
       },
-      "text": "{\"id\":\"note:0000000000000000000000000000002f\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "text": "{\"id\":\"note:0000000000000000000000000000002f\",\"pending\":\"kept once the user accepts it\"}",
       "isError": false
     },
     {
@@ -2618,7 +2618,7 @@
         "kind": "axt.related",
         "note": "booked"
       },
-      "text": "{\"id\":\"note:00000000000000000000000000000032\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "text": "{\"id\":\"note:00000000000000000000000000000032\",\"pending\":\"kept once the user accepts it\"}",
       "isError": false
     },
     {
@@ -2627,7 +2627,7 @@
         "id": "note:00000000000000000000000000000033",
         "relation": "00000000000000000000000000000037"
       },
-      "text": "{\"id\":\"note:00000000000000000000000000000033\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "text": "{\"id\":\"note:00000000000000000000000000000033\",\"pending\":\"kept once the user accepts it\"}",
       "isError": false
     },
     {
@@ -2639,7 +2639,7 @@
           "note:00000000000000000000000000000033"
         ]
       },
-      "text": "{\"id\":\"note:00000000000000000000000000000031\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "text": "{\"id\":\"note:00000000000000000000000000000031\",\"pending\":\"kept once the user accepts it\"}",
       "isError": false
     },
     {
@@ -2656,7 +2656,7 @@
           }
         ]
       },
-      "text": "{\"id\":\"note:00000000000000000000000000000038\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "text": "{\"id\":\"note:00000000000000000000000000000038\",\"pending\":\"kept once the user accepts it\"}",
       "isError": false
     },
     {
@@ -2678,7 +2678,7 @@
           }
         ]
       },
-      "text": "{\"id\":\"note:00000000000000000000000000000039\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "text": "{\"id\":\"note:00000000000000000000000000000039\",\"pending\":\"kept once the user accepts it\"}",
       "isError": false
     },
     {
@@ -2690,7 +2690,7 @@
           "name": "left"
         }
       },
-      "text": "{\"id\":\"note:0000000000000000000000000000003b\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "text": "{\"id\":\"note:0000000000000000000000000000003b\",\"pending\":\"kept once the user accepts it\"}",
       "isError": false
     },
     {
@@ -2699,7 +2699,7 @@
         "id": "note:00000000000000000000000000000040",
         "currency": "eur"
       },
-      "text": "{\"id\":\"note:00000000000000000000000000000040\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "text": "{\"id\":\"note:00000000000000000000000000000040\",\"pending\":\"kept once the user accepts it\"}",
       "isError": false
     },
     {
@@ -2711,7 +2711,7 @@
         "bic": "COBADEFFXXX",
         "holder": "Charles Babbage"
       },
-      "text": "{\"id\":\"note:00000000000000000000000000000043\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "text": "{\"id\":\"note:00000000000000000000000000000043\",\"pending\":\"kept once the user accepts it\"}",
       "isError": false
     },
     {
@@ -2721,7 +2721,7 @@
         "iban": "GB82 WEST 1234 5698 7654 32",
         "holder": "Ada"
       },
-      "text": "{\"id\":\"note:00000000000000000000000000000041\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "text": "{\"id\":\"note:00000000000000000000000000000041\",\"pending\":\"kept once the user accepts it\"}",
       "isError": false
     },
     {
@@ -2739,7 +2739,7 @@
         "status": "Status",
         "reference": "Kundenreferenz"
       },
-      "text": "{\"columns\":{\"amount\":\"Betrag\",\"date\":\"Buchungstag\",\"payeeIn\":\"Auftraggeber\",\"payeeOut\":\"Empfänger\",\"reference\":\"Kundenreferenz\",\"status\":\"Status\",\"text\":[\"Verwendungszweck\",\"Buchungstext\"]},\"note\":\"note:00000000000000000000000000000041\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "text": "{\"columns\":{\"amount\":\"Betrag\",\"date\":\"Buchungstag\",\"payeeIn\":\"Auftraggeber\",\"payeeOut\":\"Empfänger\",\"reference\":\"Kundenreferenz\",\"status\":\"Status\",\"text\":[\"Verwendungszweck\",\"Buchungstext\"]},\"note\":\"note:00000000000000000000000000000041\",\"pending\":\"kept once the user accepts it\"}",
       "isError": false
     },
     {
@@ -2747,7 +2747,7 @@
       "args": {
         "name": "Pets"
       },
-      "text": "{\"category\":\"Pets\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "text": "{\"category\":\"Pets\",\"pending\":\"kept once the user accepts it\"}",
       "isError": false
     },
     {
@@ -2755,7 +2755,7 @@
       "args": {
         "name": "Garden"
       },
-      "text": "{\"category\":\"Garden\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "text": "{\"category\":\"Garden\",\"pending\":\"kept once the user accepts it\"}",
       "isError": false
     },
     {
@@ -2764,7 +2764,7 @@
         "category": "Pets",
         "name": "Animals"
       },
-      "text": "{\"category\":\"Pets\",\"name\":\"Animals\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "text": "{\"category\":\"Pets\",\"name\":\"Animals\",\"pending\":\"kept once the user accepts it\"}",
       "isError": false
     },
     {
@@ -2773,7 +2773,7 @@
         "payee": "REWE",
         "category": "Food"
       },
-      "text": "{\"category\":\"oldbrainfix.food\",\"payee\":\"rewe\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "text": "{\"category\":\"oldbrainfix.food\",\"payee\":\"rewe\",\"pending\":\"kept once the user accepts it\"}",
       "isError": false
     },
     {
@@ -2782,7 +2782,7 @@
         "host": "imap.example.org",
         "username": "ada@example.org"
       },
-      "text": "{\"hasPassword\":false,\"host\":\"imap.example.org\",\"pending\":\"kept once the user accepts the AI Task\",\"port\":993,\"username\":\"ada@example.org\"}",
+      "text": "{\"hasPassword\":false,\"host\":\"imap.example.org\",\"pending\":\"kept once the user accepts it\",\"port\":993,\"username\":\"ada@example.org\"}",
       "isError": false
     },
     {
@@ -2979,7 +2979,7 @@
       "args": {
         "name": "Garden"
       },
-      "text": "{\"category\":\"Garden\",\"pending\":\"kept once the user accepts the AI Task\"}",
+      "text": "{\"category\":\"Garden\",\"pending\":\"kept once the user accepts it\"}",
       "isError": false
     },
     {

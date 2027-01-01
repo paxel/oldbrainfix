@@ -56,7 +56,7 @@ const askChangeSystem =
 
 /// What every change tool's output says of the change, as the desktop
 /// core's.
-const _pending = 'kept once the user accepts the AI Task';
+const _pending = 'kept once the user accepts it';
 
 /// The change tools of the phone's Ask, in the order the desktop core's
 /// `tools` names them.
