@@ -13,6 +13,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 
 ### Changed
 
+- Areas and Topics now have about 200 symbols (small pictures), not 60, grouped by theme; the one you picked stays until you change it. ([obf-1424](https://github.com/paxel/oldbrainfix/issues/770))
 - Each symbol now means the same everywhere in the app, and Paste, Merge, Importance and some others have a new, clearer one. ([obf-1423](https://github.com/paxel/oldbrainfix/issues/769))
 - Ask shows what it changed right under its answer, on phone and desktop: look at each change, then accept or reject one or all. ([obf-1418](https://github.com/paxel/oldbrainfix/issues/764))
 - Ask now says whether it may change your Notes: pick “Read only” or “May change Notes” above the question field. ([obf-1419](https://github.com/paxel/oldbrainfix/issues/765))

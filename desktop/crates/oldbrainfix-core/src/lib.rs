@@ -183,8 +183,8 @@ pub use person_settings::{
     DateStyle, FirstDay, PersonSettings, date_style_of_region, first_day_of_region,
 };
 pub use places::{
-    AREA_ICON_GROUPS, AREA_ICONS, Area, MoveProgress, NotesGo, Places, STARTER_SET, StarterPlace,
-    Stopping, Topic,
+    AREA_ICON_GROUPS, Area, MoveProgress, NotesGo, Places, STARTER_SET, StarterPlace, Stopping,
+    Topic,
 };
 pub use profile::{OwnProfile, Profile, ProfileChoice, SentProfile};
 pub use routine_pauses::{RoutinePause, RoutinePauses};

@@ -933,9 +933,15 @@ fn the_icon_keys_are_the_dart_cores_in_its_groups() -> TestResult {
     let theirs: Vec<Vec<String>> = serde_json::from_value(fixture["groups"].clone())?;
     let ours: Vec<Vec<String>> = oldbrainfix_core::AREA_ICON_GROUPS
         .iter()
-        .map(|g| g.iter().map(|k| k.to_string()).collect())
+        .map(|(_, g)| g.iter().map(|k| k.to_string()).collect())
         .collect();
     assert_eq!(ours, theirs);
+    let themes: Vec<String> = serde_json::from_value(fixture["themes"].clone())?;
+    let named: Vec<&str> = oldbrainfix_core::AREA_ICON_GROUPS
+        .iter()
+        .map(|(theme, _)| *theme)
+        .collect();
+    assert_eq!(named, themes);
     Ok(())
 }
 

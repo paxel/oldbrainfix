@@ -137,7 +137,11 @@ There are three kinds, and an action takes the first that fits.
   An Area's colour is drawn everywhere in its shade for the look, at
   least 3:1 to the ground, the question marks and the cards (phone
   `areaColour`, desktop `area_colour`, obf-1156); a Topic's icon is
-  drawn in its Area's colour.
+  drawn in its Area's colour. The icons to pick stand by theme under its
+  heading (obf-1424), each told apart from the others of its theme at a
+  small size and named for what it shows, for a screen reader and on a
+  long press or hover. A new one is shown to a reader who does not know
+  the app first; one they cannot name does not join.
 - Its kinds are a Note's card (`NoteCard`, padding 16, on the desktop
   14; the card text is 16), a Settings section's card with its title on top
   (obf-1085, phone `SettingsSection`), and the one card of a Checklist,

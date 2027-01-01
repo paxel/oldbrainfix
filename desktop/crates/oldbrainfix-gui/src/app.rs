@@ -33078,35 +33078,25 @@ fn area_look_form(
             }
         };
         ui.label(RichText::new(t.icon_heading()).strong());
-        // Each group of the core's on its own lines (obf-1156).
-        for (i, group) in AREA_ICON_GROUPS.iter().enumerate() {
-            if i > 0 {
-                ui.add_space(6.0);
-            }
+        let none = egui::Button::selectable(icon.is_none(), RichText::new(t.no_icon()).color(text));
+        if crate::alt_keys::add(ui, none, icons::HIDE_SOURCE, t.no_icon(), text).clicked() {
+            *icon = None;
+        }
+        // The core's by theme, each under its name (obf-1424).
+        for (theme, group) in AREA_ICON_GROUPS {
+            ui.add_space(6.0);
+            ui.label(RichText::new(icon_theme(t, theme)).color(text));
             crate::pictograms::wrapped(ui, |ui| {
-                if i == 0
-                    && crate::alt_keys::add(
-                        ui,
-                        egui::Button::selectable(
-                            icon.is_none(),
-                            RichText::new(t.no_icon()).color(text),
-                        ),
-                        icons::HIDE_SOURCE,
-                        t.no_icon(),
-                        text,
-                    )
-                    .clicked()
-                {
-                    *icon = None;
-                }
-                for &key in *group {
+                for &key in group {
                     let Some(glyph) = icons::area_icon(Some(key)) else {
                         continue;
                     };
                     let on = icon.as_deref() == Some(key);
-                    if swatch(ui, key, on, |painter, rect| {
+                    let name = t.icon_name(key);
+                    if swatch(ui, &name, on, |painter, rect| {
                         icons::paint(painter, rect.shrink(5.0), glyph, painted);
                     })
+                    .on_hover_text(name.as_str())
                     .clicked()
                     {
                         *icon = Some(key.to_string());
@@ -33125,6 +33115,23 @@ fn area_look_form(
             actions.push(Action::SaveName);
         }
     });
+}
+
+/// The heading over the symbols of `theme`, one of [`AREA_ICON_GROUPS`].
+fn icon_theme<'a>(t: &'a L10n, theme: &'a str) -> &'a str {
+    match theme {
+        "home" => t.icon_theme_home(),
+        "food" => t.icon_theme_food(),
+        "health" => t.icon_theme_health(),
+        "money" => t.icon_theme_money(),
+        "people" => t.icon_theme_people(),
+        "animals" => t.icon_theme_animals(),
+        "travel" => t.icon_theme_travel(),
+        "work" => t.icon_theme_work(),
+        "hobby" => t.icon_theme_hobby(),
+        "signs" => t.icon_theme_signs(),
+        _ => theme,
+    }
 }
 
 /// An Area's colours to pick from (obf-1014), each as this look draws

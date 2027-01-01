@@ -23602,7 +23602,7 @@ Future<void> main(List<String> args) async {
   );
   _write(
     File('${root.path}/area_icons.json'),
-    '${_json.convert({'groups': areaIconGroups})}\n',
+    '${_json.convert({'themes': areaIconGroups.keys.toList(), 'groups': areaIconGroups.values.toList()})}\n',
   );
   _write(
     File('${root.path}/schedules.json'),

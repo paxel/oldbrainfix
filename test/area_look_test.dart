@@ -100,8 +100,20 @@ void main() {
     for (final key in areaIcons) {
       expect(areaIconData(key), isNotNull, reason: key);
     }
-    expect(areaIconData('rocket'), isNull);
+    expect(areaIconData('nope'), isNull);
     expect(areaIconData(null), isNull);
+  });
+
+  test('every icon and theme has a name of its own in both languages', () {
+    for (final locale in AppLocalizations.supportedLocales) {
+      final t = lookupAppLocalizations(locale);
+      final names = [for (final key in areaIcons) t.iconName(key)];
+      expect(names, isNot(contains(t.iconName('nope'))));
+      expect(names.toSet(), hasLength(areaIcons.length));
+      for (final theme in areaIconGroups.keys) {
+        expect(areaIconTheme(t, theme), isNot(theme));
+      }
+    }
   });
 
   group('a Topic\'s icon', () {
@@ -142,6 +154,9 @@ void main() {
       expect(find.text('Post'), findsOneWidget);
       expect(find.text('Colour'), findsNothing);
       expect(find.text('Icon'), findsOneWidget);
+      // By theme, each symbol named for what it shows (obf-1424).
+      expect(find.text('Animals and nature'), findsOneWidget);
+      expect(find.bySemanticsLabel('Rabbit'), findsOneWidget);
       final mail = find.byIcon(Icons.mail);
       expect(
         tester.widget<Icon>(mail).color,

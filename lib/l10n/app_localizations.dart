@@ -329,6 +329,72 @@ abstract class AppLocalizations {
   /// **'No icon'**
   String get noIcon;
 
+  /// What a symbol of an Area or a Topic shows (obf-1424), for a screen reader and on a long press or hover.
+  ///
+  /// In en, this message translates to:
+  /// **'{icon, select, home{Home} kitchen{Fridge} cleaning{Broom} laundry{Washing machine} bed{Bed} repairs{Spanner} garden{Garden} sofa{Sofa} chair{Chair} bath{Bath} shower{Shower} toilet{Toilet} door{Door} window{Window} stairs{Stairs} heating{Thermometer} water{Water} plug{Plug} recycling{Recycling} tools{Tools} painting{Paint roller} ironing{Iron} tv{TV} flats{Block of flats} lock{Lock} boxes{Box} food{Knife and fork} coffee{Cup} cake{Cake} pizza{Pizza} burger{Burger} icecream{Ice cream} bread{Croissant} egg{Egg} wine{Wine glass} beer{Beer} soup{Soup} grill{Barbecue} cookie{Cookie} health{Heart} doctor{Medical cross} medication{Medicine} relax{Lotus flower} sport{Dumbbell} running{Running} cycling{Cycling} heartbeat{Heartbeat} vaccine{Vaccination} wheelchair{Wheelchair} walking{Walking} sleep{Moon} eye{Eye} ear{Ear} plaster{Plaster} hands{Washing hands} meditation{Meditation} money{Piggy bank} shopping{Shopping trolley} bank{Bank} receipt{Receipt} gift{Present} card{Bank card} cash{Banknotes} wallet{Wallet} bag{Shopping bag} shop{Shop} growth{Rising line} percent{Percent} insurance{Shield} contract{Handshake} diamond{Diamond} clothes{Clothes hanger} ticket{Ticket} family{Family} kids{Child} meetings{Group} party{Party} phone{Mobile phone} mail{Envelope} person{Person} friends{Two people} oldpeople{Old person} pram{Pram} chat{Speech bubble} call{Phone receiver} smile{Smiling face} help{Hand with heart} church{Church} mosque{Mosque} synagogue{Synagogue} temple{Temple} globe{Globe} pets{Paw} plants{Flower} sun{Sun} beetle{Beetle} bird{Bird} rabbit{Rabbit} fish{Fish} tree{Tree} grass{Grass} leaf{Leaf} farm{Tractor} mountain{Mountains} sea{Waves} snow{Snowflake} cloud{Cloud} storm{Thunderstorm} volcano{Volcano} car{Car} travel{Plane} bus{Bus} train{Train} boat{Ship} beach{Beach umbrella} map{Map} hotel{Hotel bed} motorbike{Motorbike} scooter{Scooter} lorry{Lorry} campervan{Van} rocket{Rocket} luggage{Suitcase} rucksack{Rucksack} compass{Compass} pin{Place marker} signpost{Signpost} fuel{Petrol pump} parking{Parking} anchor{Anchor} castle{Castle} idcard{ID card} lights{Traffic light} work{Briefcase} school{Graduation cap} computer{Laptop} book{Book} science{Lab flask} idea{Light bulb} code{Code} document{Document} event{Calendar page} folder{Folder} clip{Paper clip} pencil{Pencil} calculator{Calculator} printer{Printer} clock{Clock} chart{Bar chart} factory{Factory} law{Judge’s hammer} microscope{Microscope} megaphone{Megaphone} languages{Languages} maths{Sum sign} robot{Robot} music{Music note} photo{Camera} movie{Film clapper} games{Game controller} art{Paint palette} crafts{Paintbrush} hiking{Hiking} football{Football} piano{Piano} headphones{Headphones} microphone{Microphone} radio{Radio} theatre{Theatre masks} museum{Museum} puzzle{Puzzle piece} dice{Dice} scissors{Scissors} basketball{Basketball} tennis{Tennis} volleyball{Volleyball} golf{Golf} swimming{Swimming} sailing{Sailing boat} surfing{Surfing} skiing{Skiing} martialarts{Martial arts} fishing{Fish hook} nightout{Drink and music} trophy{Trophy} racing{Chequered flag} star{Star} flag{Flag} bolt{Lightning bolt} key{Key} brain{Head with cogwheel} bell{Bell} warning{Warning} question{Question mark} magic{Sparkles} hourglass{Hourglass} bookmark{Bookmark} fire{Fire} heartbroken{Broken heart} award{Award} pushpin{Drawing pin} other{Icon}}'**
+  String iconName(String icon);
+
+  /// Heads the home symbols an Area or a Topic can have (obf-1424).
+  ///
+  /// In en, this message translates to:
+  /// **'Home'**
+  String get iconThemeHome;
+
+  /// Heads the food and drink symbols an Area or a Topic can have (obf-1424).
+  ///
+  /// In en, this message translates to:
+  /// **'Food and drink'**
+  String get iconThemeFood;
+
+  /// Heads the health and fitness symbols an Area or a Topic can have (obf-1424).
+  ///
+  /// In en, this message translates to:
+  /// **'Health and fitness'**
+  String get iconThemeHealth;
+
+  /// Heads the money and shopping symbols an Area or a Topic can have (obf-1424).
+  ///
+  /// In en, this message translates to:
+  /// **'Money and shopping'**
+  String get iconThemeMoney;
+
+  /// Heads the people symbols an Area or a Topic can have (obf-1424).
+  ///
+  /// In en, this message translates to:
+  /// **'People'**
+  String get iconThemePeople;
+
+  /// Heads the animals and nature symbols an Area or a Topic can have (obf-1424).
+  ///
+  /// In en, this message translates to:
+  /// **'Animals and nature'**
+  String get iconThemeAnimals;
+
+  /// Heads the travel symbols an Area or a Topic can have (obf-1424).
+  ///
+  /// In en, this message translates to:
+  /// **'Travel'**
+  String get iconThemeTravel;
+
+  /// Heads the work and school symbols an Area or a Topic can have (obf-1424).
+  ///
+  /// In en, this message translates to:
+  /// **'Work and school'**
+  String get iconThemeWork;
+
+  /// Heads the hobbies symbols an Area or a Topic can have (obf-1424).
+  ///
+  /// In en, this message translates to:
+  /// **'Hobbies'**
+  String get iconThemeHobby;
+
+  /// Heads the signs symbols an Area or a Topic can have (obf-1424).
+  ///
+  /// In en, this message translates to:
+  /// **'Signs'**
+  String get iconThemeSigns;
+
   /// No description provided for @deleteAreaQuestion.
   ///
   /// In en, this message translates to:

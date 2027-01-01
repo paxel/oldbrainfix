@@ -738,7 +738,7 @@ fn a_topics_icon_is_set_up_and_listed_as_drafted() -> TestResult {
         &store,
         &task,
         "set_topic_icon",
-        &json!({"id": post, "icon": "rocket"}),
+        &json!({"id": post, "icon": "nope"}),
     )?;
     assert!(odd.is_error, "{odd:?}");
     let area = call(

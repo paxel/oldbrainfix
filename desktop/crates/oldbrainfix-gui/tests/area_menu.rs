@@ -439,7 +439,9 @@ fn a_topics_dialog_picks_its_icon_and_no_colour() -> TestResult {
     assert!(shows(&harness, "Name and icon"));
     assert!(!shows(&harness, "No colour"));
     assert!(shows(&harness, "No icon"));
-    last(&harness, "mail").click_accesskit();
+    // By theme, each symbol named for what it shows (obf-1424).
+    assert!(shows(&harness, "Animals and nature") && shows(&harness, "Rabbit"));
+    last(&harness, "Envelope").click_accesskit();
     harness.run();
     last(&harness, "Save").click_accesskit();
     harness.run();
