@@ -67,6 +67,17 @@ fn the_icons_are_their_groups_with_the_first_fifteen_kept() {
         .flat_map(|(_, g)| g.iter().copied())
         .collect();
     assert_eq!(flat.len(), 201);
+    // Once offered stays: every stored look still reads (obf-1424).
+    let once = "home kitchen garden kids pets cleaning laundry bed \
+                repairs plants family work school computer meetings mail \
+                book science idea code health sport doctor medication \
+                food running cycling relax music photo movie games art \
+                crafts hiking football car travel bus train boat beach \
+                map hotel shopping money gift phone key bank receipt \
+                document star brain flag event party coffee bolt sun";
+    for key in once.split(' ') {
+        assert!(flat.contains(&key), "{key}");
+    }
     let unique: HashSet<&str> = flat.iter().copied().collect();
     assert_eq!(unique.len(), flat.len());
     // The keys offered before obf-1156, which stored looks hold.

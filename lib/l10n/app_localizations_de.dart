@@ -247,7 +247,7 @@ class AppLocalizationsDe extends AppLocalizations {
       'shop': 'Laden',
       'growth': 'Steigende Linie',
       'percent': 'Prozent',
-      'insurance': 'Schild',
+      'insurance': 'Schutzschild',
       'contract': 'Handschlag',
       'diamond': 'Diamant',
       'clothes': 'Kleiderbügel',
@@ -404,7 +404,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get iconThemeAnimals => 'Tiere und Natur';
 
   @override
-  String get iconThemeTravel => 'Unterwegs';
+  String get iconThemeTravel => 'Reisen und Verkehr';
 
   @override
   String get iconThemeWork => 'Arbeit und Schule';
