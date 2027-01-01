@@ -56,12 +56,34 @@ class _ForgotPinScreenState extends State<ForgotPinScreen> {
   var _busy = false;
   var _wrong = false;
 
+  /// Tells the form to forget what was typed: once it was right, and
+  /// when the app comes back after the re-lock time, as someone else may
+  /// hold the phone then.
+  final _forget = ValueNotifier(0);
+  late final _away = LockScope.of(context)?.timesAway;
+
+  @override
+  void initState() {
+    super.initState();
+    _away?.addListener(_left);
+  }
+
+  void _left() => _forget.value++;
+
+  @override
+  void dispose() {
+    _away?.removeListener(_left);
+    _forget.dispose();
+    super.dispose();
+  }
+
   Future<void> _check(String? passphrase, String? code) async {
     setState(() {
       _busy = true;
       _wrong = false;
     });
     var right = false;
+    final asked = _forget.value;
     try {
       right = await widget.store.opensOwnBackups(
         passphrase: passphrase,
@@ -76,7 +98,8 @@ class _ForgotPinScreenState extends State<ForgotPinScreen> {
         });
       }
     }
-    if (!right || !mounted) return;
+    if (!right || !mounted || _forget.value != asked) return;
+    _forget.value++;
     final pin = await askNewPin(context, widget.store);
     if (pin == null || !mounted) return;
     widget.store.setPin(pin);
@@ -105,6 +128,7 @@ class _ForgotPinScreenState extends State<ForgotPinScreen> {
               actionIcon: Icons.pin_outlined,
               working: t.forgotPinChecking,
               onUnlock: _check,
+              emptyOn: _forget,
             ),
             if (_wrong)
               Padding(

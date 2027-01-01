@@ -441,6 +441,9 @@ class BackupUnlockForm extends StatefulWidget {
   final String working;
   final void Function(String? passphrase, String? recoveryCode) onUnlock;
 
+  /// Empties the fields each time it tells; null never does.
+  final Listenable? emptyOn;
+
   const BackupUnlockForm({
     super.key,
     this.header,
@@ -449,6 +452,7 @@ class BackupUnlockForm extends StatefulWidget {
     this.actionIcon = Icons.restore_page_outlined,
     required this.working,
     required this.onUnlock,
+    this.emptyOn,
   });
 
   @override
@@ -463,8 +467,24 @@ class _BackupUnlockFormState extends State<BackupUnlockForm> {
   /// until it changes.
   var _codeInvalid = false;
 
+  /// Whether the camera is open for the Recovery Sheet: the key it reads
+  /// stays, however long that took.
+  var _scanning = false;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.emptyOn?.addListener(_empty);
+  }
+
+  void _empty() {
+    _passphrase.clear();
+    if (!_scanning) _code.clear();
+  }
+
   @override
   void dispose() {
+    widget.emptyOn?.removeListener(_empty);
     _passphrase.dispose();
     _code.dispose();
     super.dispose();
@@ -475,9 +495,15 @@ class _BackupUnlockFormState extends State<BackupUnlockForm> {
     final t = context.t;
     final photos = PhotoScope.of(context);
     final pairing = PairingScope.of(context);
-    final photo = await photos.takePhoto();
-    if (!mounted || photo == null) return;
-    final code = await pairing.readQr(photo);
+    String? code;
+    _scanning = true;
+    try {
+      final photo = await photos.takePhoto();
+      if (!mounted || photo == null) return;
+      code = await pairing.readQr(photo);
+    } finally {
+      _scanning = false;
+    }
     if (!mounted) return;
     if (code == null || decodeRecoveryCode(code) == null) {
       announceFailure(
@@ -492,7 +518,7 @@ class _BackupUnlockFormState extends State<BackupUnlockForm> {
     }
     setState(() {
       _codeInvalid = false;
-      _code.text = code;
+      _code.text = code ?? '';
     });
   }
 

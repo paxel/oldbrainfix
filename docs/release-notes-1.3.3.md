@@ -90,7 +90,7 @@ Die Anleitung in der App ist neu geschrieben, in einfachen Worten, auch für all
 What to test
 • Forgotten PIN: set up Backups and App Lock, lock the app, tap Forgot PIN?. The passphrase, the typed recovery key and a photo of the Recovery Sheet each lead to a new PIN. A wrong one says so. Without Backups the page only explains.
 • Warning: with a PIN and no Backups, Settings, Privacy shows a line under App Lock with Set up Backups.
-• Guard: with a PIN set, printing or sharing the Recovery Sheet asks for the PIN first.
+• Guard: with a PIN set, printing or sharing the Recovery Sheet, syncing with a code and sending a bundle ask for the PIN first.
 • Emoji: open the ⋮ of an Area, pick its look, type one emoji in Your own emoji. It shows wherever the Area shows. Two emoji or a letter are refused.
 • Pictograms: Settings, Look, Pictograms. Look through every page for cut-off text, also with Fat fingers.
 • Sideways: open a Note with a table, and a PDF; the button at the top turns the page and back.

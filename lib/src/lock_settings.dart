@@ -126,8 +126,19 @@ class _LockSettingsSectionState extends State<LockSettingsSection> {
 
   Future<void> _changePin() async {
     final t = context.t;
-    if (!await confirmOwner(context, widget.lock, title: t.pinChange)) return;
-    if (!mounted) return;
+    var changed = false;
+    final owner = await confirmOwner(
+      context,
+      widget.lock,
+      title: t.pinChange,
+      onNewPin: () => changed = true,
+    );
+    if (!owner || !mounted) return;
+    // Forgotten and set anew on the way: not asked a second time.
+    if (changed) {
+      _reread();
+      return;
+    }
     final pin = await askNewPin(context, _store);
     if (pin == null) return;
     _store.setPin(pin);

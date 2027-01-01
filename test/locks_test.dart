@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
@@ -15,12 +16,14 @@ import 'package:oldbrainfix/src/app_lock.dart';
 import 'package:oldbrainfix/src/areas_screen.dart';
 import 'package:oldbrainfix/src/all_routines_screen.dart';
 import 'package:oldbrainfix/src/backup_screen.dart';
+import 'package:oldbrainfix/src/bundle_platform.dart';
 import 'package:oldbrainfix/src/calendar_mirror.dart';
 import 'package:oldbrainfix/src/calendar_platform.dart';
 import 'package:oldbrainfix/src/capture_requests.dart';
 import 'package:oldbrainfix/src/capture_screen.dart';
 import 'package:oldbrainfix/src/file_into_screen.dart';
 import 'package:oldbrainfix/src/forgot_pin_screen.dart';
+import 'package:oldbrainfix/src/host_screen.dart';
 import 'package:oldbrainfix/src/l10n.dart';
 import 'package:oldbrainfix/src/lock_screen.dart';
 import 'package:oldbrainfix/src/merge_into_screen.dart';
@@ -34,9 +37,11 @@ import 'package:oldbrainfix/src/routine_editor_screen.dart';
 import 'package:oldbrainfix/src/running.dart';
 import 'package:oldbrainfix/src/trash_screen.dart';
 import 'package:oldbrainfix/src/settings_screen.dart';
+import 'package:oldbrainfix/src/sync_screen.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import 'fake_alarms.dart';
+import 'bundle_test.dart' show FakeBundles;
 import 'fake_calendar.dart';
 import 'fake_capture_requests.dart';
 import 'fake_lock.dart';
@@ -1121,7 +1126,9 @@ void main() {
       // Given up: still locked, the old PIN stays.
       await tap(tester, find.widgetWithText(TextButton, en.cancel));
       expect(store.checkPin(pin), isTrue);
-      await tap(tester, key('restore'));
+      // Right counts once: the key is asked for again.
+      expect(find.text(code), findsNothing);
+      await typeKey(tester, code);
       await newPin(tester, '97531');
       expect(lockScreen, findsNothing);
       expect(store.checkPin('97531'), isTrue);
@@ -1160,6 +1167,101 @@ void main() {
       await away(tester, const Duration(minutes: 1));
       expect(find.byType(ForgotPinScreen), findsOneWidget);
     });
+
+    testWidgets('a phone put down halfway lets nobody in: what was typed '
+        'and the New PIN dialog are gone', (tester) async {
+      store.appLockOn = true;
+      final code = await backups();
+      await start(tester);
+      await tester.enterText(key('lockPin'), pin);
+      await away(tester, store.relockAfter);
+      await tap(tester, key('unlockPin'));
+      expect(lockScreen, findsOneWidget);
+      await tap(tester, key('forgotPin'));
+      await tester.enterText(key('restore-passphrase'), 'correct horse');
+      await tester.enterText(key('restore-code'), code);
+      // A short look elsewhere keeps them.
+      await away(tester, const Duration(seconds: 1));
+      expect(find.text(code), findsOneWidget);
+      await away(tester, store.relockAfter);
+      expect(find.text(code), findsNothing);
+      expect(find.text('correct horse'), findsNothing);
+      await typeKey(tester, code);
+      expect(key('newPin'), findsOneWidget);
+      await away(tester, store.relockAfter);
+      expect(key('newPin'), findsNothing);
+      expect(find.text(code), findsNothing);
+      expect(find.byType(ForgotPinScreen), findsOneWidget);
+      expect(store.checkPin(pin), isTrue);
+    });
+
+    testWidgets('at Change PIN a new PIN is asked for once', (tester) async {
+      final code = await backups();
+      await start(tester);
+      await openSettingsPage(tester, SettingsPage.privacy);
+      await tap(tester, key('changePin'));
+      await tap(tester, key('forgotPin'));
+      await typeKey(tester, code);
+      await newPin(tester, '97531');
+      expect(key('newPin'), findsNothing);
+      expect(key('pinField'), findsNothing);
+      expect(store.checkPin('97531'), isTrue);
+    });
+
+    for (final way in ['show-code', 'join', 'send-bundle']) {
+      testWidgets('Sync asks for the PIN before $way, as it hands out the '
+          'locked Areas', (tester) async {
+        tester.view.physicalSize = const Size(800, 4000);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        lockedDoctor();
+        final lock = AppLock(store: store, platform: biometrics);
+        addTearDown(lock.dispose);
+        var went = false;
+        final bundles = FakeBundles(Directory.systemTemp);
+        await tester.pumpWidget(
+          MaterialApp(
+            localizationsDelegates: appLocalizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: LockScope(
+              lock: lock,
+              child: BundleScope(
+                bundles: bundles,
+                child: SyncScreen(
+                  store: store,
+                  host:
+                      (
+                        _, {
+                        required name,
+                        required ask,
+                        inviting,
+                        required onSession,
+                      }) async {
+                        went = true;
+                        throw StateError('not reached');
+                      },
+                  join: (_, _, {required name}) async {
+                    went = true;
+                    throw StateError('not reached');
+                  },
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        await tester.enterText(
+          key('code'),
+          encodePairCode('192.168.1.5', 4711, '123456', List.filled(32, 7)),
+        );
+        await tap(tester, key(way));
+        expect(key('pinField'), findsOneWidget);
+        await tap(tester, find.widgetWithText(TextButton, en.cancel));
+        expect(went, isFalse);
+        expect(bundles.shared, isEmpty);
+        expect(find.byType(HostScreen), findsNothing);
+      });
+    }
 
     testWidgets('without Backups it only says what stays locked', (
       tester,

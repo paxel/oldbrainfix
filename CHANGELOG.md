@@ -29,6 +29,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 
 ### Security
 
+- If your phone app has a PIN, it now asks for it before you connect a new phone or computer that gets all your Notes. ([obf-1427](https://github.com/paxel/oldbrainfix/issues/773))
 - On a computer with Linux, another program can no longer cut off the app's notifications or make it use up the memory (RUSTSEC-2026-0740, RUSTSEC-2026-0752). ([obf-1428](https://github.com/paxel/oldbrainfix/issues/774))
 
 ---

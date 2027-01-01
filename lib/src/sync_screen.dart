@@ -219,10 +219,19 @@ class _SyncScreenState extends State<SyncScreen> {
     setState(_countConflicts);
   }
 
+  /// Whether it is the owner, before everything here goes to another
+  /// Device: the Notes of locked Areas, and the recovery key, which sets
+  /// a new PIN (obf-1427). True at once while no PIN is set.
+  Future<bool> _owner(String title) async {
+    final lock = LockScope.of(context);
+    return lock == null || await confirmOwner(context, lock, title: title);
+  }
+
   /// Shows this Device's code until the user comes back; on the first
   /// start, until a sync went through and the user goes on, or the user
   /// turned the Device asking away.
   Future<void> _showCode() async {
+    if (!await _owner(context.t.syncShowCode) || !mounted) return;
     final store = widget.store;
     final navigator = Navigator.of(context);
     final first = widget.firstStart;
@@ -299,6 +308,7 @@ class _SyncScreenState extends State<SyncScreen> {
       setState(() => _codeInvalid = true);
       return;
     }
+    if (!await _owner(t.syncJoin) || !mounted) return;
     final pairing = PairingScope.of(context);
     final join = widget.join ?? SyncWaysScope.of(context)?.join ?? lanSync;
     // Syncing by hand ends a pause Abort began on the page Running
@@ -469,6 +479,7 @@ class _SyncScreenState extends State<SyncScreen> {
       _announce(t.bundleNothingToSend);
       return;
     }
+    if (!await _owner(t.bundleSend) || !mounted) return;
     setState(() => _bundleBusy = true);
     try {
       final path = await bundles.exportPath(
