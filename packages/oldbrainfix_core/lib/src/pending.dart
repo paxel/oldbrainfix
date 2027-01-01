@@ -549,16 +549,13 @@ extension PendingChanges on Store {
     bool Function(PendingDraft draft)? only,
   }) {
     final whole = _set(id);
-    final left = [
-      for (final d in whole.drafts)
-        if (only != null && !only(d)) d,
-    ];
+    final takes = only ?? (_) => true;
+    final picked = whole.drafts.where(takes).toList();
+    final left = whole.drafts.where((d) => !takes(d)).toList();
     if (left.isNotEmpty && whole.received.isNotEmpty) {
       throw StateError('a set with received entries is accepted whole');
     }
-    final set = left.isEmpty
-        ? whole
-        : whole._with(changes: whole.drafts.where((d) => only!(d)).toList());
+    final set = left.isEmpty ? whole : whole._with(changes: picked);
     final upTo = currentSeq();
     final received = set.received;
     final ids = {for (final r in received) r.entry.id};
