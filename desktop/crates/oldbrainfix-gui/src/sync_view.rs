@@ -570,6 +570,7 @@ impl SyncHost {
                                 });
                             }
                         }
+                        compared(ui, t, store, conflict, wall);
                     }
                 });
                 if let Some(asked) = folder_section(ui, t, tones, store, wall) {
@@ -1178,6 +1179,39 @@ fn conflict_note(store: &Store, conflict: &Conflict) -> Option<String> {
     let routines = Routines::new(store);
     let routine = routines.by_id(&conflict.entity).ok().flatten()?;
     routines.note(&routine).ok().flatten().map(|n| n.text)
+}
+
+/// "Side by side" on a Conflict of a text, and its versions beside each
+/// other while it is on (obf-1421), the first with each of the others.
+fn compared(ui: &mut Ui, t: &L10n, store: &Store, conflict: &Conflict, wall: &Wall) {
+    let Some((first, others)) = conflict.versions.split_first() else {
+        return;
+    };
+    if conflict.unit != note_keys::TEXT || others.is_empty() {
+        return;
+    }
+    let id = egui::Id::unique(("side by side", &conflict.entity, &conflict.unit));
+    if !crate::side_by_side::toggle(ui, t, id) {
+        return;
+    }
+    let said = |version: &oldbrainfix_core::ConflictVersion| {
+        let when = crate::dates::stamp(wall(version.entry.recorded_at));
+        (
+            conflict_origin(t, store, &version.entry, &when),
+            conflict_value(t, conflict, &version.values),
+        )
+    };
+    let (origin, text) = said(first);
+    for other in others {
+        let (other_origin, other_text) = said(other);
+        let part = crate::side_by_side::Part {
+            label: None,
+            titles: (&origin, &other_origin),
+            left: Some(&text),
+            right: Some(&other_text),
+        };
+        crate::side_by_side::show(ui, &[part]);
+    }
 }
 
 /// What a version holding `values` says, in words.

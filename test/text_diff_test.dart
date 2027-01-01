@@ -47,4 +47,28 @@ void main() {
     expect(lines.whereType<DiffRemoved>(), hasLength(2000));
     expect(lines.whereType<DiffAdded>(), hasLength(2000));
   });
+
+  test('side by side the same line stands on one height, whole', () {
+    List<(String?, String?, bool)> rows(String? before, String? after) => [
+      for (final pair in pairedDiff(before, after))
+        (
+          pair.left?.map((w) => w.$1).join(),
+          pair.right?.map((w) => w.$1).join(),
+          pair.same,
+        ),
+    ];
+    expect(rows('a\nb\nc\nd', 'a\nB\nx\nc\nd'), [
+      ('a', 'a', true),
+      ('b', 'B', false),
+      (null, 'x', false),
+      ('c', 'c', true),
+      ('d', 'd', true),
+    ]);
+    expect(rows('a\nb', 'b'), [('a', null, false), ('b', 'b', true)]);
+    expect(rows(null, 'a'), [(null, 'a', false)]);
+    expect(pairedDiff('buy oat', 'buy soy').single.left, [
+      ('buy ', false),
+      ('oat', true),
+    ]);
+  });
 }

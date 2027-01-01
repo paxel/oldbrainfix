@@ -575,6 +575,12 @@ pub const MANIFEST: &[Screen] = &[
                 anchor: "ask-review",
                 text: L10n::spot_ask_review,
             },
+            // tip for obf-1421: two versions of a text beside each other, in Ask, the AI review, a Note's History and a Conflict.
+            Tip {
+                id: "ask-side-by-side",
+                anchor: "side-by-side",
+                text: L10n::spot_ask_side_by_side,
+            },
             // tip for obf-1337: on the phone a home screen widget opens Ask with one tap.
             Tip {
                 id: "ask-widget",

@@ -1025,6 +1025,20 @@ There are three kinds, and an action takes the first that fits.
 
 ### Dialogs and pages
 
+- **Two versions side by side** (obf-1421): "Side by side", a split
+  square, stands wherever two versions of one thing can be compared: a
+  change of Ask under Inspect, the desktop's review page, an older text
+  in a Note's History beside the one showing now, and a Conflict of a
+  text. The older stands left, the newer right, each side headed by what
+  it is; both are whole, wrapped in their halves, the same line on one
+  height, what changed on red and green with "−" and "+" and its words
+  marked. Of more than two versions in Conflict the first stands beside
+  each of the others. A password and a one-time code stay covered. On the
+  phone it is a page of its own that lies sideways, and Back gives the
+  phone its way again; on a tablet it lies as the tablet does. On the
+  desktop it switches in place, "One below the other" switches back.
+  Phone: `side_by_side.dart`; desktop: `side_by_side.rs`; the lines are
+  paired by `text_diff` in both.
 - A dialog has one question and at most two actions plus Cancel. More
   than that is a page. A list to choose from (Areas, Topics, People) is
   a menu at the finger or a page, never a sheet.
@@ -1948,7 +1962,8 @@ There are three kinds, and an action takes the first that fits.
   patch, removed lines on red with "−", added ones on green with "+",
   never wrapped, scrolling left and right, each change with its own
   Accept and Reject; more than a few lines are cut until "Show all (N
-  more lines)". A line under the buttons names what goes along. A
+  more lines)". "Side by side" shows them whole beside each other (see
+  "Two versions side by side"). A line under the buttons names what goes along. A
   password and a one-time code are covered, and what lies in a locked
   Area while it is closed is named only by that. Accept and Reject are
   greyed while a question runs, and each is announced. Changes of no

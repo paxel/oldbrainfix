@@ -345,6 +345,15 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
+  String get sideBySide => 'Nebeneinander';
+
+  @override
+  String get sideBySideOff => 'Untereinander';
+
+  @override
+  String get sideBySideNow => 'Jetzt';
+
+  @override
   String get pageTurnSideways => 'Quer drehen';
 
   @override
@@ -10471,6 +10480,10 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get spotDashboardPlaceWidget =>
       'Ein Widget auf dem Startbildschirm öffnet Bereich, Thema oder Notiz mit einem Tipp.';
+
+  @override
+  String get spotAskSideBySide =>
+      '„Nebeneinander“ zeigt den alten und den neuen Text Seite an Seite.';
 
   @override
   String get spotEditorTurn =>

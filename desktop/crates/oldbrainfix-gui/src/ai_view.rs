@@ -1222,6 +1222,9 @@ pub fn review_page(
             for item in items {
                 let content = |ui: &mut Ui| {
                     ui.label(RichText::new(&item.title).strong());
+                    if besides(ui, t, *kind, item) {
+                        return;
+                    }
                     for change in &item.changes {
                         change_rows(ui, t, &item.entity, change);
                     }
@@ -1264,12 +1267,50 @@ pub fn review_page(
     open
 }
 
+/// "Side by side" on an item with an old and a new value (obf-1421), and
+/// its changes beside each other, whole, while it is on. Whether they are.
+fn besides(ui: &mut Ui, t: &L10n, kind: AiChangeKind, item: &ReviewItem) -> bool {
+    let plain = || item.changes.iter().filter(|c| !c.secret);
+    if !plain().any(|c| c.before.is_some() && c.after.is_some()) {
+        return false;
+    }
+    let id = Id::unique(("side by side", kind, &item.entity));
+    if !crate::side_by_side::toggle(ui, t, id) {
+        return false;
+    }
+    let parts: Vec<_> = plain()
+        .map(|c| crate::side_by_side::Part {
+            label: Some(&c.label),
+            titles: (t.note_history_before(), t.note_history_after()),
+            left: c.before.as_deref(),
+            right: c.after.as_deref(),
+        })
+        .collect();
+    crate::side_by_side::show(ui, &parts);
+    // A secret stays covered until clicked (obf-1260).
+    for change in item.changes.iter().filter(|c| c.secret) {
+        change_rows(ui, t, &item.entity, change);
+    }
+    for change in plain() {
+        later_edit(ui, t, change);
+    }
+    true
+}
+
 /// The rows of `item`'s changes, for the Ask page (obf-1418): a text as
 /// its diff, any other value as what it was on red and what it becomes on
 /// green, never wrapped, scrolling left and right; at most `few` of them.
 /// How many more there are.
-pub fn patch(ui: &mut Ui, t: &L10n, item: &ReviewItem, few: Option<usize>) -> usize {
+pub fn patch(
+    ui: &mut Ui,
+    t: &L10n,
+    (kind, item): (AiChangeKind, &ReviewItem),
+    few: Option<usize>,
+) -> usize {
     use crate::text_diff::{CONTEXT, DiffLine, unified};
+    if besides(ui, t, kind, item) {
+        return 0;
+    }
     let whole = |sign: fn(Vec<(String, bool)>) -> DiffLine, value: &str| -> Vec<DiffLine> {
         value
             .split('\n')

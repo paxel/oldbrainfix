@@ -9,7 +9,13 @@ import 'l10n.dart';
 import 'place_names.dart';
 import 'ring_sounds.dart';
 import 'schedule_text.dart';
+import 'side_by_side.dart';
+import 'spotlight.dart';
 import 'text_diff.dart';
+
+/// One thing a change of Ask sets: its label, null for a text, and what it
+/// was and becomes in words, null for nothing.
+typedef _Part = ({String? label, String? before, String? after});
 
 /// Changes of Ask in its chat (obf-1418, ADR 0095): how many there are,
 /// with Accept, Reject and Inspect for all of them. Inspect opens them
@@ -203,7 +209,7 @@ class _AskChangesViewState extends State<AskChangesView> {
 
   /// The schedule of the Routine [item] is of, before and after, in
   /// words; its fields only mean something together.
-  List<DiffLine> _schedule(AppLocalizations t, AiReviewItem item) {
+  _Part _schedule(AppLocalizations t, AiReviewItem item) {
     final locale = Localizations.localeOf(context).toString();
     final before = {
       for (final field in RoutineKeys.scheduleFields)
@@ -214,69 +220,63 @@ class _AskChangesViewState extends State<AskChangesView> {
       for (final c in item.changes)
         if (before.containsKey(c.field)) c.field: c.after,
     };
-    List<DiffWord>? row(Map<String, String?> values) =>
+    String? said(Map<String, String?> values) =>
         switch (Routines.scheduleOf(values)) {
-          final schedule? => [
-            (
-              '${t.sessionSchedule}: ${scheduleText(t, locale, schedule)}',
-              false,
-            ),
-          ],
+          final schedule? => scheduleText(t, locale, schedule),
           null => null,
         };
-    return [
-      if (row(before) case final words?) DiffRemoved(words),
-      if (row(after) case final words?) DiffAdded(words),
-    ];
+    return (label: t.sessionSchedule, before: said(before), after: said(after));
   }
 
-  /// The lines of [item]'s patch: a text line by line, any other value as
-  /// what it was and what it becomes.
-  List<DiffLine> _lines(
-    AppLocalizations t,
-    PendingSet? set,
-    AiReviewItem item,
-  ) {
-    final out = <DiffLine>[];
+  /// What [item] changes: a text whole and without a label, any other value
+  /// as what it was and what it becomes.
+  List<_Part> _parts(AppLocalizations t, PendingSet? set, AiReviewItem item) {
+    final out = <_Part>[];
     var scheduled = false;
     for (final c in item.changes) {
       if (_unshown.contains(c.field)) continue;
       if (RoutineKeys.scheduleFields.contains(c.field)) {
-        if (scheduled) continue;
+        if (!scheduled) out.add(_schedule(t, item));
         scheduled = true;
-        out.addAll(_schedule(t, item));
-        continue;
-      }
-      final before = c.before;
-      final after = c.after;
-      if (c.field == NoteKeys.text) {
-        String text(String? v) => v == null ? '' : StoredText.read(v).text;
-        if (before == null) {
-          out.addAll([
-            for (final line in text(after).split('\n'))
-              DiffAdded([(line, false)]),
-          ]);
-        } else if (after == null) {
-          out.addAll([
-            for (final line in text(before).split('\n'))
-              DiffRemoved([(line, false)]),
-          ]);
-        } else {
-          out.addAll(unifiedDiff(text(before), text(after)));
-        }
         continue;
       }
       if (c.field == StarKeys.starred) {
-        final star = [(t.favourite, false)];
-        out.add(after == null ? DiffRemoved(star) : DiffAdded(star));
+        out.add((
+          label: null,
+          before: c.after == null ? t.favourite : null,
+          after: c.after == null ? null : t.favourite,
+        ));
         continue;
       }
-      final label = _fieldLabel(t, c.field);
-      List<DiffWord> row(String value) => [
-        ('$label: ${_value(t, set, c.field, value)}', false),
+      String? said(String? v) => v == null ? null : _value(t, set, c.field, v);
+      out.add((
+        label: c.field == NoteKeys.text ? null : _fieldLabel(t, c.field),
+        before: said(c.before),
+        after: said(c.after),
+      ));
+    }
+    return out;
+  }
+
+  /// The lines of [parts] as one patch: a text line by line, any other
+  /// value behind its label.
+  static List<DiffLine> _lines(List<_Part> parts) {
+    final out = <DiffLine>[];
+    for (final (:label, :before, :after) in parts) {
+      if (label == null && before != null && after != null) {
+        out.addAll(unifiedDiff(before, after));
+        continue;
+      }
+      List<List<DiffWord>> rows(String? value) => [
+        if (value != null)
+          if (label != null)
+            [('$label: $value', false)]
+          else
+            for (final line in value.split('\n')) [(line, false)],
       ];
-      if (before != null) out.add(DiffRemoved(row(before)));
-      if (after != null) out.add(DiffAdded(row(after)));
+      out
+        ..addAll(rows(before).map(DiffRemoved.new))
+        ..addAll(rows(after).map(DiffAdded.new));
     }
     return out;
   }
@@ -291,9 +291,7 @@ class _AskChangesViewState extends State<AskChangesView> {
       color: scheme.onSurface,
     );
     final weak = style.copyWith(color: scheme.onSurfaceVariant);
-    final dark = scheme.brightness == Brightness.dark;
-    final red = dark ? const Color(0xFFFF6B6B) : const Color(0xFFC62828);
-    final green = dark ? const Color(0xFF5CD67B) : const Color(0xFF2E7D32);
+    final (removed: red, added: green) = diffTints(scheme);
     Widget changed(String sign, List<DiffWord> words, Color tint) => ColoredBox(
       color: tint.withValues(alpha: 0.14),
       child: Text.rich(
@@ -362,7 +360,8 @@ class _AskChangesViewState extends State<AskChangesView> {
       );
     }
     final id = (item.entity, item.kind);
-    final lines = _lines(t, set, item);
+    final parts = _parts(t, set, item);
+    final lines = _lines(parts);
     final more = lines.length - _few;
     final cut = more > 1 && !_whole.contains(id);
     return Padding(
@@ -377,15 +376,35 @@ class _AskChangesViewState extends State<AskChangesView> {
           ),
           const SizedBox(height: 4),
           _patch(t, cut ? lines.sublist(0, _few) : lines),
-          if (cut)
-            Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton(
-                key: ValueKey('ask-show-all-${item.entity}'),
-                onPressed: () => setState(() => _whole.add(id)),
-                child: Text(t.phoneAskShowAll(more)),
-              ),
-            ),
+          Wrap(
+            spacing: 8,
+            children: [
+              if (cut)
+                TextButton(
+                  key: ValueKey('ask-show-all-${item.entity}'),
+                  onPressed: () => setState(() => _whole.add(id)),
+                  child: Text(t.phoneAskShowAll(more)),
+                ),
+              // Only where there are two versions (obf-1421).
+              if (parts.any((p) => p.before != null && p.after != null))
+                Spotlight(
+                  id: 'ask-side-by-side',
+                  child: SideBySideButton(
+                    key: ValueKey('side-by-side-${item.entity}'),
+                    parts: () => [
+                      for (final (:label, :before, :after) in parts)
+                        SidePart(
+                          label: label,
+                          leftTitle: t.noteHistoryBefore,
+                          rightTitle: t.noteHistoryAfter,
+                          left: before,
+                          right: after,
+                        ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
           if (item.changes.any((c) => c.mineWins))
             Text(t.phoneAskEditStays, style: weak),
         ],

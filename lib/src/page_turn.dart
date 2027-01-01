@@ -50,6 +50,13 @@ class PageTurn {
     }),
   );
 
+  /// Lays a page that opens on its side, whatever way the phone is held
+  /// (obf-1421); a tablet shows it as it is.
+  void laySideways(BuildContext context) {
+    if (MediaQuery.sizeOf(context).shortestSide >= 600) return;
+    _lay(context, sideways: true);
+  }
+
   void _lay(BuildContext context, {required bool sideways}) {
     _under ??= ModalRoute.of(context)?.secondaryAnimation
       ?..addStatusListener(_moved);

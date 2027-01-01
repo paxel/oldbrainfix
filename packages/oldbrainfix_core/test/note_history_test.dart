@@ -150,6 +150,10 @@ void main() {
     expect(history.mayUse(note.id, changes.first), isFalse);
     expect(history.mayUse(note.id, captured), isTrue);
     expect(history.mayUse(note.id, amended), isTrue);
+    // An older text beside the one showing now (obf-1421).
+    expect(history.nowOf(captured), 'Dentist on Wednesday');
+    expect(history.nowOf(amended), 'Bring nothing');
+    expect(history.nowOf(now), isNull);
     final before = ann.currentSeq();
 
     history.use(note.id, captured);

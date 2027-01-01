@@ -343,6 +343,15 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get sideBySide => 'Side by side';
+
+  @override
+  String get sideBySideOff => 'One below the other';
+
+  @override
+  String get sideBySideNow => 'Now';
+
+  @override
   String get pageTurnSideways => 'Turn sideways';
 
   @override
@@ -10359,6 +10368,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get spotDashboardPlaceWidget =>
       'A home screen widget opens an Area, Topic or Note with one tap.';
+
+  @override
+  String get spotAskSideBySide =>
+      'Side by side shows the old and the new text next to each other.';
 
   @override
   String get spotEditorTurn =>

@@ -36,6 +36,58 @@ class DiffFold extends DiffLine {
   const DiffFold(this.lines);
 }
 
+/// One line of two texts side by side: what stands left and right of it,
+/// by its words; null where that side has no such line.
+class DiffPair {
+  final List<DiffWord>? left;
+  final List<DiffWord>? right;
+
+  /// Whether both sides say the same.
+  final bool same;
+  const DiffPair(this.left, this.right, {this.same = false});
+}
+
+/// [before] and [after] line by line beside each other (obf-1421), whole:
+/// an unchanged line on both sides, a run of removed and added lines
+/// paired in order by their words. Null is a side with nothing at all.
+List<DiffPair> pairedDiff(String? before, String? after) {
+  final old = before?.split('\n') ?? const [];
+  final now = after?.split('\n') ?? const [];
+  final out = <DiffPair>[];
+  final removed = <String>[];
+  final added = <String>[];
+  void flush() {
+    for (var i = 0; i < removed.length || i < added.length; i++) {
+      if (i < removed.length && i < added.length) {
+        final (a, b) = _words(removed[i], added[i]);
+        out.add(DiffPair(a, b));
+      } else if (i < removed.length) {
+        out.add(DiffPair([(removed[i], false)], null));
+      } else {
+        out.add(DiffPair(null, [(added[i], false)]));
+      }
+    }
+    removed.clear();
+    added.clear();
+  }
+
+  var i = 0;
+  var j = 0;
+  for (final step in _walk(old, now)) {
+    switch (step) {
+      case _Step.left:
+        removed.add(old[i++]);
+      case _Step.right:
+        added.add(now[j++]);
+      case _Step.both:
+        flush();
+        out.add(DiffPair([(old[i++], false)], [(now[j++], false)], same: true));
+    }
+  }
+  flush();
+  return out;
+}
+
 /// How many unchanged lines stand around each change.
 const diffContext = 3;
 

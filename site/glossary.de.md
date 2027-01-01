@@ -446,7 +446,7 @@ Einen Menschen aussperren: Alles, was er geschrieben hat, wird von deinen Gerät
 _Avoid_: Sperren, Stummschalten, Ignorieren
 
 **Konflikt** [Conflict]:
-Zwei verschiedene Fassungen derselben Notiz: Du hast sie auf zwei Geräten geändert, bevor eines die Änderung des anderen bekommen hatte; du wählst, welche bleibt. Zwei Fassungen desselben von Hand bearbeiteten Feldes, auf verschiedenen Geräten geschrieben, ohne dass eines das andere gesehen hatte. Bis dahin zeigt sich die neueste; du wählst, welche bleibt.
+Zwei verschiedene Fassungen derselben Notiz: Du hast sie auf zwei Geräten geändert, bevor ein Gerät die Änderung des anderen bekommen hatte; du wählst, welche bleibt. Zwei Fassungen desselben von Hand bearbeiteten Feldes, auf verschiedenen Geräten geschrieben, ohne dass eines das andere gesehen hatte. Bis dahin zeigt sich die neueste; du wählst, welche bleibt.
 _Avoid_: Zusammenstoß, Merge-Konflikt
 
 **Ausstehende Änderungen** [Pending Changes]:

@@ -643,6 +643,38 @@ fn a_change_the_model_makes_waits_for_its_review() -> TestResult {
     Ok(())
 }
 
+/// Inspect puts both versions of a text beside each other, whole, and
+/// back (obf-1421).
+#[test]
+fn a_changed_text_stands_side_by_side() -> TestResult {
+    let (store, passport) = store()?;
+    let fake = Fake::new(vec![
+        tool_use("find_notes", json!({"words": ["passport"]})),
+        tool_use("read_note", json!({"id": passport})),
+        tool_use(
+            "edit_note",
+            json!({"id": passport, "text": "Passport in the red box"}),
+        ),
+        end_turn("Changed."),
+    ]);
+    let t = L10n::new("en");
+    let mut harness = harness(store, &fake);
+    ask(&mut harness, "My passport is in the red box now");
+    press(&mut harness, t.phone_ask_inspect());
+    press(&mut harness, t.side_by_side());
+    let left = harness.get_by_label(&format!("− {PASSPORT}")).rect();
+    let right = harness.get_by_label("+ Passport in the red box").rect();
+    assert!((left.top() - right.top()).abs() < 1.0);
+    assert!(left.right() <= right.left());
+    assert!(shows(&harness, t.note_history_before()));
+    press(&mut harness, t.side_by_side_off());
+    assert!(!shows(&harness, t.side_by_side_now()));
+    let left = harness.get_by_label(&format!("− {PASSPORT}")).rect();
+    let right = harness.get_by_label("+ Passport in the red box").rect();
+    assert!(left.top() < right.top(), "one below the other");
+    Ok(())
+}
+
 /// Of two changes under one answer one is accepted and one rejected; a
 /// change of a chat dropped by Start over stands at the end, said over
 /// the question field (obf-1418).

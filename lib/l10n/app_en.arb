@@ -191,6 +191,12 @@
       }
     }
   },
+  "sideBySide": "Side by side",
+  "@sideBySide": {"description": "Name of the button that shows two versions of a text beside each other, the older left, the newer right, and of the page it opens on the phone (obf-1421): in Inspect in the Ask chat, the AI review, a Note's History and a Conflict."},
+  "sideBySideOff": "One below the other",
+  "@sideBySideOff": {"description": "Name of the same button on the desktop while the two versions stand beside each other; shows the changes below each other again."},
+  "sideBySideNow": "Now",
+  "@sideBySideNow": {"description": "Heading over the right side of two versions beside each other in a Note's History: the text as it is now; the left side is headed by the date of the older one."},
   "pageTurnSideways": "Turn sideways",
   "@pageTurnSideways": {"description": "Name of the button in the top bar of a PDF or of a Note with a table or code that lays the page on its side, whatever way the phone is held (obf-1420)."},
   "pageTurnUpright": "Turn upright",
@@ -5499,6 +5505,8 @@
   "spotDashboardFavourites": "Add to Favourites, in the ⋮ of an Area, Topic or card, lists it here.",
   "@spotDashboardFavourites": {"description": "A Spotlight (obf-1043) on the Dashboard's Favourites (obf-1278), under the Quick section: one sentence of where a star is set; 'Add to Favourites' as the ⋮ menus name it. At most 15 words."},
   "spotDashboardPlaceWidget": "A home screen widget opens an Area, Topic or Note with one tap.",
+  "spotAskSideBySide": "Side by side shows the old and the new text next to each other.",
+  "@spotAskSideBySide": {"description": "A Spotlight (obf-1043) on the button of a change of Ask that shows its two versions beside each other (obf-1421), phone and desktop; 'Side by side' is the button's name. At most 15 words."},
   "spotEditorTurn": "Turn a wide table, code or PDF sideways here, however you hold the phone.",
   "@spotEditorTurn": {"description": "A Spotlight (obf-1043) on the button of the Note page's top bar that turns the page sideways (obf-1420); a PDF has the same button. At most 15 words."},
   "spotAskWidget": "Put the Ask widget on your home screen to ask with one tap.",

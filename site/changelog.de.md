@@ -7,6 +7,7 @@ Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `
 ### Hinzugefügt
 
 - Am Handy dreht ein Knopf oben ein PDF oder eine Notiz mit Tabelle oder Code ins Querformat, egal wie du das Handy hältst. ([obf-1420](https://github.com/paxel/oldbrainfix/issues/766))
+- Am Handy und Computer zeigt ein Knopf „Nebeneinander“ den alten neben dem neuen Text, etwa im Verlauf einer Notiz oder wenn die KI sie ändert. ([obf-1421](https://github.com/paxel/oldbrainfix/issues/767))
 
 ### Geändert
 

@@ -402,6 +402,17 @@ fn the_sync_view_lists_the_conflicts_and_keeps_the_version_clicked() -> TestResu
     assert!(shows(&harness, "Note text"));
     assert!(shows(&harness, "On this Device, "));
     assert!(shows(&harness, "On a Device without a name, "));
+    // Both beside each other and back (obf-1421).
+    harness.get_by_label("Side by side").click_accesskit();
+    harness.step();
+    harness.step();
+    assert!(shows(&harness, "− ") && shows(&harness, "+ "));
+    harness
+        .get_by_label("One below the other")
+        .click_accesskit();
+    harness.step();
+    harness.step();
+    assert!(!shows(&harness, "− "));
     harness
         .query_all_by_label_contains("From the phone")
         .next()

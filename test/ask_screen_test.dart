@@ -19,6 +19,7 @@ import 'package:oldbrainfix/src/place_names.dart';
 import 'package:oldbrainfix/src/bundle_platform.dart';
 import 'package:oldbrainfix/src/setting_badges.dart';
 import 'package:oldbrainfix/src/settings_screen.dart';
+import 'package:oldbrainfix/src/side_by_side.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import 'bundle_test.dart' show FakeBundles;
@@ -1902,6 +1903,18 @@ void main() {
       expect(find.text('− Milk'), findsOneWidget);
       expect(find.text('+ Oat milk'), findsOneWidget);
       expect(key('ask-accept-0-0'), findsNothing, reason: 'the only change');
+
+      // Both versions beside each other (obf-1421).
+      await press(tester, 'side-by-side-${milk.id}');
+      expect(find.byType(SideBySideScreen), findsOneWidget);
+      expect(find.text('Before'), findsOneWidget);
+      expect(find.text('After'), findsOneWidget);
+      expect(
+        tester.getTopLeft(find.text('− Milk')).dy,
+        tester.getTopLeft(find.text('+ Oat milk')).dy,
+      );
+      await tester.pageBack();
+      await tester.pumpAndSettle();
 
       await press(tester, 'ask-accept-0');
       expect(announcements.visible, 'The changes by Ask were kept.');

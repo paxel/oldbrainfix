@@ -1301,7 +1301,11 @@ fn all_guide_frames() -> TestResult {
             file_menu(&mut harness)?;
             problems.extend(match_frame(&mut harness, &box_frame(DESKTOP, "menu-bar"))?);
             file_menu(&mut harness)?;
-            // ⋮ ▸ History of that Note.
+            // ⋮ ▸ History of that Note, its text edited once, down at the
+            // older text with its two buttons (obf-1421).
+            let (first, _) = texts.filed[0].split_once(". ").ok_or("two sentences")?;
+            Notes::new(harness.state().store()).edit(&tap, first)?;
+            harness.run();
             harness.get_by_label(texts.note_more).click();
             harness.run();
             harness
@@ -1310,6 +1314,10 @@ fn all_guide_frames() -> TestResult {
                 .ok_or("⋮ ▸ History")?
                 .click();
             harness.run();
+            harness
+                .get_by_label(L10n::new(language).side_by_side())
+                .scroll_to_me();
+            harness.run_steps(8);
             problems.extend(match_frame(
                 &mut harness,
                 &box_frame("capture-and-sort", "history"),

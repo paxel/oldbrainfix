@@ -405,7 +405,7 @@ fn change_rows(
                     .color(weak),
             );
             ui.label(RichText::new(&item.title).strong().color(text));
-            let more = ai_view::patch(ui, t, item, cut.then_some(FEW));
+            let more = ai_view::patch(ui, t, (*kind, item), cut.then_some(FEW));
             let more = i64::try_from(more).unwrap_or(i64::MAX);
             if more > 0 && crate::alt_keys::button(ui, t.phone_ask_show_all(more), text).clicked() {
                 ui.data_mut(|d| d.insert_temp(whole, true));

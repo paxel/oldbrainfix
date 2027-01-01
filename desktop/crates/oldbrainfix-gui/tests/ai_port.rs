@@ -449,6 +449,12 @@ fn a_login_the_task_makes_shows_its_password_covered_until_clicked_and_a_star() 
         .get_all_by_label(t.desk_covered_text())
         .last()
         .ok_or("the covered password")?
+        .scroll_to_me();
+    harness.run_steps(8);
+    harness
+        .get_all_by_label(t.desk_covered_text())
+        .last()
+        .ok_or("the covered password")?
         .click();
     harness.run_steps(4);
     assert!(!harness.state().note_open(), "no Note opens");
@@ -456,6 +462,12 @@ fn a_login_the_task_makes_shows_its_password_covered_until_clicked_and_a_star() 
     assert!(shows(&harness, t.desk_covered_shown()));
     // A click on a card elsewhere opens its Note, as before: the first
     // card of the Login, which files it, titled as the log has it.
+    harness
+        .get_all_by_role_and_label(egui::accesskit::Role::Button, "Bank\nuser: ann")
+        .next()
+        .ok_or("the card of Bank")?
+        .scroll_to_me();
+    harness.run_steps(8);
     harness
         .get_all_by_role_and_label(egui::accesskit::Role::Button, "Bank\nuser: ann")
         .next()

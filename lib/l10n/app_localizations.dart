@@ -689,6 +689,24 @@ abstract class AppLocalizations {
   /// **'+{count} more'**
   String findingsMore(int count);
 
+  /// Name of the button that shows two versions of a text beside each other, the older left, the newer right, and of the page it opens on the phone (obf-1421): in Inspect in the Ask chat, the AI review, a Note's History and a Conflict.
+  ///
+  /// In en, this message translates to:
+  /// **'Side by side'**
+  String get sideBySide;
+
+  /// Name of the same button on the desktop while the two versions stand beside each other; shows the changes below each other again.
+  ///
+  /// In en, this message translates to:
+  /// **'One below the other'**
+  String get sideBySideOff;
+
+  /// Heading over the right side of two versions beside each other in a Note's History: the text as it is now; the left side is headed by the date of the older one.
+  ///
+  /// In en, this message translates to:
+  /// **'Now'**
+  String get sideBySideNow;
+
   /// Name of the button in the top bar of a PDF or of a Note with a table or code that lays the page on its side, whatever way the phone is held (obf-1420).
   ///
   /// In en, this message translates to:
@@ -16222,6 +16240,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'A home screen widget opens an Area, Topic or Note with one tap.'**
   String get spotDashboardPlaceWidget;
+
+  /// A Spotlight (obf-1043) on the button of a change of Ask that shows its two versions beside each other (obf-1421), phone and desktop; 'Side by side' is the button's name. At most 15 words.
+  ///
+  /// In en, this message translates to:
+  /// **'Side by side shows the old and the new text next to each other.'**
+  String get spotAskSideBySide;
 
   /// A Spotlight (obf-1043) on the button of the Note page's top bar that turns the page sideways (obf-1420); a PDF has the same button. At most 15 words.
   ///

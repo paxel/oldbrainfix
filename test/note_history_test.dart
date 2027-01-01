@@ -9,6 +9,7 @@ import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import 'editor_actions.dart';
 import 'open_settings.dart';
+import 'turned.dart';
 
 /// A Note's History on the phone (#193): opened from the Note editor's
 /// bar, every change newest first with who, when and what, and "Use
@@ -86,14 +87,20 @@ void main() {
     );
     expect(row(tester, 1), startsWith('Amend changed | Ann, '));
     expect(row(tester, 2), startsWith('Amended | Ann, '));
-    expect(row(tester, 2), endsWith('Bring the X-ray | Use this version'));
+    expect(
+      row(tester, 2),
+      endsWith('Bring the X-ray | Use this version | Side by side'),
+    );
     expect(row(tester, 3), startsWith('Text changed'));
     expect(
       row(tester, 3),
       endsWith('Before | Dentist on Tuesday | After | Dentist on Wednesday'),
     );
     expect(row(tester, 4), startsWith('Captured'));
-    expect(row(tester, 4), endsWith('Dentist on Tuesday | Use this version'));
+    expect(
+      row(tester, 4),
+      endsWith('Dentist on Tuesday | Use this version | Side by side'),
+    );
     // The text showing now is no version to go back to.
     expect(find.byKey(const ValueKey('use-version-1')), findsNothing);
     expect(find.byKey(const ValueKey('use-version-3')), findsNothing);
@@ -198,5 +205,30 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(row(tester, 5), endsWith('Before | Unsorted | After | Doctor'));
+  });
+
+  testWidgets('an older text stands beside the one showing now, on a page '
+      'lying sideways (obf-1421)', (tester) async {
+    tester.view.physicalSize = const Size(400, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final turned = watchTurns(tester);
+    final note = notes.capture('Dentist\nTuesday');
+    notes.edit(note.id, 'Dentist\nWednesday\nX-ray');
+    await openEditor(tester, 'Dentist\nWednesday\nX-ray');
+    await tapBarAction(tester, find.byKey(const ValueKey('note-history')));
+    expect(find.text('Side by side'), findsOneWidget);
+    await tap(tester, find.byKey(const ValueKey('side-by-side-1')));
+    expect(turned.last, sideways);
+    Offset at(String text) => tester.getTopLeft(find.text(text).last);
+    expect(find.textContaining('Ann, '), findsOneWidget);
+    expect(find.text('  Dentist'), findsNWidgets(2));
+    expect(at('− Tuesday').dy, at('+ Wednesday').dy);
+    expect(at('− Tuesday').dx, lessThan(at('+ Wednesday').dx));
+    expect(at('Now').dx, at('+ X-ray').dx);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(turned.last, <String>[]);
+    expect(find.byType(NoteHistoryScreen), findsOneWidget);
   });
 }

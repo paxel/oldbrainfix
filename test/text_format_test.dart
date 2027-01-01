@@ -172,6 +172,15 @@ void main() {
     await tester.tap(find.text('Oat milk'));
     await tester.pumpAndSettle();
     expect(store.conflicts(), hasLength(1));
+    // Its versions beside each other (obf-1421), to be read all the same.
+    await tester.tap(find.text('Side by side'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Oat milk'), findsOneWidget);
+    expect(find.textContaining('# Shopping'), findsOneWidget);
+    expect(find.textContaining('On this Device, '), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.byType(ConflictsScreen), findsOneWidget);
     expect(store.current(note.id, NoteKeys.text), _future);
   });
 }

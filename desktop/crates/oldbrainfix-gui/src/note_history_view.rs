@@ -28,6 +28,9 @@ pub struct ChangeRow {
     /// (obf-1195): shown covered until clicked, both, none of them
     /// "None".
     pub secret: bool,
+    /// The text that shows now where this change set an older one, to
+    /// compare the two (obf-1421).
+    pub now: Option<String>,
     /// Whether "Use this version" brings its text back.
     pub may_use: bool,
     pub change: NoteChange,
@@ -69,6 +72,7 @@ pub fn rows(store: &Store, t: &L10n, note_id: &str) -> oldbrainfix_core::Result<
             before,
             after,
             secret: change.kind.secret(),
+            now: shown(history.now_of(&change)?),
             may_use: history.may_use(note_id, &change)?,
             change,
         });

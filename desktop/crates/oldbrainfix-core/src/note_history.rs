@@ -389,6 +389,15 @@ impl<'a> NoteHistory<'a> {
         Ok(may && self.text_of(id)? != after)
     }
 
+    /// The text that shows now where `change` set an older one, to compare
+    /// the two (obf-1421); none where it set none or the one showing now.
+    pub fn now_of(&self, change: &NoteChange) -> Result<Option<String>> {
+        let Some(after) = change.after.as_deref().filter(|_| change.kind.sets_text()) else {
+            return Ok(None);
+        };
+        Ok(Some(self.text_of(&change.entity)?).filter(|now| now != after))
+    }
+
     /// Brings back the text of `change` as a new version of the Note
     /// `note_id` or its Section (#193): an edit like any other, nothing
     /// is deleted. Refused unless [`NoteHistory::may_use`].

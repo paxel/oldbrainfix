@@ -114,6 +114,8 @@ const _new131 = {
 const _new133 = {
   // Turning a wide Note sideways (obf-1420).
   'editor': ['editor-turn'],
+  // Two versions beside each other (obf-1421).
+  'ask': ['ask-side-by-side'],
 };
 
 /// The tips [before070] names whose element left its screen since, so

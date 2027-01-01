@@ -127,6 +127,7 @@ pub mod setting_badges;
 pub mod settings_search;
 pub mod share_note;
 pub mod shopping_view;
+pub mod side_by_side;
 pub mod speech;
 pub mod spotlight;
 pub mod starter_set_view;

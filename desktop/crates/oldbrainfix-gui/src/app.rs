@@ -235,6 +235,7 @@ use crate::setting_badges::{BadgeValue, badge, badge_dialog, badge_row, menu_ent
 use crate::settings_search::{self, SettingsGroup};
 use crate::share_note;
 use crate::shopping_view::{self, ShopStep, ShoppingAction, ShoppingShown};
+use crate::side_by_side;
 use crate::speech::{self, SpeechModel, Status as SpeechStatus};
 use crate::spotlight::{self, Spotlights};
 use crate::starter_set_view;
@@ -30631,6 +30632,8 @@ fn note_change(
     actions: &mut Vec<Action>,
 ) {
     ui.vertical(|ui| {
+        let id = Id::unique(("side by side", i, row.change.at));
+        let beside = row.now.is_some() && ui.data(|d| d.get_temp(id)).unwrap_or(false);
         // What it says selects to be copied (#255).
         read_text::shown(ui, |ui| {
             let says = |ui: &mut Ui, said: RichText| {
@@ -30638,7 +30641,7 @@ fn note_change(
             };
             says(ui, RichText::new(&row.title).strong());
             says(ui, RichText::new(&row.said).small().color(weak));
-            if row.secret {
+            if row.secret || beside {
                 return;
             }
             if let Some(before) = &row.before {
@@ -30670,9 +30673,24 @@ fn note_change(
                 login_view::history_secret(ui, t, (i, at, side), value.as_deref());
             }
         }
-        if row.may_use && crate::alt_keys::button(ui, t.use_this_version(), text).clicked() {
-            actions.push(Action::UseVersion(i));
+        // The older text beside the one showing now (obf-1421).
+        if beside && let Some(now) = &row.now {
+            let part = side_by_side::Part {
+                label: None,
+                titles: (&row.said, t.side_by_side_now()),
+                left: row.after.as_deref(),
+                right: Some(now),
+            };
+            side_by_side::show(ui, &[part]);
         }
+        ui.horizontal_wrapped(|ui| {
+            if row.may_use && crate::alt_keys::button(ui, t.use_this_version(), text).clicked() {
+                actions.push(Action::UseVersion(i));
+            }
+            if row.now.is_some() {
+                side_by_side::toggle(ui, t, id);
+            }
+        });
     });
     ui.separator();
 }

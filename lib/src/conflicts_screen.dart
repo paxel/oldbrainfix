@@ -9,6 +9,7 @@ import 'l10n.dart';
 import 'look.dart';
 import 'page_bar.dart';
 import 'schedule_text.dart';
+import 'side_by_side.dart';
 import 'system_bars.dart';
 
 /// The Conflicts (Catlog's conflicts screen adapted): what two Devices
@@ -118,6 +119,12 @@ class _ConflictCard extends StatelessWidget {
         : null;
     final shopping =
         lineNote != null && ShoppingLists(store).isShoppingList(lineNote);
+    String origin(ConflictVersion version) => conflictOrigin(
+      t,
+      store,
+      version.entry,
+      when.format(version.entry.recorded.toLocal()),
+    );
     // An embossed card with its versions as radio rows, none picked
     // until one is kept (obf-1119).
     return Padding(
@@ -158,17 +165,34 @@ class _ConflictCard extends StatelessWidget {
                           conflictValue(t, locale, conflict, version),
                         ),
                       ),
-                      subtitle: Text(
-                        conflictOrigin(
-                          t,
-                          store,
-                          version.entry,
-                          when.format(version.entry.recorded.toLocal()),
-                        ),
-                      ),
+                      subtitle: Text(origin(version)),
                     ),
                 ],
               ),
+              // The texts beside each other (obf-1421), the first with each
+              // of the others.
+              if (conflict.unit == NoteKeys.text &&
+                  conflict.versions.length > 1)
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: SideBySideButton(
+                    key: ValueKey('side-by-side-${conflict.entity}'),
+                    parts: () => [
+                      for (final other in conflict.versions.skip(1))
+                        SidePart(
+                          leftTitle: origin(conflict.versions.first),
+                          rightTitle: origin(other),
+                          left: conflictValue(
+                            t,
+                            locale,
+                            conflict,
+                            conflict.versions.first,
+                          ),
+                          right: conflictValue(t, locale, conflict, other),
+                        ),
+                    ],
+                  ),
+                ),
             ],
           ),
         ),

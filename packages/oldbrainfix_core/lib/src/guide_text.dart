@@ -845,21 +845,24 @@ const guideJson = r'''
       "- photos and recordings added and removed.",
       "Each change says who made it and when; in a Shared Area, by the person's Profile name. An Area or Topic in a locked Area that is not open shows as \"A locked Area\".",
       "Use this version under an older text of the Note, or of an Amend you may edit, brings that text back as a new change. Nothing is deleted, and the History keeps every version, so you can go back again.",
+      "Side by side under an older text shows it on the left and the text as it is now on the right, both whole. Lines that are the same stand at the same height; what changed is red on the left and green on the right. On the phone this is a page of its own that lies sideways, and Back closes it. On the desktop it opens right there, and One below the other closes it. The same button stands under a Conflict of a text, under Inspect in Ask, and on the desktop where you review an AI Task.",
       "On the desktop, History in the ⋮ at the top of the Note dialog opens the same list, as a dialog for the Note open in it.",
       "### Example",
       "Yesterday the Note \"Boiler\" read Service due in May. Today you changed it to Service done, then decided that was wrong. Long-press the card and tap History. The newest change shows the text before and after. Under the older text, tap Use this version. The Note reads Service due in May again, and the History now lists this as a new change, with both earlier versions still there."
      ],
      "lines": [
       "## See what changed in a Note (oldbrainfix://guide/capture-and-sort#see-what-changed-in-a-note)",
-      "See every change to a Note, and bring back an older text. The text you replace is not lost; the History keeps every version.",
+      "See every change to a Note, and bring back an older text. The text you replace is not lost; the History keeps every version. Side by side shows an older text next to the one you have now, with the changed words marked. You find Side by side in a Conflict too. It is also there for changes an AI made in Ask, the app's chat with an AI.",
       "Phone:",
       "1. Press and hold the Note's card in a list.",
       "2. Tap History, the clock with an arrow.",
-      "3. Tap Use this version under an older text.",
+      "3. Tap Side by side under an older text to compare it.",
+      "4. Tap Use this version to bring it back.",
       "Desktop:",
       "1. Double-click the Note's card in a list.",
       "2. Click ⋮ ▸ History at the top of the Note dialog.",
-      "3. Click Use this version under an older text."
+      "3. Click Side by side under an older text to compare it.",
+      "4. Click Use this version to bring it back."
      ],
      "name": "history"
     }
@@ -5877,21 +5880,24 @@ const guideJson = r'''
       "- Fotos und Aufnahmen, hinzugefügt und entfernt.",
       "Jede Änderung sagt, wer sie wann gemacht hat, in einem geteilten Bereich mit dem Profilnamen der Person. Ein Bereich oder Thema in einem gesperrten Bereich, der nicht geöffnet ist, heißt dort „Ein gesperrter Bereich“.",
       "Diese Version verwenden unter einem älteren Text der Notiz oder einer Ergänzung, die du bearbeiten darfst, holt diesen Text als neue Änderung zurück. Nichts wird gelöscht, und der Verlauf behält jede Version, sodass du auch wieder zurückgehen kannst.",
+      "Nebeneinander unter einem älteren Text zeigt ihn links und den jetzigen Text rechts, beide ganz. Gleiche Zeilen stehen auf gleicher Höhe; was sich geändert hat, ist links rot und rechts grün. Am Handy ist das eine eigene Seite im Querformat, und Zurück schließt sie. Am Desktop öffnet es sich an Ort und Stelle, und Untereinander schließt es wieder. Derselbe Knopf steht bei einem Konflikt um einen Text, unter Ansehen in „Fragen“ und am Desktop, wo du eine KI-Aufgabe prüfst.",
       "Am Desktop öffnet Verlauf im ⋮ oben im Notiz-Dialog dieselbe Liste, als Dialog für die Notiz, die in ihm offen ist.",
       "### Beispiel",
       "Gestern stand in der Notiz „Therme“ Wartung im Mai fällig. Heute hast du es in Wartung erledigt geändert und merkst, dass das falsch war. Drücke lange auf die Karte und tippe Verlauf. Die neueste Änderung zeigt den Text vorher und nachher. Tippe unter dem älteren Text Diese Version verwenden. In der Notiz steht wieder Wartung im Mai fällig, und der Verlauf nennt das als neue Änderung, mit beiden früheren Fassungen weiterhin darin."
      ],
      "lines": [
       "## Sehen, was sich an einer Notiz geändert hat (oldbrainfix://guide/capture-and-sort#sehen-was-sich-an-einer-notiz-geaendert-hat)",
-      "Sieh dir jede Änderung an einer Notiz an und hol einen älteren Text zurück. Nichts geht verloren: Der Verlauf hebt jede Fassung auf, auch die, die du ersetzt.",
+      "Sieh dir jede Änderung an einer Notiz an und hol einen älteren Text zurück. Nichts geht verloren: Auch der jetzige Text bleibt im Verlauf, wenn du einen älteren zurückholst. Nebeneinander zeigt einen älteren Text neben dem jetzigen, die geänderten Wörter sind markiert. Nebeneinander gibt es auch bei einem Konflikt und bei Änderungen, die eine KI im Chat „Fragen“ gemacht hat.",
       "Handy:",
       "1. Drücke in einer Liste lange auf die Karte der Notiz.",
       "2. Tippe auf Verlauf, die Uhr mit Pfeil.",
-      "3. Tippe unter einem älteren Text auf Diese Version verwenden.",
+      "3. Tippe unter einem älteren Text auf Nebeneinander, um ihn zu vergleichen.",
+      "4. Hol ihn mit Diese Version verwenden zurück.",
       "Desktop:",
       "1. Doppelklicke in einer Liste auf die Karte der Notiz.",
       "2. Klicke oben im Notiz-Dialog auf ⋮ ▸ Verlauf.",
-      "3. Klicke unter einem älteren Text auf Diese Version verwenden."
+      "3. Klicke unter einem älteren Text auf Nebeneinander, um ihn zu vergleichen.",
+      "4. Hol ihn mit Diese Version verwenden zurück."
      ],
      "name": "history"
     }

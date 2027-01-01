@@ -2030,11 +2030,24 @@ void main() {
           });
 
           /// The boiler's Note, with its two Amends, in the Note editor.
-          Future<void> boilerEditor(WidgetTester tester) async {
-            final t = await start(tester, seed());
+          Future<void> boilerEditor(
+            WidgetTester tester, {
+            bool edited = false,
+          }) async {
+            final seeded = seed();
+            if (edited) {
+              final notes = Notes(seeded.store);
+              final boiler = notes.all().firstWhere(
+                (n) => n.text == texts.boiler,
+              );
+              notes.edit(boiler.id, texts.boilerHere);
+            }
+            final t = await start(tester, seeded);
             await swipeToAreas(tester);
             await _tap(tester, find.text(t.starterHousehold));
-            await tester.longPress(find.text(texts.boiler));
+            await tester.longPress(
+              find.text(edited ? texts.boilerHere : texts.boiler),
+            );
             await tester.pumpAndSettle();
             expect(find.byType(NoteEditorScreen), findsOneWidget);
           }
@@ -2051,7 +2064,8 @@ void main() {
           });
 
           boxFrame('capture-and-sort', 'history', (tester) async {
-            await boilerEditor(tester);
+            // Its text edited once, so a change has Side by side (obf-1421).
+            await boilerEditor(tester, edited: true);
             // On the bar after Undo, Redo and Find (obf-1051), in ⋮ where
             // the bar is full.
             final history = find.byKey(const ValueKey('note-history'));
@@ -2060,6 +2074,17 @@ void main() {
             }
             await _tap(tester, history);
             expect(find.byType(NoteHistoryScreen), findsOneWidget);
+            // The older text at the end, with its two buttons.
+            await tester.scrollUntilVisible(
+              find.byIcon(Icons.vertical_split_outlined),
+              200,
+              scrollable: find.byType(Scrollable).last,
+            );
+            await tester.drag(
+              find.byType(Scrollable).last,
+              const Offset(0, -600),
+            );
+            await tester.pumpAndSettle();
           });
 
           // The compendium's picture (obf-1344) of File into…: an Unsorted
