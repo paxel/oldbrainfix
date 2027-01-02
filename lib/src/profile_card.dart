@@ -18,6 +18,7 @@ import 'page_bar.dart';
 import 'pairing_platform.dart';
 import 'person_screen.dart';
 import 'photo_platform.dart';
+import 'pictograms.dart';
 import 'profile.dart';
 import 'system_bars.dart';
 
@@ -571,8 +572,11 @@ class _ExchangeProfilesScreenState extends State<ExchangeProfilesScreen> {
               FilledButton.icon(
                 key: const ValueKey('exchange-scan'),
                 onPressed: _busy ? null : _scan,
-                icon: const Icon(Icons.qr_code_scanner),
-                label: Text(t.personAddScan),
+                icon: besideWords(context, const Icon(Icons.qr_code_scanner)),
+                label: ActionWords(
+                  Icons.qr_code_scanner,
+                  Text(t.personAddScan),
+                ),
               ),
             if (_exchanging) ...[
               const SizedBox(height: 16),
@@ -691,8 +695,11 @@ class _AddPersonScreenState extends State<AddPersonScreen> {
               OutlinedButton.icon(
                 key: const ValueKey('add-person-picture'),
                 onPressed: _busy ? null : _picture,
-                icon: const Icon(Icons.image_outlined),
-                label: Text(t.personAddPicture),
+                icon: besideWords(context, const Icon(Icons.image_outlined)),
+                label: ActionWords(
+                  Icons.image_outlined,
+                  Text(t.personAddPicture),
+                ),
               ),
               const SizedBox(height: 16),
             ],
@@ -717,7 +724,7 @@ class _AddPersonScreenState extends State<AddPersonScreen> {
             FilledButton(
               key: const ValueKey('add-person-open'),
               onPressed: _busy ? null : _open,
-              child: Text(t.personAddOpen),
+              child: ActionWords(Icons.person_outline, Text(t.personAddOpen)),
             ),
           ],
         ),

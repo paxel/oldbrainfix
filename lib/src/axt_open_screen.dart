@@ -18,6 +18,7 @@ import 'l10n.dart';
 import 'look.dart' show ControlBelow;
 import 'pack_screen.dart' show packTickActions;
 import 'page_bar.dart';
+import 'pictograms.dart';
 import 'place_names.dart';
 import 'profile_card.dart' show showCardOpened;
 import 'routine_editor_screen.dart' show deviceWallClock;
@@ -296,7 +297,10 @@ class _AxtOpenScreenState extends State<AxtOpenScreen> {
         checked: (_place ?? '') == id,
         child: Padding(
           padding: EdgeInsets.only(left: 16.0 * depth),
-          child: Text(name),
+          child: ActionWords(
+            id.isEmpty ? Icons.inbox_outlined : Icons.folder_outlined,
+            Text(name),
+          ),
         ),
       );
     }
@@ -516,8 +520,11 @@ class _AxtOpenScreenState extends State<AxtOpenScreen> {
                 builder: (button) => OutlinedButton.icon(
                   key: const ValueKey('axt-place'),
                   onPressed: () => unawaited(_pick(button)),
-                  icon: const Icon(Icons.arrow_drop_down),
-                  label: Text(_placeName ?? t.unsorted),
+                  icon: besideWords(context, const Icon(Icons.arrow_drop_down)),
+                  label: ActionWords(
+                    Icons.arrow_drop_down,
+                    Text(_placeName ?? t.unsorted),
+                  ),
                 ),
               ),
             ),
@@ -545,7 +552,10 @@ class _AxtOpenScreenState extends State<AxtOpenScreen> {
             FilledButton(
               key: const ValueKey('axt-take'),
               onPressed: any && !_busy ? () => unawaited(_take()) : null,
-              child: Text(_asks ? t.axtAccept : t.axtTake),
+              child: ActionWords(
+                _asks ? Icons.check : Icons.file_download_outlined,
+                Text(_asks ? t.axtAccept : t.axtTake),
+              ),
             ),
             if (!any) ...[const SizedBox(height: 8), Text(t.packNothingTicked)],
           ],
@@ -555,7 +565,7 @@ class _AxtOpenScreenState extends State<AxtOpenScreen> {
             OutlinedButton(
               key: const ValueKey('axt-decline'),
               onPressed: _busy ? null : () => Navigator.of(context).pop(),
-              child: Text(t.axtDecline),
+              child: ActionWords(Icons.close, Text(t.axtDecline)),
             ),
           ],
         ],

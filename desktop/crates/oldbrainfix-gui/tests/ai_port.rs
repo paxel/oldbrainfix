@@ -407,6 +407,34 @@ fn the_set_ups_of_tallies_lists_frogs_and_sessions_show_in_groups_of_their_own()
 }
 
 #[test]
+fn an_areas_look_reads_by_the_names_of_the_picker_and_an_emoji_as_itself() -> TestResult {
+    let store = device()?;
+    let t = L10n::new("de");
+    let places = Places::new(&store);
+    let garden = places.add_area("Garten")?.id;
+    let beds = places.add_topic(&garden, "Beete")?.id;
+    let task = store.open_ai_task()?;
+    let wall = |at: DateTime<Utc>| at.naive_utc();
+    for (name, args) in [
+        ("set_area_colour", json!({"id": garden, "colour": "2E7D32"})),
+        ("set_area_icon", json!({"id": garden, "icon": "garden"})),
+        ("set_topic_icon", json!({"id": beds, "icon": "🌱"})),
+    ] {
+        let out = store.ai_tool(&task, name, &args, &wall)?;
+        assert!(!out.is_error, "{name}: {out:?}");
+    }
+
+    let harness = window(App::new(store.clone(), "de"));
+    assert_eq!(harness.state().selection(), &Selection::AiReview);
+    let colour = t.area_colour_name("c2E7D32");
+    assert!(shows(&harness, &t.ai_after(&colour)), "{colour}");
+    let icon = t.icon_name("garden");
+    assert!(shows(&harness, &t.ai_after(&icon)), "{icon}");
+    assert!(shows(&harness, &t.ai_after("🌱")));
+    Ok(())
+}
+
+#[test]
 fn a_login_the_task_makes_shows_its_password_covered_until_clicked_and_a_star() -> TestResult {
     let store = device()?;
     let t = L10n::new("en");
@@ -449,6 +477,12 @@ fn a_login_the_task_makes_shows_its_password_covered_until_clicked_and_a_star() 
         .get_all_by_label(t.desk_covered_text())
         .last()
         .ok_or("the covered password")?
+        .scroll_to_me();
+    harness.run_steps(8);
+    harness
+        .get_all_by_label(t.desk_covered_text())
+        .last()
+        .ok_or("the covered password")?
         .click();
     harness.run_steps(4);
     assert!(!harness.state().note_open(), "no Note opens");
@@ -456,6 +490,12 @@ fn a_login_the_task_makes_shows_its_password_covered_until_clicked_and_a_star() 
     assert!(shows(&harness, t.desk_covered_shown()));
     // A click on a card elsewhere opens its Note, as before: the first
     // card of the Login, which files it, titled as the log has it.
+    harness
+        .get_all_by_role_and_label(egui::accesskit::Role::Button, "Bank\nuser: ann")
+        .next()
+        .ok_or("the card of Bank")?
+        .scroll_to_me();
+    harness.run_steps(8);
     harness
         .get_all_by_role_and_label(egui::accesskit::Role::Button, "Bank\nuser: ann")
         .next()
@@ -1214,6 +1254,53 @@ fn tool_call(
     Ok(serde_json::from_str(
         &client.join().map_err(|_| "client")??,
     )?)
+}
+
+/// The port and Ask draft into one task (ADR 0095): the review page shows
+/// and decides only what the port's client changed, Ask's change waits on
+/// in its chat.
+fn beside_a_change_of_ask(decide: &str, milk_after: &str) -> TestResult {
+    let store = device()?;
+    let t = L10n::new("en");
+    let milk = Notes::new(&store).capture("Milk", None, None)?;
+    let bread = Notes::new(&store).capture("Bread", None, None)?;
+    let asked = store.open_ai_task()?;
+    store.drafting(&asked, || Notes::new(&store).edit(&bread.id, "Rye bread"))?;
+    store.note_ask_call(std::slice::from_ref(&bread.id))?;
+    let mut harness = reviewing_open(&store, &milk.id)?;
+    assert_eq!(task(&harness)?, asked);
+    assert!(shows(&harness, "Milk and eggs"));
+    assert!(!shows(&harness, "Rye bread"));
+
+    click(&mut harness, decide);
+    // Reject all asks once.
+    if shows(&harness, t.ai_reject_question()) {
+        click(&mut harness, decide);
+    }
+    let logged = |id: &str| -> Result<Option<String>, Box<dyn std::error::Error>> {
+        Ok(store
+            .log_only(|| Notes::new(&store).by_id(id))?
+            .map(|n| n.text))
+    };
+    assert_eq!(logged(&milk.id)?.as_deref(), Some(milk_after));
+    assert_eq!(logged(&bread.id)?.as_deref(), Some("Bread"));
+    assert!(store.port_review()?.is_empty());
+    let waiting = store.ask_changes()?;
+    assert_eq!(waiting.len(), 1);
+    assert!(!shows(&harness, t.ai_review_banner()));
+    store.accept_ask_changes(&waiting)?;
+    assert_eq!(logged(&bread.id)?.as_deref(), Some("Rye bread"));
+    Ok(())
+}
+
+#[test]
+fn accept_all_leaves_a_change_of_ask_waiting_in_its_chat() -> TestResult {
+    beside_a_change_of_ask(L10n::new("en").ai_accept_all(), "Milk and eggs")
+}
+
+#[test]
+fn reject_all_leaves_a_change_of_ask_waiting_in_its_chat() -> TestResult {
+    beside_a_change_of_ask(L10n::new("en").ai_reject_all(), "Milk")
 }
 
 #[test]

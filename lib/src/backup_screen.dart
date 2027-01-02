@@ -10,6 +10,7 @@ import 'package:intl/intl.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import '../l10n/app_localizations.dart';
+import 'app_lock.dart';
 import 'auto_sync.dart';
 import 'backup_notes_screen.dart';
 import 'bundle_platform.dart';
@@ -19,6 +20,7 @@ import 'l10n.dart';
 import 'legacy_screen.dart';
 import 'look.dart';
 import 'page_bar.dart';
+import 'pictograms.dart';
 import 'secret_field.dart';
 import 'system_bars.dart';
 import 'tap_mark.dart';
@@ -203,6 +205,13 @@ class _BackupScreenState extends State<BackupScreen> {
     if (mounted) setState(() => _autoTooBig = false);
   }
 
+  /// Whether it is the owner, before the page hands out or replaces
+  /// what sets a new PIN (obf-1427); true at once while no PIN is set.
+  Future<bool> _owner(String title) async {
+    final lock = LockScope.of(context);
+    return lock == null || await confirmOwner(context, lock, title: title);
+  }
+
   Future<void> _setUp() async {
     final t = context.t;
     final passphrase = _passphrase.text;
@@ -213,6 +222,7 @@ class _BackupScreenState extends State<BackupScreen> {
       _againError = mismatch ? t.backupPassphraseMismatch : null;
     });
     if (short || mismatch) return;
+    if (!await _owner(t.backupSetUp) || !mounted) return;
     setState(() => _settingUp = true);
     try {
       await setUpBackups(
@@ -238,6 +248,7 @@ class _BackupScreenState extends State<BackupScreen> {
     final bundles = BundleScope.of(context);
     final code = _store.recoveryCode;
     if (code == null) return;
+    if (!await _owner(t.backupSheetTitle) || !mounted) return;
     setState(() => _sheetBusy = true);
     try {
       final path = await bundles.exportPath(recoverySheetName);
@@ -374,8 +385,8 @@ class _BackupScreenState extends State<BackupScreen> {
         child: OutlinedButton.icon(
           key: const ValueKey('legacy-open'),
           onPressed: () => unawaited(_openLegacy()),
-          icon: const Icon(Icons.people_outline),
-          label: Text(t.backupLegacyOpen),
+          icon: besideWords(context, const Icon(Icons.people_outline)),
+          label: ActionWords(Icons.people_outline, Text(t.backupLegacyOpen)),
         ),
       ),
     ],
@@ -416,7 +427,7 @@ class _BackupScreenState extends State<BackupScreen> {
           : FilledButton(
               key: const ValueKey('set-up'),
               onPressed: _setUp,
-              child: Text(t.backupSetUp),
+              child: ActionWords(Icons.backup_outlined, Text(t.backupSetUp)),
             ),
     ),
   ];
@@ -437,14 +448,20 @@ class _BackupScreenState extends State<BackupScreen> {
               FilledButton.icon(
                 key: const ValueKey('sheet-print'),
                 onPressed: _sheetBusy ? null : () => _sheet(print: true),
-                icon: const Icon(Icons.print_outlined),
-                label: Text(t.backupSheetPrint),
+                icon: besideWords(context, const Icon(Icons.print_outlined)),
+                label: ActionWords(
+                  Icons.print_outlined,
+                  Text(t.backupSheetPrint),
+                ),
               ),
               OutlinedButton.icon(
                 key: const ValueKey('sheet-share'),
                 onPressed: _sheetBusy ? null : () => _sheet(print: false),
-                icon: const Icon(Icons.share_outlined),
-                label: Text(t.backupSheetShare),
+                icon: besideWords(context, const Icon(Icons.share_outlined)),
+                label: ActionWords(
+                  Icons.share_outlined,
+                  Text(t.backupSheetShare),
+                ),
               ),
             ],
           ),
@@ -485,8 +502,14 @@ class _BackupScreenState extends State<BackupScreen> {
               child: OutlinedButton.icon(
                 key: const ValueKey('backup-folder'),
                 onPressed: _backingUp ? null : _pickFolder,
-                icon: const Icon(Icons.folder_open_outlined),
-                label: Text(t.backupChooseFolder),
+                icon: besideWords(
+                  context,
+                  const Icon(Icons.folder_open_outlined),
+                ),
+                label: ActionWords(
+                  Icons.folder_open_outlined,
+                  Text(t.backupChooseFolder),
+                ),
               ),
             ),
             if (folder != null || _store.autoBackupOn) ...[
@@ -507,7 +530,10 @@ class _BackupScreenState extends State<BackupScreen> {
                     : FilledButton(
                         key: const ValueKey('backup-now'),
                         onPressed: _backUp,
-                        child: Text(t.backupNow),
+                        child: ActionWords(
+                          Icons.backup_outlined,
+                          Text(t.backupNow),
+                        ),
                       ),
               ),
             ],
@@ -549,8 +575,14 @@ class _BackupScreenState extends State<BackupScreen> {
                     onPressed: () => unawaited(
                       openBackupFile(context, _store, derive: widget.derive),
                     ),
-                    icon: const Icon(Icons.restore_page_outlined),
-                    label: Text(t.backupOpen),
+                    icon: besideWords(
+                      context,
+                      const Icon(Icons.restore_page_outlined),
+                    ),
+                    label: ActionWords(
+                      Icons.restore_page_outlined,
+                      Text(t.backupOpen),
+                    ),
                   ),
                 ),
               ],

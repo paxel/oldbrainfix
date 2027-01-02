@@ -80,7 +80,7 @@ void main() {
       final home = places.addArea('Home');
       final post = places.addTopic(home.id, 'Post');
       expect(post.icon, isNull);
-      expect(() => places.setTopicIcon(post.id, 'rocket'), throwsArgumentError);
+      expect(() => places.setTopicIcon(post.id, 'nope'), throwsArgumentError);
       expect(() => places.setTopicIcon(home.id, 'mail'), throwsArgumentError);
       expect(() => places.setIcon(post.id, 'mail'), throwsArgumentError);
       expect(() => places.setColour(post.id, 'C62828'), throwsArgumentError);
@@ -98,9 +98,23 @@ void main() {
     });
 
     test('the icons are their groups, the first fifteen kept', () {
-      expect(areaIcons, [for (final group in areaIconGroups) ...group]);
+      expect(areaIcons, [for (final group in areaIconGroups.values) ...group]);
       expect(areaIcons.toSet(), hasLength(areaIcons.length));
-      expect(areaIcons, hasLength(60));
+      expect(areaIcons, hasLength(201));
+      // Once offered stays: every stored look still reads (obf-1424).
+      expect(
+        areaIcons,
+        containsAll(
+          'home kitchen garden kids pets cleaning laundry bed repairs '
+                  'plants family work school computer meetings mail book '
+                  'science idea code health sport doctor medication food '
+                  'running cycling relax music photo movie games art crafts '
+                  'hiking football car travel bus train boat beach map hotel '
+                  'shopping money gift phone key bank receipt document star '
+                  'brain flag event party coffee bolt sun'
+              .split(' '),
+        ),
+      );
       // The keys offered before obf-1156, which stored looks hold.
       expect(
         areaIcons,

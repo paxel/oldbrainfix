@@ -396,6 +396,28 @@ extension Backups on Store {
 
   bool get backupsSetUp => backupKey != null && backupPass != null;
 
+  /// Whether [recoveryCode], as typed or scanned, or else [passphrase]
+  /// is the one of the Backups set up here, checked with no Backup file:
+  /// who knows it may set a new PIN (obf-1427, ADR 0096). Those of
+  /// Backups set up before are not.
+  Future<bool> opensOwnBackups({
+    String? passphrase,
+    String? recoveryCode,
+    PassKeyDeriver derive = backupPassKey,
+  }) async {
+    final held = backupKey;
+    final pass = backupPass;
+    if (held == null || pass == null) return false;
+    List<int>? key;
+    if (recoveryCode != null) {
+      key = decodeRecoveryCode(recoveryCode);
+    } else if (passphrase != null) {
+      final derived = await derive(passphrase, pass.kdf, pass.salt);
+      key = unseal(derived, pass.sealed, aad: SealedAs.backupPass);
+    }
+    return key != null && base64.encode(key) == base64.encode(held);
+  }
+
   /// The recovery key the Recovery Sheet shows, once set up.
   String? get recoveryCode => switch (backupKey) {
     final key? => encodeRecoveryCode(key),

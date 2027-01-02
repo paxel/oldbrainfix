@@ -56,7 +56,7 @@ class FirstStartScreen extends StatelessWidget {
           if (onRestore case final restore?)
             _choice(
               key: const ValueKey('restore-offer'),
-              icon: Icons.settings_backup_restore,
+              icon: Icons.restore_page_outlined,
               title: t.restoreOffer,
               detail: t.restoreOfferDetail,
               onTap: restore,

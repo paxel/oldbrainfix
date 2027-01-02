@@ -13,6 +13,7 @@ import 'l10n.dart';
 import 'line_editing.dart';
 import 'login_view.dart';
 import 'photo_views.dart';
+import 'pictograms.dart';
 import 'spotlight.dart';
 import 'tally_view.dart';
 import 'text_marks_view.dart';
@@ -294,12 +295,12 @@ Future<bool> offerPeopleArea(
         TextButton(
           key: const ValueKey('people-area-not-now'),
           onPressed: () => Navigator.of(context).pop(false),
-          child: Text(t.notNow),
+          child: ActionWords(Icons.snooze, Text(t.notNow)),
         ),
         FilledButton(
           key: const ValueKey('people-area-make'),
           onPressed: () => Navigator.of(context).pop(true),
-          child: Text(t.peopleAreaMake),
+          child: ActionWords(Icons.add, Text(t.peopleAreaMake)),
         ),
       ],
     ),
@@ -755,8 +756,8 @@ class _PersonSectionState extends State<PersonSection> with ReloadsOnLogChange {
         key: ValueKey(key),
         style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
         onPressed: onPressed,
-        icon: const Icon(Icons.add),
-        label: Text(words),
+        icon: besideWords(context, const Icon(Icons.add)),
+        label: ActionWords(Icons.add, Text(words)),
       ),
     );
     Widget remove(String key, String words, VoidCallback onPressed) =>
@@ -764,7 +765,7 @@ class _PersonSectionState extends State<PersonSection> with ReloadsOnLogChange {
           key: ValueKey(key),
           tooltip: words,
           onPressed: onPressed,
-          icon: const Icon(Icons.close),
+          icon: ActionIcon(Icon(Icons.close), words),
         );
     Widget rows(
       String kind,

@@ -14,6 +14,7 @@ import 'page_bar.dart';
 import 'pairing_platform.dart';
 import 'person_screen.dart';
 import 'photo_platform.dart';
+import 'pictograms.dart';
 import 'place_names.dart';
 import 'profile.dart';
 import 'sync_screen.dart';
@@ -391,8 +392,8 @@ class _ShareAreaScreenState extends State<ShareAreaScreen> {
             FilledButton.icon(
               key: const ValueKey('share-scan'),
               onPressed: _busy ? null : _scan,
-              icon: const Icon(Icons.qr_code_scanner),
-              label: Text(t.syncScan),
+              icon: besideWords(context, const Icon(Icons.qr_code_scanner)),
+              label: ActionWords(Icons.qr_code_scanner, Text(t.syncScan)),
             ),
           const SizedBox(height: 16),
           TextField(
@@ -430,7 +431,10 @@ class _ShareAreaScreenState extends State<ShareAreaScreen> {
                 : OutlinedButton(
                     key: const ValueKey('invite'),
                     onPressed: _invite,
-                    child: Text(t.shareInvite),
+                    child: ActionWords(
+                      Icons.person_add_alt_1_outlined,
+                      Text(t.shareInvite),
+                    ),
                   ),
           ),
           const SizedBox(height: 16),
@@ -441,8 +445,8 @@ class _ShareAreaScreenState extends State<ShareAreaScreen> {
             child: OutlinedButton.icon(
               key: const ValueKey('share-show'),
               onPressed: _busy ? null : _showCode,
-              icon: const Icon(Icons.qr_code_2),
-              label: Text(t.syncShowCode),
+              icon: besideWords(context, const Icon(Icons.qr_code_2)),
+              label: ActionWords(Icons.qr_code_2, Text(t.syncShowCode)),
             ),
           ),
           if (canSend) ...[
@@ -457,8 +461,14 @@ class _ShareAreaScreenState extends State<ShareAreaScreen> {
                 child: OutlinedButton.icon(
                   key: const ValueKey('share-afar'),
                   onPressed: _busy ? null : _shareAfar,
-                  icon: const Icon(Icons.person_search_outlined),
-                  label: Text(t.shareAfarPick),
+                  icon: besideWords(
+                    context,
+                    const Icon(Icons.person_search_outlined),
+                  ),
+                  label: ActionWords(
+                    Icons.person_search_outlined,
+                    Text(t.shareAfarPick),
+                  ),
                 ),
               ),
             ],
@@ -597,12 +607,12 @@ class _TransportDialogState extends State<TransportDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: Text(t.cancel),
+          child: ActionWords(Icons.close, Text(t.cancel)),
         ),
         FilledButton(
           key: const ValueKey('transport-share'),
           onPressed: () => Navigator.of(context).pop(_transport),
-          child: Text(t.inviteConfirmShare),
+          child: ActionWords(Icons.share_outlined, Text(t.inviteConfirmShare)),
         ),
       ],
     );
@@ -656,12 +666,12 @@ class InviteConfirmDialog extends StatelessWidget {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(false),
-          child: Text(t.cancel),
+          child: ActionWords(Icons.close, Text(t.cancel)),
         ),
         FilledButton(
           key: const ValueKey('inviteConfirm'),
           onPressed: () => Navigator.of(context).pop(true),
-          child: Text(t.inviteConfirmShare),
+          child: ActionWords(Icons.share_outlined, Text(t.inviteConfirmShare)),
         ),
       ],
     );
@@ -735,11 +745,14 @@ class _PeopleScreenState extends State<PeopleScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: Text(t.cancel),
+            child: ActionWords(Icons.close, Text(t.cancel)),
           ),
           DestructiveButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: Text(t.removePerson),
+            child: ActionWords(
+              Icons.person_remove_outlined,
+              Text(t.removePerson),
+            ),
           ),
         ],
       ),
@@ -787,9 +800,11 @@ class _PeopleScreenState extends State<PeopleScreen> {
                       await openPerson(context, person.id);
                       if (mounted) setState(_load);
                     },
+              visualDensity: actionTileDensity(context),
               trailing: !_manages || person.id == _mine || person.newer
                   ? null
                   : PopupMenuButton<_PersonAction>(
+                      icon: ActionIcon(Icon(Icons.more_vert), context.t.more),
                       key: ValueKey('person-menu-${person.id}'),
                       onSelected: (action) => _act(person, action),
                       itemBuilder: (_) => [
@@ -798,16 +813,25 @@ class _PeopleScreenState extends State<PeopleScreen> {
                           if (person.role == AreaRole.member)
                             PopupMenuItem(
                               value: _PersonAction.manager,
-                              child: Text(t.makeManager),
+                              child: ActionWords(
+                                Icons.verified_user,
+                                Text(t.makeManager),
+                              ),
                             )
                           else
                             PopupMenuItem(
                               value: _PersonAction.member,
-                              child: Text(t.makeMember),
+                              child: ActionWords(
+                                Icons.person_outline,
+                                Text(t.makeMember),
+                              ),
                             ),
                         PopupMenuItem(
                           value: _PersonAction.remove,
-                          child: Text(t.removePerson),
+                          child: ActionWords(
+                            Icons.person_remove_outlined,
+                            Text(t.removePerson),
+                          ),
                         ),
                       ],
                     ),

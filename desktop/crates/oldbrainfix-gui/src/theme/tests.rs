@@ -269,16 +269,16 @@ fn stored(hex: &str) -> Color32 {
 
 #[test]
 fn every_area_colour_stands_out_from_every_surface_of_both_looks() {
-    // Today's nine first, none twice (obf-1156).
-    assert_eq!(
-        AREA_PALETTE.iter().take(9).copied().collect::<Vec<_>>(),
-        [
-            "C62828", "EF6C00", "F9A825", "2E7D32", "00838F", "1565C0", "6A1B9A", "8D6E63",
-            "546E7A"
-        ]
-    );
+    // None twice, and none of the first eighteen gone: every stored look
+    // still reads (obf-1425).
+    for once in [
+        "C62828", "EF6C00", "F9A825", "2E7D32", "00838F", "1565C0", "6A1B9A", "8D6E63", "546E7A",
+        "F06292", "FF8A65", "AED581", "4FC3F7", "BA68C8", "AD1457", "9E9D24", "1B5E20", "283593",
+    ] {
+        assert!(AREA_PALETTE.contains(&once), "{once}");
+    }
     let unique: std::collections::HashSet<_> = AREA_PALETTE.iter().collect();
-    assert_eq!(unique.len(), 18);
+    assert_eq!(unique.len(), 36);
     for (dark, tones) in [(false, LIGHT), (true, DARK)] {
         let mut drawn = std::collections::HashSet::new();
         for hex in AREA_PALETTE {
@@ -289,8 +289,8 @@ fn every_area_colour_stands_out_from_every_surface_of_both_looks() {
             }
             drawn.insert(shade);
         }
-        // Still eighteen colours to tell apart.
-        assert_eq!(drawn.len(), 18, "dark: {dark}");
+        // Still thirty-six colours to tell apart.
+        assert_eq!(drawn.len(), 36, "dark: {dark}");
     }
 }
 

@@ -15,6 +15,7 @@ import 'l10n.dart';
 import 'page_bar.dart';
 import 'person_screen.dart';
 import 'photo_platform.dart';
+import 'pictograms.dart';
 import 'profile.dart';
 import 'profile_card.dart';
 import 'settings_screen.dart';
@@ -171,13 +172,28 @@ class _ProfileScreenState extends State<ProfileScreen> {
       ),
       items: [
         if (platform.canPick)
-          PopupMenuItem(value: 'pick', child: Text(t.profilePictureChoose)),
+          PopupMenuItem(
+            value: 'pick',
+            child: ActionWords(
+              Icons.photo_library_outlined,
+              Text(t.profilePictureChoose),
+            ),
+          ),
         if (camera.available)
-          PopupMenuItem(value: 'take', child: Text(t.profilePictureTake)),
+          PopupMenuItem(
+            value: 'take',
+            child: ActionWords(
+              Icons.photo_camera_outlined,
+              Text(t.profilePictureTake),
+            ),
+          ),
         if (hasPicture)
           PopupMenuItem(
             value: 'initials',
-            child: Text(t.profilePictureInitials),
+            child: ActionWords(
+              Icons.person_outline,
+              Text(t.profilePictureInitials),
+            ),
           ),
       ],
     );
@@ -535,7 +551,7 @@ class _ProfileCropScreenState extends State<ProfileCropScreen> {
                   child: FilledButton(
                     key: const ValueKey('cropUse'),
                     onPressed: _busy ? null : _use,
-                    child: Text(t.profileCropUse),
+                    child: ActionWords(Icons.check, Text(t.profileCropUse)),
                   ),
                 ),
               ],

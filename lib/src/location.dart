@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import 'l10n.dart';
+import 'pictograms.dart';
 
 /// Where the Device is: the platform seam for the Capture Context's
 /// location. Widget tests hand in a fake.
@@ -145,11 +146,11 @@ Future<bool> explainAndAskLocation(
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: Text(t.notNow),
+            child: ActionWords(Icons.snooze, Text(t.notNow)),
           ),
           TextButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: Text(t.allowLocation),
+            child: ActionWords(Icons.check, Text(t.allowLocation)),
           ),
         ],
       );

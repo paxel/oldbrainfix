@@ -20,6 +20,7 @@ use oldbrainfix_core::{Routines, Store, WallClock};
 
 use crate::icons;
 use crate::l10n::L10n;
+use crate::pictograms;
 
 /// The counts on the Dashboard's buttons, as the phone's
 /// `DashboardCounts`.
@@ -193,7 +194,7 @@ pub fn go_to(
         ),
         (
             DashboardAsked::Finances,
-            icons::WALLET,
+            icons::FINANCES,
             t.dashboard_finances().to_string(),
             count(counts.map(|c| c.accounts), &|n| t.dashboard_accounts(n)),
         ),
@@ -297,6 +298,9 @@ fn underline(
 /// A button of the Quick section (obf-1277): the outlined kind's frame
 /// (UI laws, Buttons), its icon before its words, both in the accent.
 fn quick_button(ui: &mut Ui, icon: char, label: &str, width: f32) -> egui::Response {
+    if pictograms::on(ui.ctx()) {
+        return pictograms::tile(ui, icon, (label, label), width);
+    }
     let (rect, resp) = ui.allocate_exact_size(egui::vec2(width, 48.0), Sense::click());
     let enabled = ui.is_enabled();
     resp.widget_info(|| WidgetInfo::labeled(Role::Button, enabled, label));
@@ -334,11 +338,14 @@ fn quick_button(ui: &mut Ui, icon: char, label: &str, width: f32) -> egui::Respo
 /// its icon over its words in the accent and its count under them; a
 /// screen reader reads them as one.
 fn button(ui: &mut Ui, icon: char, label: &str, count: Option<&str>, width: f32) -> egui::Response {
-    let (rect, resp) = ui.allocate_exact_size(egui::vec2(width, 88.0), Sense::click());
     let said = match count {
         Some(count) => format!("{label}, {count}"),
         None => label.to_string(),
     };
+    if pictograms::on(ui.ctx()) {
+        return pictograms::tile(ui, icon, (&said, &said), width);
+    }
+    let (rect, resp) = ui.allocate_exact_size(egui::vec2(width, 88.0), Sense::click());
     let enabled = ui.is_enabled();
     resp.widget_info(|| WidgetInfo::labeled(Role::Button, enabled, &said));
     if ui.is_rect_visible(rect) {

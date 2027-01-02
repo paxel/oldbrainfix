@@ -12,6 +12,7 @@ import 'login_secrets.dart';
 import 'page_bar.dart';
 import 'pairing_platform.dart';
 import 'photo_platform.dart';
+import 'pictograms.dart';
 import 'profile_card.dart' show profileCardQr;
 import 'routine_editor_screen.dart' show deviceWallClock;
 import 'system_bars.dart';
@@ -173,12 +174,12 @@ class _NearbyTakeScreenState extends State<NearbyTakeScreen> {
           TextButton(
             key: const ValueKey('nearby-decline'),
             onPressed: () => Navigator.of(context).pop(false),
-            child: Text(t.axtDecline),
+            child: ActionWords(Icons.close, Text(t.axtDecline)),
           ),
           FilledButton(
             key: const ValueKey('nearby-accept'),
             onPressed: () => Navigator.of(context).pop(true),
-            child: Text(t.axtAccept),
+            child: ActionWords(Icons.check, Text(t.axtAccept)),
           ),
         ],
       ),
@@ -242,7 +243,7 @@ class _NearbyTakeScreenState extends State<NearbyTakeScreen> {
               OutlinedButton(
                 key: const ValueKey('nearby-close'),
                 onPressed: () => Navigator.of(context).pop(),
-                child: Text(t.close),
+                child: ActionWords(Icons.close, Text(t.close)),
               ),
             ],
           ],
@@ -479,8 +480,8 @@ class _NearbySendScreenState extends State<NearbySendScreen> {
               FilledButton.icon(
                 key: const ValueKey('nearby-scan'),
                 onPressed: _busy ? null : () => unawaited(_scan(camera: true)),
-                icon: const Icon(Icons.qr_code_scanner),
-                label: Text(t.nearbyScan),
+                icon: besideWords(context, const Icon(Icons.qr_code_scanner)),
+                label: ActionWords(Icons.qr_code_scanner, Text(t.nearbyScan)),
               ),
               const SizedBox(height: 8),
             ],
@@ -488,8 +489,11 @@ class _NearbySendScreenState extends State<NearbySendScreen> {
               OutlinedButton.icon(
                 key: const ValueKey('nearby-picture'),
                 onPressed: _busy ? null : () => unawaited(_scan(camera: false)),
-                icon: const Icon(Icons.image_outlined),
-                label: Text(t.loginCodePicture),
+                icon: besideWords(context, const Icon(Icons.image_outlined)),
+                label: ActionWords(
+                  Icons.image_outlined,
+                  Text(t.loginCodePicture),
+                ),
               ),
               const SizedBox(height: 8),
             ],

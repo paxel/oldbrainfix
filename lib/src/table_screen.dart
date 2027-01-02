@@ -13,6 +13,7 @@ import 'look.dart';
 import 'menu_groups.dart';
 import 'page_bar.dart';
 import 'photo_platform.dart';
+import 'pictograms.dart';
 import 'system_bars.dart';
 import 'tap_mark.dart';
 import 'text_marks_view.dart';
@@ -87,12 +88,12 @@ Future<bool> confirmTableDelete(
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: Text(t.cancel),
+            child: ActionWords(Icons.close, Text(t.cancel)),
           ),
           DestructiveButton(
             key: const ValueKey('table-delete-confirm'),
             onPressed: () => Navigator.of(context).pop(true),
-            child: Text(t.delete),
+            child: ActionWords(Icons.delete_outline, Text(t.delete)),
           ),
         ],
       );
@@ -177,7 +178,7 @@ class TableSortedHeading extends StatelessWidget {
       Expanded(child: words),
       const SizedBox(width: 4),
       Icon(
-        descending ? Icons.arrow_downward : Icons.arrow_upward,
+        descending ? Icons.trending_down : Icons.trending_up,
         key: const ValueKey('table-sort-arrow'),
         size: MediaQuery.textScalerOf(context).scale(size),
       ),
@@ -245,7 +246,7 @@ class _TableMenuButtonState extends State<TableMenuButton> {
     child: IconButton(
       tooltip: context.t.tableMore,
       visualDensity: VisualDensity.compact,
-      icon: const Icon(Icons.more_vert),
+      icon: ActionIcon(Icon(Icons.more_vert), context.t.tableMore),
       onPressed: () {
         final finger = _finger;
         _finger = null;
@@ -280,13 +281,7 @@ Future<TableAction?> showTableMenu(
     key: ValueKey('table-menu-${action.name}'),
     value: action,
     enabled: enabled,
-    child: Row(
-      children: [
-        Icon(icon),
-        const SizedBox(width: 12),
-        Flexible(child: Text(label)),
-      ],
-    ),
+    child: ActionRow(icon: Icon(icon), words: Text(label)),
   );
   return showMenu<TableAction>(
     context: context,
@@ -295,7 +290,7 @@ Future<TableAction?> showTableMenu(
       Offset.zero & overlay.size,
     ),
     items: [
-      item(TableAction.copy, Icons.copy, t.tableCopy),
+      item(TableAction.copy, Icons.content_copy_outlined, t.tableCopy),
       if (edits) ...[
         item(TableAction.up, Icons.arrow_upward, t.tableUp, enabled: up),
         item(
@@ -683,13 +678,7 @@ class _TableScreenState extends State<TableScreen> {
             _Op.forward => index + 1 < count,
             _ => true,
           },
-          child: Row(
-            children: [
-              Icon(icon),
-              const SizedBox(width: 12),
-              Flexible(child: Text(label)),
-            ],
-          ),
+          child: ActionRow(icon: Icon(icon), words: Text(label)),
         );
     var picked = await showMenuAt<Object>(
       context,
@@ -697,7 +686,7 @@ class _TableScreenState extends State<TableScreen> {
       column
           ? [
               group(_Group.insert, Icons.add, t.tableInsertMenu),
-              group(_Group.move, Icons.swap_horiz, t.tableMoveMenu),
+              group(_Group.move, Icons.open_with, t.tableMoveMenu),
               item(_Op.delete, Icons.delete_outline, t.tableColumnDelete),
               group(_Group.sorted, Icons.sort, t.tableShowSortedMenu),
               if (index == 0)
@@ -708,7 +697,10 @@ class _TableScreenState extends State<TableScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text(t.tableHeadingColumn),
+                      ActionWords(
+                        Icons.view_week_outlined,
+                        Text(t.tableHeadingColumn),
+                      ),
                       LookGrown(
                         child: Switch(
                           value: table.headingColumn,
@@ -723,8 +715,8 @@ class _TableScreenState extends State<TableScreen> {
                 ),
             ]
           : [
-              item(_Op.before, Icons.north, t.tableRowAbove),
-              item(_Op.after, Icons.south, t.tableRowBelow),
+              item(_Op.before, Icons.add, t.tableRowAbove),
+              item(_Op.after, Icons.add, t.tableRowBelow),
               item(_Op.back, Icons.arrow_upward, t.tableRowUp),
               item(_Op.forward, Icons.arrow_downward, t.tableRowDown),
               item(_Op.delete, Icons.delete_outline, t.tableRowDelete),
@@ -734,18 +726,18 @@ class _TableScreenState extends State<TableScreen> {
     if (picked is _Group) {
       picked = await showMenuAt<Object>(context, at, switch (picked) {
         _Group.insert => [
-          item(_Op.before, Icons.west, t.tableColumnBefore),
-          item(_Op.after, Icons.east, t.tableColumnAfter),
+          item(_Op.before, Icons.add, t.tableColumnBefore),
+          item(_Op.after, Icons.add, t.tableColumnAfter),
         ],
         _Group.move => [
-          item(_Op.back, Icons.arrow_back, t.tableColumnLeft),
-          item(_Op.forward, Icons.arrow_forward, t.tableColumnRight),
+          item(_Op.back, Icons.west, t.tableColumnLeft),
+          item(_Op.forward, Icons.east, t.tableColumnRight),
         ],
         _Group.sorted => [
           if (_sort != (column: index, descending: false))
-            item(_Op.sortUp, Icons.arrow_upward, t.tableShowSortedUp),
+            item(_Op.sortUp, Icons.trending_up, t.tableShowSortedUp),
           if (_sort != (column: index, descending: true))
-            item(_Op.sortDown, Icons.arrow_downward, t.tableShowSortedDown),
+            item(_Op.sortDown, Icons.trending_down, t.tableShowSortedDown),
           if (_sort != null)
             item(
               _Op.asWritten,
@@ -847,7 +839,10 @@ class _TableScreenState extends State<TableScreen> {
                 key: const ValueKey('table-copy'),
                 tooltip: t.tableCopy,
                 onPressed: _copy,
-                icon: const Icon(Icons.copy),
+                icon: ActionIcon(
+                  Icon(Icons.content_copy_outlined),
+                  t.tableCopy,
+                ),
               ),
           ],
         ),

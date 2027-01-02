@@ -310,7 +310,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(TableScreen), findsNothing);
       expect(rows(), [3, 1, 2]);
-      expect(find.byIcon(Icons.arrow_upward), findsOneWidget);
+      expect(find.byIcon(Icons.trending_up), findsOneWidget);
       expect(
         tester.getSemantics(key('table-0-sort-1')).value,
         'Sorted ascending',
@@ -319,8 +319,8 @@ void main() {
       await tester.tap(key('table-0-sort-1'));
       await tester.pumpAndSettle();
       expect(rows(), [1, 3, 2]);
-      expect(find.byIcon(Icons.arrow_downward), findsOneWidget);
-      expect(find.byIcon(Icons.arrow_upward), findsNothing);
+      expect(find.byIcon(Icons.trending_down), findsOneWidget);
+      expect(find.byIcon(Icons.trending_up), findsNothing);
 
       await tester.tap(key('table-0-sort-1'));
       await tester.pumpAndSettle();
@@ -822,11 +822,11 @@ void main() {
       await tester.tap(key('cell-0-1'));
       await tester.pumpAndSettle();
       expect(rows(), [3, 1, 2]);
-      expect(find.byIcon(Icons.arrow_upward), findsOneWidget);
+      expect(find.byIcon(Icons.trending_up), findsOneWidget);
       await tester.tap(key('cell-0-1'));
       await tester.pumpAndSettle();
       expect(rows(), [1, 3, 2]);
-      expect(find.byIcon(Icons.arrow_downward), findsOneWidget);
+      expect(find.byIcon(Icons.trending_down), findsOneWidget);
       await tester.tap(key('cell-0-1'));
       await tester.pumpAndSettle();
       expect(rows(), [1, 2, 3]);
@@ -846,7 +846,7 @@ void main() {
       await tester.tap(key('table-sortDown'));
       await tester.pumpAndSettle();
       expect(rows(), [1, 3, 2]);
-      expect(find.byIcon(Icons.arrow_downward), findsOneWidget);
+      expect(find.byIcon(Icons.trending_down), findsOneWidget);
       expect(written, isEmpty);
 
       // A cell keeps its place in the table: the one edited is written.
@@ -1586,7 +1586,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(NoteEditorScreen), findsNothing);
       expect(find.byType(TableScreen), findsNothing);
-      expect(find.byIcon(Icons.arrow_upward), findsOneWidget);
+      expect(find.byIcon(Icons.trending_up), findsOneWidget);
       expect(notes.byId(id)?.text, fruit);
     });
 

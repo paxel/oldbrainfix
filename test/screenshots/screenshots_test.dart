@@ -38,12 +38,13 @@ import 'package:oldbrainfix/src/category_settings.dart';
 import 'package:oldbrainfix/src/account_note_view.dart' show categoryWords;
 import 'package:oldbrainfix/src/l10n.dart';
 import 'package:oldbrainfix/src/agenda_screen.dart';
-import 'package:oldbrainfix/src/ask_review_screen.dart';
+import 'package:oldbrainfix/src/ask_bot.dart';
 import 'package:oldbrainfix/src/ask_screen.dart';
 import 'package:oldbrainfix/src/all_routines_screen.dart';
 import 'package:oldbrainfix/src/appointments.dart';
 import 'package:oldbrainfix/src/alarm_platform.dart';
 import 'package:oldbrainfix/src/app.dart';
+import 'package:oldbrainfix/src/area_look.dart';
 import 'package:oldbrainfix/src/area_offer_screen.dart';
 import 'package:oldbrainfix/src/areas_screen.dart';
 import 'package:oldbrainfix/src/axt_nearby_screens.dart';
@@ -100,6 +101,7 @@ import '../fake_alarms.dart';
 import '../fake_appointments.dart';
 import '../fake_files.dart';
 import '../fake_ask.dart';
+import '../fake_secrets.dart';
 import '../fake_photos.dart';
 import '../fake_speech.dart';
 import '../fake_voice.dart';
@@ -198,6 +200,8 @@ typedef _Texts = ({
   String packStretch,
   String askQuestion,
   String askAnswer,
+  String askChange,
+  String askChanged,
   List<(String, String)> askChats,
 });
 
@@ -290,6 +294,9 @@ const _en = (
   packStretch: 'Stretch after running',
   askQuestion: 'Where is the spare key?',
   askAnswer: 'The spare key is with the [Müllers on the 2nd floor](%s).',
+  askChange:
+      'Sort what is new, mark the hoover bags important and star the spare key',
+  askChanged: 'Done. Accept under this answer keeps it.',
   askChats: [
     ('Where is my passport?', 'In the blue folder in the desk.'),
     ('What is the wifi password?', 'It is on the back of the router.'),
@@ -385,6 +392,8 @@ const _de = (
   packStretch: 'Nach dem Laufen dehnen',
   askQuestion: 'Wo ist der Ersatzschlüssel?',
   askAnswer: 'Der Ersatzschlüssel liegt bei [Müllers im 2. Stock](%s).',
+  askChange: 'Sortiere das Neue ein, mach die Staubsaugerbeutel wichtig und den Ersatzschlüssel zum Favoriten',
+  askChanged: 'Erledigt. Mit „Annehmen“ unter dieser Antwort bleibt es.',
   askChats: [
     ('Wo ist mein Reisepass?', 'In der blauen Mappe im Schreibtisch.'),
     (
@@ -1911,6 +1920,46 @@ void main() {
             await _tap(tester, boxes.at(1));
           });
 
+          // An emoji as the Household's icon (obf-1426), on the page of
+          // its colour and icon, scrolled to the field and the symbols.
+          boxFrame('capture-and-sort', 'own-icon', (tester) async {
+            final seeded = seed();
+            final places = Places(seeded.store);
+            final household = places.areas().firstWhere(
+              (a) => a.starter == 'household',
+            );
+            places.setIcon(household.id, '🏡');
+            await start(tester, seeded);
+            unawaited(
+              tester
+                  .state<NavigatorState>(find.byType(Navigator).first)
+                  .push(
+                    MaterialPageRoute<void>(
+                      builder: (_) =>
+                          AreaLookScreen(places: places, placeId: household.id),
+                    ),
+                  ),
+            );
+            await tester.pumpAndSettle();
+            final field = find.byKey(const ValueKey('own-emoji'));
+            await tester.scrollUntilVisible(
+              field,
+              200,
+              scrollable: find
+                  .descendant(
+                    of: find.byType(AreaLookScreen),
+                    matching: find.byType(Scrollable),
+                  )
+                  .first,
+            );
+            await Scrollable.ensureVisible(
+              tester.element(field),
+              alignment: 0.2,
+            );
+            await tester.pumpAndSettle();
+            expect(find.byType(AreaLookScreen), findsOneWidget);
+          });
+
           // Favourites (obf-1208): the Household and the boiler's Note
           // starred, listed on the Dashboard under Quick (obf-1278).
           boxFrame('capture-and-sort', 'favourites', (tester) async {
@@ -2022,11 +2071,24 @@ void main() {
           });
 
           /// The boiler's Note, with its two Amends, in the Note editor.
-          Future<void> boilerEditor(WidgetTester tester) async {
-            final t = await start(tester, seed());
+          Future<void> boilerEditor(
+            WidgetTester tester, {
+            bool edited = false,
+          }) async {
+            final seeded = seed();
+            if (edited) {
+              final notes = Notes(seeded.store);
+              final boiler = notes.all().firstWhere(
+                (n) => n.text == texts.boiler,
+              );
+              notes.edit(boiler.id, texts.boilerHere);
+            }
+            final t = await start(tester, seeded);
             await swipeToAreas(tester);
             await _tap(tester, find.text(t.starterHousehold));
-            await tester.longPress(find.text(texts.boiler));
+            await tester.longPress(
+              find.text(edited ? texts.boilerHere : texts.boiler),
+            );
             await tester.pumpAndSettle();
             expect(find.byType(NoteEditorScreen), findsOneWidget);
           }
@@ -2043,7 +2105,8 @@ void main() {
           });
 
           boxFrame('capture-and-sort', 'history', (tester) async {
-            await boilerEditor(tester);
+            // Its text edited once, so a change has Side by side (obf-1421).
+            await boilerEditor(tester, edited: true);
             // On the bar after Undo, Redo and Find (obf-1051), in ⋮ where
             // the bar is full.
             final history = find.byKey(const ValueKey('note-history'));
@@ -2052,6 +2115,17 @@ void main() {
             }
             await _tap(tester, history);
             expect(find.byType(NoteHistoryScreen), findsOneWidget);
+            // The older text at the end, with its two buttons.
+            await tester.scrollUntilVisible(
+              find.byIcon(Icons.difference_outlined),
+              200,
+              scrollable: find.byType(Scrollable).last,
+            );
+            await tester.drag(
+              find.byType(Scrollable).last,
+              const Offset(0, -600),
+            );
+            await tester.pumpAndSettle();
           });
 
           // The compendium's picture (obf-1344) of File into…: an Unsorted
@@ -3349,9 +3423,9 @@ void main() {
           });
 
           boxFrame(sharing176, 'ai-task', (tester) async {
-            // The review of what the phone's Ask changed (obf-1288): the
-            // hoover bags made important, the paint filed with the car's
-            // service, the spare key starred.
+            // What the phone's Ask changed, under its answer and opened
+            // with Inspect (obf-1418): the hoover bags made important, the
+            // paint filed with the car's service, the spare key starred.
             final seeded = seed();
             final store = seeded.store;
             Note note(String text) =>
@@ -3370,19 +3444,37 @@ void main() {
                 'favourite': true,
               });
             });
-            final task = store.aiTask;
-            expect(task, isNotNull);
+            store
+              ..allowAsking(fakeClaude)
+              ..keepAskThread([
+                AskThreadEntry(
+                  question: texts.askChange,
+                  answer: AskAnswer(text: texts.askChanged, notes: const []),
+                  provider: fakeClaude.name,
+                  model: fakeClaude.model,
+                  changes: store.askCallIds(),
+                ),
+              ]);
             await start(tester, seeded);
             unawaited(
               Navigator.of(tester.element(find.byType(AgendaScreen))).push(
                 MaterialPageRoute<void>(
-                  builder: (_) =>
-                      AskReviewScreen(store: store, task: task ?? ''),
+                  builder: (_) => AskScreen(
+                    store: store,
+                    bot: AskBotStore(FakeSecrets())
+                      ..keep(AskBot(anthropic: fakeClaude).allowChanges(true)),
+                    transport: FakeProvider(),
+                  ),
                 ),
               ),
             );
             await tester.pumpAndSettle();
-            expect(find.byKey(const ValueKey('ask-review-accept')), findsOne);
+            await _tap(tester, find.byKey(const ValueKey('ask-inspect-0')));
+            await tester.ensureVisible(
+              find.byKey(const ValueKey('ask-answer-0')),
+            );
+            await tester.pumpAndSettle();
+            expect(find.byKey(const ValueKey('ask-accept-0-0')), findsOne);
           });
 
           // Backups, locks and privacy (#177): Backups before and after
@@ -3642,6 +3734,22 @@ void main() {
               ..appLockOn = true;
             await openSettingsPage(tester, t, SettingsPage.privacy);
             expect(find.byKey(const ValueKey('changePin')), findsOneWidget);
+          });
+
+          // Opened from the lock screen, Backups set up (obf-1427).
+          boxFrame(privacy177, 'forgot-pin', (tester) async {
+            final seeded = seed();
+            await setUpBackups(
+              seeded.store,
+              'correct horse',
+              kdf: const BackupKdf(memory: 64, iterations: 1),
+            );
+            seeded.store
+              ..setPin('2468', iterations: 1)
+              ..appLockOn = true;
+            await start(tester, seeded);
+            await _tap(tester, find.byKey(const ValueKey('forgotPin')));
+            expect(find.byKey(const ValueKey('restore')), findsOneWidget);
           });
 
           boxFrame(privacy177, 'area-locks', (tester) async {
@@ -4408,6 +4516,12 @@ void main() {
             final t = await start(tester, seed());
             await openSettingsPage(tester, t, SettingsPage.look);
             expect(find.byKey(const ValueKey('fatFingers')), findsOneWidget);
+          });
+
+          boxFrame(desktop178, 'pictograms', (tester) async {
+            await start(tester, seed()..store.pictograms = true);
+            await _showDashboard(tester);
+            expect(find.byType(DashboardScreen), findsOneWidget);
           });
 
           boxFrame(desktop178, 'missing', agenda);

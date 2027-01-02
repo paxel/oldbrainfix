@@ -674,7 +674,8 @@
 </p>
 <ul>
   <li><strong>Show this Device's code</strong> shows a QR code with the code to type under it, for as
-    long as the page is open.</li>
+    long as the page is open. If you have set a PIN, the phone asks for it first, and the page closes when
+    you come back to the app after the time under <strong>Lock again after</strong>.</li>
   <li>On the other Device, tap <strong>Scan the code</strong>, or type the code into <strong>Pair
     code</strong> and tap <strong>Sync now</strong>.</li>
 </ul>
@@ -947,20 +948,30 @@
 <h3>On the phone</h3>
 <p>
   Ask does it (see <a href="../guide/desktop-app.html#ask-about-your-notes">Ask about your
-  Notes</a>) while the changes badge above the Ask page's question field shows On. One tap
-  switches it on or off. It is for this phone only, and off at first. Switched off, Ask only reads.
-  With an OpenAI-compatible provider, a line under the badge says that changes need a context of
+  Notes</a>) while <strong>May change Notes</strong> is filled above the Ask page's question field. The other
+  choice beside it, <strong>Read only</strong>, is filled at first: Ask then changes nothing. Your
+  choice is for this phone only. With an OpenAI-compatible provider, a line under the choices says that changes need a context of
   16384 tokens or more: start Ollama with <code>OLLAMA_CONTEXT_LENGTH=16384</code>.
 </p>
 <p>
   The model may then change Notes and Sections, where Notes are filed, Merges, the trash,
   Importance, captured details, Areas, Topics, Routines and Reminders, Logins and their values, and
-  Favourites. It sets up no Tally, Session, list or Frog. Its changes wait as one AI Task and show
-  nowhere else on the phone: not in the lists, the alarms or Autofill, nor in what it syncs or sends.
-  <strong>Changes by Ask wait for your review</strong> on the Ask page says so, and
-  <strong>Review</strong> lists them, with a password or a one-time code covered. The notice stays
-  while changes wait, also after you switch the badge off again. <strong>Accept</strong> keeps them;
-  <strong>Reject</strong> drops them.
+  Favourites. It sets up no Tally, Session, list or Frog. Its changes show nowhere else on the phone until you accept them:
+  not in the lists, the alarms or Autofill, nor in what it syncs or sends.
+</p>
+<p>
+  They stand under the answer that made them, on the desktop too. <strong>Accept</strong> keeps
+  everything that answer changed; <strong>Reject</strong> drops it. <strong>Inspect</strong> opens the
+  changes line by line: what goes on red, what comes on green, a password or a one-time code covered.
+  Each change has its own Accept and Reject there. A long change shows its first lines until you tap
+  <strong>Show all</strong>. Some changes belong together, such as a new Topic and a Note filed into
+  it; a line under the buttons then names what goes along.
+</p>
+<p>
+  Changes wait until you decide, also after you pick <strong>Read only</strong> or start a new
+  chat. A line above
+  the question field says when some wait further up, and <strong>Show</strong> goes to them. Those of
+  another chat stand at the end, under <strong>Other changes by Ask that wait</strong>.
 </p>
 <h3>On the desktop</h3>
 <p>
@@ -969,7 +980,7 @@
   <strong>Copy client config</strong> for MCP clients that connect over HTTP, <strong>Copy the command
   for Claude Code</strong> and <strong>Copy the config for Claude Desktop</strong>.
 </p>
-<compendium-frame device="desktop" frame="sharing-and-sync/ai-task" alt="Review the AI Task on the desktop">Changes grouped by kind; a changed text shows each line before and after.</compendium-frame>
+<compendium-frame device="desktop" frame="desktop-app/ai-port" alt="Review the AI Task on the desktop">Changes grouped by kind; a changed text shows each line before and after.</compendium-frame>
 <p>
   While the port is open and until the review, a line at the top says so, with
   <strong>Review</strong> and the count of changes, or <strong>Close the port</strong> while there is

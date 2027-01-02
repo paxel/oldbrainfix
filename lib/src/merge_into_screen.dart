@@ -6,6 +6,7 @@ import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import 'app_lock.dart';
 import 'area_look.dart';
+import 'areas_screen.dart';
 import 'browser.dart';
 import 'fold_row.dart';
 import 'hidden_from_ai_view.dart';
@@ -270,7 +271,6 @@ class _MergeIntoScreenState extends State<MergeIntoScreen>
   /// Area after them.
   List<Widget> _tree(List<PlacedNote> shown, DateFormat when) {
     final t = context.t;
-    final scheme = Theme.of(context).colorScheme;
     final searching = _searched.trim().isNotEmpty;
     final areas = <String, Area>{};
     final topics = <String, Map<String, Topic>>{};
@@ -324,12 +324,7 @@ class _MergeIntoScreenState extends State<MergeIntoScreen>
           fold: fold(area.id),
           child: ListTile(
             contentPadding: const EdgeInsets.only(right: 16),
-            leading: Icon(
-              areaIconData(area.icon) ?? Icons.folder,
-              color:
-                  areaColour(area.colour, Theme.of(context).brightness) ??
-                  scheme.outline,
-            ),
+            leading: areaMark(area),
             title: Text(
               areaName(t, area),
               style: Theme.of(context).textTheme.titleMedium,

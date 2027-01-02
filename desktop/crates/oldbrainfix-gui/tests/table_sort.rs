@@ -175,8 +175,8 @@ fn arrows(harness: &Harness<'_, App>, label: &str) -> Vec<&'static str> {
         match shape {
             egui::Shape::Text(text) if inside.contains_rect(text.visual_bounding_rect()) => {
                 match text.galley.text() {
-                    "\u{e0a0}" => out.push("up"),
-                    "\u{e097}" => out.push("down"),
+                    "\u{e67f}" => out.push("up"),
+                    "\u{e67d}" => out.push("down"),
                     _ => {}
                 }
             }

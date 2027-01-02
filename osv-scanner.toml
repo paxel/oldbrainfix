@@ -107,3 +107,24 @@ reason = "pub.dev names no licence for the locked 4.13.1, which it no longer ana
 id = "CVE-2026-150756"
 ignoreUntil = 2027-03-14
 reason = "Out-of-bounds read through a negative offset in whisper.cpp v1.9.6 (third_party/whisper.cpp), reached from whisper-server's offset_t, whisper_full_parallel and whisper_encode. The apps build no whisper-server and call only whisper_full with offset_ms at its default 0 and whisper_lang_auto_detect with a literal 0 (desktop/crates/oldbrainfix-whisper/native/obf_whisper.cpp, android/app/src/main/cpp/whisper_jni.cpp). No release fixes it yet: v1.9.6 is upstream's latest, ggml-org/whisper.cpp#4213 is open."
+
+[[PackageOverrides]]
+name = "asn1lib"
+ecosystem = "Pub"
+license.override = ["BSD-2-Clause"]
+effectiveUntil = 2027-06-07
+reason = "pub.dev no longer analyses the locked asn1lib 1.6.9, since newer versions came out; its LICENSE file is BSD-2-Clause."
+
+[[PackageOverrides]]
+name = "enough_convert"
+ecosystem = "Pub"
+license.override = ["MPL-2.0"]
+effectiveUntil = 2027-06-07
+reason = "pub.dev no longer analyses the locked enough_convert 1.7.2, since newer versions came out; its LICENSE file is MPL-2.0."
+
+[[PackageOverrides]]
+name = "enough_mail"
+ecosystem = "Pub"
+license.override = ["MPL-2.0"]
+effectiveUntil = 2027-06-07
+reason = "pub.dev no longer analyses the locked enough_mail 3.0.4, since newer versions came out; its LICENSE file is MPL-2.0."

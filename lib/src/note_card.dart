@@ -26,6 +26,7 @@ import 'login_view.dart';
 import 'person_note_view.dart';
 import 'person_screen.dart';
 import 'photo_views.dart';
+import 'pictograms.dart';
 import 'place_names.dart';
 import 'profile.dart';
 import 'shopping_list_view.dart';
@@ -699,7 +700,7 @@ class NoteCard extends StatelessWidget {
             key: ValueKey('pack-from-${note.id}'),
             children: [
               Icon(
-                Icons.inventory_2_outlined,
+                Icons.redeem_outlined,
                 size: 16,
                 color: scheme.onSurfaceVariant,
               ),
@@ -711,8 +712,13 @@ class NoteCard extends StatelessWidget {
           const SizedBox(height: 4),
           Row(
             children: [
-              if (areaIconData(area?.icon) case final icon?) ...[
-                Icon(icon, size: 16, color: colour ?? scheme.onSurfaceVariant),
+              if (placeIcon(
+                    area?.icon,
+                    size: 16,
+                    color: colour ?? scheme.onSurfaceVariant,
+                  )
+                  case final icon?) ...[
+                icon,
                 const SizedBox(width: 4),
               ],
               Flexible(child: Text(place, style: text.labelMedium)),
@@ -726,7 +732,7 @@ class NoteCard extends StatelessWidget {
     final headed = author != null || place != null || actions?.packFrom != null;
     final importantMark = important
         ? Icon(
-            Icons.label_important,
+            Icons.priority_high,
             color: scheme.primary,
             semanticLabel: t.importanceImportant,
           )
@@ -1048,19 +1054,23 @@ class NoteActionRow extends StatelessWidget {
       alignment: MainAxisAlignment.spaceBetween,
       overflowAlignment: OverflowBarAlignment.end,
       children: [
-        Row(
-          mainAxisSize: MainAxisSize.min,
+        // In two rows where pictograms need them (obf-1422).
+        Wrap(
+          crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             if (onFile != null)
               IconButton(
                 tooltip: t.fileInto,
                 onPressed: onFile,
-                icon: const Icon(Icons.drive_file_move_outline),
+                icon: ActionIcon(
+                  Icon(Icons.drive_file_move_outline),
+                  t.fileInto,
+                ),
               ),
             if (onSchedule case final onSchedule? when spawns.isNotEmpty)
               PopupMenuButton<Spawn>(
                 tooltip: t.routineOrReminder,
-                icon: const Icon(Icons.alarm_add_outlined),
+                icon: ActionIcon(Icon(Icons.add_alarm), t.routineOrReminder),
                 onSelected: onSchedule,
                 itemBuilder: (_) => [
                   for (final spawn in offeredSpawns(
@@ -1069,11 +1079,20 @@ class NoteActionRow extends StatelessWidget {
                   ))
                     PopupMenuItem(
                       value: spawn,
-                      child: Text(switch (spawn) {
-                        Spawn.remind => t.remindMe,
-                        Spawn.frog => t.frog,
-                        Spawn.session => t.spawnSession,
-                      }),
+                      child: ActionWords.drawn(
+                        switch (spawn) {
+                          Spawn.remind => const Icon(
+                            Icons.notifications_outlined,
+                          ),
+                          Spawn.frog => const FrogIcon(),
+                          Spawn.session => const Icon(Icons.fitness_center),
+                        },
+                        Text(switch (spawn) {
+                          Spawn.remind => t.remindMe,
+                          Spawn.frog => t.frog,
+                          Spawn.session => t.spawnSession,
+                        }),
+                      ),
                     ),
                 ],
               ),
@@ -1081,7 +1100,7 @@ class NoteActionRow extends StatelessWidget {
               IconButton(
                 tooltip: t.mergeInto,
                 onPressed: onMerge,
-                icon: const Icon(Icons.call_merge),
+                icon: ActionIcon(Icon(Icons.join_full_outlined), t.mergeInto),
               ),
           ],
         ),
@@ -1095,7 +1114,7 @@ class NoteActionRow extends StatelessWidget {
                 key: const ValueKey('note-pencil'),
                 tooltip: t.edit,
                 onPressed: edit,
-                icon: const Icon(Icons.edit_outlined),
+                icon: ActionIcon(Icon(Icons.edit_outlined), t.edit),
               ),
             if (actions != null)
               _MoreButton(importance: importance, actions: actions),
@@ -1158,7 +1177,7 @@ class _MoreButton extends StatelessWidget {
     return PopupMenuButton<VoidCallback>(
       key: const ValueKey('note-menu'),
       tooltip: t.more,
-      icon: const Icon(Icons.more_vert),
+      icon: ActionIcon(Icon(Icons.more_vert), t.more),
       onSelected: (run) => run(),
       itemBuilder: (button) {
         final calendar = CalendarScope.of(button).available
@@ -1185,13 +1204,7 @@ class _MoreButton extends StatelessWidget {
         ) => PopupMenuItem(
           key: ValueKey(key),
           value: run,
-          child: Row(
-            children: [
-              icon,
-              const SizedBox(width: 12),
-              Flexible(child: Text(label)),
-            ],
-          ),
+          child: ActionRow(icon: icon, words: Text(label)),
         );
         PopupMenuItem<VoidCallback> item(
           String key,
@@ -1227,16 +1240,13 @@ class _MoreButton extends StatelessWidget {
                   child: Semantics(
                     checked: value == current,
                     inMutuallyExclusiveGroup: true,
-                    child: Row(
-                      children: [
-                        Icon(
-                          value == current
-                              ? Icons.radio_button_checked
-                              : Icons.radio_button_unchecked,
-                        ),
-                        const SizedBox(width: 12),
-                        Flexible(child: Text(label)),
-                      ],
+                    child: ActionRow(
+                      icon: Icon(
+                        value == current
+                            ? Icons.radio_button_checked
+                            : Icons.radio_button_unchecked,
+                      ),
+                      words: Text(label),
                     ),
                   ),
                 ),
@@ -1257,7 +1267,7 @@ class _MoreButton extends StatelessWidget {
           if (actions.onImportance case final set?)
             choice(
               'note-importance',
-              Icons.label_important_outline,
+              Icons.flag_outlined,
               t.importance,
               [
                 (Importance.important, t.importanceImportant),
@@ -1282,7 +1292,7 @@ class _MoreButton extends StatelessWidget {
           ))
             item(
               'note-remove-pack-from',
-              Icons.inventory_2_outlined,
+              Icons.redeem_outlined,
               t.removePackFrom(name),
               remove,
             ),
@@ -1328,7 +1338,7 @@ class _MoreButton extends StatelessWidget {
                 switch (spawn) {
                   Spawn.remind => const Icon(Icons.notifications_outlined),
                   Spawn.frog => const FrogIcon(size: 24),
-                  Spawn.session => const Icon(Icons.event_repeat),
+                  Spawn.session => const Icon(Icons.fitness_center),
                 },
                 switch (spawn) {
                   Spawn.remind => t.remindMe,
@@ -1339,10 +1349,10 @@ class _MoreButton extends StatelessWidget {
                 () => schedule(spawn),
               ),
           if (actions.onAmend case final amend?)
-            item('note-amend', Icons.post_add, t.addAPart, amend),
+            item('note-amend', Icons.playlist_add, t.addAPart, amend),
           if (tally == true)
             if (actions.onAddEntry case final add?)
-              item('note-add-entry', Icons.add_chart, t.addTallyEntry, add),
+              item('note-add-entry', Icons.add, t.addTallyEntry, add),
         ];
         final share = <PopupMenuEntry<VoidCallback>>[
           if (actions.onSend case final send?)
@@ -1350,17 +1360,22 @@ class _MoreButton extends StatelessWidget {
           if (actions.onShare case final share?)
             item('note-share', Icons.share_outlined, t.shareToApp, share),
           if (actions.onCopy case final copy?)
-            item('note-copy', Icons.copy_outlined, t.copyText, copy),
+            item('note-copy', Icons.content_copy_outlined, t.copyText, copy),
           if (actions.onExportPack case final pack?)
-            item('note-pack', Icons.inventory_2_outlined, t.exportAsPack, pack),
+            item('note-pack', Icons.redeem_outlined, t.exportAsPack, pack),
           if (actions.onExportAxt case final axt?)
-            item('note-axt', Icons.upload_file_outlined, t.exportAsAxt, axt),
+            item('note-axt', Icons.file_upload_outlined, t.exportAsAxt, axt),
           if (actions.onSendNearby case final nearby?)
-            item('note-nearby', Icons.wifi_tethering, t.nearbySend, nearby),
+            item(
+              'note-nearby',
+              Icons.send_to_mobile_outlined,
+              t.nearbySend,
+              nearby,
+            ),
           if (calendar != null && calendar.add.isNotEmpty)
             item(
               'note-calendar',
-              Icons.event_outlined,
+              Icons.event_available_outlined,
               t.addToCalendar,
               () => runCalendarChoice(button, calendar.add),
             ),
@@ -1374,7 +1389,7 @@ class _MoreButton extends StatelessWidget {
         ];
         final tidy = <PopupMenuEntry<VoidCallback>>[
           if (onMerge case final merge?)
-            item('note-merge', Icons.call_merge, t.mergeInto, merge),
+            item('note-merge', Icons.join_full_outlined, t.mergeInto, merge),
           if (addToShopping case (:final label, :final run))
             item('note-add-to-shopping', Icons.add_shopping_cart, label, run),
           if (list?.uncheckAll case final uncheck?)
@@ -1390,43 +1405,31 @@ class _MoreButton extends StatelessWidget {
             PopupMenuItem(
               key: ValueKey('note-remove-${removal.hash}'),
               value: removal.run,
-              child: Row(
-                children: [
-                  Icon(switch (removal.kind) {
-                    RemovedMedia.photo => Icons.hide_image_outlined,
-                    RemovedMedia.recording => Icons.mic_off_outlined,
-                    RemovedMedia.file => Icons.link_off,
-                  }),
-                  const SizedBox(width: 12),
-                  Flexible(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(switch (removal.kind) {
-                          RemovedMedia.photo => t.removePhotoKeepText,
-                          RemovedMedia.recording => t.removeRecording,
-                          RemovedMedia.file => t.removeFileKeepText,
-                        }),
-                        // Which one, when there are several; a photo or
-                        // recording has no words to show.
-                        if (removal.text.trim() case final said
-                            when said.isNotEmpty)
-                          Text(
-                            said.split('\n').first,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: Theme.of(button).textTheme.bodySmall
-                                ?.copyWith(
-                                  color: Theme.of(button)
-                                      .colorScheme
-                                      .onSurfaceVariant,
-                                ),
-                          ),
-                      ],
-                    ),
-                  ),
-                ],
+              child: ActionRow(
+                icon: const Icon(Icons.delete_outline),
+                words: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(switch (removal.kind) {
+                      RemovedMedia.photo => t.removePhotoKeepText,
+                      RemovedMedia.recording => t.removeRecording,
+                      RemovedMedia.file => t.removeFileKeepText,
+                    }),
+                    // Which one, when there are several; a photo or
+                    // recording has no words to show.
+                    if (removal.text.trim() case final said
+                        when said.isNotEmpty)
+                      Text(
+                        said.split('\n').first,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(button).textTheme.bodySmall?.copyWith(
+                          color: Theme.of(button).colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                  ],
+                ),
               ),
             ),
         ];
@@ -1493,25 +1496,20 @@ PopupMenuItem<VoidCallback> _switchItem(
   value: state.toggle,
   child: Semantics(
     toggled: state.on,
-    child: Row(
-      children: [
-        Icon(icon),
-        const SizedBox(width: 12),
-        Flexible(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(label),
-              ExcludeSemantics(
-                child: IgnorePointer(
-                  child: Switch(value: state.on, onChanged: (_) {}),
-                ),
-              ),
-            ],
+    child: ActionRow(
+      icon: Icon(icon),
+      words: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(label),
+          ExcludeSemantics(
+            child: IgnorePointer(
+              child: Switch(value: state.on, onChanged: (_) {}),
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     ),
   ),
 );
@@ -1642,7 +1640,7 @@ class CaptureContextLines extends StatelessWidget {
         (Icons.apps, t.contextSourceApp(app.name), CapturedDetail.app),
       if (capture.calendarEvents.isNotEmpty)
         (
-          Icons.event_outlined,
+          Icons.event_note_outlined,
           t.contextDuring(capture.calendarEvents.join(', ')),
           CapturedDetail.event,
         ),
@@ -1673,7 +1671,7 @@ class CaptureContextLines extends StatelessWidget {
                   child: TextButton(
                     key: ValueKey('remove-captured-${detail.name}'),
                     onPressed: () => remove(detail),
-                    child: Text(t.remove),
+                    child: ActionWords(Icons.delete_outline, Text(t.remove)),
                   ),
                 ),
               ],

@@ -14,6 +14,7 @@ import 'look.dart';
 import 'mail_fetch.dart';
 import 'ocr_platform.dart';
 import 'page_bar.dart';
+import 'pictograms.dart';
 import 'place_names.dart';
 import 'profile.dart';
 import 'schedule_text.dart';
@@ -677,15 +678,18 @@ class _RunningScreenState extends State<RunningScreen> {
                                 onPressed: () => job.paused
                                     ? widget.running.resume(job)
                                     : widget.running.pause(job),
-                                child: Text(
-                                  job.paused ? t.jobsResume : t.jobsPause,
+                                child: ActionWords(
+                                  job.paused
+                                      ? Icons.play_circle_outline
+                                      : Icons.pause_circle_outline,
+                                  Text(job.paused ? t.jobsResume : t.jobsPause),
                                 ),
                               ),
                             ),
                           OutlinedButton(
                             key: const ValueKey('running-abort'),
                             onPressed: () => widget.running.abort(job),
-                            child: Text(t.jobsAbort),
+                            child: ActionWords(Icons.stop, Text(t.jobsAbort)),
                           ),
                         ],
                       ),

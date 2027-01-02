@@ -15,6 +15,7 @@ import 'menu_groups.dart';
 import 'note_editor_screen.dart' show EditorPanel;
 import 'page_bar.dart';
 import 'password_import.dart' show dropPickedCopy;
+import 'pictograms.dart';
 import 'system_bars.dart';
 import 'tally_view.dart' show decimalSign;
 
@@ -237,14 +238,14 @@ class _ImportColumnsScreenState extends State<ImportColumnsScreen> {
           key: ValueKey('statement-column-${column.name}-none'),
           value: '',
           checked: current == null,
-          child: Text(t.statementColumnNone),
+          child: ActionWords(Icons.hide_source, Text(t.statementColumnNone)),
         ),
       for (final name in widget.table.columns)
         CheckedPopupMenuItem(
           key: ValueKey('statement-column-${column.name}-$name'),
           value: name,
           checked: current == name,
-          child: Text(name),
+          child: ActionWords(Icons.short_text, Text(name)),
         ),
     ]);
     if (picked == null || !mounted) return;
@@ -263,7 +264,7 @@ class _ImportColumnsScreenState extends State<ImportColumnsScreen> {
           PopupMenuItem(
             key: ValueKey('statement-text-add-$name'),
             value: name,
-            child: Text(name),
+            child: ActionWords(Icons.short_text, Text(name)),
           ),
     ]);
     if (picked == null || !mounted) return;
@@ -337,7 +338,7 @@ class _ImportColumnsScreenState extends State<ImportColumnsScreen> {
                               key: ValueKey('statement-text-remove-$name'),
                               tooltip: t.remove,
                               onPressed: () => _removeText(name),
-                              icon: const Icon(Icons.close),
+                              icon: ActionIcon(Icon(Icons.close), t.remove),
                             ),
                           ],
                         ),
@@ -353,8 +354,11 @@ class _ImportColumnsScreenState extends State<ImportColumnsScreen> {
                   child: TextButton.icon(
                     key: const ValueKey('statement-text-add'),
                     onPressed: () => _addText(field),
-                    icon: const Icon(Icons.add),
-                    label: Text(t.statementColumnTextAdd),
+                    icon: besideWords(context, const Icon(Icons.add)),
+                    label: ActionWords(
+                      Icons.add,
+                      Text(t.statementColumnTextAdd),
+                    ),
                   ),
                 ),
               ),
@@ -439,7 +443,10 @@ class _ImportColumnsScreenState extends State<ImportColumnsScreen> {
                     : () =>
                           Navigator.of(context)
                               .pop(widget.table.rowsWith(columns)),
-                child: Text(t.statementImport),
+                child: ActionWords(
+                  Icons.file_download_outlined,
+                  Text(t.statementImport),
+                ),
               ),
             ),
           ],

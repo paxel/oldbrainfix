@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:oldbrainfix/l10n/app_localizations.dart';
+import 'package:oldbrainfix/src/app_lock.dart';
 import 'package:oldbrainfix/src/announcements.dart';
 import 'package:oldbrainfix/src/backup_screen.dart';
 import 'package:oldbrainfix/src/bundle_platform.dart';
@@ -156,6 +157,34 @@ void main() {
     await tester.pageBack();
     await tester.pumpAndSettle();
     expect(find.text('1 Legacy Contact named.'), findsOneWidget);
+  });
+
+  testWidgets('naming a Legacy Contact and handing out the Legacy Sheet ask '
+      'for the PIN, as both open locked Areas', (tester) async {
+    await setUpBackups(ann, 'correct horse', derive: quickKey);
+    ann.setPin('1357');
+    final lock = AppLock(store: ann);
+    addTearDown(lock.dispose);
+    await page(
+      tester,
+      LockScope(
+        lock: lock,
+        child: LegacyContactsScreen(store: ann),
+      ),
+    );
+    await tap(tester, key('legacy-name'));
+    await tap(tester, key('legacy-candidate-${ben.deviceId}'));
+    expect(key('pinField'), findsOneWidget);
+    await tap(tester, find.text('Cancel'));
+    expect(ann.legacyContacts, isEmpty);
+
+    ann.nameLegacyContact(ben.deviceId);
+    await tester.pumpAndSettle();
+    final id = ann.legacyContacts.single.id;
+    await tap(tester, key('legacy-sheet-share-$id'));
+    expect(key('pinField'), findsOneWidget);
+    await tap(tester, find.text('Cancel'));
+    expect(bundles.shared, isEmpty);
   });
 
   testWidgets('the Legacy Sheet is printed and shared as a PDF with the '

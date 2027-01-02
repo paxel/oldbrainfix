@@ -14,7 +14,7 @@ import 'app_links.dart';
 import 'app_lock.dart';
 import 'ask_bot.dart';
 import 'ask_bot_screen.dart';
-import 'ask_review_screen.dart';
+import 'ask_changes_view.dart';
 import 'bundle_platform.dart';
 import 'covered_text.dart';
 import 'crash_guard.dart' show mailBodyLimit, mailUri;
@@ -23,6 +23,7 @@ import 'l10n.dart';
 import 'look.dart';
 import 'merge_into_screen.dart';
 import 'page_bar.dart';
+import 'pictograms.dart';
 import 'routine_editor_screen.dart' show deviceWallClock;
 import 'setting_badges.dart';
 import 'spotlight.dart';
@@ -80,9 +81,6 @@ const askReportSubject = 'Old Brain Fix: an answer of Ask';
 
 /// The model badge's icon over the question field (obf-1346).
 const askModelIcon = Icons.psychology;
-
-/// The icon of the badge that lets Ask change the Notes (obf-1346).
-const askChangesIcon = Icons.edit;
 
 /// Report answer's mail to the developer (obf-1193): the question, the
 /// answer, the provider, the model and the app's [version], nothing
@@ -182,14 +180,18 @@ class _Asked {
   /// its first line.
   (String, String)? added;
 
+  /// The tool calls that changed something for it (obf-1418).
+  final List<String> changes;
+
   _Asked(
     this.question,
     this.answer,
     this.sources,
     this.alsoRead,
     this.provider,
-    this.model,
-  );
+    this.model, {
+    this.changes = const [],
+  });
 
   /// It as this phone keeps it (obf-1228).
   AskThreadEntry get entry => AskThreadEntry(
@@ -199,6 +201,7 @@ class _Asked {
     model: model,
     kept: kept,
     added: added?.$1,
+    changes: changes,
   );
 }
 
@@ -299,9 +302,8 @@ class _AskScreenState extends State<AskScreen> {
   /// The last question not answered, until the next is asked (#317).
   _Failed? _failed;
 
-  /// The AI Task of what Ask changed, while it waits for review
-  /// (obf-1288).
-  String? _task;
+  /// The first changes that wait elsewhere than under the newest answer.
+  final _elsewhere = GlobalKey();
 
   /// The questions answered, the oldest first (#315).
   final _asked = <_Asked>[];
@@ -356,7 +358,6 @@ class _AskScreenState extends State<AskScreen> {
     if (!mounted) return;
     setState(() {
       _show(bot.provider);
-      _task = widget.store.aiTask;
       _removed = bot.removed;
       _mayChange = bot.mayChange;
       if (!_restored) _restore();
@@ -388,6 +389,7 @@ class _AskScreenState extends State<AskScreen> {
         _sources(answer.alsoRead),
         entry.provider,
         entry.model,
+        changes: entry.changes,
       )..kept = entry.kept;
       if (entry.added case final id?) {
         final into = notes.byId(id);
@@ -517,10 +519,10 @@ class _AskScreenState extends State<AskScreen> {
 
   /// Switches whether Ask may change the Notes with one tap of its badge
   /// (obf-1346), kept on this phone as the provider is.
-  Future<void> _toggleChanges() async {
+  Future<void> _setChanges(bool on) async {
     final bot = await widget.bot.read();
     if (!mounted) return;
-    final next = bot.allowChanges(!bot.mayChange);
+    final next = bot.allowChanges(on);
     setState(() => _mayChange = next.mayChange);
     _keepBot(next);
   }
@@ -535,20 +537,6 @@ class _AskScreenState extends State<AskScreen> {
         if (!kept) announcements?.announce(notSaved);
       }),
     );
-  }
-
-  /// Opens the review of what Ask changed (obf-1288), and reads again
-  /// on the way back whether it still waits.
-  Future<void> _review() async {
-    final task = _task;
-    if (task == null) return;
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => AskReviewScreen(store: widget.store, task: task),
-      ),
-    );
-    if (!mounted) return;
-    setState(() => _task = widget.store.aiTask);
   }
 
   /// Opens the provider's page, and reads it again on the way back.
@@ -595,6 +583,8 @@ class _AskScreenState extends State<AskScreen> {
     final earlier = _earlier;
     // Kept as it is asked, whatever comes of it (obf-1231).
     store.noteAskQuestion(question);
+    // What it adds to these is its answer's (obf-1418).
+    final waited = store.askCallIds().toSet();
     setState(() {
       _provider = provider;
       _asking = question;
@@ -633,7 +623,6 @@ class _AskScreenState extends State<AskScreen> {
       setState(() {
         _asking = null;
         _askingId = null;
-        _task = store.aiTask;
         _asked.add(
           _Asked(
             question,
@@ -642,6 +631,10 @@ class _AskScreenState extends State<AskScreen> {
             _sources(answer.alsoRead),
             provider.name,
             provider.model,
+            changes: [
+              for (final id in store.askCallIds())
+                if (!waited.contains(id)) id,
+            ],
           ),
         );
       });
@@ -654,7 +647,6 @@ class _AskScreenState extends State<AskScreen> {
       setState(() {
         _asking = null;
         _askingId = null;
-        _task = store.aiTask;
         if (_question.text.isEmpty) _question.text = question;
         _failed = _Failed(question, cause, fix, '$e');
       });
@@ -1047,10 +1039,35 @@ class _AskScreenState extends State<AskScreen> {
     );
   }
 
-  /// The line that Ask's changes wait for review, with Review
-  /// (obf-1288): shown while they wait, also once Ask may no longer
-  /// change anything.
-  Widget _waitingReview(AppLocalizations t) => Padding(
+  /// Ask's changes that wait, by the answer of the thread they stand
+  /// under, and under -1 those of none: of another chat, of a question
+  /// that failed, or from before the update (ADR 0095).
+  Map<int, List<AskChange>> _changes() {
+    final out = <int, List<AskChange>>{};
+    for (final change in widget.store.askChanges()) {
+      final call = change.calls.lastOrNull;
+      final at = _asked.lastIndexWhere((a) => a.changes.contains(call));
+      (out[at] ??= []).add(change);
+    }
+    return out;
+  }
+
+  /// The changes [waiting] under one answer, or at the end of the thread.
+  Widget _changesView(List<AskChange> waiting, String name) => Spotlight(
+    id: 'ask-review',
+    child: AskChangesView(
+      key: ValueKey('ask-changes-$name'),
+      store: widget.store,
+      changes: waiting,
+      name: name,
+      enabled: _asking == null,
+      onDecided: () => setState(() {}),
+    ),
+  );
+
+  /// The line over the question field that changes wait elsewhere than
+  /// under the newest answer (obf-1418), with Show, which goes to them.
+  Widget _waitingElsewhere(AppLocalizations t) => Padding(
     padding: const EdgeInsets.only(bottom: 8),
     child: Row(
       children: [
@@ -1061,13 +1078,21 @@ class _AskScreenState extends State<AskScreen> {
           ),
         ),
         const SizedBox(width: 8),
-        Spotlight(
-          id: 'ask-review',
-          child: OutlinedButton.icon(
-            key: const ValueKey('ask-review'),
-            onPressed: _asking == null ? () => unawaited(_review()) : null,
-            icon: const Icon(Icons.rate_review_outlined),
-            label: Text(t.phoneAskReview),
+        OutlinedButton(
+          key: const ValueKey('ask-changes-show'),
+          onPressed: () {
+            final to = _elsewhere.currentContext;
+            if (to == null) return;
+            unawaited(
+              Scrollable.ensureVisible(
+                to,
+                duration: const Duration(milliseconds: 200),
+              ),
+            );
+          },
+          child: ActionWords(
+            Icons.visibility_outlined,
+            Text(t.phoneAskChangesShow),
           ),
         ),
       ],
@@ -1125,13 +1150,13 @@ class _AskScreenState extends State<AskScreen> {
       FilledButton(
         key: const ValueKey('ask-allow'),
         onPressed: _allow,
-        child: Text(t.phoneAskAllow),
+        child: ActionWords(Icons.check, Text(t.phoneAskAllow)),
       ),
       const SizedBox(height: 8),
       OutlinedButton(
         key: const ValueKey('ask-not-now'),
         onPressed: () => Navigator.of(context).maybePop(),
-        child: Text(t.notNow),
+        child: ActionWords(Icons.snooze, Text(t.notNow)),
       ),
     ];
   }
@@ -1149,126 +1174,203 @@ class _AskScreenState extends State<AskScreen> {
     // The newest entry: the one asked or not answered, else the last
     // answer.
     final last = asking == null && failed == null ? _asked.length - 1 : -1;
-    return Column(
-      children: [
-        Expanded(
-          // Every entry built, so that the newest can be scrolled to:
-          // a thread holds questions asked by hand.
-          child: SingleChildScrollView(
-            key: const ValueKey('ask-thread'),
-            controller: _scroll,
-            padding: EdgeInsets.fromLTRB(
-              16 + bars.left,
-              16,
-              16 + bars.right,
-              8,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (_task != null) _waitingReview(t),
-                if (unready == null)
-                  Text(
-                    t.phoneAskSends(name, provider?.model ?? ''),
-                    key: const ValueKey('ask-sends'),
-                    style: theme.textTheme.bodySmall,
-                  ),
-                for (final (i, asked) in _asked.indexed)
-                  _answer(t, asked, i, newest: i == last),
-                if (asking != null)
-                  _waiting(t, asking, name)
-                else if (failed != null)
-                  _failure(t, failed),
-              ],
-            ),
-          ),
-        ),
-        Padding(
-          padding: EdgeInsets.fromLTRB(
-            16 + bars.left,
-            8,
-            16 + bars.right,
-            16 + bars.bottom,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _settings(t, asking: asking != null),
-              const SizedBox(height: 8),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
+    final waiting = _changes();
+    // The first that wait elsewhere: under an earlier answer, else at the
+    // end (obf-1418).
+    int? elsewhere;
+    for (var i = 0; i < _asked.length && elsewhere == null; i++) {
+      if (i != last && waiting.containsKey(i)) elsewhere = i;
+    }
+    if (elsewhere == null && waiting.containsKey(-1)) elsewhere = -1;
+    final low = _low(context);
+    final page = MediaQuery.sizeOf(context);
+    // Held sideways, such a page has the width and not the height.
+    final beside = low && page.width > page.height;
+    final askButton = FilledButton(
+      key: const ValueKey('ask-button'),
+      onPressed: _mayAsk
+          // Its answer marks the tap once more (obf-1204).
+          ? () => unawaited(_ask(tap: TapMarks.work(context)))
+          : null,
+      child: ActionWords(
+        Icons.question_answer_outlined,
+        Text(t.phoneAskButton),
+      ),
+    );
+    return LayoutBuilder(
+      builder: (context, room) => Column(
+        children: [
+          Expanded(
+            // Every entry built, so that the newest can be scrolled to:
+            // a thread holds questions asked by hand.
+            child: SingleChildScrollView(
+              key: const ValueKey('ask-thread'),
+              controller: _scroll,
+              padding: EdgeInsets.fromLTRB(
+                16 + bars.left,
+                16,
+                16 + bars.right,
+                8,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Expanded(
-                    child: TextField(
-                      key: const ValueKey('ask-question'),
-                      controller: _question,
-                      focusNode: _focus,
-                      enabled: asking == null,
-                      minLines: 1,
-                      maxLines: 4,
-                      textCapitalization: TextCapitalization.sentences,
-                      textInputAction: TextInputAction.send,
-                      onChanged: (_) => _typed(),
-                      onSubmitted: (_) => unawaited(_ask()),
-                      decoration: InputDecoration(
-                        hintText: t.phoneAskHint,
-                        border: const OutlineInputBorder(),
-                        errorText: unready,
-                        errorMaxLines: 6,
+                  if (unready == null)
+                    Text(
+                      t.phoneAskSends(name, provider?.model ?? ''),
+                      key: const ValueKey('ask-sends'),
+                      style: theme.textTheme.bodySmall,
+                    ),
+                  for (final (i, asked) in _asked.indexed) ...[
+                    _answer(t, asked, i, newest: i == last),
+                    if (waiting[i] case final held?)
+                      KeyedSubtree(
+                        key: i == elsewhere ? _elsewhere : null,
+                        child: _changesView(held, '$i'),
+                      ),
+                  ],
+                  if (asking != null)
+                    _waiting(t, asking, name)
+                  else if (failed != null)
+                    _failure(t, failed),
+                  if (waiting[-1] case final held?)
+                    KeyedSubtree(
+                      key: elsewhere == -1 ? _elsewhere : null,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          const SizedBox(height: 16),
+                          Text(
+                            t.phoneAskOtherChanges,
+                            style: sectionHeading(context),
+                          ),
+                          _changesView(held, 'other'),
+                        ],
                       ),
                     ),
-                  ),
-                  const SizedBox(width: 8),
-                  // Beside the field, at its first line's height.
-                  Padding(
-                    padding: const EdgeInsets.only(top: 4),
-                    child: IconButton(
-                      key: const ValueKey('ask-history'),
-                      tooltip: t.phoneAskEarlier,
-                      icon: const Icon(Icons.history),
-                      onPressed: asking == null && _history.isNotEmpty
-                          ? () => unawaited(_earlierQuestions())
-                          : null,
-                    ),
-                  ),
+                  if (low) ...[
+                    const SizedBox(height: 16),
+                    _settings(t, asking: asking != null),
+                  ],
                 ],
               ),
-              if (asking == null) ...[
-                const SizedBox(height: 8),
-                Wrap(
-                  alignment: WrapAlignment.end,
-                  spacing: 8,
-                  runSpacing: 8,
+            ),
+          ),
+          // Never higher than the page: on a low one with the keyboard open
+          // it scrolls by itself.
+          ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: room.maxHeight),
+            child: SingleChildScrollView(
+              primary: false,
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(
+                  16 + bars.left,
+                  8,
+                  16 + bars.right,
+                  16 + bars.bottom,
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    if (unready != null)
-                      OutlinedButton(
-                        key: const ValueKey('ask-set-up'),
-                        onPressed: () => unawaited(_setUp()),
-                        child: Text(t.phoneAskSetUp),
-                      ),
-                    FilledButton(
-                      key: const ValueKey('ask-button'),
-                      onPressed: _mayAsk
-                          // Its answer marks the tap once more (obf-1204).
-                          ? () => unawaited(_ask(tap: TapMarks.work(context)))
-                          : null,
-                      child: Text(t.phoneAskButton),
+                    if (elsewhere != null) _waitingElsewhere(t),
+                    if (!low) ...[
+                      _settings(t, asking: asking != null),
+                      const SizedBox(height: 8),
+                    ],
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: TextField(
+                            key: const ValueKey('ask-question'),
+                            controller: _question,
+                            focusNode: _focus,
+                            enabled: asking == null,
+                            minLines: 1,
+                            maxLines: 4,
+                            textCapitalization: TextCapitalization.sentences,
+                            textInputAction: TextInputAction.send,
+                            onChanged: (_) => _typed(),
+                            onSubmitted: (_) => unawaited(_ask()),
+                            decoration: InputDecoration(
+                              hintText: t.phoneAskHint,
+                              border: const OutlineInputBorder(),
+                              errorText: unready,
+                              errorMaxLines: 6,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        // Beside the field, at its first line's height.
+                        Padding(
+                          padding: const EdgeInsets.only(top: 4),
+                          child: IconButton(
+                            key: const ValueKey('ask-history'),
+                            tooltip: t.phoneAskEarlier,
+                            icon: ActionIcon(
+                              Icon(Icons.history),
+                              t.phoneAskEarlier,
+                            ),
+                            onPressed: asking == null && _history.isNotEmpty
+                                ? () => unawaited(_earlierQuestions())
+                                : null,
+                          ),
+                        ),
+                        if (beside && asking == null) ...[
+                          const SizedBox(width: 8),
+                          askButton,
+                        ],
+                      ],
                     ),
+                    if (asking == null && (!beside || unready != null)) ...[
+                      const SizedBox(height: 8),
+                      Wrap(
+                        alignment: WrapAlignment.end,
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          if (unready != null)
+                            OutlinedButton(
+                              key: const ValueKey('ask-set-up'),
+                              onPressed: () => unawaited(_setUp()),
+                              child: ActionWords(
+                                Icons.settings_outlined,
+                                Text(t.phoneAskSetUp),
+                              ),
+                            ),
+                          if (!beside) askButton,
+                        ],
+                      ),
+                    ],
                   ],
                 ),
-              ],
-            ],
+              ),
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 
-  /// The row of setting badges over the question field (obf-1346): the
-  /// model asked, whose tap opens the list to pick another, and whether
-  /// Ask may change the Notes, switched with one tap; both still while a
-  /// question is asked. Under them, while changes are on with an
+  /// Whether this screen is so low, for the size its text and buttons
+  /// have, that the row over the question field would leave no room for
+  /// the answers and the changes under them (obf-1418): it then ends the
+  /// thread and scrolls with it. Told by the whole screen, so that nothing
+  /// moves when the keyboard opens.
+  bool _low(BuildContext context) {
+    final grown =
+        MediaQuery.textScalerOf(context).scale(16) /
+        16 *
+        (Pictograms.of(context) ? 1.3 : 1);
+    // In the normal look only a phone held sideways is that low.
+    return MediaQuery.sizeOf(context).height < (grown > 1 ? 650 * grown : 480);
+  }
+
+  /// The row over the question field (obf-1346): the badge of the model
+  /// asked, whose tap opens the list to pick another, and whether Ask only
+  /// reads or may change the Notes, two named choices (obf-1419); all still
+  /// while a question is asked. Under them, while changes are on with an
   /// OpenAI-compatible provider, that a local model needs a larger
   /// context (obf-1288).
   Widget _settings(AppLocalizations t, {required bool asking}) {
@@ -1299,13 +1401,34 @@ class _AskScreenState extends State<AskScreen> {
                 ),
               ),
             ),
-            SettingBadge(
+            // Both states named, the active one filled (obf-1419).
+            SegmentedButton<bool>(
               key: const ValueKey('ask-changes'),
-              setting: t.phoneAskChanges,
-              icon: askChangesIcon,
-              value: changes ? t.settingOn : t.settingOff,
-              valueIcon: switchIcon(changes),
-              onTap: asking ? null : (_) => unawaited(_toggleChanges()),
+              showSelectedIcon: false,
+              style: SegmentedButton.styleFrom(
+                selectedBackgroundColor: theme.colorScheme.primary,
+                selectedForegroundColor: theme.colorScheme.onPrimary,
+              ),
+              segments: [
+                ButtonSegment(
+                  value: false,
+                  label: ActionWords(
+                    Icons.edit_off_outlined,
+                    Text(t.phoneAskReadOnly),
+                  ),
+                ),
+                ButtonSegment(
+                  value: true,
+                  label: ActionWords(
+                    Icons.edit_outlined,
+                    Text(t.phoneAskMayChange),
+                  ),
+                ),
+              ],
+              selected: {changes},
+              onSelectionChanged: asking
+                  ? null
+                  : (picked) => unawaited(_setChanges(picked.single)),
             ),
           ],
         ),
@@ -1354,7 +1477,7 @@ class _AskScreenState extends State<AskScreen> {
             TextButton(
               key: const ValueKey('ask-stop'),
               onPressed: _stop,
-              child: Text(t.phoneAskStop),
+              child: ActionWords(Icons.stop, Text(t.phoneAskStop)),
             ),
           ],
         ),
@@ -1389,7 +1512,10 @@ class _AskScreenState extends State<AskScreen> {
           child: TextButton(
             key: const ValueKey('ask-failure-details'),
             onPressed: () => _details(failed),
-            child: Text(t.phoneAskFailureDetails),
+            child: ActionWords(
+              Icons.info_outline,
+              Text(t.phoneAskFailureDetails),
+            ),
           ),
         ),
       ],
@@ -1424,8 +1550,8 @@ class _AskScreenState extends State<AskScreen> {
             TextButton.icon(
               key: ValueKey('ask-edit-$i'),
               onPressed: _asking == null ? () => _edit(asked) : null,
-              icon: const Icon(Icons.edit_outlined),
-              label: Text(t.edit),
+              icon: besideWords(context, const Icon(Icons.edit_outlined)),
+              label: ActionWords(Icons.edit_outlined, Text(t.edit)),
             ),
             const SizedBox(width: 8),
             Flexible(
@@ -1468,8 +1594,8 @@ class _AskScreenState extends State<AskScreen> {
                 child: TextButton.icon(
                   key: ValueKey('$key-$i-$id'),
                   onPressed: () => _open(id),
-                  icon: const Icon(Icons.notes),
-                  label: Text(title),
+                  icon: besideWords(context, const Icon(Icons.notes)),
+                  label: ActionWords(Icons.notes, Text(title)),
                 ),
               ),
           ],
@@ -1486,40 +1612,52 @@ class _AskScreenState extends State<AskScreen> {
               TextButton.icon(
                 key: ValueKey('ask-copy-$i'),
                 onPressed: () => _copy(asked),
-                icon: const Icon(Icons.copy_outlined),
-                label: Text(t.copyText),
+                icon: besideWords(
+                  context,
+                  const Icon(Icons.content_copy_outlined),
+                ),
+                label: ActionWords(
+                  Icons.content_copy_outlined,
+                  Text(t.copyText),
+                ),
               ),
             kept == null
                 ? OutlinedButton.icon(
                     key: ValueKey('ask-keep-$i'),
                     onPressed: () => _keep(asked),
-                    icon: const Icon(Icons.note_add_outlined),
-                    label: Text(t.phoneAskKeep),
+                    icon: besideWords(
+                      context,
+                      const Icon(Icons.note_add_outlined),
+                    ),
+                    label: ActionWords(
+                      Icons.note_add_outlined,
+                      Text(t.phoneAskKeep),
+                    ),
                   )
                 : TextButton.icon(
                     key: ValueKey('ask-kept-$i'),
                     onPressed: () => _open(kept),
-                    icon: const Icon(Icons.check),
-                    label: Text(t.phoneAskKept),
+                    icon: besideWords(context, const Icon(Icons.check)),
+                    label: ActionWords(Icons.check, Text(t.phoneAskKept)),
                   ),
             TextButton.icon(
               key: ValueKey('ask-add-to-note-$i'),
               onPressed: () => unawaited(_addTo(asked)),
-              icon: const Icon(Icons.call_merge),
-              label: Text(t.addToNote),
+              icon: besideWords(context, const Icon(Icons.playlist_add)),
+              label: ActionWords(Icons.playlist_add, Text(t.addToNote)),
             ),
             if (words)
               TextButton.icon(
                 key: ValueKey('ask-share-$i'),
                 onPressed: () => unawaited(_share(asked)),
-                icon: const Icon(Icons.share_outlined),
-                label: Text(t.shareToApp),
+                icon: besideWords(context, const Icon(Icons.share_outlined)),
+                label: ActionWords(Icons.share_outlined, Text(t.shareToApp)),
               ),
             TextButton.icon(
               key: ValueKey('ask-report-$i'),
               onPressed: () => unawaited(_report(asked)),
-              icon: const Icon(Icons.flag_outlined),
-              label: Text(t.phoneAskReport),
+              icon: besideWords(context, const Icon(Icons.report_outlined)),
+              label: ActionWords(Icons.report_outlined, Text(t.phoneAskReport)),
             ),
           ],
         ),
@@ -1529,8 +1667,8 @@ class _AskScreenState extends State<AskScreen> {
             child: TextButton.icon(
               key: ValueKey('ask-added-$i'),
               onPressed: () => _open(id),
-              icon: const Icon(Icons.check),
-              label: Text(t.phoneAskAddedTo(title)),
+              icon: besideWords(context, const Icon(Icons.check)),
+              label: ActionWords(Icons.check, Text(t.phoneAskAddedTo(title))),
             ),
           ),
       ],
@@ -1813,7 +1951,7 @@ class _AskModelsState extends State<_AskModels> {
           child: IconButton(
             key: ValueKey('ask-model-remove-$model'),
             tooltip: t.phoneAskModelRemove(model),
-            icon: const Icon(Icons.close),
+            icon: ActionIcon(Icon(Icons.close), t.remove),
             onPressed: () => widget.onRemove(model),
           ),
         ),

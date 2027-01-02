@@ -12,6 +12,7 @@ import 'note_card.dart';
 import 'note_editor_screen.dart';
 import 'note_selection.dart';
 import 'page_bar.dart';
+import 'pictograms.dart';
 import 'routine_editor_screen.dart';
 import 'sorting_unsorted.dart';
 import 'spotlight.dart';
@@ -127,7 +128,10 @@ class _NudgeScreenState extends State<NudgeScreen>
                     onPressed: _all,
                     child: Tooltip(
                       message: t.nudgeMoreTooltip,
-                      child: Text(t.nudgeMore(more)),
+                      child: ActionWords(
+                        Icons.expand_more,
+                        Text(t.nudgeMore(more)),
+                      ),
                     ),
                   ),
                 ),

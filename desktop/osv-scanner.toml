@@ -44,19 +44,6 @@ vulnerability is described. A proc macro of zbus 5, run at compile time only. \
 Same as RUSTSEC-2026-0371."""
 
 [[IgnoredVulns]]
-id = "RUSTSEC-2026-0724"
-ignoreUntil = 2027-04-27
-reason = """zbus before 6.9.0 stops reading from the connection at a message \
-whose header has an unknown field, so one message from a peer cuts the program \
-off from the bus. Fixed only in zbus 6.9.0, which oldbrainfix-gui, ashpd, ksni \
-and notify-rust use. zbus 5.19.0 stays through accesskit_unix 0.24.1 and \
-atspi 0.13 (accessibility); their latest releases still require zbus 5 and \
-there is no fixed 5.x. It talks only to the user's own session bus: another \
-program of the same user could stop the screen-reader support until the app \
-is started again; no data is read or changed. Accepted by the user on \
-2026-12-27."""
-
-[[IgnoredVulns]]
 id = "RUSTSEC-2024-0436"
 ignoreUntil = 2027-05-03
 reason = """paste is unmaintained; no vulnerability is described. A proc \

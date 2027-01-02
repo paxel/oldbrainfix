@@ -38,17 +38,21 @@
 
 use egui::text::{CCursor, CCursorRange};
 use egui::{Align, Id, Key, Layout, RichText, Ui};
+use oldbrainfix_core::ai_task::AiChangeKind;
 use oldbrainfix_core::ask::offered_models;
 use oldbrainfix_core::ask::{Answer, AskError, Exchange, Protocol, Provider, Unready};
+use oldbrainfix_core::ask_judged::AskChange;
 use oldbrainfix_core::ask_thread::ThreadEntry;
 use oldbrainfix_core::share::NoteShare;
-use oldbrainfix_core::{markdown, text_format};
+use oldbrainfix_core::{Store, markdown, text_format};
 
+use crate::ai_view::{self, ReviewItem};
 use crate::app::{self, REPORT_MAIL, embossed, name_field};
 use crate::design;
 use crate::icons;
 use crate::l10n::L10n;
-use crate::setting_badges::{BadgeValue, badge, switch_icon};
+use crate::pictograms::Symbol;
+use crate::setting_badges::{BadgeValue, badge};
 use crate::text_marks_view::{self, BoxLook};
 use crate::theme::{self, Tones};
 
@@ -221,6 +225,8 @@ pub struct Asked {
     pub provider: String,
     /// The model it was asked of.
     pub model: String,
+    /// The tool calls that changed something for it (obf-1418).
+    pub changes: Vec<String>,
 }
 
 impl Asked {
@@ -233,6 +239,7 @@ impl Asked {
             model: self.model.clone(),
             kept: self.kept.clone(),
             added: self.added.as_ref().map(|(id, _)| id.clone()),
+            changes: self.changes.clone(),
         }
     }
 }
@@ -269,13 +276,13 @@ pub enum AskAsked {
     OpenNote(String),
     /// Makes the model picked or typed the one asked (obf-1249).
     Model(String),
-    /// Lets the model change the Notes, or only read, the Changes badge
+    /// Lets the model change the Notes, or only read, the choice over the question field
     /// (obf-1346).
     MayChange(bool),
     /// Takes a model off the list the provider offers (obf-1249).
     RemoveModel(String),
-    /// Shows the review of the AI Task.
-    Review,
+    /// Accepts (`true`) or rejects these changes of Ask (obf-1418).
+    Decide(bool, Vec<AskChange>),
     /// Opens the AI settings at the provider's card (#335).
     Settings,
     /// Shows why the question failed, with the provider's message and
@@ -283,13 +290,202 @@ pub enum AskAsked {
     Details,
 }
 
+/// One change of Ask in words (obf-1418, ADR 0095).
+#[derive(Debug, Clone, PartialEq)]
+pub struct ChangeShown {
+    pub change: AskChange,
+    pub items: Vec<(AiChangeKind, ReviewItem)>,
+    /// The other changes it cannot be kept without, by their place among
+    /// all that wait.
+    needs: Vec<usize>,
+    /// The other changes that cannot be kept without it.
+    needed: Vec<usize>,
+}
+
+impl ChangeShown {
+    /// What stands in a list of names for it.
+    fn name(&self) -> &str {
+        self.items
+            .first()
+            .map_or("", |(_, item)| item.title.as_str())
+    }
+}
+
+/// Reads Ask's changes that wait ([`Store::ask_changes`]) in words.
+pub fn read_changes(store: &Store, t: &L10n) -> oldbrainfix_core::Result<Vec<ChangeShown>> {
+    let all = store.ask_changes()?;
+    let mut out = Vec::new();
+    for change in &all {
+        let one = std::slice::from_ref(change);
+        let places = |reached: Vec<AskChange>| -> Vec<usize> {
+            all.iter()
+                .enumerate()
+                .filter(|(_, c)| *c != change && reached.contains(c))
+                .map(|(at, _)| at)
+                .collect()
+        };
+        let mut items = Vec::new();
+        for item in &change.items {
+            items.push((item.kind, ai_view::review_item(store, t, item.clone())?));
+        }
+        out.push(ChangeShown {
+            items,
+            needs: places(store.needed_by(one)?),
+            needed: places(store.needing(one)?),
+            change: change.clone(),
+        });
+    }
+    Ok(out)
+}
+
+/// Where the changes that wait stand (obf-1418): for each its answer in
+/// the thread, `None` for one of no answer of this chat.
+fn placed(panel: &AskPanel, changes: &[ChangeShown]) -> Vec<Option<usize>> {
+    changes
+        .iter()
+        .map(|c| {
+            let call = c.change.calls.last()?;
+            panel
+                .exchanges
+                .iter()
+                .rposition(|asked| asked.changes.contains(call))
+        })
+        .collect()
+}
+
+/// How many rows of a change show before "Show all".
+const FEW: usize = 6;
+
+/// The changes at the places `chosen` of `all` under one answer, or at
+/// the end of the thread (obf-1418): how many they are, Accept, Reject
+/// and Inspect, which opens them here row by row, each with its own
+/// Accept and Reject. `block` tells it from the others.
+fn change_rows(
+    ui: &mut Ui,
+    t: &L10n,
+    (all, chosen): (&[ChangeShown], &[usize]),
+    block: Option<usize>,
+    enabled: bool,
+    asked: &mut Vec<AskAsked>,
+) {
+    let text = ui.visuals().text_color();
+    let weak = ui.visuals().weak_text_color();
+    let id = Id::unique(("ask changes", block));
+    let mut open = ui.data(|d| d.get_temp::<bool>(id)).unwrap_or(false);
+    let count = i64::try_from(chosen.len()).unwrap_or(i64::MAX);
+    let said = ui.label(
+        RichText::new(t.phone_ask_changed(count))
+            .strong()
+            .color(text),
+    );
+    crate::spotlight::anchor(ui, "ask-review", said.rect);
+    crate::pictograms::wrapped(ui, |ui| {
+        decide(ui, t, (all, chosen), enabled, asked);
+        let (icon, words) = match open {
+            true => (icons::EXPAND_LESS, t.phone_ask_inspect_close()),
+            false => (icons::EXPAND_MORE, t.phone_ask_inspect()),
+        };
+        if crate::alt_keys::button(ui, icon, words, text).clicked() {
+            open = !open;
+            ui.data_mut(|d| d.insert_temp(id, open));
+        }
+    });
+    goes_along(ui, t, all, chosen);
+    if !open {
+        return;
+    }
+    for at in chosen {
+        let Some(shown) = all.get(*at) else { continue };
+        ui.separator();
+        for (kind, item) in &shown.items {
+            let whole = Id::unique(("ask change whole", *kind, &item.entity));
+            let cut = !ui.data(|d| d.get_temp::<bool>(whole)).unwrap_or(false);
+            ui.label(
+                RichText::new(ai_view::kind_label(t, *kind))
+                    .small()
+                    .color(weak),
+            );
+            ui.label(RichText::new(&item.title).strong().color(text));
+            let more = ai_view::patch(ui, t, (*kind, item), cut.then_some(FEW));
+            let more = i64::try_from(more).unwrap_or(i64::MAX);
+            if more > 0
+                && crate::alt_keys::button(ui, icons::EXPAND_MORE, t.phone_ask_show_all(more), text)
+                    .clicked()
+            {
+                ui.data_mut(|d| d.insert_temp(whole, true));
+            }
+        }
+        if chosen.len() > 1 {
+            let one = std::slice::from_ref(at);
+            crate::pictograms::wrapped(ui, |ui| decide(ui, t, (all, one), enabled, asked));
+            goes_along(ui, t, all, one);
+        }
+    }
+}
+
+/// Accept and Reject of the changes at `chosen`.
+fn decide(
+    ui: &mut Ui,
+    t: &L10n,
+    (all, chosen): (&[ChangeShown], &[usize]),
+    enabled: bool,
+    asked: &mut Vec<AskAsked>,
+) {
+    let accept = theme::primary(ui, enabled, icons::CHECK, t.phone_ask_review_accept()).clicked();
+    let reject =
+        theme::destructive(ui, enabled, icons::CLOSE, t.phone_ask_review_reject()).clicked();
+    if accept || reject {
+        let changes = chosen
+            .iter()
+            .filter_map(|at| all.get(*at))
+            .map(|c| c.change.clone())
+            .collect();
+        asked.push(AskAsked::Decide(accept, changes));
+    }
+}
+
+/// What else Accept keeps, and Reject drops, with the changes at `chosen`.
+fn goes_along(ui: &mut Ui, t: &L10n, all: &[ChangeShown], chosen: &[usize]) {
+    let weak = ui.visuals().weak_text_color();
+    let others = |of: fn(&ChangeShown) -> &Vec<usize>| -> String {
+        let mut names: Vec<&str> = Vec::new();
+        for at in chosen
+            .iter()
+            .filter_map(|at| all.get(*at))
+            .flat_map(of)
+            .filter(|at| !chosen.contains(at))
+        {
+            if let Some(name) = all.get(*at).map(ChangeShown::name)
+                && !names.contains(&name)
+            {
+                names.push(name);
+            }
+        }
+        names.join(", ")
+    };
+    let keeps = others(|c| &c.needs);
+    let drops = others(|c| &c.needed);
+    if !keeps.is_empty() {
+        ui.label(
+            RichText::new(t.phone_ask_also_accepts(&keeps))
+                .small()
+                .color(weak),
+        );
+    }
+    if !drops.is_empty() {
+        ui.label(
+            RichText::new(t.phone_ask_also_rejects(&drops))
+                .small()
+                .color(weak),
+        );
+    }
+}
+
 /// What the panel shows besides its questions.
 pub struct PanelShown<'a> {
     pub provider: &'a Provider,
-    /// Whether an AI Task waits, its changes for review.
-    pub task_waits: bool,
-    /// Whether its review may show: the AI port is closed.
-    pub reviews: bool,
+    /// Ask's changes that wait (obf-1418).
+    pub changes: &'a [ChangeShown],
     /// Whether the model may change the Notes (obf-1346).
     pub may_change: bool,
 }
@@ -345,7 +541,7 @@ pub fn unready_line(t: &L10n, unready: Unready) -> &'static str {
 }
 
 /// The panel: its heading, whom the questions go to and what is sent,
-/// the review an AI Task waits for, the questions asked as a thread, the
+/// the questions asked as a thread, the
 /// oldest first (#315): each answered with "Edit", its answer, the Notes
 /// it came from and what can be done with it (#316), then the one asked
 /// with its status line, or the last one not answered with its cause and
@@ -382,27 +578,52 @@ pub fn page(
                 .color(weak),
         );
     }
-    if shown.task_waits {
-        ui.horizontal_wrapped(|ui| {
-            ui.label(RichText::new(t.ask_task_waits()).color(text));
-            let review = egui::Button::new(RichText::new(t.ai_review_open()).color(text));
-            let words = t.ai_review_open();
-            let review = crate::alt_keys::add_enabled(ui, shown.reviews, review, words, text);
-            crate::spotlight::anchor(ui, "ask-review", review.rect);
-            if review.clicked() {
-                asked.push(AskAsked::Review);
-            }
-        });
-    }
+    let at = placed(panel, shown.changes);
+    // The newest answer, when it is the last of the thread.
+    let last = match panel.asking.is_none() && panel.failed.is_none() {
+        true => panel.exchanges.len().checked_sub(1),
+        false => None,
+    };
+    // The first that wait elsewhere: under an earlier answer, else at the
+    // end (obf-1418).
+    let elsewhere = at
+        .iter()
+        .copied()
+        .filter(|place| place.is_none() || *place != last)
+        .min_by_key(|place| place.unwrap_or(usize::MAX));
     ui.add_space(6.0);
     // The field under the thread: laid out from the bottom up, so the
     // thread takes the room left above it.
     ui.with_layout(Layout::bottom_up(Align::LEFT), |ui| {
         ui.add_space(8.0);
+        let plain = ui.spacing().interact_size.y;
+        crate::pictograms::high_rows(ui);
         field_rows(ui, (t, tones), panel, (provider, shown.may_change), asked);
         ui.add_space(6.0);
+        let mut show = None;
+        if let Some(place) = elsewhere {
+            ui.horizontal(|ui| {
+                ui.label(RichText::new(t.phone_ask_changes_waiting()).color(text));
+                let button = crate::alt_keys::button(
+                    ui,
+                    icons::SHOW_SECRET,
+                    t.phone_ask_changes_show(),
+                    text,
+                );
+                show = button.clicked().then_some(place);
+            });
+            ui.add_space(6.0);
+        }
+        ui.spacing_mut().interact_size.y = plain;
         ui.with_layout(Layout::top_down(Align::LEFT), |ui| {
-            thread(ui, t, tones, panel, provider, asked);
+            thread(
+                ui,
+                (t, tones),
+                panel,
+                provider,
+                (shown.changes, &at, show),
+                asked,
+            );
         });
     });
 }
@@ -419,7 +640,8 @@ const MODELS_HEIGHT: f32 = 280.0;
 /// so a long name leaves the question field its room (obf-1346).
 const MODEL_CHARS: usize = 28;
 
-/// The model and Changes badges (obf-1346), the question field, Ask or
+/// The two choices whether the model may change the Notes (obf-1419), the
+/// model's badge (obf-1346), the question field, Ask or
 /// Stop, New chat, Chats and Start over (obf-1232), and
 /// under it what the provider lacks while it cannot be asked (#317). Up
 /// in the empty field fetches the last question (#315).
@@ -439,9 +661,11 @@ fn field_rows(
     // The field says what the provider lacks, and Ask waits (#317).
     if let Some(why) = unready {
         ui.with_layout(Layout::top_down(Align::LEFT), |ui| {
-            ui.horizontal_wrapped(|ui| {
+            crate::pictograms::wrapped(ui, |ui| {
                 ui.label(RichText::new(unready_line(t, why)).color(error));
-                if crate::alt_keys::button(ui, t.ask_open_settings(), text).clicked() {
+                if crate::alt_keys::button(ui, icons::SETTINGS, t.ask_open_settings(), text)
+                    .clicked()
+                {
                     asked.push(AskAsked::Settings);
                 }
             });
@@ -457,10 +681,9 @@ fn field_rows(
         }
     }
     ui.horizontal(|ui| {
-        // The badges left of the field, greyed while a question is asked
+        // The badge left of the field, greyed while a question is asked
         // (obf-1346).
         model_badge(ui, (t, tones), panel, provider, asked);
-        changes_badge(ui, (t, tones), asking, may_change, asked);
         let room = buttons_width(ui, t, panel).max(220.0) + ui.spacing().item_spacing.x;
         let width = (ui.available_width() - room).max(160.0);
         // What is typed and its hint at the answers' size, content's
@@ -498,17 +721,19 @@ fn field_rows(
         let may = unready.is_none() && !asking && typed;
         let entered = field.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter));
         if asking {
-            if crate::alt_keys::button(ui, t.ask_stop(), text).clicked() {
+            if crate::alt_keys::button(ui, icons::STOP, t.ask_stop(), text).clicked() {
                 asked.push(AskAsked::Stop);
             }
-        } else if theme::main_action(ui, may, t.ask_button()) || (entered && may) {
+        } else if theme::main_action(ui, may, icons::QUESTION_ANSWER, t.ask_button())
+            || (entered && may)
+        {
             asked.push(AskAsked::Ask);
         }
         // New chat and Start over as Start over always was; Chats while
         // there are earlier chats; none while a question runs, so an
         // answer never lands in another chat (obf-1232).
         if !asking && !panel.exchanges.is_empty() {
-            let new_chat = crate::alt_keys::button(ui, t.ask_new_chat(), text);
+            let new_chat = crate::alt_keys::button(ui, icons::ADD_COMMENT, t.ask_new_chat(), text);
             crate::spotlight::anchor(ui, "ask-new-chat", new_chat.rect);
             if new_chat.clicked() {
                 asked.push(AskAsked::NewChat);
@@ -519,11 +744,13 @@ fn field_rows(
         }
         if !asking
             && !panel.exchanges.is_empty()
-            && crate::alt_keys::button(ui, t.ask_start_over(), text).clicked()
+            && crate::alt_keys::button(ui, icons::RESTART_ALT, t.ask_start_over(), text).clicked()
         {
             asked.push(AskAsked::StartOver);
         }
     });
+    ui.add_space(6.0);
+    changes_choice(ui, t, asking, may_change, asked);
 }
 
 /// How wide Chats' list grows before a first question is cut
@@ -549,6 +776,12 @@ fn buttons_width(ui: &Ui, t: &L10n, panel: &AskPanel) -> f32 {
     if thread {
         words.push(t.ask_start_over());
     }
+    if crate::pictograms::on(ui.ctx()) {
+        return words
+            .into_iter()
+            .map(|w| crate::pictograms::beside(ui, w, 0.0))
+            .sum();
+    }
     let font = egui::TextStyle::Button.resolve(ui.style());
     let padding = ui.spacing().button_padding.x;
     let gap = ui.spacing().item_spacing.x;
@@ -568,14 +801,14 @@ fn buttons_width(ui: &Ui, t: &L10n, panel: &AskPanel) -> f32 {
 /// opened.
 fn chats_menu(ui: &mut Ui, t: &L10n, panel: &AskPanel, asked: &mut Vec<AskAsked>) {
     let text = ui.visuals().text_color();
-    ui.menu_button(RichText::new(t.ask_chats()).color(text), |ui| {
+    crate::pictograms::menu(ui, icons::FORUM, t.ask_chats(), text, |ui| {
         ui.set_max_width(CHATS_WIDTH);
         egui::ScrollArea::vertical()
             .max_height(CHATS_HEIGHT)
             .show(ui, |ui| {
                 for (at, question) in panel.chats.iter().enumerate() {
                     let row = egui::Button::new(RichText::new(question).color(text)).truncate();
-                    if crate::alt_keys::add(ui, row, question, text).clicked() {
+                    if crate::alt_keys::add(ui, row, icons::FORUM, question, text).clicked() {
                         asked.push(AskAsked::OpenChat(at));
                         ui.close();
                     }
@@ -655,18 +888,32 @@ fn model_rows(
     let text = ui.visuals().text_color();
     for model in offered {
         ui.horizontal(|ui| {
-            let room = (ui.available_width() - 24.0 - ui.spacing().item_spacing.x).max(0.0);
-            let row = egui::Button::selectable(
-                model == provider.model,
-                RichText::new(model.as_str()).color(text),
+            let x = crate::pictograms::beside(ui, t.remove(), 24.0 + ui.spacing().item_spacing.x);
+            let room = (ui.available_width() - x).max(0.0);
+            let on = model == provider.model;
+            let row = egui::Button::selectable(on, RichText::new(model.as_str()).color(text))
+                .min_size(egui::vec2(room, 0.0));
+            if crate::alt_keys::add(
+                ui,
+                row,
+                Symbol::chosen(icons::ASK_MODEL, on),
+                model.as_str(),
+                text,
             )
-            .min_size(egui::vec2(room, 0.0));
-            if crate::alt_keys::add(ui, row, model.as_str(), text).clicked() {
+            .clicked()
+            {
                 asked.push(AskAsked::Model(model.clone()));
                 ui.close();
             }
             let remove = t.desk_ask_model_remove(&model);
-            if app::icon_button(ui, icons::CLOSE, &remove, text).clicked() {
+            let x = match crate::pictograms::on(ui.ctx()) {
+                true => {
+                    let symbol = Symbol::bare(icons::CLOSE).said(&remove);
+                    crate::pictograms::button(ui, symbol, t.remove(), text)
+                }
+                false => app::icon_button(ui, icons::CLOSE, &remove, text),
+            };
+            if x.clicked() {
                 asked.push(AskAsked::RemoveModel(model.clone()));
             }
         });
@@ -695,43 +942,68 @@ fn other_model(ui: &mut Ui, t: &L10n, panel: &mut AskPanel, asked: &mut Vec<AskA
     }
 }
 
-/// The Changes badge left of the question field (obf-1346): On or Off as
-/// the switch, one click switching it, greyed while a question is asked.
-/// Off, the model only reads.
-fn changes_badge(
+/// Whether the model only reads or may change the Notes, over the question
+/// field (obf-1419): both choices named side by side, the active one
+/// filled, greyed while a question is asked.
+fn changes_choice(
     ui: &mut Ui,
-    look: (&L10n, Tones),
+    t: &L10n,
     asking: bool,
     may_change: bool,
     asked: &mut Vec<AskAsked>,
 ) {
-    let t = look.0;
-    let value = if may_change {
-        t.setting_on()
-    } else {
-        t.setting_off()
-    };
-    let value = Some(BadgeValue::Icon(switch_icon(may_change), value));
-    let icon = (icons::ASK_CHANGES, None);
-    let setting = t.desk_ask_changes();
-    let changes = ui.add_enabled_ui(!asking, |ui| badge(ui, look, icon, setting, value, true));
-    if changes.inner.clicked() {
-        asked.push(AskAsked::MayChange(!may_change));
-    }
+    let text = ui.visuals().text_color();
+    ui.add_enabled_ui(!asking, |ui| {
+        ui.horizontal(|ui| {
+            for (change, icon, label) in [
+                (false, icons::EDIT_OFF, t.phone_ask_read_only()),
+                (true, icons::EDIT, t.phone_ask_may_change()),
+            ] {
+                let active = change == may_change;
+                let choice = match active {
+                    true => theme::primary(ui, !asking, icon, label),
+                    false => crate::alt_keys::button(ui, icon, label, text),
+                };
+                choice.widget_info(|| {
+                    egui::WidgetInfo::selected(
+                        egui::accesskit::Role::Button,
+                        !asking,
+                        active,
+                        label,
+                    )
+                });
+                if choice.clicked() && !active {
+                    asked.push(AskAsked::MayChange(change));
+                }
+            }
+        });
+    });
 }
 
 /// The questions asked, the oldest first (#315), each answered with
 /// "Edit", greyed while a question is asked; then the one asked with its
 /// status line, or the last not answered with its cause and fix (#317).
 /// Once a question was asked or came back, it scrolls to the newest.
+///
+/// Under each answer stand the `changes` it made that wait, `at` the
+/// answer each is of, and at the end those of no answer here; `show` is
+/// the place to scroll to (obf-1418).
 fn thread(
     ui: &mut Ui,
-    t: &L10n,
-    tones: Tones,
+    (t, tones): (&L10n, Tones),
     panel: &mut AskPanel,
     provider: &Provider,
+    (changes, at_answer, show): (&[ChangeShown], &[Option<usize>], Option<Option<usize>>),
     asked: &mut Vec<AskAsked>,
 ) {
+    let of = |place: Option<usize>| -> Vec<usize> {
+        at_answer
+            .iter()
+            .enumerate()
+            .filter(|(_, at)| **at == place)
+            .map(|(change, _)| change)
+            .collect()
+    };
     let text = ui.visuals().text_color();
     let weak = ui.visuals().weak_text_color();
     let error = ui.visuals().error_fg_color;
@@ -757,6 +1029,13 @@ fn thread(
                         asked.push(AskAsked::Edit(at));
                     }
                     answer_rows(ui, t, (at, exchange, &exchange.answer), asked);
+                    let held = of(Some(at));
+                    if !held.is_empty() {
+                        if show == Some(Some(at)) {
+                            ui.scroll_to_cursor(Some(Align::TOP));
+                        }
+                        change_rows(ui, t, (changes, &held), Some(at), !asking, asked);
+                    }
                 });
             }
             if scroll && newest == panel.exchanges.len() {
@@ -779,9 +1058,26 @@ fn thread(
                     question_bubble(ui, &failed.question, None);
                     ui.label(RichText::new(&failed.cause).color(error));
                     ui.label(RichText::new(&failed.fix).color(text));
-                    if crate::alt_keys::button(ui, t.ask_failure_details(), text).clicked() {
+                    if crate::alt_keys::button(
+                        ui,
+                        icons::INFO_OUTLINE,
+                        t.ask_failure_details(),
+                        text,
+                    )
+                    .clicked()
+                    {
                         asked.push(AskAsked::Details);
                     }
+                });
+            }
+            let held = of(None);
+            if !held.is_empty() {
+                if show == Some(None) {
+                    ui.scroll_to_cursor(Some(Align::TOP));
+                }
+                embossed(ui, tones, false, None, |ui| {
+                    ui.label(RichText::new(t.phone_ask_other_changes()).color(text));
+                    change_rows(ui, t, (changes, &held), None, !asking, asked);
                 });
             }
         });
@@ -848,7 +1144,9 @@ fn question_bubble(ui: &mut Ui, question: &str, edit: Option<(&str, bool)>) -> b
                 let text = ui.visuals().text_color();
                 let button = egui::Button::new(label);
                 let words = words_of_edit.unwrap_or_default();
-                clicked = crate::alt_keys::add_enabled(ui, enabled, button, words, text).clicked();
+                clicked =
+                    crate::alt_keys::add_enabled(ui, enabled, button, icons::EDIT, words, text)
+                        .clicked();
             }
         },
     );
@@ -910,7 +1208,7 @@ fn answer_rows(
     let words = !answer.text.trim().is_empty();
     // Lesser actions inside the card: text buttons with their icons
     // (obf-1103).
-    ui.horizontal_wrapped(|ui| {
+    crate::pictograms::wrapped(ui, |ui| {
         if words && design::text_button(ui, icons::COPY, t.copy_text()).clicked() {
             asked.push(AskAsked::Copy(at));
         }

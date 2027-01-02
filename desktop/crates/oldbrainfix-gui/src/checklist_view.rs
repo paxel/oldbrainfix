@@ -40,7 +40,7 @@ use oldbrainfix_core::{
     ShoppingLists, ShoppingOnAgenda, Store, WallClock,
 };
 
-use crate::app::{check, icon_button};
+use crate::app::{check, more_button};
 use crate::icons;
 use crate::l10n::L10n;
 use crate::line_editing::{self, FieldOf, TypedLine, TypedLines, Typing};
@@ -313,7 +313,7 @@ pub fn removed_lines(
                 ui.label(RichText::new(&line.text).color(weak));
                 // The control goes below its text.
                 if removed.restorable.contains(&line.id)
-                    && crate::alt_keys::button(ui, t.restore(), text)
+                    && crate::alt_keys::button(ui, icons::OPEN_TRASH, t.restore(), text)
                         .on_hover_text(&line.text)
                         .clicked()
                 {
@@ -660,6 +660,18 @@ pub fn step_button(ui: &mut Ui, t: &L10n, step: LineStep) -> bool {
     let text = ui.visuals().text_color();
     let weak = ui.visuals().weak_text_color();
     let words = step_label(t, step);
+    if crate::pictograms::on(ui.ctx()) {
+        let icon = match step {
+            LineStep::Up => icons::ARROW_UP,
+            LineStep::Down => icons::ARROW_DOWN,
+            LineStep::Indent => icons::INDENT,
+            LineStep::Outdent => icons::OUTDENT,
+            LineStep::Delete => icons::TRASH,
+        };
+        let keys = step_keys(step).map(|keys| ui.ctx().format_shortcut(&keys));
+        let symbol = crate::pictograms::Symbol::from(icon).keys(keys);
+        return crate::pictograms::button(ui, symbol, words, text).clicked();
+    }
     let mut button = egui::Button::new(RichText::new(words).color(text));
     if let Some(keys) = step_keys(step) {
         let keys = ui.ctx().format_shortcut(&keys);
@@ -910,8 +922,7 @@ pub fn line_rows<P>(
                 // draws before it.
                 let (more, asked_here) = ui
                     .with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        let more =
-                            icon_button(ui, icons::MORE_VERT, &menu_label(t, &line.text), weak);
+                        let more = more_button(ui, t, &menu_label(t, &line.text), weak);
                         if handle {
                             drag_handle(ui, t, line, weak);
                         } else if handles {
@@ -1210,7 +1221,8 @@ pub fn section(
         // dialog's badges (#160).
         if shown.checks
             && list.checked_count() > 0
-            && crate::alt_keys::button(ui, t.checklist_uncheck_all(), text).clicked()
+            && crate::alt_keys::button(ui, icons::UNCHECKED, t.checklist_uncheck_all(), text)
+                .clicked()
         {
             actions.push(ChecklistAction::UncheckAll(note.clone()));
         }
@@ -1284,30 +1296,42 @@ pub fn line_drop_shown(
 /// clicked.
 fn card_entry(
     ui: &mut Ui,
-    (shown, label): (bool, &str),
+    (shown, icon, label): (bool, char, &str),
     action: ChecklistAction,
 ) -> Option<ChecklistAction> {
     let text = ui.visuals().text_color();
-    (shown && crate::alt_keys::button(ui, label, text).clicked()).then_some(action)
+    (shown && crate::alt_keys::button(ui, icon, label, text).clicked()).then_some(action)
 }
 
 /// "Make it a Checklist" in a card's This Note ▸ Kind ▸ (obf-1014), as
 /// `menu` offers it: the action clicked.
 pub fn card_make(ui: &mut Ui, t: &L10n, menu: &CardMenu) -> Option<ChecklistAction> {
     let make = ChecklistAction::Make(menu.note.clone());
-    card_entry(ui, (menu.make, t.make_checklist()), make)
+    card_entry(ui, (menu.make, icons::ADD, t.make_checklist()), make)
 }
 
 /// "Back to a plain Note" in a card's This Note ▸ Kind ▸ (obf-1014).
 pub fn card_to_plain(ui: &mut Ui, t: &L10n, menu: &CardMenu) -> Option<ChecklistAction> {
     let plain = ChecklistAction::ToPlain(menu.note.clone());
-    card_entry(ui, (menu.to_plain, t.checklist_to_plain()), plain)
+    card_entry(
+        ui,
+        (menu.to_plain, icons::SHORT_TEXT, t.checklist_to_plain()),
+        plain,
+    )
 }
 
 /// "Uncheck all" in a card's Tidy ▸ (obf-1014).
 pub fn card_uncheck_all(ui: &mut Ui, t: &L10n, menu: &CardMenu) -> Option<ChecklistAction> {
     let uncheck = ChecklistAction::UncheckAll(menu.note.clone());
-    card_entry(ui, (menu.uncheck_all, t.checklist_uncheck_all()), uncheck)
+    card_entry(
+        ui,
+        (
+            menu.uncheck_all,
+            icons::UNCHECKED,
+            t.checklist_uncheck_all(),
+        ),
+        uncheck,
+    )
 }
 
 /// "Show on the Agenda ▸" of a Checklist in a card's This Note ▸: its

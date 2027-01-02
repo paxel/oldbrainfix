@@ -18,7 +18,9 @@ pub mod ai_task;
 pub mod ai_tools;
 pub mod alarms;
 pub mod app_link;
+mod area_emoji;
 pub mod ask;
+pub mod ask_judged;
 pub mod ask_thread;
 pub mod axt;
 pub mod backlinks;
@@ -130,6 +132,7 @@ pub(crate) fn base32_symbol(alphabet: &[u8; 32], value: u64) -> char {
 pub use alarms::{
     Alarms, MissedSummary, OpenOccurrence, PlannedAlarm, PlannedHeadsUp, QuietDays, QuietStretch,
 };
+pub use area_emoji::area_emoji;
 pub use backlinks::Backlinks;
 pub use boxes::Boxes;
 pub use cards::{CardOpened, CardTaken};
@@ -182,8 +185,8 @@ pub use person_settings::{
     DateStyle, FirstDay, PersonSettings, date_style_of_region, first_day_of_region,
 };
 pub use places::{
-    AREA_ICON_GROUPS, AREA_ICONS, Area, MoveProgress, NotesGo, Places, STARTER_SET, StarterPlace,
-    Stopping, Topic,
+    AREA_ICON_GROUPS, Area, MoveProgress, NotesGo, Places, STARTER_SET, StarterPlace, Stopping,
+    Topic,
 };
 pub use profile::{OwnProfile, Profile, ProfileChoice, SentProfile};
 pub use routine_pauses::{RoutinePause, RoutinePauses};

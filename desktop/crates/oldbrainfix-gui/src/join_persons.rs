@@ -124,10 +124,10 @@ pub fn dialog(
     ui.add_space(12.0);
     let mut asked = None;
     crate::dialog_box::buttons(ui, |ui| {
-        if design::row_button(ui, t.cancel()).clicked() {
+        if design::row_button(ui, icons::CLOSE, t.cancel()).clicked() {
             asked = Some(JoinAsk::Cancel);
         }
-        if theme::main_action(ui, true, t.people_join_do()) {
+        if theme::main_action(ui, true, icons::JOIN, t.people_join_do()) {
             asked = Some(JoinAsk::Join);
         }
     });

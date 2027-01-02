@@ -12,6 +12,7 @@ import 'l10n.dart';
 import 'merge_into_screen.dart';
 import 'note_card.dart';
 import 'page_bar.dart';
+import 'pictograms.dart';
 
 /// The selection of a phone Note list (#273): "Select" in its bar shows a
 /// box on every card this Device may change, as a long press opens the
@@ -102,7 +103,7 @@ mixin SelectsNotes<T extends StatefulWidget> on State<T> {
   /// The bar's "Select", shown while the list does not select.
   BarAction selectButton(BuildContext context) => BarAction(
     key: const ValueKey('selectNotes'),
-    icon: Icons.library_add_check_outlined,
+    icon: Icons.highlight_alt_outlined,
     label: context.t.selectNotes,
     onPressed: startSelecting,
   );
@@ -135,8 +136,8 @@ mixin SelectsNotes<T extends StatefulWidget> on State<T> {
         tooltip: t.stopSelecting,
         isSelected: true,
         onPressed: stopSelecting,
-        icon: const Icon(Icons.library_add_check_outlined),
-        selectedIcon: const Icon(Icons.close),
+        icon: ActionIcon(Icon(Icons.highlight_alt_outlined), t.stopSelecting),
+        selectedIcon: ActionIcon(Icon(Icons.close), t.stopSelecting),
       ),
       if (allTicked(shown))
         BarAction(
@@ -163,7 +164,7 @@ mixin SelectsNotes<T extends StatefulWidget> on State<T> {
       if (onMerge != null)
         BarAction(
           key: const ValueKey('selection-merge'),
-          icon: Icons.call_merge,
+          icon: Icons.join_full_outlined,
           label: t.mergeInto,
           onPressed: any && merges ? onMerge : null,
         ),
@@ -172,14 +173,14 @@ mixin SelectsNotes<T extends StatefulWidget> on State<T> {
       if (onExportAxt != null)
         BarAction(
           key: const ValueKey('selection-axt'),
-          icon: Icons.upload_file_outlined,
+          icon: Icons.file_upload_outlined,
           label: t.exportAsAxt,
           onPressed: any ? onExportAxt : null,
         ),
       if (onSendNearby != null)
         BarAction(
           key: const ValueKey('selection-nearby'),
-          icon: Icons.wifi_tethering,
+          icon: Icons.send_to_mobile_outlined,
           label: t.nearbySend,
           // Into ⋮ before the others where the bar is full (obf-1033).
           foldsFirst: true,
@@ -188,14 +189,14 @@ mixin SelectsNotes<T extends StatefulWidget> on State<T> {
       if (onWriteToPhone != null)
         BarAction(
           key: const ValueKey('selection-write-to-phone'),
-          icon: Icons.phone_android_outlined,
+          icon: Icons.install_mobile_outlined,
           label: t.writeToPhone,
           onPressed: any ? onWriteToPhone : null,
         ),
       if (onRestore != null)
         BarAction(
           key: const ValueKey('selection-restore'),
-          icon: Icons.restore,
+          icon: Icons.restore_from_trash,
           label: t.restore,
           onPressed: any ? onRestore : null,
         ),
@@ -460,7 +461,11 @@ class _ImportanceButton extends StatelessWidget {
           PopupMenuItem(
             key: ValueKey('selection-importance-${value.name}'),
             value: value,
-            child: Text(label),
+            child: ActionWords(switch (value) {
+              Importance.important => Icons.priority_high,
+              Importance.normal => Icons.horizontal_rule,
+              Importance.unimportant => Icons.low_priority,
+            }, Text(label)),
           ),
       ],
     );
@@ -475,7 +480,7 @@ class _ImportanceButton extends StatelessWidget {
         key: const ValueKey('selection-importance'),
         tooltip: context.t.importance,
         onPressed: set == null ? null : () => _open(button, set),
-        icon: const Icon(Icons.label_important_outline),
+        icon: ActionIcon(Icon(Icons.flag_outlined), context.t.importance),
       ),
     );
   }

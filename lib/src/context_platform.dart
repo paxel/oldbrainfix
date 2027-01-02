@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import 'l10n.dart';
+import 'pictograms.dart';
 
 /// The parts of the Capture Context the user switches on, each behind
 /// its own permission.
@@ -191,7 +192,7 @@ Future<bool> explainAndAskContext(
       final t = context.t;
       final (icon, title, body) = switch (kind) {
         ContextKind.calendar => (
-          Icons.event_outlined,
+          Icons.event_note_outlined,
           t.calendarExplainTitle,
           t.calendarExplainBody,
         ),
@@ -212,11 +213,11 @@ Future<bool> explainAndAskContext(
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: Text(t.notNow),
+            child: ActionWords(Icons.snooze, Text(t.notNow)),
           ),
           TextButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: Text(t.allowAccess),
+            child: ActionWords(Icons.check, Text(t.allowAccess)),
           ),
         ],
       );

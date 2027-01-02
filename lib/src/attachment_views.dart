@@ -22,6 +22,7 @@ import 'note_editor_screen.dart' show openNote;
 import 'pack_screen.dart' show packSizeText;
 import 'pdf_viewer.dart';
 import 'people_cards.dart' show importVcardBytes;
+import 'pictograms.dart';
 import 'spotlight.dart';
 import 'tap_mark.dart';
 
@@ -186,7 +187,7 @@ class AttachmentRow extends StatelessWidget {
             builder: (button) => IconButton(
               key: ValueKey('file-menu:${file.hash}'),
               tooltip: t.attachmentMenu(name),
-              icon: const Icon(Icons.more_vert),
+              icon: ActionIcon(Icon(Icons.more_vert), t.more),
               onPressed: () {
                 final box = button.findRenderObject() as RenderBox?;
                 if (box == null) return;
@@ -250,13 +251,7 @@ List<PopupMenuEntry<VoidCallback>> attachmentMenu(
   ) => PopupMenuItem(
     key: ValueKey(key),
     value: run,
-    child: Row(
-      children: [
-        Icon(icon),
-        const SizedBox(width: 12),
-        Flexible(child: Text(label)),
-      ],
-    ),
+    child: ActionRow(icon: Icon(icon), words: Text(label)),
   );
   return cappedMenu(context, [
     item(
@@ -274,7 +269,7 @@ List<PopupMenuEntry<VoidCallback>> attachmentMenu(
     if (own && reader.mayReadNow(noteId, file.hash))
       item(
         'file-read-now',
-        Icons.text_snippet_outlined,
+        Icons.document_scanner_outlined,
         t.attachmentReadNow,
         () => unawaited(readAttachmentNow(context, noteId, file.hash)),
       ),
@@ -610,12 +605,12 @@ Future<void> openAttachment(
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: Text(t.cancel),
+            child: ActionWords(Icons.close, Text(t.cancel)),
           ),
           TextButton(
             key: const ValueKey('fileRiskOpen'),
             onPressed: () => Navigator.of(context).pop(true),
-            child: Text(t.fileRiskOpen),
+            child: ActionWords(Icons.open_in_new, Text(t.fileRiskOpen)),
           ),
         ],
       ),

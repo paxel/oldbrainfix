@@ -71,6 +71,14 @@ pub fn badge(
     active: bool,
 ) -> egui::Response {
     let text = ui.visuals().text_color();
+    if active && crate::pictograms::on(ui.ctx()) {
+        let label = match value {
+            Some(value) => t.setting_badge_label(setting, value.words()),
+            None => setting.to_string(),
+        };
+        let symbol = crate::pictograms::Symbol::from(icon).tint(colour.or(Some(tones.accent)));
+        return crate::pictograms::button(ui, symbol, &label, text);
+    }
     let font = FontId::proportional(14.0);
     let galley = match value {
         Some(BadgeValue::Text(v) | BadgeValue::Short(v, _) | BadgeValue::Choice(v)) => Some(
@@ -190,7 +198,7 @@ pub fn badge_dialog(
         });
         content(ui);
         crate::dialog_box::buttons(ui, |ui| {
-            if design::row_button(ui, t.close()).clicked() {
+            if design::row_button(ui, icons::CLOSE, t.close()).clicked() {
                 closed = true;
             }
         });
@@ -200,7 +208,7 @@ pub fn badge_dialog(
 
 /// Lays `badges` out in one wrapping row, 8 points apart.
 pub fn badge_row(ui: &mut Ui, badges: impl FnOnce(&mut Ui)) {
-    ui.horizontal_wrapped(|ui| {
+    crate::pictograms::wrapped(ui, |ui| {
         ui.spacing_mut().item_spacing = egui::vec2(8.0, 8.0);
         badges(ui);
     });
@@ -210,6 +218,10 @@ pub fn badge_row(ui: &mut Ui, badges: impl FnOnce(&mut Ui)) {
 /// them.
 pub fn menu_entry(ui: &mut Ui, (icon, colour): (char, Color32), label: &str) -> egui::Response {
     let text = ui.visuals().text_color();
+    if crate::pictograms::on(ui.ctx()) {
+        let symbol = crate::pictograms::Symbol::from(icon).tint(Some(colour));
+        return crate::pictograms::button(ui, symbol, label, text);
+    }
     let font = FontId::proportional(14.0);
     let galley = ui
         .painter()

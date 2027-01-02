@@ -404,11 +404,19 @@ pub fn header(
         avatar(ui, view, profile, 96.0, t.profile_picture_change());
         ui.add_space(16.0);
         ui.vertical(|ui| {
-            if crate::alt_keys::button(ui, t.profile_picture_choose(), text).clicked() {
+            if crate::alt_keys::button(ui, icons::PHOTO_LIBRARY, t.profile_picture_choose(), text)
+                .clicked()
+            {
                 actions.push(ProfileAction::PickPicture);
             }
             if profile.is_some_and(|p| p.picture.is_some())
-                && crate::alt_keys::button(ui, t.profile_picture_initials(), text).clicked()
+                && crate::alt_keys::button(
+                    ui,
+                    icons::PERSON_OUTLINE,
+                    t.profile_picture_initials(),
+                    text,
+                )
+                .clicked()
             {
                 actions.push(ProfileAction::Initials);
             }
@@ -447,7 +455,7 @@ pub fn card_section(ui: &mut Ui, t: &L10n, saved: bool, actions: &mut Vec<Profil
             .small()
             .color(weak),
     );
-    if crate::alt_keys::button(ui, t.profile_card_send(), text).clicked() {
+    if crate::alt_keys::button(ui, icons::SEND, t.profile_card_send(), text).clicked() {
         actions.push(ProfileAction::SendCard);
     }
     if saved {
@@ -467,7 +475,7 @@ pub fn exchange_button(ui: &mut Ui, t: &L10n, actions: &mut Vec<ProfileAction>) 
             .small()
             .color(weak),
     );
-    if crate::alt_keys::button(ui, t.desk_exchange_in_person(), text).clicked() {
+    if crate::alt_keys::button(ui, icons::QR_CODE_2, t.desk_exchange_in_person(), text).clicked() {
         actions.push(ProfileAction::Exchange);
     }
 }
@@ -518,7 +526,7 @@ pub fn add_person(ui: &mut Ui, t: &L10n, form: &mut CardForm, actions: &mut Vec<
     }
     let words = t.person_add_from_link();
     let open = egui::Button::new(RichText::new(words).color(text));
-    if crate::alt_keys::add_enabled(ui, typed, open, words, text).clicked() {
+    if crate::alt_keys::add_enabled(ui, typed, open, icons::PERSON_ADD, words, text).clicked() {
         actions.push(ProfileAction::OpenCard);
     }
     ui.label(RichText::new(t.person_add_file_hint()).small().color(weak));
@@ -574,7 +582,7 @@ pub fn exchange_page(
     ui.label(RichText::new(t.desk_exchange_hint()).color(text));
     ui.add_space(8.0);
     ui.add(egui::Label::new(RichText::new(&shown.code).monospace().color(text)).selectable(true));
-    if crate::alt_keys::button(ui, t.sync_copy_code(), text).clicked() {
+    if crate::alt_keys::button(ui, icons::COPY, t.sync_copy_code(), text).clicked() {
         ui.ctx().copy_text(shown.code.clone());
     }
     if let Some(failed) = shown.failed {
@@ -615,7 +623,7 @@ pub fn exchange_page(
     }
     let words = t.desk_exchange_start();
     let start = egui::Button::new(RichText::new(words).color(text));
-    if crate::alt_keys::add_enabled(ui, typed, start, words, text).clicked() {
+    if crate::alt_keys::add_enabled(ui, typed, start, icons::PERSON_ADD, words, text).clicked() {
         actions.push(ProfileAction::ExchangeTyped);
     }
 }
@@ -666,14 +674,21 @@ pub fn question_form(
                             .small()
                             .color(ui.visuals().weak_text_color()),
                     );
-                    if crate::alt_keys::button(ui, t.profile_which_pick(), text).clicked() {
+                    if crate::alt_keys::button(
+                        ui,
+                        icons::PERSON_SEARCH,
+                        t.profile_which_pick(),
+                        text,
+                    )
+                    .clicked()
+                    {
                         actions.push(ProfileAction::Answer(keep_mine));
                     }
                 });
             });
         });
     }
-    if crate::alt_keys::button(ui, t.profile_which_later(), text).clicked() {
+    if crate::alt_keys::button(ui, icons::LATER, t.profile_which_later(), text).clicked() {
         actions.push(ProfileAction::Later);
     }
 }
@@ -753,10 +768,10 @@ pub fn square_page(ui: &mut Ui, t: &L10n, square: &mut Square, actions: &mut Vec
     }
     ui.add_space(8.0);
     crate::dialog_box::buttons(ui, |ui| {
-        if theme::main_action(ui, true, t.profile_crop_use()) {
+        if theme::main_action(ui, true, icons::CHECK, t.profile_crop_use()) {
             actions.push(ProfileAction::UseSquare);
         }
-        if design::row_button(ui, t.cancel()).clicked() {
+        if design::row_button(ui, icons::CLOSE, t.cancel()).clicked() {
             actions.push(ProfileAction::CancelSquare);
         }
     });

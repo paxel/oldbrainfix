@@ -13,6 +13,7 @@ import 'announcements.dart';
 import 'failure_dialog.dart';
 import 'l10n.dart';
 import 'look.dart';
+import 'pictograms.dart';
 
 /// Global crash guard (adapted from cat(a)log).
 ///
@@ -393,8 +394,8 @@ class _CrashApp extends StatelessWidget {
                   const SizedBox(height: 20),
                   if (restart != null) ...[
                     FilledButton.icon(
-                      icon: const Icon(Icons.refresh),
-                      label: Text(t.crashRestart),
+                      icon: besideWords(context, const Icon(Icons.refresh)),
+                      label: ActionWords(Icons.refresh, Text(t.crashRestart)),
                       onPressed: () {
                         _crashScreenUp = false;
                         restart();
@@ -403,8 +404,11 @@ class _CrashApp extends StatelessWidget {
                     const SizedBox(height: 8),
                   ],
                   OutlinedButton.icon(
-                    icon: const Icon(Icons.mail_outline),
-                    label: Text(t.crashSendReport),
+                    icon: besideWords(context, const Icon(Icons.mail_outline)),
+                    label: ActionWords(
+                      Icons.mail_outline,
+                      Text(t.crashSendReport),
+                    ),
                     onPressed: () => mailCrashReport(
                       lastCrashText() ??
                           '${crashReportHeader()}\n\n$error\n\n$stack',

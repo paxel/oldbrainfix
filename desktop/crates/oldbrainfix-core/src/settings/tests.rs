@@ -135,6 +135,14 @@ fn settings_keep_what_they_are_set_to() -> Result<()> {
     assert!(!settings.fat_fingers()?);
     store.set_local_setting(FAT_FINGERS, "garbled")?;
     assert!(!settings.fat_fingers()?);
+    // Pictograms (obf-1422), off at first, under the Dart core's key.
+    assert!(!settings.pictograms()?);
+    settings.set_pictograms(true)?;
+    assert!(settings.pictograms()?);
+    assert_eq!(store.local_setting(PICTOGRAMS)?.as_deref(), Some("true"));
+    settings.set_pictograms(false)?;
+    store.set_local_setting(PICTOGRAMS, "garbled")?;
+    assert!(!settings.pictograms()?);
     // The text's own step (#326, obf-1019), under the Dart core's key
     // and names, apart from "Bigger text and icons".
     assert_eq!(settings.text_size()?, TextSize::Normal);

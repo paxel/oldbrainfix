@@ -145,7 +145,9 @@ pub fn page(
                 actions.push(AllRoutinesAction::Export);
             }
             // Sessions are made only in Advanced (#197).
-            if advanced && crate::alt_keys::button(ui, t.new_session(), text).clicked() {
+            if advanced
+                && crate::alt_keys::button(ui, icons::SESSION, t.new_session(), text).clicked()
+            {
                 actions.push(AllRoutinesAction::NewSession);
             }
         });
@@ -227,8 +229,8 @@ fn card(
                 }
             });
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                if let Some(icon) = area.and_then(|a| icons::area_icon(a.icon.as_deref())) {
-                    icons::show(ui, icon, 20.0, colour.unwrap_or(weak));
+                if let Some(icon) = area.and_then(|a| icons::place_icon(a.icon.as_deref())) {
+                    icons::show_symbol(ui, &icon, 20.0, colour.unwrap_or(weak));
                 }
             });
         });

@@ -3,34 +3,54 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
+import '../l10n/app_localizations.dart';
 import 'l10n.dart';
 import 'look.dart';
 import 'page_bar.dart';
 import 'place_names.dart';
+import 'spotlight.dart';
 import 'system_bars.dart';
 
-/// The colours offered for an Area, as stored (`RRGGBB`): today's nine,
-/// then lighter and darker shades (obf-1156). A colour once offered
+/// The colours offered for an Area, as stored (`RRGGBB`), in the order of
+/// the rainbow, browns and greys last (obf-1425). A colour once offered
 /// stays, so every stored look still reads.
 const areaPalette = [
+  '620E1C',
   'C62828',
+  'FF8A65',
+  'FF9999',
+  '993300',
   'EF6C00',
   'F9A825',
-  '2E7D32',
-  '00838F',
-  '1565C0',
-  '6A1B9A',
-  '8D6E63',
-  '546E7A',
-  'F06292',
-  'FF8A65',
+  'D1B275',
+  '544B1C',
+  '9E9D24',
+  'D9D4BF',
+  '669900',
   'AED581',
+  '1B5E20',
+  '2E7D32',
+  '33E600',
+  '2A4633',
+  '8CBAAB',
+  '00838F',
+  '00EBC4',
+  '1565C0',
   '4FC3F7',
+  '283593',
+  '8C75FF',
+  'B2A6F2',
+  '6A1B9A',
+  'C8BFD9',
+  '462A46',
+  'FF1AD9',
   'BA68C8',
   'AD1457',
-  '9E9D24',
-  '1B5E20',
-  '283593',
+  'F06292',
+  'F2A6CC',
+  '202020',
+  '8D6E63',
+  '546E7A',
 ];
 
 /// How far an Area's colour stands out from the ground, the question
@@ -91,40 +111,113 @@ double _luminance(Color colour) {
 IconData? areaIconData(String? key) => switch (key) {
   'home' => Icons.home,
   'kitchen' => Icons.kitchen,
-  'garden' => Icons.yard,
-  'kids' => Icons.child_care,
-  'pets' => Icons.pets,
   'cleaning' => Icons.cleaning_services,
   'laundry' => Icons.local_laundry_service,
   'bed' => Icons.bed,
   'repairs' => Icons.build,
-  'plants' => Icons.local_florist,
-  'family' => Icons.family_restroom,
-  'work' => Icons.work,
-  'school' => Icons.school,
-  'computer' => Icons.computer,
-  'meetings' => Icons.groups,
-  'mail' => Icons.mail,
-  'book' => Icons.menu_book,
-  'science' => Icons.science,
-  'idea' => Icons.lightbulb,
-  'code' => Icons.code,
+  'garden' => Icons.yard,
+  'sofa' => Icons.weekend,
+  'chair' => Icons.chair_alt,
+  'bath' => Icons.bathtub,
+  'shower' => Icons.shower,
+  'toilet' => Icons.wc,
+  'door' => Icons.door_front_door,
+  'window' => Icons.window,
+  'stairs' => Icons.stairs,
+  'heating' => Icons.thermostat,
+  'water' => Icons.water_drop,
+  'plug' => Icons.power,
+  'recycling' => Icons.recycling,
+  'tools' => Icons.handyman,
+  'painting' => Icons.format_paint,
+  'ironing' => Icons.iron,
+  'tv' => Icons.tv,
+  'flats' => Icons.apartment,
+  'lock' => Icons.lock,
+  'boxes' => Icons.inventory_2,
+  'food' => Icons.restaurant,
+  'coffee' => Icons.local_cafe,
+  'cake' => Icons.cake,
+  'pizza' => Icons.local_pizza,
+  'burger' => Icons.lunch_dining,
+  'icecream' => Icons.icecream,
+  'bread' => Icons.bakery_dining,
+  'egg' => Icons.egg,
+  'wine' => Icons.wine_bar,
+  'beer' => Icons.sports_bar,
+  'soup' => Icons.soup_kitchen,
+  'grill' => Icons.outdoor_grill,
+  'cookie' => Icons.cookie,
   'health' => Icons.favorite,
-  'sport' => Icons.fitness_center,
   'doctor' => Icons.local_hospital,
   'medication' => Icons.medication,
-  'food' => Icons.restaurant,
+  'relax' => Icons.spa,
+  'sport' => Icons.fitness_center,
   'running' => Icons.directions_run,
   'cycling' => Icons.directions_bike,
-  'relax' => Icons.spa,
-  'music' => Icons.music_note,
-  'photo' => Icons.photo_camera,
-  'movie' => Icons.movie,
-  'games' => Icons.sports_esports,
-  'art' => Icons.palette,
-  'crafts' => Icons.brush,
-  'hiking' => Icons.hiking,
-  'football' => Icons.sports_soccer,
+  'heartbeat' => Icons.monitor_heart,
+  'vaccine' => Icons.vaccines,
+  'wheelchair' => Icons.accessible,
+  'walking' => Icons.directions_walk,
+  'sleep' => Icons.bedtime,
+  'eye' => Icons.visibility,
+  'ear' => Icons.hearing,
+  'plaster' => Icons.healing,
+  'hands' => Icons.wash,
+  'meditation' => Icons.self_improvement,
+  'money' => Icons.savings,
+  'shopping' => Icons.shopping_cart,
+  'bank' => Icons.account_balance,
+  'receipt' => Icons.receipt,
+  'gift' => Icons.card_giftcard,
+  'card' => Icons.credit_card,
+  'cash' => Icons.payments,
+  'wallet' => Icons.account_balance_wallet,
+  'bag' => Icons.shopping_bag,
+  'shop' => Icons.storefront,
+  'growth' => Icons.trending_up,
+  'percent' => Icons.percent,
+  'insurance' => Icons.shield,
+  'contract' => Icons.handshake,
+  'diamond' => Icons.diamond,
+  'clothes' => Icons.checkroom,
+  'ticket' => Icons.confirmation_number,
+  'family' => Icons.family_restroom,
+  'kids' => Icons.child_care,
+  'meetings' => Icons.groups,
+  'party' => Icons.celebration,
+  'phone' => Icons.smartphone,
+  'mail' => Icons.mail,
+  'person' => Icons.person,
+  'friends' => Icons.people,
+  'oldpeople' => Icons.elderly,
+  'pram' => Icons.child_friendly,
+  'chat' => Icons.chat_bubble,
+  'call' => Icons.call,
+  'smile' => Icons.sentiment_satisfied,
+  'help' => Icons.volunteer_activism,
+  'church' => Icons.church,
+  'mosque' => Icons.mosque,
+  'synagogue' => Icons.synagogue,
+  'temple' => Icons.temple_hindu,
+  'globe' => Icons.public,
+  'pets' => Icons.pets,
+  'plants' => Icons.local_florist,
+  'sun' => Icons.wb_sunny,
+  'beetle' => Icons.bug_report,
+  'bird' => Icons.flutter_dash,
+  'rabbit' => Icons.cruelty_free,
+  'fish' => Icons.set_meal,
+  'tree' => Icons.park,
+  'grass' => Icons.grass,
+  'leaf' => Icons.eco,
+  'farm' => Icons.agriculture,
+  'mountain' => Icons.landscape,
+  'sea' => Icons.water,
+  'snow' => Icons.ac_unit,
+  'cloud' => Icons.cloud,
+  'storm' => Icons.thunderstorm,
+  'volcano' => Icons.volcano,
   'car' => Icons.directions_car,
   'travel' => Icons.flight,
   'bus' => Icons.directions_bus,
@@ -133,24 +226,149 @@ IconData? areaIconData(String? key) => switch (key) {
   'beach' => Icons.beach_access,
   'map' => Icons.map,
   'hotel' => Icons.hotel,
-  'shopping' => Icons.shopping_cart,
-  'money' => Icons.savings,
-  'gift' => Icons.card_giftcard,
-  'phone' => Icons.smartphone,
-  'key' => Icons.vpn_key,
-  'bank' => Icons.account_balance,
-  'receipt' => Icons.receipt,
+  'motorbike' => Icons.two_wheeler,
+  'scooter' => Icons.electric_scooter,
+  'lorry' => Icons.local_shipping,
+  'campervan' => Icons.airport_shuttle,
+  'rocket' => Icons.rocket_launch,
+  'luggage' => Icons.luggage,
+  'rucksack' => Icons.backpack,
+  'compass' => Icons.explore,
+  'pin' => Icons.place,
+  'signpost' => Icons.signpost,
+  'fuel' => Icons.local_gas_station,
+  'parking' => Icons.local_parking,
+  'anchor' => Icons.anchor,
+  'castle' => Icons.castle,
+  'idcard' => Icons.badge,
+  'lights' => Icons.traffic,
+  'work' => Icons.work,
+  'school' => Icons.school,
+  'computer' => Icons.computer,
+  'book' => Icons.menu_book,
+  'science' => Icons.science,
+  'idea' => Icons.lightbulb,
+  'code' => Icons.code,
   'document' => Icons.description,
-  'star' => Icons.star,
-  'brain' => Icons.psychology,
-  'flag' => Icons.flag,
   'event' => Icons.event,
-  'party' => Icons.celebration,
-  'coffee' => Icons.local_cafe,
+  'folder' => Icons.folder,
+  'clip' => Icons.attach_file,
+  'pencil' => Icons.edit,
+  'calculator' => Icons.calculate,
+  'printer' => Icons.print,
+  'clock' => Icons.schedule,
+  'chart' => Icons.bar_chart,
+  'factory' => Icons.factory,
+  'law' => Icons.gavel,
+  'microscope' => Icons.biotech,
+  'megaphone' => Icons.campaign,
+  'languages' => Icons.translate,
+  'maths' => Icons.functions,
+  'robot' => Icons.smart_toy,
+  'music' => Icons.music_note,
+  'photo' => Icons.photo_camera,
+  'movie' => Icons.movie,
+  'games' => Icons.sports_esports,
+  'art' => Icons.palette,
+  'crafts' => Icons.brush,
+  'hiking' => Icons.hiking,
+  'football' => Icons.sports_soccer,
+  'piano' => Icons.piano,
+  'headphones' => Icons.headphones,
+  'microphone' => Icons.mic,
+  'radio' => Icons.radio,
+  'theatre' => Icons.theater_comedy,
+  'museum' => Icons.museum,
+  'puzzle' => Icons.extension,
+  'dice' => Icons.casino,
+  'scissors' => Icons.content_cut,
+  'basketball' => Icons.sports_basketball,
+  'tennis' => Icons.sports_tennis,
+  'volleyball' => Icons.sports_volleyball,
+  'golf' => Icons.golf_course,
+  'swimming' => Icons.pool,
+  'sailing' => Icons.sailing,
+  'surfing' => Icons.surfing,
+  'skiing' => Icons.downhill_skiing,
+  'martialarts' => Icons.sports_martial_arts,
+  'fishing' => Icons.phishing,
+  'nightout' => Icons.nightlife,
+  'trophy' => Icons.emoji_events,
+  'racing' => Icons.sports_score,
+  'star' => Icons.star,
+  'flag' => Icons.flag,
   'bolt' => Icons.bolt,
-  'sun' => Icons.wb_sunny,
+  'key' => Icons.vpn_key,
+  'brain' => Icons.psychology,
+  'bell' => Icons.notifications,
+  'warning' => Icons.warning,
+  'question' => Icons.help,
+  'magic' => Icons.auto_awesome,
+  'hourglass' => Icons.hourglass_empty,
+  'bookmark' => Icons.bookmark,
+  'fire' => Icons.local_fire_department,
+  'heartbroken' => Icons.heart_broken,
+  'award' => Icons.workspace_premium,
+  'pushpin' => Icons.push_pin,
   _ => null,
 };
+
+/// The heading over the symbols of [theme], a key of [areaIconGroups].
+String areaIconTheme(AppLocalizations t, String theme) => switch (theme) {
+  'home' => t.iconThemeHome,
+  'food' => t.iconThemeFood,
+  'health' => t.iconThemeHealth,
+  'money' => t.iconThemeMoney,
+  'people' => t.iconThemePeople,
+  'animals' => t.iconThemeAnimals,
+  'travel' => t.iconThemeTravel,
+  'work' => t.iconThemeWork,
+  'hobby' => t.iconThemeHobby,
+  'signs' => t.iconThemeSigns,
+  _ => theme,
+};
+
+/// The symbol [icon] of an Area or a Topic as every page draws it: a
+/// Material icon in [color], or an emoji in its own colours (obf-1426);
+/// null for none, or for one this version does not know.
+Widget? placeIcon(String? icon, {double? size, Color? color}) {
+  if (areaIconData(icon) case final data?) {
+    return Icon(data, size: size, color: color);
+  }
+  final emoji = icon == null ? null : areaEmoji(icon);
+  return emoji == null ? null : _Emoji(emoji, size: size);
+}
+
+/// An emoji drawn in the square an [Icon] of [size] takes.
+class _Emoji extends StatelessWidget {
+  final String emoji;
+  final double? size;
+
+  const _Emoji(this.emoji, {this.size});
+
+  @override
+  Widget build(BuildContext context) {
+    final side = size ?? IconTheme.of(context).size ?? 24;
+    return ExcludeSemantics(
+      child: SizedBox.square(
+        dimension: side,
+        child: FittedBox(
+          child: Text(
+            emoji,
+            textScaler: TextScaler.noScaling,
+            style: TextStyle(
+              fontSize: side,
+              height: 1,
+              // By its name as well, where nothing falls back on its own
+              // (the screenshots).
+              fontFamilyFallback: const ['Noto Color Emoji'],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
 
 /// A Topic's icon in its Area's colour (obf-1156), or null while it has
 /// none: a Topic without one draws as before.
@@ -160,12 +378,10 @@ Widget? topicMark(
   Topic topic, {
   double? size,
 }) {
-  final icon = areaIconData(topic.icon);
-  if (icon == null) return null;
   final colour =
       areaColour(area.colour, Theme.of(context).brightness) ??
       Theme.of(context).colorScheme.outline;
-  return Icon(icon, size: size, color: colour);
+  return placeIcon(topic.icon, size: size, color: colour);
 }
 
 /// Picks an Area's colour and icon, or a Topic's icon, shown in its
@@ -200,6 +416,44 @@ class _AreaLookScreenState extends State<AreaLookScreen> {
   void _colour(String? hex) {
     widget.places.setColour(widget.placeId, hex);
     _reload();
+  }
+
+  /// The emoji typed as the symbol (obf-1426), and whether what stands
+  /// there is none.
+  late final _own = TextEditingController(text: _emoji);
+  bool _refused = false;
+
+  /// The symbol now, where it is an emoji.
+  String? get _emoji {
+    final icon = _topic == null ? _area?.icon : _topic?.icon;
+    return icon == null || areaIcons.contains(icon) ? null : areaEmoji(icon);
+  }
+
+  @override
+  void dispose() {
+    _own.dispose();
+    super.dispose();
+  }
+
+  /// Takes [text] as the symbol when it is one emoji; an emptied field
+  /// takes the emoji away again, anything else is refused and changes
+  /// nothing.
+  void _typed(String text) {
+    final emoji = areaEmoji(text);
+    final blank = text.trim().isEmpty;
+    setState(() => _refused = emoji == null && !blank);
+    if (emoji != null) {
+      _icon(emoji);
+    } else if (blank && _emoji != null) {
+      _icon(null);
+    }
+  }
+
+  /// A symbol picked below, or none: the field is empty again.
+  void _pick(String? key) {
+    _own.clear();
+    _refused = false;
+    _icon(key);
   }
 
   void _icon(String? key) {
@@ -241,11 +495,12 @@ class _AreaLookScreenState extends State<AreaLookScreen> {
                 selected: area.colour == null,
                 label: t.noColour,
                 onTap: () => _colour(null),
-                child: const Icon(Icons.block),
+                child: const Icon(Icons.format_color_reset),
               ),
               for (final hex in areaPalette)
                 _Choice(
                   selected: area.colour == hex,
+                  label: t.areaColourName('c$hex'),
                   onTap: () => _colour(hex),
                   child: CircleAvatar(
                     backgroundColor: areaColour(hex, brightness),
@@ -256,21 +511,51 @@ class _AreaLookScreenState extends State<AreaLookScreen> {
           ],
           Text(t.iconHeading, style: heading),
           const SizedBox(height: 8),
-          // Each group of the core's on its own lines (obf-1156).
-          for (final (i, group) in areaIconGroups.indexed) ...[
-            if (i > 0) const SizedBox(height: 16),
+          choices([
+            _Choice(
+              selected: picked == null,
+              label: t.noIcon,
+              onTap: () => _pick(null),
+              child: const Icon(Icons.hide_source),
+            ),
+          ]),
+          const SizedBox(height: 16),
+          // One emoji of the person's own (obf-1426).
+          Spotlight(
+            id: 'own-emoji',
+            child: TextField(
+              key: const ValueKey('own-emoji'),
+              controller: _own,
+              onChanged: _typed,
+              // As high as the emoji, which a line of text would cut off.
+              strutStyle: StrutStyle.disabled,
+              style: const TextStyle(
+                fontSize: 24,
+                fontFamilyFallback: ['Noto Color Emoji'],
+              ),
+              decoration: InputDecoration(
+                border: const OutlineInputBorder(),
+                labelText: t.ownEmoji,
+                hintText: t.ownEmojiHint,
+                errorText: _refused ? t.ownEmojiRefused : null,
+              ),
+            ),
+          ),
+          // The core's by theme, each under its name (obf-1424).
+          for (final MapEntry(key: theme, value: group)
+              in areaIconGroups.entries) ...[
+            const SizedBox(height: 16),
+            Text(
+              areaIconTheme(t, theme),
+              style: Theme.of(context).textTheme.titleSmall,
+            ),
+            const SizedBox(height: 8),
             choices([
-              if (i == 0)
-                _Choice(
-                  selected: picked == null,
-                  label: t.noIcon,
-                  onTap: () => _icon(null),
-                  child: const Icon(Icons.block),
-                ),
               for (final key in group)
                 _Choice(
                   selected: picked == key,
-                  onTap: () => _icon(key),
+                  label: t.iconName(key),
+                  onTap: () => _pick(key),
                   child: Icon(
                     areaIconData(key),
                     color: shown ?? scheme.onSurface,
@@ -301,7 +586,7 @@ class _Choice extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return Semantics(
+    final choice = Semantics(
       button: true,
       selected: selected,
       label: label,
@@ -324,5 +609,8 @@ class _Choice extends StatelessWidget {
         ),
       ),
     );
+    final name = label;
+    if (name == null) return choice;
+    return Tooltip(message: name, excludeFromSemantics: true, child: choice);
   }
 }

@@ -39,6 +39,7 @@ use oldbrainfix_core::{
 
 use crate::app::{Wall, embossed};
 use crate::auto_sync::Syncing;
+use crate::icons;
 use crate::l10n::L10n;
 use crate::names::area_name;
 use crate::profile_view::{Pictures, display_name, person_picture};
@@ -491,7 +492,9 @@ impl SyncHost {
                     };
                     embossed(ui, tones, true, None, |ui| {
                         ui.label(RichText::new(t.inviting_banner(&area, role)).strong());
-                        if crate::alt_keys::button(ui, t.stop_inviting(), text).clicked() {
+                        if crate::alt_keys::button(ui, icons::CLOSE, t.stop_inviting(), text)
+                            .clicked()
+                        {
                             action = Some(SyncAction::StopInviting);
                         }
                     });
@@ -559,9 +562,16 @@ impl SyncHost {
                             let origin = conflict_origin(t, store, &version.entry, &when);
                             let words = format!("{value}\n{origin}");
                             let button = egui::Button::new(RichText::new(&words).color(text));
-                            if crate::alt_keys::add_enabled(ui, picks, button, &words, text)
-                                .on_hover_text(t.conflict_keep())
-                                .clicked()
+                            if crate::alt_keys::add_enabled(
+                                ui,
+                                picks,
+                                button,
+                                icons::CHECK,
+                                &words,
+                                text,
+                            )
+                            .on_hover_text(t.conflict_keep())
+                            .clicked()
                             {
                                 action = Some(SyncAction::Keep {
                                     entity: conflict.entity.clone(),
@@ -570,6 +580,7 @@ impl SyncHost {
                                 });
                             }
                         }
+                        compared(ui, t, store, conflict, wall);
                     }
                 });
                 if let Some(asked) = folder_section(ui, t, tones, store, wall) {
@@ -591,7 +602,7 @@ impl SyncHost {
                     let now = store.now();
                     let first = devices.first().map(|device| device.id.clone());
                     for device in devices {
-                        ui.horizontal_wrapped(|ui| {
+                        crate::pictograms::wrapped(ui, |ui| {
                             let name = if device.name.is_empty() {
                                 t.unnamed_device().to_string()
                             } else {
@@ -630,6 +641,7 @@ impl SyncHost {
                                 ui,
                                 joinable,
                                 egui::Button::new(RichText::new(words).color(text)),
+                                icons::SYNC,
                                 words,
                                 text,
                             );
@@ -649,7 +661,9 @@ impl SyncHost {
                             {
                                 action = Some(SyncAction::AutoSync(device.id.clone(), on));
                             }
-                            if crate::alt_keys::button(ui, t.forget_device(), text).clicked() {
+                            if crate::alt_keys::button(ui, icons::LINK_OFF, t.forget_device(), text)
+                                .clicked()
+                            {
                                 action = Some(SyncAction::Forget(device.id.clone()));
                             }
                         });
@@ -737,10 +751,10 @@ impl SyncHost {
                 t.sync_trust()
             };
             crate::dialog_box::buttons(ui, |ui| {
-                if crate::design::row_button(ui, t.sync_refuse()).clicked() {
+                if crate::design::row_button(ui, icons::CLOSE, t.sync_refuse()).clicked() {
                     action = Some(SyncAction::Trust(false));
                 }
-                if theme::primary(ui, true, yes).clicked() {
+                if theme::primary(ui, true, icons::CHECK, yes).clicked() {
                     action = Some(SyncAction::Trust(true));
                 }
             });
@@ -779,7 +793,7 @@ impl SyncHost {
                         .small()
                         .color(weak),
                 );
-                if crate::alt_keys::button(ui, t.sync_copy_code(), text).clicked() {
+                if crate::alt_keys::button(ui, icons::COPY, t.sync_copy_code(), text).clicked() {
                     ui.ctx().copy_text(typed);
                 }
             });
@@ -821,7 +835,9 @@ impl SyncHost {
                 });
             } else {
                 let entered = field.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
-                let clicked = crate::alt_keys::button(ui, t.sync_join_button(), text).clicked();
+                let clicked =
+                    crate::alt_keys::button(ui, icons::DEVICES, t.sync_join_button(), text)
+                        .clicked();
                 asked = entered || clicked;
             }
         });
@@ -921,7 +937,8 @@ fn folder_section(
         ui.label(RichText::new(t.folder_intro()).small().color(weak));
         match store.sync_folder().ok().flatten() {
             None => {
-                if crate::alt_keys::button(ui, t.folder_pick(), text).clicked() {
+                if crate::alt_keys::button(ui, icons::FOLDER_OPEN, t.folder_pick(), text).clicked()
+                {
                     action = Some(SyncAction::PickFolder);
                 }
             }
@@ -931,13 +948,18 @@ fn folder_section(
                     ui.label(RichText::new(line).color(if failed { error } else { weak }));
                 }
                 ui.horizontal(|ui| {
-                    if crate::alt_keys::button(ui, t.folder_sync_now(), text).clicked() {
+                    if crate::alt_keys::button(ui, icons::SYNC, t.folder_sync_now(), text).clicked()
+                    {
                         action = Some(SyncAction::FolderNow);
                     }
-                    if crate::alt_keys::button(ui, t.folder_pick(), text).clicked() {
+                    if crate::alt_keys::button(ui, icons::FOLDER_OPEN, t.folder_pick(), text)
+                        .clicked()
+                    {
                         action = Some(SyncAction::PickFolder);
                     }
-                    if crate::alt_keys::button(ui, t.folder_forget(), text).clicked() {
+                    if crate::alt_keys::button(ui, icons::LINK_OFF, t.folder_forget(), text)
+                        .clicked()
+                    {
                         action = Some(SyncAction::ForgetFolder);
                     }
                 });
@@ -990,10 +1012,10 @@ fn bundle_section(
             *bundle_for = None;
         }
         ui.horizontal(|ui| {
-            if crate::alt_keys::button(ui, t.bundle_save(), text).clicked() {
+            if crate::alt_keys::button(ui, icons::SAVE_FILE, t.bundle_save(), text).clicked() {
                 action = Some(SyncAction::SaveBundle(bundle_for.clone()));
             }
-            if crate::alt_keys::button(ui, t.bundle_open(), text).clicked() {
+            if crate::alt_keys::button(ui, icons::DOWNLOAD, t.bundle_open(), text).clicked() {
                 action = Some(SyncAction::OpenBundle);
             }
         });
@@ -1178,6 +1200,39 @@ fn conflict_note(store: &Store, conflict: &Conflict) -> Option<String> {
     let routines = Routines::new(store);
     let routine = routines.by_id(&conflict.entity).ok().flatten()?;
     routines.note(&routine).ok().flatten().map(|n| n.text)
+}
+
+/// "Side by side" on a Conflict of a text, and its versions beside each
+/// other while it is on (obf-1421), the first with each of the others.
+fn compared(ui: &mut Ui, t: &L10n, store: &Store, conflict: &Conflict, wall: &Wall) {
+    let Some((first, others)) = conflict.versions.split_first() else {
+        return;
+    };
+    if conflict.unit != note_keys::TEXT || others.is_empty() {
+        return;
+    }
+    let id = egui::Id::unique(("side by side", &conflict.entity, &conflict.unit));
+    if !crate::side_by_side::toggle(ui, t, id) {
+        return;
+    }
+    let said = |version: &oldbrainfix_core::ConflictVersion| {
+        let when = crate::dates::stamp(wall(version.entry.recorded_at));
+        (
+            conflict_origin(t, store, &version.entry, &when),
+            conflict_value(t, conflict, &version.values),
+        )
+    };
+    let (origin, text) = said(first);
+    for other in others {
+        let (other_origin, other_text) = said(other);
+        let part = crate::side_by_side::Part {
+            label: None,
+            titles: (&origin, &other_origin),
+            left: Some(&text),
+            right: Some(&other_text),
+        };
+        crate::side_by_side::show(ui, &[part]);
+    }
 }
 
 /// What a version holding `values` says, in words.

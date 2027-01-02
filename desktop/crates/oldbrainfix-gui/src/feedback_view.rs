@@ -17,6 +17,7 @@ use egui::{RichText, TextEdit, Ui};
 use oldbrainfix_core::{Pack, PackTicks};
 
 use crate::app::{self, REPORT_MAIL};
+use crate::icons;
 use crate::l10n::L10n;
 use crate::pack_view;
 use crate::theme;
@@ -373,18 +374,29 @@ pub fn form(
             let written = !form.text.trim().is_empty();
             let fits = body.chars().count() <= MAIL_BODY_LIMIT;
             ui.horizontal(|ui| {
-                if theme::main_action(ui, written && fits, t.feedback_mail()) {
+                if theme::main_action(ui, written && fits, icons::MAIL_OUTLINE, t.feedback_mail()) {
                     asked = Some(FeedbackAsk::Mail);
                 }
                 let save = egui::Button::new(RichText::new(t.feedback_save_file()).color(text));
                 let words = t.feedback_save_file();
-                if crate::alt_keys::add_enabled(ui, written, save, words, text).clicked() {
+                if crate::alt_keys::add_enabled(ui, written, save, icons::SAVE_FILE, words, text)
+                    .clicked()
+                {
                     asked = Some(FeedbackAsk::SaveFile);
                 }
                 if picked.is_some() {
                     let save = egui::Button::new(RichText::new(t.feedback_save_pack()).color(text));
                     let words = t.feedback_save_pack();
-                    if crate::alt_keys::add_enabled(ui, !form.busy, save, words, text).clicked() {
+                    if crate::alt_keys::add_enabled(
+                        ui,
+                        !form.busy,
+                        save,
+                        icons::REDEEM,
+                        words,
+                        text,
+                    )
+                    .clicked()
+                    {
                         asked = Some(FeedbackAsk::SavePack);
                     }
                     if form.busy {

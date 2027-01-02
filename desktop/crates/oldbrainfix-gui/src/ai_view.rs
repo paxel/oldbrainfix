@@ -41,6 +41,7 @@ use oldbrainfix_core::{
 
 use crate::account_view::category_words;
 use crate::app::{embossed, list_scroll, row_title, when};
+use crate::icons;
 use crate::l10n::L10n;
 use crate::names::{area_name, topic_name};
 use crate::schedule_text::{schedule_text, weekday_long};
@@ -156,11 +157,12 @@ pub fn kind_label(t: &L10n, kind: AiChangeKind) -> &'static str {
     }
 }
 
-/// Reads the review of the AI Task `task` ([`Store::ai_review`]) in
-/// words.
+/// Reads the review of what the AI port changed in the AI Task `task`
+/// ([`Store::port_review`]) in words.
 pub fn read_review(store: &Store, t: &L10n, task: &str) -> oldbrainfix_core::Result<ReviewShown> {
     let mut groups = Vec::new();
-    for (kind, items) in store.ai_review(task)?.groups {
+    // Ask's are judged in its chat (ADR 0095).
+    for (kind, items) in store.port_review()?.groups {
         let mut shown = Vec::new();
         for item in items {
             shown.push(review_item(store, t, item)?);
@@ -173,7 +175,7 @@ pub fn read_review(store: &Store, t: &L10n, task: &str) -> oldbrainfix_core::Res
     })
 }
 
-fn review_item(
+pub fn review_item(
     store: &Store,
     t: &L10n,
     item: AiReviewItem,
@@ -924,6 +926,18 @@ fn value_text(
         (note_keys::TYPE_NOTE, note_keys::MERGED) | (_, routine_keys::NOTE) => {
             note_title(store, t, value)?
         }
+        // By the names the picker gives them (obf-1424, obf-1425); an emoji
+        // is its own.
+        (place_keys::TYPE_AREA | place_keys::TYPE_TOPIC, place_keys::ICON)
+            if crate::icons::area_icon(Some(value)).is_some() =>
+        {
+            t.icon_name(value).to_string()
+        }
+        (place_keys::TYPE_AREA, place_keys::COLOUR)
+            if crate::theme::AREA_PALETTE.contains(&value) =>
+        {
+            t.area_colour_name(&format!("c{value}")).to_string()
+        }
         (routine_keys::TYPE_ROUTINE, routine_keys::BIRTHDAY) => {
             crate::person_note_view::field_text(t, person_keys::BIRTHDAY, Some(value))
         }
@@ -1098,7 +1112,9 @@ pub fn port_card(ui: &mut Ui, t: &L10n, tones: Tones, shown: PortShown<'_>) -> O
         let Some(url) = shown.url else {
             if shown.waiting {
                 ui.label(RichText::new(t.ai_task_waiting()).color(text));
-                if crate::alt_keys::button(ui, t.ai_review_open(), text).clicked() {
+                if crate::alt_keys::button(ui, icons::SHOW_SECRET, t.ai_review_open(), text)
+                    .clicked()
+                {
                     asked = Some(AiAction::Review);
                 }
             }
@@ -1125,7 +1141,16 @@ pub fn port_card(ui: &mut Ui, t: &L10n, tones: Tones, shown: PortShown<'_>) -> O
             }
             let open = egui::Button::new(RichText::new(t.ai_port_open()).color(text));
             let words = t.ai_port_open();
-            if crate::alt_keys::add_enabled(ui, !shown.no_bridge, open, words, text).clicked() {
+            if crate::alt_keys::add_enabled(
+                ui,
+                !shown.no_bridge,
+                open,
+                icons::LOCK_OPEN,
+                words,
+                text,
+            )
+            .clicked()
+            {
                 asked = Some(AiAction::Open);
             }
             return;
@@ -1144,7 +1169,7 @@ pub fn port_card(ui: &mut Ui, t: &L10n, tones: Tones, shown: PortShown<'_>) -> O
                 t.ai_port_bridged_detail(),
             ),
         ] {
-            if crate::alt_keys::button(ui, label, text).clicked() {
+            if crate::alt_keys::button(ui, icons::COPY, label, text).clicked() {
                 asked = Some(AiAction::Copy(client));
             }
             if !detail.is_empty() {
@@ -1154,7 +1179,7 @@ pub fn port_card(ui: &mut Ui, t: &L10n, tones: Tones, shown: PortShown<'_>) -> O
                 ui.label(RichText::new(t.ai_port_copied()).small().color(weak));
             }
         }
-        if theme::primary(ui, true, t.ai_port_done()).clicked() {
+        if theme::primary(ui, true, icons::CHECK, t.ai_port_done()).clicked() {
             asked = Some(AiAction::DoneReview);
         }
     });
@@ -1191,10 +1216,10 @@ pub fn review_page(
     ui.add_space(4.0);
     ui.horizontal(|ui| {
         if !shown.groups.is_empty() {
-            if theme::primary(ui, true, t.ai_accept_all()).clicked() {
+            if theme::primary(ui, true, icons::CHECK, t.ai_accept_all()).clicked() {
                 *asked = Some(AiAction::Accept);
             }
-            if theme::destructive(ui, true, t.ai_reject_all()).clicked() {
+            if theme::destructive(ui, true, icons::CLOSE, t.ai_reject_all()).clicked() {
                 *asked = Some(AiAction::AskReject);
             }
             // Only an open port can stay open (obf-1212).
@@ -1207,7 +1232,7 @@ pub fn review_page(
             }
         }
         let text = ui.visuals().text_color();
-        if open && crate::alt_keys::button(ui, t.ai_port_close(), text).clicked() {
+        if open && crate::alt_keys::button(ui, icons::CLOSE, t.ai_port_close(), text).clicked() {
             *asked = Some(AiAction::Done);
         }
     });
@@ -1221,6 +1246,9 @@ pub fn review_page(
             for item in items {
                 let content = |ui: &mut Ui| {
                     ui.label(RichText::new(&item.title).strong());
+                    if besides(ui, t, *kind, item) {
+                        return;
+                    }
                     for change in &item.changes {
                         change_rows(ui, t, &item.entity, change);
                     }
@@ -1263,6 +1291,101 @@ pub fn review_page(
     open
 }
 
+/// "Side by side" on an item with an old and a new value (obf-1421), and
+/// its changes beside each other, whole, while it is on. Whether they are.
+fn besides(ui: &mut Ui, t: &L10n, kind: AiChangeKind, item: &ReviewItem) -> bool {
+    let plain = || item.changes.iter().filter(|c| !c.secret);
+    if !plain().any(|c| c.before.is_some() && c.after.is_some()) {
+        return false;
+    }
+    let id = Id::unique(("side by side", kind, &item.entity));
+    if !crate::side_by_side::toggle(ui, t, id) {
+        return false;
+    }
+    let parts: Vec<_> = plain()
+        .map(|c| crate::side_by_side::Part {
+            label: Some(&c.label),
+            titles: (t.note_history_before(), t.note_history_after()),
+            left: c.before.as_deref(),
+            right: c.after.as_deref(),
+        })
+        .collect();
+    crate::side_by_side::show(ui, &parts);
+    // A secret stays covered until clicked (obf-1260).
+    for change in item.changes.iter().filter(|c| c.secret) {
+        change_rows(ui, t, &item.entity, change);
+    }
+    for change in plain() {
+        later_edit(ui, t, change);
+    }
+    true
+}
+
+/// The rows of `item`'s changes, for the Ask page (obf-1418): a text as
+/// its diff, any other value as what it was on red and what it becomes on
+/// green, never wrapped, scrolling left and right; at most `few` of them.
+/// How many more there are.
+pub fn patch(
+    ui: &mut Ui,
+    t: &L10n,
+    (kind, item): (AiChangeKind, &ReviewItem),
+    few: Option<usize>,
+) -> usize {
+    use crate::text_diff::{CONTEXT, DiffLine, unified};
+    if besides(ui, t, kind, item) {
+        return 0;
+    }
+    let whole = |sign: fn(Vec<(String, bool)>) -> DiffLine, value: &str| -> Vec<DiffLine> {
+        value
+            .split('\n')
+            .map(|line| sign(vec![(line.to_string(), false)]))
+            .collect()
+    };
+    let mut rows: Vec<DiffLine> = Vec::new();
+    for change in item.changes.iter().filter(|c| !c.secret) {
+        match (&change.before, &change.after) {
+            (Some(before), Some(after)) if change.diff => {
+                rows.extend(unified(before, after, CONTEXT));
+            }
+            (None, None) => rows.push(DiffLine::Same(change.label.clone())),
+            (before, after) => {
+                let said = |value: &String| match change.diff {
+                    true => value.clone(),
+                    false => format!("{}: {value}", change.label),
+                };
+                if let Some(before) = before {
+                    rows.extend(whole(DiffLine::Removed, &said(before)));
+                }
+                if let Some(after) = after {
+                    rows.extend(whole(DiffLine::Added, &said(after)));
+                }
+            }
+        }
+    }
+    // One line more is shown rather than offered.
+    let more = match few {
+        Some(few) if rows.len() > few.saturating_add(1) => rows.len().saturating_sub(few),
+        _ => 0,
+    };
+    rows.truncate(rows.len().saturating_sub(more));
+    egui::ScrollArea::horizontal()
+        .id_salt(("ask patch", &item.entity, &item.title))
+        .show(ui, |ui| {
+            ui.vertical(|ui| {
+                ui.style_mut().wrap_mode = Some(egui::TextWrapMode::Extend);
+                patch_rows(ui, t, rows);
+            });
+        });
+    // A secret before and after stays covered until clicked (obf-1260).
+    for change in item.changes.iter().filter(|c| c.secret) {
+        change_rows(ui, t, &item.entity, change);
+    }
+    for change in item.changes.iter().filter(|c| !c.secret) {
+        later_edit(ui, t, change);
+    }
+    more
+}
+
 /// One change of an item: what changes, before and after, and where a
 /// later edit touches it which one Accept keeps: "Your edit stays" for
 /// the user's own here, their other Device's newer value for one synced
@@ -1301,6 +1424,11 @@ fn change_rows(ui: &mut Ui, t: &L10n, entity: &str, change: &ReviewChange) {
             }
         }
     }
+    later_edit(ui, t, change);
+}
+
+/// Where a later edit touches `change`, which one Accept keeps.
+fn later_edit(ui: &mut Ui, t: &L10n, change: &ReviewChange) {
     let mark = match (change.synced, change.mine_wins) {
         (true, true) => Some((t.ai_synced_mine_stays(), ui.visuals().hyperlink_color)),
         (true, false) => Some((t.ai_synced_overwritten(), ui.visuals().warn_fg_color)),
@@ -1316,7 +1444,13 @@ fn change_rows(ui: &mut Ui, t: &L10n, entity: &str, change: &ReviewChange) {
 /// red with "−", added ones on green with "+", the words that changed
 /// brighter, unchanged lines around them and the rest folded.
 fn diff_rows(ui: &mut Ui, t: &L10n, before: &str, after: &str) {
-    use crate::text_diff::{CONTEXT, DiffLine, unified};
+    use crate::text_diff::{CONTEXT, unified};
+    patch_rows(ui, t, unified(before, after, CONTEXT));
+}
+
+/// The rows of a diff, as [`diff_rows`] shows them.
+fn patch_rows(ui: &mut Ui, t: &L10n, rows: Vec<crate::text_diff::DiffLine>) {
+    use crate::text_diff::DiffLine;
     use egui::text::{LayoutJob, TextFormat};
     let text = ui.visuals().text_color();
     let weak = ui.visuals().weak_text_color();
@@ -1350,7 +1484,7 @@ fn diff_rows(ui: &mut Ui, t: &L10n, before: &str, after: &str) {
         job
     };
     ui.spacing_mut().item_spacing.y = 0.0;
-    for row in unified(before, after, CONTEXT) {
+    for row in rows {
         match row {
             DiffLine::Same(same) => {
                 ui.label(

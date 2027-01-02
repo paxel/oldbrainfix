@@ -143,7 +143,7 @@ fn day_dot(ui: &mut Ui, t: &L10n, tones: Tones, tally: &DayTally) {
     let error = ui.visuals().error_fg_color;
     let day = day_text(t, tally.day);
     let (icon, colour, label) = if tally.is_empty() {
-        (icons::REMOVE, weak, t.day_nothing(&day))
+        (icons::NOTHING_SPECIAL, weak, t.day_nothing(&day))
     } else if tally.missed > 0 && tally.done > 0 {
         (icons::DAY_PARTLY, tertiary(ui), t.day_partly_done(&day))
     } else if tally.missed > 0 {

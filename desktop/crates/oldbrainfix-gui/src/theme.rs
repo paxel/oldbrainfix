@@ -56,12 +56,14 @@ pub fn tones(visuals: &Visuals) -> Tones {
 }
 
 /// The colours offered for an Area, as stored (`RRGGBB`): the phone's
-/// `areaPalette`, today's nine, then lighter and darker shades
-/// (obf-1156). A colour once offered stays, so every stored look still
+/// `areaPalette`, in the order of the rainbow, browns and greys last
+/// (obf-1425). A colour once offered stays, so every stored look still
 /// reads.
-pub const AREA_PALETTE: [&str; 18] = [
-    "C62828", "EF6C00", "F9A825", "2E7D32", "00838F", "1565C0", "6A1B9A", "8D6E63", "546E7A",
-    "F06292", "FF8A65", "AED581", "4FC3F7", "BA68C8", "AD1457", "9E9D24", "1B5E20", "283593",
+pub const AREA_PALETTE: [&str; 36] = [
+    "620E1C", "C62828", "FF8A65", "FF9999", "993300", "EF6C00", "F9A825", "D1B275", "544B1C",
+    "9E9D24", "D9D4BF", "669900", "AED581", "1B5E20", "2E7D32", "33E600", "2A4633", "8CBAAB",
+    "00838F", "00EBC4", "1565C0", "4FC3F7", "283593", "8C75FF", "B2A6F2", "6A1B9A", "C8BFD9",
+    "462A46", "FF1AD9", "BA68C8", "AD1457", "F06292", "F2A6CC", "202020", "8D6E63", "546E7A",
 ];
 
 /// How far an Area's colour stands out from the ground, the question
@@ -304,16 +306,16 @@ fn paint_buttons(visuals: &mut Visuals, b: ButtonTones) {
 
 /// A dialog's or page's main action (Save, Add, Done, Create): a button
 /// on the accent, greyed unless `enabled`.
-pub fn primary(ui: &mut Ui, enabled: bool, label: &str) -> Response {
-    emphasised(ui, ButtonKind::Primary, enabled, label)
+pub fn primary(ui: &mut Ui, enabled: bool, icon: char, label: &str) -> Response {
+    emphasised(ui, ButtonKind::Primary, enabled, (icon, label))
 }
 
 /// A dialog's main action as [`primary`] draws it, which Ctrl+Enter (Cmd
 /// on macOS) also runs while its dialog is the one on top (#277), and in
 /// a modal dialog Enter while nothing has the keyboard (obf-1303);
 /// whether it was asked for.
-pub fn main_action(ui: &mut Ui, enabled: bool, label: &str) -> bool {
-    let clicked = primary(ui, enabled, label).clicked();
+pub fn main_action(ui: &mut Ui, enabled: bool, icon: char, label: &str) -> bool {
+    let clicked = primary(ui, enabled, icon, label).clicked();
     clicked || (enabled && (ctrl_enter(ui) || enter(ui)))
 }
 
@@ -340,21 +342,22 @@ pub fn ctrl_enter(ui: &Ui) -> bool {
 
 /// An action that deletes or removes: a button on the error colour,
 /// greyed unless `enabled`.
-pub fn destructive(ui: &mut Ui, enabled: bool, label: &str) -> Response {
-    emphasised(ui, ButtonKind::Destructive, enabled, label)
+pub fn destructive(ui: &mut Ui, enabled: bool, icon: char, label: &str) -> Response {
+    emphasised(ui, ButtonKind::Destructive, enabled, (icon, label))
 }
 
-fn emphasised(ui: &mut Ui, kind: ButtonKind, enabled: bool, label: &str) -> Response {
+fn emphasised(
+    ui: &mut Ui,
+    kind: ButtonKind,
+    enabled: bool,
+    (icon, label): (char, &str),
+) -> Response {
     let tones = button_tones(ui.visuals().dark_mode, kind);
-    let resp = ui
-        .scope(|ui| {
-            paint_buttons(ui.visuals_mut(), tones);
-            ui.add_enabled(enabled, Button::new(label))
-        })
-        .inner;
-    // Its Alt letter (obf-1303).
-    crate::alt_keys::mark(ui, &resp, label, tones.text);
-    resp
+    ui.scope(|ui| {
+        paint_buttons(ui.visuals_mut(), tones);
+        crate::alt_keys::add_enabled(ui, enabled, Button::new(label), icon, label, tones.text)
+    })
+    .inner
 }
 
 /// How round a checkbox's box is: a button's radius would make the

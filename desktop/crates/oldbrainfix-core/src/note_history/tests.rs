@@ -141,6 +141,13 @@ fn use_version_writes_the_old_text_anew_and_never_the_current_one() -> TestResul
     assert!(!history.may_use(&note.id, now)?);
     assert!(!history.may_use(&note.id, &changes[0])?);
     assert!(history.may_use(&note.id, &captured)?);
+    // An older text beside the one showing now (obf-1421).
+    assert_eq!(
+        history.now_of(&captured)?.as_deref(),
+        Some("Dentist on Wednesday")
+    );
+    assert_eq!(history.now_of(&amended)?.as_deref(), Some("Bring nothing"));
+    assert_eq!(history.now_of(now)?, None);
     history.use_version(&note.id, &captured)?;
     history.use_version(&note.id, &amended)?;
     assert_eq!(

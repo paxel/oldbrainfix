@@ -35,3 +35,24 @@ ecosystem = "Pub"
 license.override = ["BSD-3-Clause"]
 effectiveUntil = 2027-06-07
 reason = "pub.dev names no licence for the locked 1.4.3; its LICENSE is the Dart project authors' BSD-3-Clause, as for every dart-lang/shelf package. A transitive dependency of the core's tests."
+
+[[PackageOverrides]]
+name = "asn1lib"
+ecosystem = "Pub"
+license.override = ["BSD-2-Clause"]
+effectiveUntil = 2027-06-07
+reason = "pub.dev no longer analyses the locked asn1lib 1.6.9, since newer versions came out; its LICENSE file is BSD-2-Clause."
+
+[[PackageOverrides]]
+name = "enough_convert"
+ecosystem = "Pub"
+license.override = ["MPL-2.0"]
+effectiveUntil = 2027-06-07
+reason = "pub.dev no longer analyses the locked enough_convert 1.7.2, since newer versions came out; its LICENSE file is MPL-2.0."
+
+[[PackageOverrides]]
+name = "enough_mail"
+ecosystem = "Pub"
+license.override = ["MPL-2.0"]
+effectiveUntil = 2027-06-07
+reason = "pub.dev no longer analyses the locked enough_mail 3.0.4, since newer versions came out; its LICENSE file is MPL-2.0."

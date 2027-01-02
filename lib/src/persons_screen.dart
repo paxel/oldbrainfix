@@ -18,6 +18,7 @@ import 'note_selection.dart';
 import 'page_bar.dart';
 import 'people_cards.dart';
 import 'person_note_view.dart';
+import 'pictograms.dart';
 import 'routine_editor_screen.dart' show spawnFromNote;
 import 'spotlight.dart';
 import 'system_bars.dart';
@@ -236,7 +237,7 @@ class _PersonsScreenState extends State<PersonsScreen>
                     child: OutlinedButton(
                       key: const ValueKey('people-all'),
                       onPressed: _all,
-                      child: Text(t.peopleAll),
+                      child: ActionWords(Icons.expand_more, Text(t.peopleAll)),
                     ),
                   ),
                 ],
@@ -292,8 +293,8 @@ class _PersonsScreenState extends State<PersonsScreen>
         OutlinedButton.icon(
           key: ValueKey(key),
           onPressed: run,
-          icon: Icon(icon),
-          label: Text(label),
+          icon: besideWords(context, Icon(icon)),
+          label: ActionWords(icon, Text(label)),
         );
     // Long work, marked again at its end (UI laws).
     void tracked(Future<void> Function() run) =>
@@ -317,7 +318,7 @@ class _PersonsScreenState extends State<PersonsScreen>
               id: 'people-join',
               child: action(
                 'people-join',
-                Icons.join_inner,
+                Icons.join_full_outlined,
                 t.peopleJoin,
                 () => unawaited(_join()),
               ),

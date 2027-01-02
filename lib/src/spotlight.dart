@@ -6,6 +6,7 @@ import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import '../l10n/app_localizations.dart';
 import 'l10n.dart';
+import 'pictograms.dart';
 
 /// Spotlights (obf-1043): a screen explains itself on a person's first
 /// visit, one element at a time. The page dims, the element shows
@@ -93,6 +94,8 @@ final Map<String, List<SpotlightItem>> spotlightManifest = {
     SpotlightItem('editor-account', (t) => t.spotEditorAccount),
     // tip for obf-1287: a Login made of the Note's lines, each field picked or typed.
     SpotlightItem('editor-make-login', (t) => t.spotEditorMakeLogin),
+    // tip for obf-1420: a button turns a Note with a table or code, or a PDF, sideways.
+    SpotlightItem('editor-turn', (t) => t.spotEditorTurn),
     // tip for obf-1247: a bank's CAMT or CSV statement imported into an Account; what is already there is skipped.
     SpotlightItem(
       'editor-import-statement',
@@ -148,6 +151,10 @@ final Map<String, List<SpotlightItem>> spotlightManifest = {
     SpotlightItem('settings-snooze-level', (t) => t.spotSettingsSnoozeLevel),
     // tip for obf-1376: First day of the week sets the day the weeks start on.
     SpotlightItem('settings-first-day', (t) => t.spotSettingsFirstDay),
+    // tip for obf-1422: Pictograms draws a large symbol over every button's text.
+    SpotlightItem('settings-pictograms', (t) => t.spotSettingsPictograms),
+    // tip for obf-1427: after a forgotten PIN the Backups' passphrase or Recovery Sheet lets back in.
+    SpotlightItem('settings-app-lock', (t) => t.spotSettingsAppLock),
   ],
   // The page Grooming (obf-1209), its tip waiting while nothing is empty.
   'grooming': [
@@ -204,6 +211,8 @@ final Map<String, List<SpotlightItem>> spotlightManifest = {
     SpotlightItem('ask-new-chat', (t) => t.spotAskNewChat),
     // tip for obf-1288: Review shows what Ask changed, kept only once accepted.
     SpotlightItem('ask-review', (t) => t.spotAskReview),
+    // tip for obf-1421: two versions of a text beside each other, in Ask, a Note's History and a Conflict.
+    SpotlightItem('ask-side-by-side', (t) => t.spotAskSideBySide),
     // tip for obf-1337: a home screen widget opens Ask with one tap.
     SpotlightItem('ask-widget', (t) => t.spotAskWidget),
   ],
@@ -216,6 +225,11 @@ final Map<String, List<SpotlightItem>> spotlightManifest = {
   'running': [
     // tip for obf-1325: Pause holds a job where it is; Resume goes on from there.
     SpotlightItem('running-pause', (t) => t.spotRunningPause),
+  ],
+  // The page of an Area's or a Topic's colour and icon.
+  'area-look': [
+    // tip for obf-1426: one emoji typed or pasted is the icon of the Area or Topic.
+    SpotlightItem('own-emoji', (t) => t.spotOwnEmoji),
   ],
 };
 
@@ -840,18 +854,24 @@ class _SpotlightTipState extends State<SpotlightTip> {
                         TextButton(
                           key: const ValueKey('spotOff'),
                           onPressed: () => _close(SpotlightAnswer.off),
-                          child: Text(t.spotNoMoreTips),
+                          child: ActionWords(
+                            Icons.lightbulb_outline,
+                            Text(t.spotNoMoreTips),
+                          ),
                         ),
                         TextButton(
                           key: const ValueKey('spotSkip'),
                           onPressed: () => _close(SpotlightAnswer.end),
-                          child: Text(t.spotSkip),
+                          child: ActionWords(Icons.close, Text(t.spotSkip)),
                         ),
                         FilledButton(
                           key: const ValueKey('spotNext'),
                           autofocus: true,
                           onPressed: () => _close(SpotlightAnswer.next),
-                          child: Text(widget.isLast ? t.spotDone : t.spotNext),
+                          child: ActionWords(
+                            widget.isLast ? Icons.check : Icons.arrow_forward,
+                            Text(widget.isLast ? t.spotDone : t.spotNext),
+                          ),
                         ),
                       ],
                     ),

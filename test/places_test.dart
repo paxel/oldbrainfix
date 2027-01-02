@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:oldbrainfix/src/app.dart';
 import 'package:oldbrainfix/src/note_card.dart';
 import 'package:oldbrainfix/src/agenda_screen.dart';
+import 'package:oldbrainfix/src/area_look.dart';
 import 'package:oldbrainfix/src/starter_set_screen.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
@@ -503,14 +504,24 @@ void main() {
 
       await rowMenu(tester, 'Car', 'Colour and icon');
       await tester.tap(find.byType(CircleAvatar).first);
-      // 18 colours and 60 icons: the car may lie below the fold (obf-1156).
-      await tester.ensureVisible(find.byIcon(Icons.directions_car));
+      // 36 colours and about 200 icons: the car lies below the fold, where
+      // the page has not built it yet (obf-1424).
+      await tester.scrollUntilVisible(
+        find.byIcon(Icons.directions_car),
+        200,
+        scrollable: find
+            .descendant(
+              of: find.byType(AreaLookScreen),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
       await tester.pumpAndSettle();
       await tester.tap(find.byIcon(Icons.directions_car));
       await tester.pumpAndSettle();
 
       final looked = places.areaById(car.id);
-      expect(looked?.colour, 'C62828');
+      expect(looked?.colour, areaPalette.first);
       expect(looked?.icon, 'car');
     });
   });

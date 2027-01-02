@@ -46,6 +46,7 @@ use crate::l10n::L10n;
 use crate::leave_saves::Leaving;
 use crate::month_view;
 use crate::payment_card_view::{self, CardAsk, CardPart};
+use crate::pictograms::Symbol;
 use crate::schedule_text::day_text;
 use crate::tally_view::{FormIntent, decimal_sign, field_error, page_bar};
 use crate::theme::{self, Tones};
@@ -354,7 +355,7 @@ fn fold(ui: &mut Ui, said: &str, open: bool) -> bool {
         let button = egui::Button::new(RichText::new(said).color(weak))
             .frame(false)
             .selected(open);
-        crate::alt_keys::add(ui, button, said, weak).clicked()
+        crate::alt_keys::add(ui, button, Symbol::bare(icon), said, weak).clicked()
     })
     .inner
 }
@@ -449,7 +450,7 @@ pub fn card(
         };
         if shown.imports {
             // Beside "Add transaction" (obf-1247).
-            ui.horizontal_wrapped(|ui| {
+            crate::pictograms::wrapped(ui, |ui| {
                 add(ui, actions);
                 let import =
                     design::text_button(ui, icons::UPLOAD_FILE, t.account_import_statement());
@@ -640,11 +641,11 @@ fn transaction_row(
     open.context_menu(|ui| {
         // A pick closes the menu, also one by keyboard or screen reader,
         // which no pointer click closes.
-        if crate::alt_keys::button(ui, t.edit(), text).clicked() {
+        if crate::alt_keys::button(ui, icons::EDIT, t.edit(), text).clicked() {
             actions.push(edit());
             ui.close();
         }
-        if crate::alt_keys::button(ui, t.delete(), text).clicked() {
+        if crate::alt_keys::button(ui, icons::TRASH, t.delete(), text).clicked() {
             actions.push(AccountAction::Delete(transaction.id.clone()));
             ui.close();
         }
@@ -1076,7 +1077,7 @@ impl TransactionForm {
                         // The person's list to pick from, any name still
                         // typed, and the built-in "Transfer", the same in
                         // every language.
-                        ui.horizontal_wrapped(|ui| {
+                        crate::pictograms::wrapped(ui, |ui| {
                             let mut picked = None;
                             for (_, name) in &self.offered {
                                 let on = self.shows(name);
@@ -1120,7 +1121,7 @@ impl TransactionForm {
     /// The day the Transaction counts for: a day back or on, or typed.
     fn day_editor(&mut self, ui: &mut Ui, t: &L10n, (label, focus): (Id, bool)) {
         let text = ui.visuals().text_color();
-        ui.horizontal_wrapped(|ui| {
+        crate::pictograms::wrapped(ui, |ui| {
             let mut moved = false;
             if icon_button(ui, icons::PREVIOUS, t.day_before(), text).clicked() {
                 self.day = self.day.add_days(-1);

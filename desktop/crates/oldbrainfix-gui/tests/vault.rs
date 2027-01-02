@@ -94,6 +94,34 @@ fn texts(store: &Store) -> Result<Vec<String>, Box<dyn std::error::Error>> {
     Ok(texts)
 }
 
+/// A change of Ask that waits in its chat holds the export back as an AI
+/// Task does: its draft would go out as a Note (obf-1418).
+#[test]
+fn export_as_vault_waits_for_a_change_of_ask() -> TestResult {
+    let desk = store(1)?;
+    let note = Notes::new(&desk).capture("Dentist on Tuesday", None, None)?;
+    let task = desk.open_ai_task()?;
+    desk.drafting(&task, || {
+        Notes::new(&desk).edit(&note.id, "Dentist on Friday")
+    })?;
+    desk.note_ask_call(std::slice::from_ref(&note.id))?;
+    let dir = tempfile::tempdir()?;
+    let mut harness = window(
+        App::new(desk, "en"),
+        "Choose where the vault goes",
+        dir.path().to_path_buf(),
+    )?;
+    harness.get_by_label("File").click();
+    harness.step();
+    harness.step();
+    harness.get_by_label("Export as vault…").click();
+    harness.step();
+    harness.step();
+    assert!(!harness.state().vault_running());
+    assert!(folders(dir.path())?.is_empty());
+    Ok(())
+}
+
 #[test]
 fn export_as_vault_writes_every_note_into_a_new_folder_and_says_so() -> TestResult {
     let desk = store(1)?;

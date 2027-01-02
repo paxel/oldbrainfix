@@ -122,7 +122,7 @@ pub fn thumbnails(
     max: usize,
 ) {
     let weak = ui.visuals().weak_text_color();
-    ui.horizontal_wrapped(|ui| {
+    crate::pictograms::wrapped(ui, |ui| {
         for hash in hashes.iter().take(max) {
             match cache.get(ui, store, hash) {
                 Some(texture) => {
@@ -321,12 +321,12 @@ fn out_menu(resp: &egui::Response, t: &L10n) -> Option<Out> {
     let mut asked = None;
     resp.context_menu(|ui| {
         let text = ui.visuals().text_color();
-        for (out, label) in [
-            (Out::SaveAs, t.save_image_as()),
-            (Out::Copy, t.copy_photo()),
-            (Out::Open, t.open_in_other_app()),
+        for (out, icon, label) in [
+            (Out::SaveAs, icons::SAVE_FILE, t.save_image_as()),
+            (Out::Copy, icons::COPY, t.copy_photo()),
+            (Out::Open, icons::OPEN_IN_NEW, t.open_in_other_app()),
         ] {
-            if crate::alt_keys::button(ui, label, text).clicked() {
+            if crate::alt_keys::button(ui, icon, label, text).clicked() {
                 asked = Some(out);
                 ui.close();
             }
@@ -435,7 +435,7 @@ pub fn again_button(ui: &mut Ui, t: &L10n, offers: Offers, photo: bool) -> bool 
     };
     let text = ui.visuals().text_color();
     let again = egui::Button::new(RichText::new(label).color(text));
-    crate::alt_keys::add_enabled(ui, !busy, again, label, text).clicked()
+    crate::alt_keys::add_enabled(ui, !busy, again, icons::REFRESH, label, text).clicked()
 }
 
 /// What was asked of a photo.
@@ -495,7 +495,8 @@ pub fn photos(
         if again_button(ui, t, offered, true) {
             clicked = Some(Photo::Again(hash.clone()));
         }
-        if offered.remove_file && theme::destructive(ui, true, t.remove_photo_keep_text()).clicked()
+        if offered.remove_file
+            && theme::destructive(ui, true, icons::TRASH, t.remove_photo_keep_text()).clicked()
         {
             clicked = Some(Photo::Remove(hash.clone()));
         }
@@ -560,7 +561,9 @@ pub fn recordings(
         if again_button(ui, t, offered, false) {
             clicked = Some(Recording::Again(hash.clone()));
         }
-        if offered.remove_file && theme::destructive(ui, true, t.remove_recording()).clicked() {
+        if offered.remove_file
+            && theme::destructive(ui, true, icons::TRASH, t.remove_recording()).clicked()
+        {
             clicked = Some(Recording::Remove(hash.clone()));
         }
     }
@@ -574,21 +577,18 @@ fn speed_button(ui: &mut Ui, t: &L10n, speed: f64) -> Option<f64> {
     let weak = ui.visuals().weak_text_color();
     let number = |speed| speed_number(t.locale(), speed);
     let mut chosen = None;
-    let menu = ui.menu_button(
-        RichText::new(t.playback_speed_label(&number(speed))).color(text),
-        |ui| {
-            ui.label(RichText::new(t.playback_speed()).color(weak));
-            for option in PLAYBACK_SPEEDS {
-                let label = RichText::new(t.playback_speed_option(&number(option))).color(text);
-                if ui.radio(option == speed, label).clicked() {
-                    chosen = Some(option);
-                    ui.close();
-                }
+    let label = t.playback_speed_label(&number(speed));
+    let menu = crate::pictograms::menu(ui, icons::SPEED, &label, text, |ui| {
+        ui.label(RichText::new(t.playback_speed()).color(weak));
+        for option in PLAYBACK_SPEEDS {
+            let label = RichText::new(t.playback_speed_option(&number(option))).color(text);
+            if ui.radio(option == speed, label).clicked() {
+                chosen = Some(option);
+                ui.close();
             }
-        },
-    );
-    menu.response
-        .on_hover_text(t.playback_speed_semantics(&number(speed)));
+        }
+    });
+    menu.on_hover_text(t.playback_speed_semantics(&number(speed)));
     chosen.filter(|&chosen| chosen != speed)
 }
 
@@ -612,6 +612,9 @@ pub fn recording_stop(ui: &mut Ui, t: &L10n, elapsed: Duration) -> bool {
             .color(text),
         );
     });
+    if crate::pictograms::on(ui.ctx()) {
+        return crate::pictograms::wide(ui, icons::STOP, t.stop_recording(), text).clicked();
+    }
     let big = egui::Button::new(RichText::new(t.stop_recording()).size(18.0).color(text))
         .min_size(egui::vec2(ui.available_width(), 44.0));
     let resp = ui.add(big);
@@ -684,7 +687,7 @@ pub fn speech_card(ui: &mut Ui, t: &L10n, model: &SpeechModel) -> Option<Speech>
                 );
             }
             ui.ctx().request_repaint_after(Duration::from_millis(250));
-            if crate::alt_keys::button(ui, t.cancel(), text).clicked() {
+            if crate::alt_keys::button(ui, icons::CLOSE, t.cancel(), text).clicked() {
                 asked = Some(Speech::Cancel);
             }
         }
@@ -722,7 +725,16 @@ pub fn speech_card(ui: &mut Ui, t: &L10n, model: &SpeechModel) -> Option<Speech>
             .color(weak),
     );
     let pick = egui::Button::new(RichText::new(t.speech_model_pick()).color(text));
-    if crate::alt_keys::add_enabled(ui, idle, pick, t.speech_model_pick(), text).clicked() {
+    if crate::alt_keys::add_enabled(
+        ui,
+        idle,
+        pick,
+        icons::FOLDER_OPEN,
+        t.speech_model_pick(),
+        text,
+    )
+    .clicked()
+    {
         asked = Some(Speech::PickFile);
     }
     ui.label(

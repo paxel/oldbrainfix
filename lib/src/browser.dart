@@ -20,6 +20,7 @@ import 'linked_from_reader.dart';
 import 'look.dart';
 import 'note_card.dart';
 import 'note_editor_screen.dart';
+import 'pictograms.dart';
 import 'profile.dart';
 import 'routine_editor_screen.dart';
 
@@ -180,8 +181,11 @@ class CompactNotesButton extends StatelessWidget {
       tooltip: compact ? t.showNotesFull : t.showNotesCompact,
       isSelected: compact,
       onPressed: () => onChanged(!compact),
-      icon: const Icon(Icons.view_agenda_outlined),
-      selectedIcon: const Icon(Icons.view_headline),
+      icon: ActionIcon(
+        Icon(Icons.view_agenda_outlined),
+        compact ? t.showNotesFull : t.showNotesCompact,
+      ),
+      selectedIcon: ActionIcon(Icon(Icons.view_headline), t.showNotesFull),
     );
   }
 }
@@ -1012,7 +1016,10 @@ class _BrowserSearchFieldState extends State<BrowserSearchField> {
                           : IconButton(
                               tooltip: context.t.clearSearch,
                               onPressed: _clear,
-                              icon: const Icon(Icons.close),
+                              icon: ActionIcon(
+                                Icon(Icons.close),
+                                context.t.clearSearch,
+                              ),
                             ),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(16),
@@ -1649,15 +1656,24 @@ List<Widget> diaryActions(
       isSelected: byImportance,
       onPressed: () =>
           onOrder(byImportance ? DiaryOrder.time : DiaryOrder.importance),
-      icon: const Icon(Icons.sort),
-      selectedIcon: const Icon(Icons.label_important_outline),
+      icon: ActionIcon(
+        Icon(Icons.sort),
+        byImportance ? t.orderByTime : t.orderByImportance,
+      ),
+      selectedIcon: ActionIcon(Icon(Icons.flag_outlined), t.orderByTime),
     ),
     IconButton(
       tooltip: hideUnimportant ? t.showUnimportant : t.hideUnimportant,
       isSelected: hideUnimportant,
       onPressed: () => onHideUnimportant(!hideUnimportant),
-      icon: const Icon(Icons.visibility_outlined),
-      selectedIcon: const Icon(Icons.visibility_off_outlined),
+      icon: ActionIcon(
+        Icon(Icons.filter_alt_outlined),
+        hideUnimportant ? t.showUnimportant : t.hideUnimportant,
+      ),
+      selectedIcon: ActionIcon(
+        Icon(Icons.filter_alt_off_outlined),
+        t.showUnimportant,
+      ),
     ),
   ];
 }
@@ -1696,26 +1712,26 @@ class PersonFilterButton extends StatelessWidget {
           key: const ValueKey('personFilter-me'),
           value: filter.toggledMe(),
           checked: filter.me,
-          child: Text(t.personFilterMe),
+          child: ActionWords(Icons.person_outline, Text(t.personFilterMe)),
         ),
         for (final person in store.peopleShown)
           CheckedPopupMenuItem(
             key: ValueKey('personFilter-${person.id}'),
             value: filter.toggled(person.id),
             checked: filter.people.contains(person.id),
-            child: Row(
-              children: [
-                ProfileAvatar(profile: person, size: 24),
-                const SizedBox(width: 8),
-                Flexible(child: Text(profileDisplayName(t, person.name))),
-              ],
+            child: ActionRow(
+              icon: ProfileAvatar(profile: person, size: 24),
+              words: Text(profileDisplayName(t, person.name)),
             ),
           ),
         if (!filter.isEveryone)
           PopupMenuItem(
             key: const ValueKey('personFilter-everyone'),
             value: PersonFilter.everyone,
-            child: Text(t.personFilterEveryone),
+            child: ActionWords(
+              Icons.people_outline,
+              Text(t.personFilterEveryone),
+            ),
           ),
       ],
     );
@@ -1729,8 +1745,11 @@ class PersonFilterButton extends StatelessWidget {
       tooltip: context.t.personFilter,
       isSelected: !filter.isEveryone,
       onPressed: () => _open(button),
-      icon: const Icon(Icons.people_outline),
-      selectedIcon: const Icon(Icons.people),
+      icon: ActionIcon(Icon(Icons.people_outline), context.t.personFilter),
+      selectedIcon: ActionIcon(
+        Icon(Icons.people_outline),
+        context.t.personFilter,
+      ),
     ),
   );
 }

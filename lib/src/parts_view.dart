@@ -9,6 +9,7 @@ import 'checklist_view.dart';
 import 'l10n.dart';
 import 'look.dart';
 import 'note_card.dart';
+import 'pictograms.dart';
 import 'routine_editor_screen.dart' show deviceWallClock;
 import 'shopping_list_view.dart';
 import 'spotlight.dart';
@@ -234,7 +235,7 @@ class _PartState extends State<_Part> with ReloadsOnLogChange {
           IconButton(
             key: ValueKey('part-remove:$id'),
             tooltip: t.partTakeOut,
-            icon: const Icon(Icons.link_off),
+            icon: ActionIcon(Icon(Icons.link_off), t.partTakeOut),
             onPressed: onRemove,
           ),
         // A screen reader moves it by the part's own actions, so the

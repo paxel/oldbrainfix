@@ -39,6 +39,7 @@ use oldbrainfix_core::markdown::{
 };
 
 use crate::l10n::L10n;
+use crate::pictograms;
 use crate::text_marks_view::{HEADING1, HEADING2, line_at};
 use crate::theme;
 use crate::{design, doodles, icons};
@@ -144,6 +145,12 @@ impl Format {
             Format::Table => t.format_table(),
             Format::Image => t.desk_format_image(),
         }
+    }
+
+    /// Its symbol as a pictogram (obf-1422), that of text where its
+    /// button shows words.
+    pub fn icon(self) -> char {
+        self.glyph().unwrap_or(icons::SHORT_TEXT)
     }
 
     /// The phone's icon, or the words it shows instead.
@@ -452,7 +459,7 @@ pub fn bar(
     image: Option<&mut dyn FnMut(&mut Ui)>,
 ) -> Option<Format> {
     let mut picked = None;
-    ui.horizontal_wrapped(|ui| {
+    crate::pictograms::wrapped(ui, |ui| {
         ui.spacing_mut().item_spacing.x = 2.0;
         // Ring, Arrow and Cover after Image, as on the phone (obf-1184,
         // obf-1190).
@@ -502,7 +509,7 @@ pub fn bar(
             if design::text_button(ui, icons::DOODLE_ARROW, put).clicked() {
                 picked = Some(Format::ArrowEnd);
             }
-            if design::row_button(ui, t.cancel()).clicked() {
+            if design::row_button(ui, icons::CLOSE, t.cancel()).clicked() {
                 picked = Some(Format::ArrowCancel);
             }
         }
@@ -520,7 +527,7 @@ fn image_picker(
     entries: &mut dyn FnMut(&mut Ui),
 ) {
     let label = Format::Image.label(t);
-    let (_, rect) = ui.allocate_space(egui::vec2(28.0, 28.0));
+    let (_, rect) = ui.allocate_space(room(ui, label, egui::vec2(28.0, 28.0)));
     let sense = if enabled {
         Sense::click()
     } else {
@@ -537,7 +544,11 @@ fn image_picker(
         } else {
             ui.visuals().weak_text_color()
         };
-        icons::paint(ui.painter(), rect.shrink(4.0), icons::PHOTO, fg);
+        if pictograms::on(ui.ctx()) {
+            pictograms::laid(ui, label, fg, None).paint(ui, rect, icons::PHOTO, None);
+        } else {
+            icons::paint(ui.painter(), rect.shrink(4.0), icons::PHOTO, fg);
+        }
     }
     let resp = if enabled {
         resp.on_hover_cursor(egui::CursorIcon::PointingHand)
@@ -729,7 +740,10 @@ fn line_picker(
                 .x
         })
         .fold(0.0, f32::max);
-    let (_, rect) = ui.allocate_space(egui::vec2(widest + 30.0, 28.0));
+    // As a pictogram (obf-1422) the kind stands after the name.
+    let named = format!("{label}: {said}");
+    let room = room(ui, &named, egui::vec2(widest + 30.0, 28.0));
+    let (_, rect) = ui.allocate_space(room);
     let sense = if enabled {
         Sense::click()
     } else {
@@ -751,13 +765,15 @@ fn line_picker(
             ui.visuals().weak_text_color()
         };
         let words = egui::pos2(rect.left() + 6.0, rect.center().y);
-        ui.painter()
-            .text(words, egui::Align2::LEFT_CENTER, short, font, fg);
         let arrow = Rect::from_center_size(
             egui::pos2(rect.right() - 12.0, rect.center().y),
             egui::vec2(20.0, 20.0),
         );
-        if let Ok(icon) = format.glyph() {
+        if pictograms::on(ui.ctx()) {
+            pictograms::laid(ui, &named, fg, None).paint(ui, rect, icons::SHORT_TEXT, None);
+        } else if let Ok(icon) = format.glyph() {
+            let middle = egui::Align2::LEFT_CENTER;
+            ui.painter().text(words, middle, short, font, fg);
             icons::paint(ui.painter(), arrow, icon, fg);
         }
     }
@@ -809,7 +825,7 @@ fn picker(
     };
     let holds = at.holds(format);
     let dark = ui.visuals().dark_mode;
-    let (_, rect) = ui.allocate_space(egui::vec2(28.0, 28.0));
+    let (_, rect) = ui.allocate_space(room(ui, label, egui::vec2(28.0, 28.0)));
     let sense = if enabled {
         Sense::click()
     } else {
@@ -833,7 +849,9 @@ fn picker(
             theme::icon_button_back(ui, &resp, rect);
             colour
         };
-        if let Ok(icon) = format.glyph() {
+        if pictograms::on(ui.ctx()) {
+            pictograms::laid(ui, label, fg, None).paint(ui, rect, format.icon(), None);
+        } else if let Ok(icon) = format.glyph() {
             icons::paint(ui.painter(), rect.shrink(4.0), icon, fg);
         }
         // The colour or the highlight shown, as a line under the icon.
@@ -973,6 +991,16 @@ fn menu_choice(ui: &mut Ui, t: &L10n, choice: Format, at: &At) -> egui::Response
     resp.on_hover_cursor(egui::CursorIcon::PointingHand)
 }
 
+/// The room a button of the bar takes: `usual`, or with Pictograms on
+/// (obf-1422) what its symbol over `words` needs.
+fn room(ui: &Ui, words: &str, usual: egui::Vec2) -> egui::Vec2 {
+    if pictograms::on(ui.ctx()) {
+        pictograms::laid(ui, words, ui.visuals().text_color(), None).size
+    } else {
+        usual
+    }
+}
+
 /// One button of the bar: its icon, on the accent while its format holds;
 /// greyed and taking no click unless `enabled`.
 fn button(
@@ -988,7 +1016,8 @@ fn button(
     } else {
         Sense::hover()
     };
-    let (rect, resp) = ui.allocate_exact_size(egui::vec2(28.0, 28.0), sense);
+    let size = room(ui, label, egui::vec2(28.0, 28.0));
+    let (rect, resp) = ui.allocate_exact_size(size, sense);
     let toggles =
         format.span().is_some() || matches!(format, Format::Link | Format::Table | Format::Ring);
     resp.widget_info(|| {
@@ -1011,6 +1040,9 @@ fn button(
             colour
         };
         match format.glyph() {
+            _ if pictograms::on(ui.ctx()) => {
+                pictograms::laid(ui, label, fg, None).paint(ui, rect, format.icon(), None);
+            }
             Ok(icon) => icons::paint(ui.painter(), rect.shrink(4.0), icon, fg),
             Err(words) => {
                 ui.painter().text(

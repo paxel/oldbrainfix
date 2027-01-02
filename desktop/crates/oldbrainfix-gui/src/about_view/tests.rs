@@ -65,6 +65,7 @@ fn every_list_reads_into_named_entries() {
     assert!(of("Material Icons").contains("Attribution 4.0 International"));
     assert!(of("SQLite").contains("blessing"));
     assert!(of("Ubuntu font").contains("UBUNTU FONT LICENCE"));
+    assert!(of("Noto Color Emoji font").contains("SIL Open Font License"));
     assert!(of("Noto Sans Symbols 2 font").contains("SIL Open Font License"));
     assert!(of("Noto Sans Math font").contains("SIL Open Font License"));
     assert!(of_crate("rusto-rs").contains("RustO Contributors"));

@@ -17,12 +17,15 @@ name = "oldbrainfix"
 path = "src/bin/oldbrainfix.rs"
 
 [dependencies]
-oldbrainfix-core = { path = "../oldbrainfix-core", version = "1.3.2" }
-oldbrainfix-l10n = { path = "../oldbrainfix-l10n", version = "1.3.2" }
-oldbrainfix-whisper = { path = "../oldbrainfix-whisper", version = "1.3.2" }
+oldbrainfix-core = { path = "../oldbrainfix-core", version = "1.3.3" }
+oldbrainfix-l10n = { path = "../oldbrainfix-l10n", version = "1.3.3" }
+oldbrainfix-whisper = { path = "../oldbrainfix-whisper", version = "1.3.3" }
 eframe = "0.38"
 # The emoji fonts egui bundled by default before 0.37.
 egui = { version = "0.38", features = ["monochrome_emoji_fonts"] }
+# Draws the colour emoji that is the symbol of an Area or a Topic; egui
+# does not pass this feature on.
+epaint = { version = "0.38", features = ["color_fonts"] }
 chrono = { version = "0.4", default-features = false, features = ["std", "clock"] }
 directories = "6"
 sys-locale = "0.3"
@@ -112,7 +115,7 @@ objc2-app-kit = { version = "0.3", default-features = false, features = ["std", 
 objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSAppleEventDescriptor", "NSAppleEventManager", "NSNotification", "NSString", "NSURL"] }
 
 [build-dependencies]
-oldbrainfix-l10n = { path = "../oldbrainfix-l10n", version = "1.3.2" }
+oldbrainfix-l10n = { path = "../oldbrainfix-l10n", version = "1.3.3" }
 
 # Builds the app's icon into oldbrainfix.exe for Explorer, the Start menu
 # and a pinned taskbar button (obf-1340). The Windows builds run on Windows.

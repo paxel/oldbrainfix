@@ -8,6 +8,7 @@ import '../l10n/app_localizations.dart';
 import 'announcements.dart';
 import 'failure_dialog.dart';
 import 'l10n.dart';
+import 'pictograms.dart';
 import 'schedule_text.dart';
 
 /// The platform seam for calendars: the calendar app's own insert
@@ -234,7 +235,7 @@ class CalendarButton extends StatelessWidget {
     if (!CalendarScope.of(context).available) return const SizedBox.shrink();
     return IconButton(
       tooltip: t.calendarTooltip,
-      icon: const Icon(Icons.event_outlined),
+      icon: ActionIcon(Icon(Icons.event_note_outlined), t.calendarTooltip),
       onPressed: () => _pressed(context),
     );
   }
@@ -263,7 +264,13 @@ Future<void> runCalendarChoice(
     ),
     items: [
       for (final (i, choice) in all.indexed)
-        PopupMenuItem(value: i, child: Text(choice.label)),
+        PopupMenuItem(
+          value: i,
+          child: ActionWords(
+            Icons.event_available_outlined,
+            Text(choice.label),
+          ),
+        ),
     ],
   );
   if (index == null || !button.mounted) return;

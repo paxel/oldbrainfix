@@ -15,6 +15,7 @@ import 'look.dart';
 import 'page_bar.dart';
 import 'pairing_platform.dart';
 import 'photo_platform.dart';
+import 'pictograms.dart';
 import 'place_names.dart';
 import 'spotlight.dart';
 import 'system_bars.dart';
@@ -460,12 +461,12 @@ class _LoginSectionState extends State<LoginSection> with ReloadsOnLogChange {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: Text(t.cancel),
+            child: ActionWords(Icons.close, Text(t.cancel)),
           ),
           DestructiveButton(
             key: const ValueKey('login-code-remove-yes'),
             onPressed: () => Navigator.of(context).pop(true),
-            child: Text(t.remove),
+            child: ActionWords(Icons.delete_outline, Text(t.remove)),
           ),
         ],
       ),
@@ -506,8 +507,8 @@ class _LoginSectionState extends State<LoginSection> with ReloadsOnLogChange {
       key: ValueKey(key),
       style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
       onPressed: onPressed,
-      icon: Icon(icon),
-      label: Text(words),
+      icon: besideWords(context, Icon(icon)),
+      label: ActionWords(icon, Text(words)),
     );
     Widget field(
       String key,
@@ -573,7 +574,7 @@ class _LoginSectionState extends State<LoginSection> with ReloadsOnLogChange {
               if (username != null)
                 button(
                   'login-username-copy',
-                  Icons.copy,
+                  Icons.content_copy_outlined,
                   t.loginCopy,
                   // Copied says nothing: it is on the screen (UI laws).
                   () => unawaited(
@@ -603,7 +604,7 @@ class _LoginSectionState extends State<LoginSection> with ReloadsOnLogChange {
               if (password != null)
                 button(
                   'login-password-copy',
-                  Icons.copy,
+                  Icons.content_copy_outlined,
                   t.loginCopy,
                   () => unawaited(
                     SecretClipboard.copy(password, owner: widget.noteId),
@@ -618,7 +619,7 @@ class _LoginSectionState extends State<LoginSection> with ReloadsOnLogChange {
                 ),
                 button(
                   'login-generate',
-                  Icons.password,
+                  Icons.casino_outlined,
                   t.loginGenerate,
                   () => unawaited(_generate()),
                 ),
@@ -727,7 +728,7 @@ class _LoginSectionState extends State<LoginSection> with ReloadsOnLogChange {
               padding: const EdgeInsets.only(bottom: 8),
               child: Row(
                 children: [
-                  Icon(Icons.key, size: 20, color: weak),
+                  Icon(Icons.key_outlined, size: 20, color: weak),
                   const SizedBox(width: 8),
                   Expanded(child: Text(t.loginHasPasskey, style: value)),
                 ],
@@ -1112,7 +1113,14 @@ class _FieldDialogState extends State<_FieldDialog> {
                   key: const ValueKey('login-field-eye'),
                   tooltip: _hidden ? t.loginShowPassword : t.loginHidePassword,
                   onPressed: () => setState(() => _hidden = !_hidden),
-                  icon: Icon(_hidden ? Icons.visibility : Icons.visibility_off),
+                  icon: ActionIcon(
+                    Icon(
+                      _hidden
+                          ? Icons.visibility_outlined
+                          : Icons.visibility_off_outlined,
+                    ),
+                    _hidden ? t.loginShowPassword : t.loginHidePassword,
+                  ),
                 )
               : null,
         ),
@@ -1121,12 +1129,12 @@ class _FieldDialogState extends State<_FieldDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: Text(t.cancel),
+          child: ActionWords(Icons.close, Text(t.cancel)),
         ),
         FilledButton(
           key: const ValueKey('login-field-save'),
           onPressed: _done,
-          child: Text(t.save),
+          child: ActionWords(Icons.save_outlined, Text(t.save)),
         ),
       ],
     );
@@ -1243,12 +1251,12 @@ class _PasswordGeneratorScreenState extends State<PasswordGeneratorScreen> {
               OutlinedButton(
                 key: const ValueKey('generate-again'),
                 onPressed: () => _change(_rules),
-                child: Text(t.loginGenerateAgain),
+                child: ActionWords(Icons.refresh, Text(t.loginGenerateAgain)),
               ),
               FilledButton(
                 key: const ValueKey('generate-use'),
                 onPressed: () => Navigator.of(context).pop(_made),
-                child: Text(t.loginGenerateUse),
+                child: ActionWords(Icons.check, Text(t.loginGenerateUse)),
               ),
             ],
           ),
@@ -1283,12 +1291,12 @@ Future<bool> offerPasswordsArea(
         TextButton(
           key: const ValueKey('passwords-area-not-now'),
           onPressed: () => Navigator.of(context).pop(false),
-          child: Text(t.notNow),
+          child: ActionWords(Icons.snooze, Text(t.notNow)),
         ),
         FilledButton(
           key: const ValueKey('passwords-area-make'),
           onPressed: () => Navigator.of(context).pop(true),
-          child: Text(t.passwordsAreaMake),
+          child: ActionWords(Icons.add, Text(t.passwordsAreaMake)),
         ),
       ],
     ),
@@ -1316,7 +1324,7 @@ Future<bool> offerPasswordsArea(
         TextButton(
           key: const ValueKey('passwords-area-ok'),
           onPressed: () => Navigator.of(context).pop(),
-          child: Text(t.close),
+          child: ActionWords(Icons.close, Text(t.close)),
         ),
       ],
     ),
@@ -1350,12 +1358,12 @@ Future<bool> offerPasswordsAreaOf(
         TextButton(
           key: const ValueKey('passwords-import-not-now'),
           onPressed: () => Navigator.of(context).pop(false),
-          child: Text(t.notNow),
+          child: ActionWords(Icons.snooze, Text(t.notNow)),
         ),
         FilledButton(
           key: const ValueKey('passwords-import-make'),
           onPressed: () => Navigator.of(context).pop(true),
-          child: Text(t.passwordsImportOfferMake),
+          child: ActionWords(Icons.add, Text(t.passwordsImportOfferMake)),
         ),
       ],
     ),
@@ -1383,7 +1391,7 @@ Future<bool> offerPasswordsAreaOf(
         TextButton(
           key: const ValueKey('passwords-import-ok'),
           onPressed: () => Navigator.of(context).pop(),
-          child: Text(t.close),
+          child: ActionWords(Icons.close, Text(t.close)),
         ),
       ],
     ),

@@ -473,13 +473,13 @@ class _SidebarState extends State<Sidebar> with ReloadsOnLogChange {
         _entry(
           const ShownPlace(PlaceKind.dashboard),
           shown,
-          icon: const Icon(Icons.dashboard_outlined),
+          icon: const Icon(Icons.widgets_outlined),
           label: t.dashboardTitle,
         ),
         _entry(
           const ShownPlace(PlaceKind.agenda),
           shown,
-          icon: const Icon(Icons.calendar_today_outlined),
+          icon: const Icon(Icons.today_outlined),
           label: t.sidebarAgenda,
         ),
         _entry(
@@ -493,7 +493,7 @@ class _SidebarState extends State<Sidebar> with ReloadsOnLogChange {
         _entry(
           const ShownPlace(PlaceKind.allNotes),
           shown,
-          icon: const Icon(Icons.notes),
+          icon: const Icon(Icons.library_books_outlined),
           label: t.allNotesTitle,
         ),
         _entry(
@@ -513,12 +513,7 @@ class _SidebarState extends State<Sidebar> with ReloadsOnLogChange {
             ShownPlace.area(area.id),
             shown,
             indent: 8,
-            icon: Icon(
-              areaIconData(area.icon) ?? Icons.folder,
-              color:
-                  areaColour(area.colour, Theme.of(context).brightness) ??
-                  Theme.of(context).colorScheme.outline,
-            ),
+            icon: areaMark(area),
             label: areaName(t, area),
             trailing: _closed.contains(area.id)
                 ? Icon(

@@ -5,6 +5,7 @@ import 'alarm_platform.dart';
 import 'alarm_sync.dart';
 import 'l10n.dart';
 import 'page_bar.dart';
+import 'pictograms.dart';
 
 /// The name of [permission] and why the app wants it.
 (String, String) permissionText(
@@ -64,7 +65,7 @@ class _SetupScreenState extends State<SetupScreen> {
               alignment: Alignment.bottomCenter,
               child: OutlinedButton(
                 onPressed: widget.onDone,
-                child: Text(t.setupDone),
+                child: ActionWords(Icons.check, Text(t.setupDone)),
               ),
             ),
           ),
@@ -103,13 +104,16 @@ class _SetupScreenState extends State<SetupScreen> {
                       )
                     : FilledButton(
                         onPressed: () => widget.alarms.request(permission),
-                        child: Text(t.setupAllow),
+                        child: ActionWords(Icons.check, Text(t.setupAllow)),
                       ),
               ),
               const Spacer(),
               OutlinedButton(
                 onPressed: _next,
-                child: Text(last ? t.setupDone : t.setupNext),
+                child: ActionWords(
+                  last ? Icons.check : Icons.arrow_forward,
+                  Text(last ? t.setupDone : t.setupNext),
+                ),
               ),
             ],
           ),

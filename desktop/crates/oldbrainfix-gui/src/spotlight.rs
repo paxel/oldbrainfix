@@ -31,6 +31,7 @@ use egui::{
 use oldbrainfix_core::settings::DeviceSettings;
 use oldbrainfix_core::{Result, Store};
 
+use crate::icons;
 use crate::l10n::L10n;
 use crate::theme::{self, Tones};
 
@@ -98,6 +99,10 @@ pub const AXT: &str = "axt";
 pub const SYNC: &str = "sync";
 /// The page Running (obf-1078), as the phone's page.
 pub const RUNNING: &str = "running";
+/// The dialog of an Area's or a Topic's name, colour and icon.
+pub const AREA_LOOK: &str = "area-look";
+/// The page Backups (obf-1427).
+pub const BACKUPS: &str = "backups";
 
 /// Every screen's tips, in the order each tour shows them. A ticket that
 /// adds something to a screen adds its tip to that screen's list here
@@ -228,6 +233,12 @@ pub const MANIFEST: &[Screen] = &[
                 id: "note-code-language",
                 anchor: "note-format-code",
                 text: L10n::spot_desk_note_code_language,
+            },
+            // tip for obf-1420: on the phone a button turns a Note with code or a table sideways.
+            Tip {
+                id: "note-turn",
+                anchor: "note-format-code",
+                text: L10n::spot_desk_note_turn,
             },
             // obf-1034: on the "+" badge whose menu holds it.
             Tip {
@@ -535,6 +546,12 @@ pub const MANIFEST: &[Screen] = &[
                 anchor: "settings-first-day",
                 text: L10n::spot_settings_first_day,
             },
+            // tip for obf-1422: Pictograms draws a large symbol over every button's text.
+            Tip {
+                id: "settings-pictograms",
+                anchor: "settings-pictograms",
+                text: L10n::spot_settings_pictograms,
+            },
         ],
     },
     Screen {
@@ -568,6 +585,12 @@ pub const MANIFEST: &[Screen] = &[
                 id: "ask-review",
                 anchor: "ask-review",
                 text: L10n::spot_ask_review,
+            },
+            // tip for obf-1421: two versions of a text beside each other, in Ask, the AI review, a Note's History and a Conflict.
+            Tip {
+                id: "ask-side-by-side",
+                anchor: "side-by-side",
+                text: L10n::spot_ask_side_by_side,
             },
             // tip for obf-1337: on the phone a home screen widget opens Ask with one tap.
             Tip {
@@ -696,6 +719,28 @@ pub const MANIFEST: &[Screen] = &[
                 id: "running-pause",
                 anchor: "running-pause",
                 text: L10n::spot_running_pause,
+            },
+        ],
+    },
+    Screen {
+        id: BACKUPS,
+        tips: &[
+            // tip for obf-1427: on the phone these Backups' passphrase or Recovery Sheet lets back in after a forgotten PIN.
+            Tip {
+                id: "backups-pin",
+                anchor: "backups-pin",
+                text: L10n::spot_desk_backups_pin,
+            },
+        ],
+    },
+    Screen {
+        id: AREA_LOOK,
+        tips: &[
+            // tip for obf-1426: one emoji typed or pasted is the icon of the Area or Topic.
+            Tip {
+                id: "own-emoji",
+                anchor: "own-emoji",
+                text: L10n::spot_own_emoji,
             },
         ],
     },
@@ -1257,16 +1302,31 @@ impl Spotlights {
                             ui.scope_builder(
                                 UiBuilder::new().layout(egui::Layout::right_to_left(Align::Center)),
                                 |ui| {
-                                    let next = if last { t.spot_done() } else { t.spot_next() };
-                                    if theme::primary(ui, true, next).clicked() {
+                                    let (icon, next) = match last {
+                                        true => (icons::CHECK, t.spot_done()),
+                                        false => (icons::ARROW_FORWARD, t.spot_next()),
+                                    };
+                                    if theme::primary(ui, true, icon, next).clicked() {
                                         answer =
                                             Some(if last { Answer::End } else { Answer::Next });
                                     }
-                                    if crate::alt_keys::button(ui, t.spot_skip(), text).clicked() {
+                                    if crate::alt_keys::button(
+                                        ui,
+                                        icons::CLOSE,
+                                        t.spot_skip(),
+                                        text,
+                                    )
+                                    .clicked()
+                                    {
                                         answer = Some(Answer::End);
                                     }
-                                    if crate::alt_keys::button(ui, t.spot_no_more_tips(), text)
-                                        .clicked()
+                                    if crate::alt_keys::button(
+                                        ui,
+                                        icons::LIGHTBULB_OUTLINE,
+                                        t.spot_no_more_tips(),
+                                        text,
+                                    )
+                                    .clicked()
                                     {
                                         answer = Some(Answer::Off);
                                     }

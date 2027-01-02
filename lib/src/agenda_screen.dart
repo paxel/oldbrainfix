@@ -43,6 +43,7 @@ import 'note_editor_screen.dart';
 import 'occurrence_answers.dart';
 import 'page_bar.dart';
 import 'people_cards.dart';
+import 'pictograms.dart';
 import 'place_names.dart';
 import 'nudge_screen.dart';
 import 'photo_platform.dart';
@@ -1008,7 +1009,7 @@ class _AgendaScreenState extends State<AgendaScreen> with TicksAtOnce {
       _AgendaNew.routine => ('agenda-new-routine', Icons.repeat, t.newRoutine),
       _AgendaNew.session => (
         'agenda-new-session',
-        Icons.event_repeat,
+        Icons.fitness_center,
         t.newSession,
       ),
     };
@@ -1179,13 +1180,7 @@ class _AgendaScreenState extends State<AgendaScreen> with TicksAtOnce {
         PopupMenuItem(
           key: ValueKey('row-${value.name}'),
           value: value,
-          child: Row(
-            children: [
-              Icon(icon),
-              const SizedBox(width: 12),
-              Flexible(child: Text(label)),
-            ],
-          ),
+          child: ActionRow(icon: Icon(icon), words: Text(label)),
         );
     final answers = occurrenceAnswerItems<Object>(
       t,
@@ -1400,8 +1395,14 @@ class _AgendaScreenState extends State<AgendaScreen> with TicksAtOnce {
                 child: TextButton.icon(
                   key: ValueKey('session-another-${pick.noteId}'),
                   onPressed: () => _anotherPick(today, pick, read.noteId),
-                  icon: const Icon(Icons.swap_horiz),
-                  label: Text(t.sessionAnother),
+                  icon: besideWords(
+                    context,
+                    const Icon(Icons.skip_next_outlined),
+                  ),
+                  label: ActionWords(
+                    Icons.skip_next_outlined,
+                    Text(t.sessionAnother),
+                  ),
                 ),
               ),
             ),
@@ -1576,12 +1577,9 @@ class _AgendaScreenState extends State<AgendaScreen> with TicksAtOnce {
         PopupMenuItem(
           key: const ValueKey('appointment-copy'),
           value: true,
-          child: Row(
-            children: [
-              const Icon(Icons.note_add_outlined),
-              const SizedBox(width: 12),
-              Flexible(child: Text(t.appointmentCopy)),
-            ],
+          child: ActionRow(
+            icon: const Icon(Icons.note_add_outlined),
+            words: Text(t.appointmentCopy),
           ),
         ),
       ],
@@ -1726,7 +1724,7 @@ class _AgendaScreenState extends State<AgendaScreen> with TicksAtOnce {
                 key: const ValueKey('allRoutines'),
                 label: t.allRoutinesTitle,
                 onPressed: _openAllRoutines,
-                icon: Icons.format_list_bulleted,
+                icon: Icons.pending_actions_outlined,
                 foldsFirst: true,
               ),
               // The month calendar, whose bar leads to the Calendar page.
@@ -1798,7 +1796,7 @@ class _AgendaScreenState extends State<AgendaScreen> with TicksAtOnce {
                     id: 'agenda-unsorted',
                     child: _CountBanner(
                       bannerKey: const ValueKey('unsortedBanner'),
-                      icon: Icons.move_to_inbox,
+                      icon: Icons.inbox_outlined,
                       text: t.unsortedBanner(_unsorted),
                       onTap: _openUnsorted,
                     ),
@@ -1813,7 +1811,7 @@ class _AgendaScreenState extends State<AgendaScreen> with TicksAtOnce {
                 if (_offers > 0)
                   _CountBanner(
                     bannerKey: const ValueKey('areaOffersWaiting'),
-                    icon: Icons.group_add_outlined,
+                    icon: Icons.mark_email_unread_outlined,
                     text: t.areaOffersWaiting(_offers),
                     onTap: _openOffers,
                   ),
@@ -1976,7 +1974,7 @@ class _AgendaScreenState extends State<AgendaScreen> with TicksAtOnce {
                   heroTag: 'agenda-plus',
                   tooltip: t.agendaPlus,
                   onPressed: () => unawaited(_plus(button)),
-                  child: const Icon(Icons.add),
+                  child: ActionIcon(Icon(Icons.add), t.agendaPlus),
                 ),
               ),
             ),
@@ -2075,7 +2073,7 @@ class _QuietDayLine extends StatelessWidget {
               TextButton(
                 key: const ValueKey('quietDayEnd'),
                 onPressed: onEnd,
-                child: Text(t.quietDayEnd),
+                child: ActionWords(Icons.check, Text(t.quietDayEnd)),
               ),
             ],
           ),
@@ -2359,7 +2357,7 @@ class AgendaAppointmentRow extends StatelessWidget {
                             tooltip: t.more,
                             // 40 by 40, as the boxes (#208).
                             style: sizes.button,
-                            icon: const Icon(Icons.more_vert),
+                            icon: ActionIcon(Icon(Icons.more_vert), t.more),
                             onPressed: () {
                               final box =
                                   button.findRenderObject() as RenderBox?;

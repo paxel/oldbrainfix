@@ -434,7 +434,7 @@ impl SessionDraft {
         if tags.is_empty() {
             return;
         }
-        ui.horizontal_wrapped(|ui| {
+        crate::pictograms::wrapped(ui, |ui| {
             for tag in tags {
                 let on = self.picked.contains(&tag);
                 if design::chip(ui, on, &tag).clicked() {

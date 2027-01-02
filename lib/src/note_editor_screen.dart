@@ -53,10 +53,12 @@ import 'occurrence_answers.dart';
 import 'ocr_platform.dart';
 import 'pack_screen.dart';
 import 'page_bar.dart';
+import 'page_turn.dart';
 import 'people_cards.dart';
 import 'person_note_view.dart';
 import 'photo_platform.dart';
 import 'photo_views.dart';
+import 'pictograms.dart';
 import 'place_names.dart';
 import 'profile.dart' show profileDisplayName;
 import 'parts_view.dart';
@@ -760,6 +762,18 @@ typedef _ReadRelations = ({
 });
 
 class _NoteEditorScreenState extends State<NoteEditorScreen> {
+  /// Lays the Note on its side with a button of its bar while it holds
+  /// something wide (obf-1420).
+  final _turn = PageTurn();
+
+  /// Whether the text of the Note or of a Section holds a table or code, as
+  /// it stands in the fields, and the texts that was last read from.
+  bool _wide = false;
+  List<(String, String)> _wideTexts = const [];
+
+  /// Whether a text read out of a file of the Note holds one.
+  bool _wideRead = false;
+
   /// Its tags are highlighted as they are typed (ADR 0032), a formatted
   /// text formatted, its marks shown in the bottom row (ADR 0033).
   late final _text = TagTextController(
@@ -1030,6 +1044,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
       }
     }
     _texts = _fieldTexts();
+    _wideTyped();
     _text
       ..addListener(_typed)
       ..addListener(_findTyped)
@@ -1089,6 +1104,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
 
   @override
   void dispose() {
+    _turn.dispose();
     widget.notes.store.removeListener(_logChanged);
     _linkedFromCache?.removeListener(_linkedFromRead);
     _announcements?.undone.removeListener(_undone);
@@ -1134,6 +1150,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
   /// A field changed: what was typed is a change for Undo (obf-1051),
   /// unless the editor put it there itself or a box only got its id.
   void _textChanged() {
+    _wideTyped();
     final before = _texts;
     final now = _texts = _fieldTexts();
     if (_quiet > 0 || _history.running) return;
@@ -1252,12 +1269,15 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: Text(t.cancel),
+            child: ActionWords(Icons.close, Text(t.cancel)),
           ),
           TextButton(
             key: const ValueKey('revert-all-confirm'),
             onPressed: () => Navigator.of(context).pop(true),
-            child: Text(t.revertAllConfirm),
+            child: ActionWords(
+              Icons.reply_all_outlined,
+              Text(t.revertAllConfirm),
+            ),
           ),
         ],
       ),
@@ -1388,6 +1408,32 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     }
   }
 
+  /// The button that turns the page comes as a table or code is typed and
+  /// goes with it; a text read out of a file counts as it was stored.
+  void _wideTyped() {
+    (String, String) typed(TagTextController field) => (
+      field.code
+          ? TextFormats.code
+          : field.markdown
+          ? TextFormats.markdown
+          : TextFormats.plain,
+      field.text,
+    );
+    final texts = [
+      typed(_text),
+      for (final section in _sections)
+        switch (_sectionTexts[section.id]) {
+          final field? => typed(field),
+          null => (section.textFormat, section.text),
+        },
+    ];
+    // The cursor moved: nothing to read again.
+    if (listEquals(texts, _wideTexts)) return;
+    _wideTexts = texts;
+    final wide = texts.any((text) => holdsWide(text.$1, text.$2));
+    if (wide != _wide) setState(() => _wide = wide);
+  }
+
   void _load() {
     final note = widget.notes.byId(widget.noteId);
     _placed = note == null ? null : placeNote(widget.places, note);
@@ -1468,6 +1514,10 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
       NoteKind.account => const {},
     };
     _sections = widget.notes.sections(widget.noteId);
+    _wideRead = [
+      ...?note?.attachmentTexts.values,
+      for (final section in _sections) ...section.attachmentTexts.values,
+    ].any((text) => holdsWide(TextFormats.markdown, text));
     _sectionBeside = {
       for (final section in _sections)
         section.id: photosBesideText(
@@ -1569,6 +1619,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
         (note?.boxes.isNotEmpty ?? false) ||
         _sections.any((section) => section.boxes.isNotEmpty);
     _loadSectionTexts(editable: note != null && !note.isTrashed);
+    _wideTyped();
     _merges = notes.kindMerges(widget.noteId);
     _relates =
         listed &&
@@ -2630,7 +2681,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                         Navigator.of(context).pop();
                         unawaited(openCodeLanguages(editor, store));
                       },
-                      child: Text(t.grammarsOpen),
+                      child: ActionWords(Icons.code, Text(t.grammarsOpen)),
                     ),
                   ),
                 ],
@@ -2972,7 +3023,10 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
             _addAt = null;
             unawaited(_addMenu(at));
           },
-          child: Icon(Icons.add, size: 18, semanticLabel: t.routineOrReminder),
+          child: ActionIcon(
+            Icon(Icons.add, size: 18, semanticLabel: t.routineOrReminder),
+            t.routineOrReminder,
+          ),
         ),
       ),
     ),
@@ -3005,18 +3059,12 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
           if (advanced &&
               _kind != NoteKind.session &&
               _placed?.note.textFormat != TextFormats.code)
-            (Spawn.session, const Icon(Icons.event_repeat), t.spawnSession),
+            (Spawn.session, const Icon(Icons.fitness_center), t.spawnSession),
         ])
           PopupMenuItem(
             key: ValueKey('spawn-${spawn.name}'),
             value: spawn,
-            child: Row(
-              children: [
-                icon,
-                const SizedBox(width: 12),
-                Flexible(child: Text(label)),
-              ],
-            ),
+            child: ActionRow(icon: icon, words: Text(label)),
           ),
       ],
     );
@@ -3025,7 +3073,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
   }
 
   /// The icon of the Importance, in its badge and its editor.
-  static const _importanceIcon = Icons.label_important_outline;
+  static const _importanceIcon = Icons.flag_outlined;
 
   /// The icon of Area and Topic, in its badge, the Area's colour.
   static const _placeIcon = Icons.folder_outlined;
@@ -3043,13 +3091,13 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
         TextButton(
           key: const ValueKey('keep-as-code'),
           onPressed: _keepAsCode,
-          child: Text(t.keepAsCode),
+          child: ActionWords(Icons.check, Text(t.keepAsCode)),
         ),
         IconButton(
           key: const ValueKey('code-offer-close'),
           tooltip: t.close,
           onPressed: () => setState(() => _offersCode = false),
-          icon: const Icon(Icons.close),
+          icon: ActionIcon(Icon(Icons.close), t.close),
         ),
       ],
     ),
@@ -3068,8 +3116,14 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
         child: TextButton.icon(
           key: const ValueKey('show-formatted'),
           onPressed: () => _setFormat(TextFormats.markdown),
-          icon: Icon(textFormatIcon(TextFormats.markdown)),
-          label: Text(t.showAsFormattedText),
+          icon: besideWords(
+            context,
+            Icon(textFormatIcon(TextFormats.markdown)),
+          ),
+          label: ActionWords(
+            textFormatIcon(TextFormats.markdown),
+            Text(t.showAsFormattedText),
+          ),
         ),
       ),
     ),
@@ -3092,12 +3146,9 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
         PopupMenuItem(
           key: const ValueKey('remove-pack-from'),
           value: true,
-          child: Row(
-            children: [
-              const Icon(Icons.delete_outline),
-              const SizedBox(width: 12),
-              Flexible(child: Text(context.t.removePackFrom(name))),
-            ],
+          child: ActionRow(
+            icon: const Icon(Icons.delete_outline),
+            words: Text(context.t.removePackFrom(name)),
           ),
         ),
       ],
@@ -3177,7 +3228,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
           SettingBadge(
             key: const ValueKey('badge-pack-from'),
             setting: t.packTitle,
-            icon: Icons.inventory_2_outlined,
+            icon: Icons.redeem_outlined,
             value: t.packFrom(profileDisplayName(t, from.name)),
             onTap: changes
                 ? (at) => _removePackFrom(profileDisplayName(t, from.name), at)
@@ -3367,7 +3418,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                 key: const ValueKey('editor-paste'),
                 label: t.paste,
                 onPressed: () => unawaited(_paste()),
-                icon: Icons.content_paste,
+                icon: Icons.content_paste_go_outlined,
               ),
             if (FileScope.of(context).pickable)
               _groupButton(
@@ -3387,7 +3438,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                 key: const ValueKey('editor-add-part'),
                 label: t.addAPart,
                 onPressed: () => unawaited(_amend()),
-                icon: Icons.post_add,
+                icon: Icons.playlist_add,
               ),
             ),
           if (_relates)
@@ -3428,7 +3479,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
             _saveText();
             unawaited(exportPack(context, widget.notes.store, widget.noteId));
           },
-          icon: Icons.inventory_2_outlined,
+          icon: Icons.redeem_outlined,
         ),
         // A Person into the phone's contacts, a new contact each time
         // (obf-1242).
@@ -3442,7 +3493,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                 writeToPhone(context, widget.notes.store, [widget.noteId]),
               );
             },
-            icon: Icons.phone_android_outlined,
+            icon: Icons.install_mobile_outlined,
           ),
         _groupButton(
           key: const ValueKey('axt-note'),
@@ -3456,7 +3507,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
               ], title: axtNoteTitle(store, widget.noteId)),
             );
           },
-          icon: Icons.upload_file_outlined,
+          icon: Icons.file_upload_outlined,
         ),
         _groupButton(
           key: const ValueKey('nearby-note'),
@@ -3467,7 +3518,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
               sendToNearby(context, widget.notes.store, [widget.noteId]),
             );
           },
-          icon: Icons.wifi_tethering,
+          icon: Icons.send_to_mobile_outlined,
         ),
       ]),
       ?_group(
@@ -3483,7 +3534,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                 key: const ValueKey('editor-merge'),
                 label: t.mergeInto,
                 onPressed: _merge,
-                icon: Icons.call_merge,
+                icon: Icons.join_full_outlined,
               ),
             ?_shoppingAction(t, note, changes),
             _groupButton(
@@ -3605,7 +3656,13 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(group.icon, size: 22, color: scheme.primary),
+              Icon(
+                group.icon,
+                size: Pictograms.of(context)
+                    ? pictogramSize * LookScale.of(context)
+                    : 22,
+                color: scheme.primary,
+              ),
               const SizedBox(height: 2),
               Text(
                 group.heading,
@@ -3638,14 +3695,14 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
       ? DestructiveButton(
           key: key,
           onPressed: onPressed,
-          icon: Icon(icon, size: 18),
-          child: Text(label),
+          icon: besideWords(context, Icon(icon, size: 18)),
+          child: ActionWords(icon, Text(label)),
         )
       : OutlinedButton.icon(
           key: key,
           onPressed: onPressed,
-          icon: Icon(icon, size: 18),
-          label: Text(label),
+          icon: besideWords(context, Icon(icon, size: 18)),
+          label: ActionWords(icon, Text(label)),
         );
 
   /// The text format badge [badge], with the tip of the code language
@@ -3711,36 +3768,24 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
             key: const ValueKey('frog-new'),
             value: null,
             onTap: () => _spawn(Spawn.frog),
-            child: Row(
-              children: [
-                const FrogIcon(),
-                const SizedBox(width: 12),
-                Flexible(child: Text(t.newFrog)),
-              ],
-            ),
+            child: ActionRow(icon: const FrogIcon(), words: Text(t.newFrog)),
           ),
         if (eats)
           PopupMenuItem(
             key: const ValueKey('frog-eat-now'),
             value: true,
-            child: Row(
-              children: [
-                const Icon(Icons.check_circle_outline),
-                const SizedBox(width: 12),
-                Flexible(child: Text(t.frogEatNow)),
-              ],
+            child: ActionRow(
+              icon: const Icon(Icons.check_circle_outline),
+              words: Text(t.frogEatNow),
             ),
           ),
         if (removes)
           PopupMenuItem(
             key: const ValueKey('frog-remove'),
             value: false,
-            child: Row(
-              children: [
-                const Icon(Icons.delete_outline),
-                const SizedBox(width: 12),
-                Flexible(child: Text(t.moveToTrash)),
-              ],
+            child: ActionRow(
+              icon: const Icon(Icons.delete_outline),
+              words: Text(t.moveToTrash),
             ),
           ),
       ],
@@ -3933,7 +3978,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
         key: ValueKey('remove:$hash'),
         label: photo ? t.removePhotoKeepText : t.removeRecording,
         onPressed: () => _removeMedia(id, hash, photo),
-        icon: photo ? Icons.hide_image_outlined : Icons.mic_off_outlined,
+        icon: Icons.delete_outline,
         warns: true,
       ),
     ];
@@ -4051,7 +4096,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
             button(
               'remove',
               file.hash,
-              Icons.link_off,
+              Icons.delete_outline,
               t.removeFileKeepText,
               () async {
                 _saveText();
@@ -4367,13 +4412,24 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
         OutlinedButton.icon(
           key: ValueKey('again:$hash'),
           onPressed: remaking ? null : () => _makeAgain(id, hash, photo),
-          icon: remaking
-              ? const SizedBox.square(
-                  dimension: 18,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              : const Icon(Icons.refresh, size: 18),
-          label: Text(photo ? t.readTextAgain : t.transcribeAgain),
+          icon: besideWords(
+            context,
+            remaking
+                ? const SizedBox.square(
+                    dimension: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.refresh, size: 18),
+          ),
+          label: ActionWords.drawn(
+            remaking
+                ? const SizedBox.square(
+                    dimension: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.refresh, size: 18),
+            Text(photo ? t.readTextAgain : t.transcribeAgain),
+          ),
         ),
     ];
   }
@@ -4653,7 +4709,10 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
             IconButton(
               key: ValueKey('section-format:${section.id}'),
               tooltip: context.t.sectionTextFormat,
-              icon: const Icon(textFormatBadgeIcon),
+              icon: ActionIcon(
+                Icon(textFormatBadgeIcon),
+                context.t.sectionTextFormat,
+              ),
               onPressed: () => _editFormat(section: section.id),
             ),
           // Delete, and for a merged Note Undo Merge, where this Device
@@ -4680,20 +4739,20 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     return PopupMenuButton<bool>(
       key: ValueKey('section-more:${section.id}'),
       tooltip: t.sectionMore,
-      icon: const Icon(Icons.more_vert),
+      icon: ActionIcon(Icon(Icons.more_vert), t.sectionMore),
       onSelected: (unmerge) =>
           unmerge ? _unmergeSection(section) : _deleteSection(section),
       itemBuilder: (context) => [
         PopupMenuItem(
           key: ValueKey('section-delete:${section.id}'),
           value: false,
-          child: Text(t.delete),
+          child: ActionWords(Icons.delete_outline, Text(t.delete)),
         ),
         if (merged)
           PopupMenuItem(
             key: ValueKey('section-unmerge:${section.id}'),
             value: true,
-            child: Text(t.sectionUndoMerge),
+            child: ActionWords(Icons.undo, Text(t.sectionUndoMerge)),
           ),
       ],
     );
@@ -4807,7 +4866,10 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
               tooltip: t.noteDescriptionFold,
               visualDensity: VisualDensity.compact,
               onPressed: _foldDescription,
-              icon: Icon(Icons.expand_less, color: weak),
+              icon: ActionIcon(
+                Icon(Icons.expand_less, color: weak),
+                t.noteDescriptionFold,
+              ),
             ),
         ],
       );
@@ -4822,8 +4884,8 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
             textStyle: theme.textTheme.bodyMedium,
           ),
           onPressed: _openDescription,
-          icon: const Icon(Icons.add),
-          label: Text(t.addADescription),
+          icon: besideWords(context, const Icon(Icons.add)),
+          label: ActionWords(Icons.add, Text(t.addADescription)),
         ),
       );
     } else if (description.isEmpty) {
@@ -4976,12 +5038,13 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
               FilledButton(
                 key: const ValueKey('open-done'),
                 onPressed: () => _checkOff(open),
-                child: Text(t.markDone),
+                child: ActionWords(Icons.check, Text(t.markDone)),
               ),
               // Snooze rings from now on: not for one Missed (#269).
               if (!open.missed)
                 AnswerButton(
                   key: const ValueKey('open-snooze'),
+                  icon: Icons.snooze,
                   label: t.snooze,
                   items: () => occurrenceAnswerItems(
                     t,
@@ -4995,6 +5058,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                 ),
               AnswerButton(
                 key: const ValueKey('open-not-today'),
+                icon: Icons.remove_circle_outline,
                 label: t.notToday,
                 items: () => occurrenceAnswerItems(
                   t,
@@ -5012,7 +5076,10 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                 DestructiveButton(
                   key: const ValueKey('open-done-trash'),
                   onPressed: () => _checkOff(open, trash: true),
-                  child: Text(t.doneAndTrash),
+                  child: ActionWords(
+                    Icons.delete_outline,
+                    Text(t.doneAndTrash),
+                  ),
                 ),
             ],
           ),
@@ -5091,6 +5158,9 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                   onPressed: _openFind,
                   icon: Icons.search,
                 ),
+                // A page turned keeps its way back.
+                if (_wide || _wideRead || _turn.pressed)
+                  ..._turn.button(context, spotlight: 'editor-turn'),
                 CalendarButton(choices: _calendarChoices),
                 BarAction(
                   key: const ValueKey('note-history'),
@@ -5104,7 +5174,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                   onPressed: _history.canUndo
                       ? () => unawaited(_revertAll())
                       : null,
-                  icon: Icons.settings_backup_restore,
+                  icon: Icons.reply_all_outlined,
                 ),
                 // A box on each Line this Device may change, to set their
                 // reappear time at once (obf-1359); always in ⋮.
@@ -5113,7 +5183,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                     key: const ValueKey('editor-select-lines'),
                     label: t.shoppingSelectLines,
                     onPressed: () => _selectingLines.value = {},
-                    icon: Icons.checklist,
+                    icon: Icons.highlight_alt_outlined,
                     inMenu: true,
                   ),
               ],
@@ -5177,7 +5247,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                                     label: t.makeLogin,
                                     onPressed: () =>
                                         unawaited(_makeLoginOfLines()),
-                                    icon: Icons.key_outlined,
+                                    icon: Icons.account_circle_outlined,
                                   ),
                                 ),
                             ],
@@ -5489,7 +5559,7 @@ const textFormatBadgeIcon = Icons.text_format;
 
 /// The value icon of the text format [format] in its badge (#213).
 IconData textFormatIcon(String format) => switch (format) {
-  TextFormats.markdown => Icons.format_bold,
+  TextFormats.markdown => Icons.text_fields,
   TextFormats.code => Icons.code,
   _ => Icons.short_text,
 };
@@ -5508,7 +5578,7 @@ const kindBadgeIcon = Icons.category_outlined;
 /// The value icon of the Importance [importance] in its badge (#192).
 IconData importanceIcon(Importance importance) => switch (importance) {
   Importance.important => Icons.priority_high,
-  Importance.normal => Icons.remove,
+  Importance.normal => Icons.horizontal_rule,
   Importance.unimportant => Icons.low_priority,
 };
 
@@ -5516,7 +5586,7 @@ IconData importanceIcon(Importance importance) => switch (importance) {
 /// Agenda [shows] in its badge (#192, #219).
 IconData listOnAgendaIcon(ListOnAgenda shows) => switch (shows) {
   ListOnAgenda.off => switchIcon(false),
-  ListOnAgenda.count => Icons.numbers,
+  ListOnAgenda.count => Icons.onetwothree,
   ListOnAgenda.lines => Icons.format_list_bulleted,
 };
 
@@ -5526,10 +5596,10 @@ IconData kindIcon(NoteKind kind) => switch (kind) {
   NoteKind.checklist => Icons.checklist,
   NoteKind.shoppingList => Icons.shopping_cart_outlined,
   NoteKind.tally => Icons.bar_chart,
-  NoteKind.session => Icons.event_repeat,
-  NoteKind.login => Icons.vpn_key,
-  NoteKind.person => Icons.person,
-  NoteKind.account => Icons.account_balance_wallet,
+  NoteKind.session => Icons.fitness_center,
+  NoteKind.login => Icons.account_circle_outlined,
+  NoteKind.person => Icons.person_outline,
+  NoteKind.account => Icons.account_balance_wallet_outlined,
 };
 
 /// The kind [kind] in words.
@@ -5614,12 +5684,12 @@ class _RemoveDialog extends StatelessWidget {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: Text(t.cancel),
+          child: ActionWords(Icons.close, Text(t.cancel)),
         ),
         DestructiveButton(
           key: const ValueKey('remove-media-confirm'),
           onPressed: () => Navigator.of(context).pop(true),
-          child: Text(t.remove),
+          child: ActionWords(Icons.delete_outline, Text(t.remove)),
         ),
       ],
     );
@@ -5658,7 +5728,11 @@ class _AmendDialogState extends State<_AmendDialog> {
     // The dialog stays clear of what rides on the keyboard.
     final below = keyboard > 0
         ? keyboard +
-              TwoRowTextField.above(twoRows: widget.twoRows, bar: widget.bar)
+              TwoRowTextField.above(
+                context,
+                twoRows: widget.twoRows,
+                bar: widget.bar,
+              )
         : keyboard;
     return MediaQuery(
       data: media.copyWith(
@@ -5677,13 +5751,13 @@ class _AmendDialogState extends State<_AmendDialog> {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(),
-            child: Text(t.cancel),
+            child: ActionWords(Icons.close, Text(t.cancel)),
           ),
           TextButton(
             onPressed: () =>
                 Navigator.of(context)
                     .pop((text: _text.text, markdown: _text.markdown)),
-            child: Text(t.add),
+            child: ActionWords(Icons.add, Text(t.add)),
           ),
         ],
       ),

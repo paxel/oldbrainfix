@@ -15,6 +15,7 @@ import 'look.dart';
 import 'page_bar.dart';
 import 'pairing_platform.dart';
 import 'photo_platform.dart';
+import 'pictograms.dart';
 import 'secret_field.dart';
 import 'system_bars.dart';
 import 'tap_mark.dart';
@@ -307,8 +308,8 @@ class _RestoreScreenState extends State<RestoreScreen> {
     final pick = FilledButton.icon(
       key: const ValueKey('restore-pick'),
       onPressed: _busy ? null : _pick,
-      icon: const Icon(Icons.file_open_outlined),
-      label: Text(t.restorePick),
+      icon: besideWords(context, const Icon(Icons.folder_open_outlined)),
+      label: ActionWords(Icons.folder_open_outlined, Text(t.restorePick)),
     );
     return Scaffold(
       appBar: pageBar(
@@ -344,7 +345,7 @@ class _RestoreScreenState extends State<RestoreScreen> {
                 OutlinedButton(
                   key: const ValueKey('restore-skip'),
                   onPressed: _busy ? null : () => Navigator.of(context).pop(),
-                  child: Text(t.restoreFoundSkip),
+                  child: ActionWords(Icons.close, Text(t.restoreFoundSkip)),
                 ),
                 if (BundleScope.of(context).available) pick,
               ],
@@ -388,13 +389,19 @@ extension on _RestoreScreenState {
                 FilledButton.icon(
                   key: const ValueKey('restore-folders-choose'),
                   onPressed: _busy ? null : () => _chooseFolders(result),
-                  icon: const Icon(Icons.folder_open_outlined),
-                  label: Text(t.restoreFoldersChoose),
+                  icon: besideWords(
+                    context,
+                    const Icon(Icons.folder_open_outlined),
+                  ),
+                  label: ActionWords(
+                    Icons.folder_open_outlined,
+                    Text(t.restoreFoldersChoose),
+                  ),
                 ),
                 OutlinedButton(
                   key: const ValueKey('restore-folders-later'),
                   onPressed: _busy ? null : () => _foldersLater(result),
-                  child: Text(t.restoreFoldersLater),
+                  child: ActionWords(Icons.snooze, Text(t.restoreFoldersLater)),
                 ),
               ],
             ),
@@ -426,19 +433,26 @@ extension on _RestoreScreenState {
 /// passphrase, or the recovery key once it reads as one: restoring a
 /// Backup and opening one to take Notes back ask alike (#285).
 class BackupUnlockForm extends StatefulWidget {
-  final BackupHeader header;
+  /// Of the Backup to open; null when no file is opened (obf-1427).
+  final BackupHeader? header;
   final bool busy;
   final String action;
+  final IconData actionIcon;
   final String working;
   final void Function(String? passphrase, String? recoveryCode) onUnlock;
 
+  /// Empties the fields each time it tells; null never does.
+  final Listenable? emptyOn;
+
   const BackupUnlockForm({
     super.key,
-    required this.header,
+    this.header,
     required this.busy,
     required this.action,
+    this.actionIcon = Icons.restore_page_outlined,
     required this.working,
     required this.onUnlock,
+    this.emptyOn,
   });
 
   @override
@@ -454,13 +468,27 @@ class _BackupUnlockFormState extends State<BackupUnlockForm> {
   var _codeInvalid = false;
 
   @override
+  void initState() {
+    super.initState();
+    widget.emptyOn?.addListener(_empty);
+  }
+
+  void _empty() {
+    _passphrase.clear();
+    _code.clear();
+  }
+
+  @override
   void dispose() {
+    widget.emptyOn?.removeListener(_empty);
     _passphrase.dispose();
     _code.dispose();
     super.dispose();
   }
 
   /// Takes a photo of the Recovery Sheet and reads the key in its QR.
+  /// Reading ends after the app is back from the camera, so the key stays
+  /// where [BackupUnlockForm.emptyOn] emptied the fields then.
   Future<void> _scan() async {
     final t = context.t;
     final photos = PhotoScope.of(context);
@@ -509,11 +537,13 @@ class _BackupUnlockFormState extends State<BackupUnlockForm> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          t.restoreFile(when.format(widget.header.created.toLocal())),
-          style: sectionHeading(context),
-        ),
-        const SizedBox(height: 16),
+        if (widget.header case final header?) ...[
+          Text(
+            t.restoreFile(when.format(header.created.toLocal())),
+            style: sectionHeading(context),
+          ),
+          const SizedBox(height: 16),
+        ],
         SecretField(
           name: 'restore-passphrase',
           controller: _passphrase,
@@ -532,8 +562,8 @@ class _BackupUnlockFormState extends State<BackupUnlockForm> {
           OutlinedButton.icon(
             key: const ValueKey('restore-scan'),
             onPressed: busy ? null : _scan,
-            icon: const Icon(Icons.qr_code_scanner),
-            label: Text(t.restoreScan),
+            icon: besideWords(context, const Icon(Icons.qr_code_scanner)),
+            label: ActionWords(Icons.qr_code_scanner, Text(t.restoreScan)),
           ),
           const SizedBox(height: 12),
         ],
@@ -572,7 +602,7 @@ class _BackupUnlockFormState extends State<BackupUnlockForm> {
               : FilledButton(
                   key: const ValueKey('restore'),
                   onPressed: _unlock,
-                  child: Text(widget.action),
+                  child: ActionWords(widget.actionIcon, Text(widget.action)),
                 ),
         ),
       ],

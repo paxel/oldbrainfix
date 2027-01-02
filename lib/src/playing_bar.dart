@@ -5,6 +5,7 @@ import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import 'app_lock.dart';
 import 'l10n.dart';
+import 'pictograms.dart';
 import 'voice_platform.dart';
 
 /// While a recording plays, the slim bar at the top of every screen,
@@ -107,8 +108,8 @@ class PlayingBar extends StatelessWidget {
               TextButton.icon(
                 key: const ValueKey('playingBarStop'),
                 onPressed: () => unawaited(playback.stop()),
-                icon: const Icon(Icons.stop),
-                label: Text(t.stopPlaying),
+                icon: besideWords(context, const Icon(Icons.stop)),
+                label: ActionWords(Icons.stop, Text(t.stopPlaying)),
               ),
             ],
           ),

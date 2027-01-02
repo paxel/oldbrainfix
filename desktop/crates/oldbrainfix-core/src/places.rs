@@ -6,6 +6,7 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 
 use chrono::{DateTime, Utc};
 
+use crate::area_emoji::area_emoji;
 use crate::findings;
 use crate::notes::{Notes, keys as note_keys};
 use crate::routines::Routines;
@@ -32,105 +33,257 @@ pub mod keys {
 }
 
 /// The icons an Area or a Topic can carry, as keys every front end draws
-/// its own way, in the groups the look page shows them in (obf-1156):
-/// the Dart core's `areaIconGroups`. A key once offered stays, so every
-/// stored look still reads; new ones join a group.
-pub const AREA_ICON_GROUPS: [&[&str]; 7] = [
-    &[
-        "home", "kitchen", "garden", "kids", "pets", "cleaning", "laundry", "bed", "repairs",
-        "plants", "family",
-    ],
-    &[
-        "work", "school", "computer", "meetings", "mail", "book", "science", "idea", "code",
-    ],
-    &[
-        "health",
-        "sport",
-        "doctor",
-        "medication",
+/// its own way, by the theme the look page heads them with (obf-1156,
+/// obf-1424): the Dart core's `areaIconGroups`. A key once offered stays,
+/// so every stored look still reads; new ones join a theme.
+pub const AREA_ICON_GROUPS: [(&str, &[&str]); 10] = [
+    (
+        "home",
+        &[
+            "home",
+            "kitchen",
+            "cleaning",
+            "laundry",
+            "bed",
+            "repairs",
+            "garden",
+            "sofa",
+            "chair",
+            "bath",
+            "shower",
+            "toilet",
+            "door",
+            "window",
+            "stairs",
+            "heating",
+            "water",
+            "plug",
+            "recycling",
+            "tools",
+            "painting",
+            "ironing",
+            "tv",
+            "flats",
+            "lock",
+            "boxes",
+        ],
+    ),
+    (
         "food",
-        "running",
-        "cycling",
-        "relax",
-    ],
-    &[
-        "music", "photo", "movie", "games", "art", "crafts", "hiking", "football",
-    ],
-    &[
-        "car", "travel", "bus", "train", "boat", "beach", "map", "hotel",
-    ],
-    &[
-        "shopping", "money", "gift", "phone", "key", "bank", "receipt", "document",
-    ],
-    &[
-        "star", "brain", "flag", "event", "party", "coffee", "bolt", "sun",
-    ],
+        &[
+            "food", "coffee", "cake", "pizza", "burger", "icecream", "bread", "egg", "wine",
+            "beer", "soup", "grill", "cookie",
+        ],
+    ),
+    (
+        "health",
+        &[
+            "health",
+            "doctor",
+            "medication",
+            "relax",
+            "sport",
+            "running",
+            "cycling",
+            "heartbeat",
+            "vaccine",
+            "wheelchair",
+            "walking",
+            "sleep",
+            "eye",
+            "ear",
+            "plaster",
+            "hands",
+            "meditation",
+        ],
+    ),
+    (
+        "money",
+        &[
+            "money",
+            "shopping",
+            "bank",
+            "receipt",
+            "gift",
+            "card",
+            "cash",
+            "wallet",
+            "bag",
+            "shop",
+            "growth",
+            "percent",
+            "insurance",
+            "contract",
+            "diamond",
+            "clothes",
+            "ticket",
+        ],
+    ),
+    (
+        "people",
+        &[
+            "family",
+            "kids",
+            "meetings",
+            "party",
+            "phone",
+            "mail",
+            "person",
+            "friends",
+            "oldpeople",
+            "pram",
+            "chat",
+            "call",
+            "smile",
+            "help",
+            "church",
+            "mosque",
+            "synagogue",
+            "temple",
+            "globe",
+        ],
+    ),
+    (
+        "animals",
+        &[
+            "pets", "plants", "sun", "beetle", "bird", "rabbit", "fish", "tree", "grass", "leaf",
+            "farm", "mountain", "sea", "snow", "cloud", "storm", "volcano",
+        ],
+    ),
+    (
+        "travel",
+        &[
+            "car",
+            "travel",
+            "bus",
+            "train",
+            "boat",
+            "beach",
+            "map",
+            "hotel",
+            "motorbike",
+            "scooter",
+            "lorry",
+            "campervan",
+            "rocket",
+            "luggage",
+            "rucksack",
+            "compass",
+            "pin",
+            "signpost",
+            "fuel",
+            "parking",
+            "anchor",
+            "castle",
+            "idcard",
+            "lights",
+        ],
+    ),
+    (
+        "work",
+        &[
+            "work",
+            "school",
+            "computer",
+            "book",
+            "science",
+            "idea",
+            "code",
+            "document",
+            "event",
+            "folder",
+            "clip",
+            "pencil",
+            "calculator",
+            "printer",
+            "clock",
+            "chart",
+            "factory",
+            "law",
+            "microscope",
+            "megaphone",
+            "languages",
+            "maths",
+            "robot",
+        ],
+    ),
+    (
+        "hobby",
+        &[
+            "music",
+            "photo",
+            "movie",
+            "games",
+            "art",
+            "crafts",
+            "hiking",
+            "football",
+            "piano",
+            "headphones",
+            "microphone",
+            "radio",
+            "theatre",
+            "museum",
+            "puzzle",
+            "dice",
+            "scissors",
+            "basketball",
+            "tennis",
+            "volleyball",
+            "golf",
+            "swimming",
+            "sailing",
+            "surfing",
+            "skiing",
+            "martialarts",
+            "fishing",
+            "nightout",
+            "trophy",
+            "racing",
+        ],
+    ),
+    (
+        "signs",
+        &[
+            "star",
+            "flag",
+            "bolt",
+            "key",
+            "brain",
+            "bell",
+            "warning",
+            "question",
+            "magic",
+            "hourglass",
+            "bookmark",
+            "fire",
+            "heartbroken",
+            "award",
+            "pushpin",
+        ],
+    ),
 ];
 
-/// Every key of [`AREA_ICON_GROUPS`], group by group: the Dart core's
-/// `areaIcons`.
-pub const AREA_ICONS: [&str; 60] = [
-    "home",
-    "kitchen",
-    "garden",
-    "kids",
-    "pets",
-    "cleaning",
-    "laundry",
-    "bed",
-    "repairs",
-    "plants",
-    "family",
-    "work",
-    "school",
-    "computer",
-    "meetings",
-    "mail",
-    "book",
-    "science",
-    "idea",
-    "code",
-    "health",
-    "sport",
-    "doctor",
-    "medication",
-    "food",
-    "running",
-    "cycling",
-    "relax",
-    "music",
-    "photo",
-    "movie",
-    "games",
-    "art",
-    "crafts",
-    "hiking",
-    "football",
-    "car",
-    "travel",
-    "bus",
-    "train",
-    "boat",
-    "beach",
-    "map",
-    "hotel",
-    "shopping",
-    "money",
-    "gift",
-    "phone",
-    "key",
-    "bank",
-    "receipt",
-    "document",
-    "star",
-    "brain",
-    "flag",
-    "event",
-    "party",
-    "coffee",
-    "bolt",
-    "sun",
-];
+/// Whether `key` is one of [`AREA_ICON_GROUPS`].
+pub fn is_area_icon(key: &str) -> bool {
+    AREA_ICON_GROUPS
+        .iter()
+        .any(|(_, group)| group.contains(&key))
+}
+
+/// `icon` as it is stored: one of [`AREA_ICON_GROUPS`] or one emoji
+/// ([`area_emoji`], obf-1426); anything else is refused.
+fn stored_icon(icon: Option<&str>) -> Result<Option<String>> {
+    match icon {
+        Some(key) if !is_area_icon(key) => match area_emoji(key) {
+            Some(emoji) => Ok(Some(emoji)),
+            None => Err(Error::Invalid(format!(
+                "neither an Area icon nor one emoji: {key}"
+            ))),
+        },
+        kept => Ok(kept.map(str::to_string)),
+    }
+}
 
 /// The start of the id of a help Area ([`crate::HelpNotes`]).
 const HELP_AREA: &str = "area:help-";
@@ -195,7 +348,7 @@ pub struct Topic {
     pub name: String,
     /// The Starter Set slug, or `None` when the user made it.
     pub starter: Option<String>,
-    /// One of [`AREA_ICONS`], drawn in its Area's colour (obf-1156).
+    /// One of [`AREA_ICON_GROUPS`], drawn in its Area's colour (obf-1156).
     pub icon: Option<String>,
 }
 
@@ -405,31 +558,25 @@ impl<'a> Places<'a> {
     }
 
     /// Sets or clears the icon of the Area `area_id`, one of
-    /// [`AREA_ICONS`].
+    /// [`AREA_ICON_GROUPS`] or one emoji ([`area_emoji`], obf-1426).
     pub fn set_icon(&self, area_id: &str, icon: Option<&str>) -> Result<()> {
         self.require_area(area_id)?;
-        if let Some(icon) = icon
-            && !AREA_ICONS.contains(&icon)
-        {
-            return Err(Error::Invalid(format!("not an Area icon: {icon}")));
-        }
-        self.store.append(area_id, keys::ICON, icon, None).map(drop)
+        let icon = stored_icon(icon)?;
+        self.store
+            .append(area_id, keys::ICON, icon.as_deref(), None)
+            .map(drop)
     }
 
     /// Sets or clears the icon of the Topic `topic_id`, one of
-    /// [`AREA_ICONS`] (obf-1156), stored as an Area's: an older app
-    /// keeps it, as it writes only the fields it changes.
+    /// [`AREA_ICON_GROUPS`] (obf-1156) or one emoji, stored as an Area's:
+    /// an older app keeps it, as it writes only the fields it changes.
     pub fn set_topic_icon(&self, topic_id: &str, icon: Option<&str>) -> Result<()> {
         if self.topic_by_id(topic_id)?.is_none() {
             return Err(Error::Invalid(format!("not a Topic: {topic_id}")));
         }
-        if let Some(icon) = icon
-            && !AREA_ICONS.contains(&icon)
-        {
-            return Err(Error::Invalid(format!("not an icon: {icon}")));
-        }
+        let icon = stored_icon(icon)?;
         self.store
-            .append(topic_id, keys::ICON, icon, None)
+            .append(topic_id, keys::ICON, icon.as_deref(), None)
             .map(drop)
     }
 

@@ -20,6 +20,7 @@ import 'note_card.dart';
 import 'note_editor_screen.dart';
 import 'note_selection.dart';
 import 'page_bar.dart';
+import 'pictograms.dart';
 import 'routine_editor_screen.dart' show deviceWallClock, spawnFromNote;
 import 'settings_search.dart';
 import 'spotlight.dart';
@@ -312,7 +313,7 @@ class _FinancesScreenState extends State<FinancesScreen>
                     child: OutlinedButton(
                       key: const ValueKey('finances-all'),
                       onPressed: _showAll,
-                      child: Text(t.peopleAll),
+                      child: ActionWords(Icons.expand_more, Text(t.peopleAll)),
                     ),
                   ),
                 ],
@@ -383,8 +384,8 @@ class _FinancesScreenState extends State<FinancesScreen>
         OutlinedButton.icon(
           key: ValueKey(key),
           onPressed: run,
-          icon: Icon(icon),
-          label: Text(label),
+          icon: besideWords(context, Icon(icon)),
+          label: ActionWords(icon, Text(label)),
         );
     return Spotlight(
       id: 'finances-actions',
@@ -398,20 +399,20 @@ class _FinancesScreenState extends State<FinancesScreen>
             if (FileScope.of(context).pickable && _all.isNotEmpty)
               action(
                 'finances-import-statement',
-                Icons.upload_file,
+                Icons.file_download_outlined,
                 t.accountImportStatement,
                 // Long work, marked again at its end (UI laws).
                 () => unawaited(TapMarks.track(context, _importStatement())),
               ),
             action(
               'finances-categories',
-              Icons.category_outlined,
+              Icons.pie_chart_outline,
               t.settingsCategories,
               () => unawaited(_push(CategoriesScreen(store: _store))),
             ),
             action(
               'finances-payee-rules',
-              Icons.rule,
+              Icons.storefront_outlined,
               t.payeeRulesHeading,
               () => unawaited(_push(PayeeRulesScreen(store: _store))),
             ),

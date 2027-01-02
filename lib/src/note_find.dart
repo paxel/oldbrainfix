@@ -5,6 +5,7 @@ import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import 'found_marks.dart';
 import 'l10n.dart';
+import 'pictograms.dart';
 import 'text_marks_view.dart';
 
 /// What the find bar of an opened Note finds (obf-1047), the words of a
@@ -153,6 +154,7 @@ class FindBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.t;
     final theme = Theme.of(context);
+    final pictograms = Pictograms.of(context);
     final words = controller.text.trim();
     final counted = Text(
       words.isEmpty
@@ -182,26 +184,26 @@ class FindBar extends StatelessWidget {
         key: const ValueKey('find-previous'),
         tooltip: t.findPrevious,
         onPressed: count == 0 ? null : onPrevious,
-        icon: const Icon(Icons.keyboard_arrow_up),
+        icon: ActionIcon(Icon(Icons.keyboard_double_arrow_up), t.findPrevious),
       ),
       IconButton(
         key: const ValueKey('find-next'),
         tooltip: t.findNext,
         onPressed: count == 0 ? null : onNext,
-        icon: const Icon(Icons.keyboard_arrow_down),
+        icon: ActionIcon(Icon(Icons.keyboard_double_arrow_down), t.findNext),
       ),
       if (onSearchAll case final searchAll?)
         IconButton(
           key: const ValueKey('find-search-all'),
           tooltip: t.searchAllHint,
           onPressed: words.isEmpty ? null : searchAll,
-          icon: const Icon(Icons.manage_search),
+          icon: ActionIcon(Icon(Icons.manage_search), t.searchAllHint),
         ),
       IconButton(
         key: const ValueKey('find-close'),
         tooltip: t.findClose,
         onPressed: onClose,
-        icon: const Icon(Icons.close),
+        icon: ActionIcon(Icon(Icons.close), t.findClose),
       ),
     ];
     return Material(
@@ -217,7 +219,8 @@ class FindBar extends StatelessWidget {
             builder: (context, constraints) {
               // The field keeps room for some words at the text's size.
               final room =
-                  (buttons.length + 1) * 48 +
+                  (buttons.length + 1) *
+                      (pictograms ? barPictogramWidth + 16 : 48) +
                   MediaQuery.textScalerOf(context).scale(16) * 12;
               if (constraints.maxWidth >= room) {
                 return Row(
@@ -237,12 +240,19 @@ class FindBar extends StatelessWidget {
                     padding: const EdgeInsets.only(right: 8),
                     child: field,
                   ),
-                  Row(
-                    children: [
-                      Expanded(child: counted),
-                      ...buttons,
-                    ],
-                  ),
+                  if (pictograms)
+                    Wrap(
+                      alignment: WrapAlignment.end,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [counted, ...buttons],
+                    )
+                  else
+                    Row(
+                      children: [
+                        Expanded(child: counted),
+                        ...buttons,
+                      ],
+                    ),
                 ],
               );
             },

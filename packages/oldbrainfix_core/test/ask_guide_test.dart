@@ -87,18 +87,22 @@ void main() {
           '## Start new (oldbrainfix://guide/getting-started#start-new)\n'
           'Begin with an empty app. It offers the Starter Set, a list of '
           'ready-made Areas. Areas are groups for your Notes; you keep the '
-          'ones you want.\n'
+          'ones you want. Simple shows the basics, Advanced adds the rest; '
+          'you can change that later.\n'
           '## Set up this Device from another of yours',
         ),
       );
-      expect(text, isNot(contains('1. Tap New to Old Brain Fix.')));
+      expect(
+        text,
+        isNot(contains('1. Tap New to Old Brain Fix on the first screen.')),
+      );
       final box = guide(store, {'page': 'getting-started', 'box': 'start-new'});
       expect(box.keys, ['box', 'page', 'text', 'title']);
       expect(box['title'], 'Getting started');
       final lines = (box['text'] as String).split('\n');
       expect(lines.take(3), [
         '## Start new (oldbrainfix://guide/getting-started#start-new)',
-        'Begin with an empty app. It offers the Starter Set, a list of ready-made Areas. Areas are groups for your Notes; you keep the ones you want.',
+        'Begin with an empty app. It offers the Starter Set, a list of ready-made Areas. Areas are groups for your Notes; you keep the ones you want. Simple shows the basics, Advanced adds the rest; you can change that later.',
         'Phone:',
       ]);
       expect(lines, contains('Desktop:'));

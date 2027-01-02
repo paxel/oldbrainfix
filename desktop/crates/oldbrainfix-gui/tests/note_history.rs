@@ -162,3 +162,30 @@ fn history_lists_every_change_and_brings_an_old_text_back() -> TestResult {
     );
     Ok(())
 }
+
+/// An older text stands beside the one showing now, in place, and back
+/// (obf-1421).
+#[test]
+fn an_older_text_stands_beside_the_one_showing_now() -> TestResult {
+    let store = store()?;
+    let notes = Notes::new(&store);
+    let note = notes.capture("Dentist\nTuesday", None, None)?;
+    notes.edit(&note.id, "Dentist\nWednesday")?;
+    let mut harness = opened(&store, &note.id);
+    open_history(&mut harness);
+    assert_eq!(count(&harness, "Side by side"), 1, "not on the newest");
+    harness.get_by_label("Side by side").click_accesskit();
+    harness.run();
+    let left = harness.get_by_label("− Tuesday").rect();
+    let right = harness.get_by_label("+ Wednesday").rect();
+    assert!((left.top() - right.top()).abs() < 1.0);
+    assert!(left.right() <= right.left());
+    assert_eq!(count(&harness, "  Dentist"), 2);
+    assert_eq!(count(&harness, "Now"), 1);
+    harness
+        .get_by_label("One below the other")
+        .click_accesskit();
+    harness.run();
+    assert_eq!(count(&harness, "− Tuesday"), 0);
+    Ok(())
+}

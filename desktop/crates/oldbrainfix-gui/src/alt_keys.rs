@@ -16,6 +16,7 @@ use egui::accesskit;
 use egui::{Align2, Color32, Context, FontId, Id, Key, Modifiers, Rect, Response, Stroke, Ui};
 
 use crate::l10n::L10n;
+use crate::pictograms::{self, Symbol};
 
 /// The letters fixed for the words of the English buttons, by their
 /// string's key: one letter per key, the same on every screen, no two
@@ -332,8 +333,16 @@ pub fn badge(ui: &Ui, rect: Rect, letter: char) {
 
 /// A button of egui's of `words` strong in `colour`, with its letter,
 /// as [`button`].
-pub fn strong_button(ui: &mut Ui, words: impl AsRef<str>, colour: Color32) -> Response {
+pub fn strong_button(
+    ui: &mut Ui,
+    icon: impl Into<Symbol>,
+    words: impl AsRef<str>,
+    colour: Color32,
+) -> Response {
     let words = words.as_ref();
+    if pictograms::on(ui.ctx()) {
+        return pictograms::button(ui, icon, words, colour);
+    }
     let resp = ui.button(egui::RichText::new(words).strong().color(colour));
     mark(ui, &resp, words, colour);
     resp
@@ -342,8 +351,16 @@ pub fn strong_button(ui: &mut Ui, words: impl AsRef<str>, colour: Color32) -> Re
 /// A button of egui's of `words` in `colour`, with its letter: its words
 /// laid out as egui's button would, the letter underlined while it
 /// shows.
-pub fn button(ui: &mut Ui, words: impl AsRef<str>, colour: Color32) -> Response {
+pub fn button(
+    ui: &mut Ui,
+    icon: impl Into<Symbol>,
+    words: impl AsRef<str>,
+    colour: Color32,
+) -> Response {
     let words = words.as_ref();
+    if pictograms::on(ui.ctx()) {
+        return pictograms::button(ui, icon, words, colour);
+    }
     let resp = ui.button(egui::RichText::new(words).color(colour));
     mark(ui, &resp, words, colour);
     resp
@@ -458,7 +475,16 @@ fn mark_within(
 
 /// `button`, a button of egui's showing `words` in `colour`, added to
 /// `ui` with its letter, as [`mark`].
-pub fn add(ui: &mut Ui, button: egui::Button<'_>, words: &str, colour: Color32) -> Response {
+pub fn add(
+    ui: &mut Ui,
+    button: egui::Button<'_>,
+    icon: impl Into<Symbol>,
+    words: &str,
+    colour: Color32,
+) -> Response {
+    if pictograms::on(ui.ctx()) {
+        return pictograms::button(ui, icon, words, colour);
+    }
     let resp = ui.add(button);
     mark(ui, &resp, words, colour);
     resp
@@ -469,9 +495,14 @@ pub fn add_enabled(
     ui: &mut Ui,
     enabled: bool,
     button: egui::Button<'_>,
+    icon: impl Into<Symbol>,
     words: &str,
     colour: Color32,
 ) -> Response {
+    if pictograms::on(ui.ctx()) {
+        let draw = |ui: &mut Ui| pictograms::button(ui, icon, words, colour);
+        return ui.add_enabled_ui(enabled, draw).inner;
+    }
     let resp = ui.add_enabled(enabled, button);
     mark(ui, &resp, words, colour);
     resp

@@ -10,6 +10,7 @@
 use egui::{Color32, CornerRadius, Id, Response, Role, Sense, Ui, WidgetInfo};
 
 use crate::icons;
+use crate::pictograms;
 use crate::theme;
 
 /// How high a chip is outside a list's band, before the text size: the
@@ -200,7 +201,7 @@ const TEXT_BUTTON_TINT: f32 = 0.15;
 /// without a frame, a rounded tint of the accent under the pointer and
 /// the ring while it has the keyboard; greyed while `ui` is disabled.
 pub fn text_button(ui: &mut Ui, icon: char, words: &str) -> Response {
-    plain_button(ui, Some(icon), words)
+    plain_button(ui, (icon, true), words)
 }
 
 /// A dialog's heading (UI laws, "Text sizes", obf-1125): `words` 18
@@ -214,14 +215,15 @@ pub fn dialog_title(ui: &mut Ui, words: &str) -> Response {
 pub const DIALOG_TITLE: f32 = 18.0;
 
 /// Cancel or Close in a dialog's action row (UI laws, "Buttons",
-/// obf-1102): a [`text_button`] without its icon, the one place it goes
-/// without one, as the row shows these are its buttons.
-pub fn row_button(ui: &mut Ui, words: &str) -> Response {
-    plain_button(ui, None, words)
+/// obf-1102): a [`text_button`] without its `icon`, the one place it goes
+/// without one, as the row shows these are its buttons; Pictograms show
+/// it too (obf-1422).
+pub fn row_button(ui: &mut Ui, icon: char, words: &str) -> Response {
+    plain_button(ui, (icon, false), words)
 }
 
-/// A [`text_button`], with `icon` before its words where there is one.
-fn plain_button(ui: &mut Ui, icon: Option<char>, words: &str) -> Response {
+/// A [`text_button`], with `icon` before its words where it is shown.
+fn plain_button(ui: &mut Ui, icon: (char, bool), words: &str) -> Response {
     let (placed, resp) = lay(ui, icon, words, Placing::Laid(Sense::click()));
     placed.answer(ui, &resp);
     resp.on_hover_cursor(egui::CursorIcon::PointingHand)
@@ -284,6 +286,21 @@ fn stacked(
     colour: Color32,
     width: f32,
 ) -> (UnderClick, Response) {
+    if pictograms::on(ui.ctx()) {
+        let laid = pictograms::laid(ui, words, colour, Some(width));
+        let ground = ui.painter().add(egui::Shape::Noop);
+        let (rect, resp) = ui.allocate_exact_size(egui::vec2(width, laid.size.y), Sense::click());
+        resp.widget_info(|| WidgetInfo::labeled(Role::Button, ui.is_enabled(), words));
+        laid.paint(ui, rect, icon, None);
+        crate::alt_keys::badged(ui, &resp, words);
+        let painter = ui.painter().clone();
+        let under = UnderClick {
+            rect,
+            ground,
+            painter,
+        };
+        return (under, resp);
+    }
     let font = egui::TextStyle::Button.resolve(ui.style());
     let pad = ui.spacing().button_padding;
     let glyph = font.size * 1.5;
@@ -325,7 +342,7 @@ fn stacked(
 /// icon and words now, without taking a click; its tint and ring once
 /// [`UnderClick::answer`] has the click's response.
 pub fn text_button_under(ui: &mut Ui, icon: char, words: &str) -> UnderClick {
-    lay(ui, Some(icon), words, Placing::Laid(Sense::hover())).0
+    lay(ui, (icon, true), words, Placing::Laid(Sense::hover())).0
 }
 
 /// Where a text button lies and the room kept under its words for its
@@ -382,7 +399,7 @@ pub fn text_button_at(
     icon: char,
     words: &str,
 ) -> Response {
-    let (placed, resp) = lay(ui, Some(icon), words, Placing::At(rect, id));
+    let (placed, resp) = lay(ui, (icon, true), words, Placing::At(rect, id));
     placed.answer(ui, &resp);
     resp.on_hover_cursor(egui::CursorIcon::PointingHand)
 }
@@ -393,6 +410,10 @@ pub fn text_button_at(
 /// colour, the tonal fill and the outline of its state, the ring while
 /// it has the keyboard; `label` to a screen reader and in its tooltip.
 pub fn framed_icon_button(ui: &mut Ui, icon: char, label: &str) -> Response {
+    if pictograms::on(ui.ctx()) {
+        let text = ui.visuals().text_color();
+        return pictograms::button(ui, icon, label, text);
+    }
     let glyph = egui::TextStyle::Button.resolve(ui.style()).size * 1.25;
     let side = glyph + ui.spacing().button_padding.y * 2.0;
     let side = side.max(ui.spacing().interact_size.y);
@@ -465,6 +486,11 @@ fn measure(ui: &Ui, icon: bool, words: &str) -> Measured {
     let before = if icon { glyph + gap } else { 0.0 };
     let inner = egui::vec2(before + galley.size().x, glyph.max(galley.size().y));
     let size = (inner + pad * 2.0).max(egui::vec2(0.0, ui.spacing().interact_size.y));
+    let size = if pictograms::on(ui.ctx()) {
+        pictograms::laid(ui, words, colour, None).size
+    } else {
+        size
+    };
     Measured {
         galley,
         colour,
@@ -476,14 +502,20 @@ fn measure(ui: &Ui, icon: bool, words: &str) -> Measured {
 
 /// Lays out and draws a text button's icon and words, placed as `placing`
 /// says.
-fn lay(ui: &mut Ui, icon: Option<char>, words: &str, placing: Placing) -> (UnderClick, Response) {
+fn lay(
+    ui: &mut Ui,
+    (icon, shown): (char, bool),
+    words: &str,
+    placing: Placing,
+) -> (UnderClick, Response) {
+    let large = pictograms::on(ui.ctx());
     let Measured {
         galley,
         colour,
         size,
         glyph,
         before,
-    } = measure(ui, icon.is_some(), words);
+    } = measure(ui, shown, words);
     let ground = ui.painter().add(egui::Shape::Noop);
     let (rect, resp) = match placing {
         Placing::Laid(sense) => ui.allocate_exact_size(size, sense),
@@ -492,14 +524,20 @@ fn lay(ui: &mut Ui, icon: Option<char>, words: &str, placing: Placing) -> (Under
     if resp.sense.senses_click() {
         resp.widget_info(|| WidgetInfo::labeled(Role::Button, ui.is_enabled(), words));
     }
-    if ui.is_rect_visible(rect) {
+    if large {
+        pictograms::laid(ui, words, colour, None).paint(ui, rect, icon, None);
+        // Its Alt letter as a badge on the symbol (obf-1303).
+        if resp.sense.senses_click() {
+            crate::alt_keys::badged(ui, &resp, words);
+        }
+    } else if ui.is_rect_visible(rect) {
         let painter = ui.painter();
         let pad = ui.spacing().button_padding;
         let at = egui::Rect::from_min_size(
             egui::pos2(rect.left() + pad.x, rect.center().y - glyph / 2.0),
             egui::vec2(glyph, glyph),
         );
-        if let Some(icon) = icon {
+        if shown {
             icons::paint(painter, at, icon, colour);
         }
         let left = at.left() + before;

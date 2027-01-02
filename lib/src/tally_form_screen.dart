@@ -10,6 +10,7 @@ import 'note_card.dart';
 import 'note_editor_screen.dart';
 import 'page_bar.dart';
 import 'person_note_view.dart';
+import 'pictograms.dart';
 import 'setting_badges.dart';
 import 'system_bars.dart';
 import 'tally_field_screen.dart';
@@ -428,7 +429,7 @@ class _TallyFormScreenState extends State<TallyFormScreen> {
               SettingBadge(
                 key: ValueKey('tally-form-target-$index'),
                 setting: t.tallyTargetBadge,
-                icon: Icons.flag_outlined,
+                icon: Icons.track_changes,
                 value: target.isEmpty
                     ? t.tallyNoTarget
                     : unit.isEmpty
@@ -468,7 +469,7 @@ class _TallyFormScreenState extends State<TallyFormScreen> {
             TextButton(
               key: const ValueKey('tally-form-save'),
               onPressed: _save,
-              child: Text(t.save),
+              child: ActionWords(Icons.save_outlined, Text(t.save)),
             ),
           ],
         ),
@@ -488,8 +489,14 @@ class _TallyFormScreenState extends State<TallyFormScreen> {
                     child: OutlinedButton.icon(
                       key: const ValueKey('tally-form-met-with'),
                       onPressed: _metWith,
-                      icon: const Icon(Icons.people_outline),
-                      label: Text(t.tallyMetWith),
+                      icon: besideWords(
+                        context,
+                        const Icon(Icons.people_outline),
+                      ),
+                      label: ActionWords(
+                        Icons.people_outline,
+                        Text(t.tallyMetWith),
+                      ),
                     ),
                   ),
                 ),
@@ -521,8 +528,8 @@ class _TallyFormScreenState extends State<TallyFormScreen> {
                       child: OutlinedButton.icon(
                         key: const ValueKey('tally-form-add-field'),
                         onPressed: _addField,
-                        icon: const Icon(Icons.add),
-                        label: Text(t.tallyAddField),
+                        icon: besideWords(context, const Icon(Icons.add)),
+                        label: ActionWords(Icons.add, Text(t.tallyAddField)),
                       ),
                     ),
                   ],
@@ -652,7 +659,7 @@ class _TargetDialogState extends State<_TargetDialog> {
     final invalid = typed.isNotEmpty && field.target(widget.system) == null;
     return BadgeDialog(
       setting: t.tallyTargetBadge,
-      icon: Icons.flag_outlined,
+      icon: Icons.track_changes,
       content: TextField(
         key: const ValueKey('tally-field-target'),
         controller: _text,
@@ -765,12 +772,15 @@ class _MetWithDialogState extends State<_MetWithDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: Text(t.cancel),
+          child: ActionWords(Icons.close, Text(t.cancel)),
         ),
         FilledButton(
           key: const ValueKey('met-with-new-person'),
           onPressed: _name.text.trim().isEmpty ? null : _create,
-          child: Text(t.tallyMetWithNewPerson),
+          child: ActionWords(
+            Icons.person_add_alt_1_outlined,
+            Text(t.tallyMetWithNewPerson),
+          ),
         ),
       ],
     );

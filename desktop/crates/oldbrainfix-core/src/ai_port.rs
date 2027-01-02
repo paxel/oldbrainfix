@@ -395,6 +395,11 @@ impl AiPort {
     /// that task still waits, nothing changes and an error says so.
     pub fn next_task(&mut self, store: &Store) -> Result<()> {
         if store.ai_task()?.as_deref() == Some(self.task.as_str()) {
+            // Only Ask's changes wait in it: the port goes on in it
+            // (ADR 0095).
+            if !store.ask_changes()?.is_empty() && store.port_review()?.is_empty() {
+                return Ok(());
+            }
             return Err(Error::Invalid(
                 "the AI Task under review still waits".into(),
             ));

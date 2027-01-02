@@ -721,7 +721,9 @@
 </p>
 <ul>
   <li><strong>Code dieses Geräts zeigen</strong> zeigt einen QR-Code mit dem Code zum Eintippen
-    darunter, solange die Seite offen ist.</li>
+    darunter, solange die Seite offen ist. Hast du eine PIN gesetzt, fragt das Handy zuerst danach, und
+    die Seite schließt sich, wenn du erst nach der Zeit unter <strong>Wieder sperren nach</strong> in die
+    App zurückkommst.</li>
   <li>Auf dem anderen Gerät tippst du <strong>Code scannen</strong>, oder du gibst den Code unter
     <strong>Kopplungscode</strong> ein und tippst <strong>Jetzt synchronisieren</strong>.</li>
 </ul>
@@ -1016,22 +1018,33 @@
 <h3>Auf dem Handy</h3>
 <p>
   Fragen erledigt sie (siehe <a href="../guide/desktop-app.html#zu-deinen-notizen-fragen">Zu deinen
-  Notizen fragen</a>), solange die Plakette der Änderungen über dem Fragefeld der Seite Fragen Ein
-  zeigt. Ein Tipp schaltet sie ein oder aus. Sie gilt nur für dieses Handy und ist zuerst aus.
-  Ausgeschaltet liest Fragen nur. Mit einem OpenAI-kompatiblen Anbieter sagt eine Zeile unter der
-  Plakette, dass Änderungen einen Kontext von 16384 Token oder mehr brauchen: Starte Ollama mit
+  Notizen fragen</a>), solange über dem Fragefeld der Seite Fragen <strong>Darf Notizen ändern</strong> gefüllt ist. Zuerst
+  ist die andere Auswahl daneben gefüllt, <strong>Nur lesen</strong>: Dann ändert Fragen nichts. Deine
+  Auswahl gilt nur für dieses Handy. Mit einem OpenAI-kompatiblen Anbieter sagt eine Zeile darunter, dass Änderungen einen Kontext von 16384 Token oder mehr brauchen: Starte Ollama mit
   <code>OLLAMA_CONTEXT_LENGTH=16384</code>.
 </p>
 <p>
   Das Modell darf dann Notizen und Abschnitte ändern, wo Notizen abgelegt sind, Zusammenführungen, den
   Papierkorb, die Wichtigkeit, erfasste Angaben, Bereiche, Themen, Routinen und Erinnerungen, Zugänge
   und ihre Werte und Favoriten. Es legt dort keine Strichliste, keine Einheit, keine Liste und keinen
-  Frosch an. Seine Änderungen warten als eine KI-Aufgabe und erscheinen sonst nirgends auf dem Handy:
-  nicht in den Listen, den Alarmen oder beim automatischen Ausfüllen, auch nicht in dem, was es
-  abgleicht oder sendet. <strong>Änderungen von Fragen warten auf deine Prüfung</strong> auf der Seite
-  Fragen sagt das, und <strong>Prüfen</strong> listet sie, ein Passwort und ein Einmalcode verdeckt.
-  Der Hinweis bleibt, solange Änderungen warten, auch nachdem du die Plakette wieder ausgeschaltet
-  hast. <strong>Annehmen</strong> behält sie; <strong>Ablehnen</strong> verwirft sie.
+  Frosch an. Seine Änderungen erscheinen sonst nirgends auf dem Handy, bevor du
+  sie annimmst: nicht in den Listen, den Alarmen oder beim automatischen Ausfüllen, auch nicht in dem,
+  was es abgleicht oder sendet.
+</p>
+<p>
+  Sie stehen unter der Antwort, die sie gemacht hat, auch am Desktop. <strong>Annehmen</strong> behält
+  alles, was diese Antwort geändert hat; <strong>Ablehnen</strong> verwirft es.
+  <strong>Ansehen</strong> klappt die Änderungen Zeile für Zeile auf: was wegfällt auf Rot, was
+  dazukommt auf Grün, ein Passwort und ein Einmalcode verdeckt. Dort hat jede Änderung ihr eigenes
+  Annehmen und Ablehnen. Eine lange Änderung zeigt ihre ersten Zeilen, bis du auf <strong>Alles
+  zeigen</strong> tippst. Manche Änderungen gehören zusammen, etwa ein neues Thema und eine Notiz
+  darin; eine Zeile unter den Knöpfen nennt dann, was mitgeht.
+</p>
+<p>
+  Änderungen warten, bis du entscheidest, auch wenn du <strong>Nur lesen</strong> wählst oder eine neue
+  Unterhaltung beginnst. Eine Zeile über dem Fragefeld sagt, wenn weiter oben welche warten, und
+  <strong>Zeigen</strong> führt dorthin. Die aus einer anderen Unterhaltung stehen am Ende, unter
+  <strong>Weitere Änderungen von Fragen, die warten</strong>.
 </p>
 <h3>Auf dem Desktop</h3>
 <p>
@@ -1041,7 +1054,7 @@
   verbinden, <strong>Befehl für Claude Code kopieren</strong> und <strong>Konfiguration für Claude
   Desktop kopieren</strong>.
 </p>
-<compendium-frame device="desktop" frame="sharing-and-sync/ai-task" alt="„KI-Aufgabe prüfen“ am Desktop">Änderungen nach Art gruppiert; ein geänderter Text zeigt jede Zeile vorher und nachher.</compendium-frame>
+<compendium-frame device="desktop" frame="desktop-app/ai-port" alt="„KI-Aufgabe prüfen“ am Desktop">Änderungen nach Art gruppiert; ein geänderter Text zeigt jede Zeile vorher und nachher.</compendium-frame>
 <p>
   Solange der Port offen ist und bis zur Prüfung sagt das eine Zeile oben, mit <strong>Prüfen</strong>
   und der Zahl der Änderungen, oder mit <strong>KI-Port schließen</strong>, solange es noch keine gibt.

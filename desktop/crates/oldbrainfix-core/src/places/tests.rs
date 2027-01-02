@@ -15,7 +15,7 @@ fn place_writes_check_what_they_write_to() -> Result<()> {
     let topic = places.add_topic(&area.id, "Post")?;
     assert!(places.add_topic(&topic.id, "Third level").is_err());
     assert!(places.rename("area:none", "x").is_err());
-    assert!(places.set_icon(&area.id, Some("rocket")).is_err());
+    assert!(places.set_icon(&area.id, Some("nope")).is_err());
     assert!(places.set_colour(&topic.id, Some("C62828")).is_err());
     assert!(places.delete_area(&area.id, NotesGo::Area).is_err());
     assert!(places.delete_topic(&area.id, NotesGo::Unsorted).is_err());
@@ -39,7 +39,7 @@ fn a_topic_carries_an_icon_and_no_colour() -> Result<()> {
     let area = places.add_area("Home")?;
     let topic = places.add_topic(&area.id, "Post")?;
     assert_eq!(topic.icon, None);
-    assert!(places.set_topic_icon(&topic.id, Some("rocket")).is_err());
+    assert!(places.set_topic_icon(&topic.id, Some("nope")).is_err());
     assert!(places.set_topic_icon(&area.id, Some("mail")).is_err());
     assert!(places.set_icon(&topic.id, Some("mail")).is_err());
     places.set_topic_icon(&topic.id, Some("mail"))?;
@@ -64,9 +64,20 @@ fn a_topic_carries_an_icon_and_no_colour() -> Result<()> {
 fn the_icons_are_their_groups_with_the_first_fifteen_kept() {
     let flat: Vec<&str> = AREA_ICON_GROUPS
         .iter()
-        .flat_map(|g| g.iter().copied())
+        .flat_map(|(_, g)| g.iter().copied())
         .collect();
-    assert_eq!(flat, AREA_ICONS);
+    assert_eq!(flat.len(), 201);
+    // Once offered stays: every stored look still reads (obf-1424).
+    let once = "home kitchen garden kids pets cleaning laundry bed \
+                repairs plants family work school computer meetings mail \
+                book science idea code health sport doctor medication \
+                food running cycling relax music photo movie games art \
+                crafts hiking football car travel bus train boat beach \
+                map hotel shopping money gift phone key bank receipt \
+                document star brain flag event party coffee bolt sun";
+    for key in once.split(' ') {
+        assert!(flat.contains(&key), "{key}");
+    }
     let unique: HashSet<&str> = flat.iter().copied().collect();
     assert_eq!(unique.len(), flat.len());
     // The keys offered before obf-1156, which stored looks hold.
@@ -74,7 +85,7 @@ fn the_icons_are_their_groups_with_the_first_fifteen_kept() {
         "home", "work", "car", "health", "school", "kids", "kitchen", "garden", "shopping",
         "money", "pets", "sport", "travel", "star", "brain",
     ] {
-        assert!(AREA_ICONS.contains(&key), "{key}");
+        assert!(is_area_icon(key), "{key}");
     }
 }
 

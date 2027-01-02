@@ -6,6 +6,7 @@ import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 import 'l10n.dart';
 import 'photo_platform.dart';
 import 'photo_views.dart';
+import 'pictograms.dart';
 
 /// What every image line of a formatted text holds (ADR 0060): a text
 /// without it places no photo, and is not read for one.
@@ -236,13 +237,7 @@ PopupMenuItem<V> _item<V>(
   key: ValueKey(key),
   value: value,
   enabled: enabled,
-  child: Row(
-    children: [
-      Icon(icon),
-      const SizedBox(width: 12),
-      Flexible(child: Text(label)),
-    ],
-  ),
+  child: ActionRow(icon: Icon(icon), words: Text(label)),
 );
 
 /// The menu of an image in the text at [at], the finger: Open while its
@@ -281,7 +276,7 @@ Future<TextImageAction?> showTextImageMenu(
     _item(
       'text-image-remove',
       TextImageAction.remove,
-      Icons.hide_image_outlined,
+      Icons.close,
       t.textImageRemove,
     ),
   ]);
@@ -313,12 +308,9 @@ Future<TextImagePick?> pickTextImage(
       PopupMenuItem(
         key: ValueKey('text-image-photo-$hash'),
         value: (photo: hash, source: null),
-        child: Row(
-          children: [
-            NotePhoto(hash: hash, size: 40),
-            const SizedBox(width: 12),
-            Flexible(child: Text(t.textImagePhoto(i + 1))),
-          ],
+        child: ActionRow(
+          icon: NotePhoto(hash: hash, size: 40),
+          words: Text(t.textImagePhoto(i + 1)),
         ),
       ),
     if (take)

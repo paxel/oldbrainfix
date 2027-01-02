@@ -19,6 +19,7 @@ import 'location.dart';
 import 'note_editor_screen.dart';
 import 'photo_platform.dart';
 import 'photo_views.dart';
+import 'pictograms.dart';
 import 'recording_pause.dart';
 import 'routine_editor_screen.dart';
 import 'speech_platform.dart';
@@ -937,7 +938,7 @@ class _CaptureScreenState extends State<CaptureScreen> {
                       child: FilledButton(
                         key: const ValueKey('captureSave'),
                         onPressed: _save,
-                        child: Text(t.save),
+                        child: ActionWords(Icons.save_outlined, Text(t.save)),
                       ),
                     )
                   // No tip over the stop button while a recording runs.
@@ -993,8 +994,11 @@ class _CaptureScreenState extends State<CaptureScreen> {
               onPressed: _captured != null || _text.text.trim().isNotEmpty
                   ? _toEditor
                   : null,
-              icon: const Icon(Icons.edit_outlined),
-              label: Text(context.t.captureOpenInEditor),
+              icon: besideWords(context, const Icon(Icons.edit_outlined)),
+              label: ActionWords(
+                Icons.edit_outlined,
+                Text(context.t.captureOpenInEditor),
+              ),
             ),
           ),
         ),
@@ -1117,7 +1121,10 @@ class NudgeButtons extends StatelessWidget {
                 child: OutlinedButton(
                   key: key,
                   onPressed: () => onPicked(delay),
-                  child: Text(labels[i]),
+                  child: ActionWords(
+                    Icons.notifications_outlined,
+                    Text(labels[i]),
+                  ),
                 ),
               ),
             ],

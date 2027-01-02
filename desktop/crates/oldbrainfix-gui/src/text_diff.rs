@@ -79,6 +79,74 @@ pub fn unified(before: &str, after: &str, context: usize) -> Vec<DiffLine> {
     out
 }
 
+/// One line of two texts side by side: what stands left and right of it,
+/// by its words; none where that side has no such line.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Pair {
+    pub left: Option<Vec<Word>>,
+    pub right: Option<Vec<Word>>,
+    /// Whether both sides say the same.
+    pub same: bool,
+}
+
+/// `before` and `after` line by line beside each other (obf-1421), whole:
+/// an unchanged line on both sides, a run of removed and added lines
+/// paired in order by their words. `None` is a side with nothing at all.
+pub fn paired(before: Option<&str>, after: Option<&str>) -> Vec<Pair> {
+    let cut = |text: Option<&'_ str>| -> Vec<String> {
+        text.map(|t| t.split('\n').map(str::to_string).collect())
+            .unwrap_or_default()
+    };
+    let (old, new) = (cut(before), cut(after));
+    let old: Vec<&str> = old.iter().map(String::as_str).collect();
+    let new: Vec<&str> = new.iter().map(String::as_str).collect();
+    let mut out = Vec::new();
+    let mut removed: Vec<&str> = Vec::new();
+    let mut added: Vec<&str> = Vec::new();
+    for op in lines(&old, &new) {
+        match op {
+            Op::Removed(line) => removed.push(line),
+            Op::Added(line) => added.push(line),
+            Op::Same(line) => {
+                beside(&mut out, &mut removed, &mut added);
+                let words = Some(vec![(line.to_string(), false)]);
+                out.push(Pair {
+                    left: words.clone(),
+                    right: words,
+                    same: true,
+                });
+            }
+        }
+    }
+    beside(&mut out, &mut removed, &mut added);
+    out
+}
+
+/// A run of removed and added lines into `out`, paired in order.
+fn beside(out: &mut Vec<Pair>, removed: &mut Vec<&str>, added: &mut Vec<&str>) {
+    let whole = |line: &str| vec![(line.to_string(), false)];
+    let mut olds = removed.iter();
+    let mut news = added.iter();
+    loop {
+        let (left, right) = match (olds.next(), news.next()) {
+            (Some(a), Some(b)) => {
+                let (a, b) = words(a, b);
+                (Some(a), Some(b))
+            }
+            (Some(a), None) => (Some(whole(a)), None),
+            (None, Some(b)) => (None, Some(whole(b))),
+            (None, None) => break,
+        };
+        out.push(Pair {
+            left,
+            right,
+            same: false,
+        });
+    }
+    removed.clear();
+    added.clear();
+}
+
 /// A run of removed and added lines into `out`: the removed first, as
 /// git shows them, each paired in order with an added one by its words.
 fn flush(out: &mut Vec<DiffLine>, removed: &mut Vec<&str>, added: &mut Vec<&str>) {

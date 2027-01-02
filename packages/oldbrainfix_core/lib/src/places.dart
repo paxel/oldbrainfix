@@ -1,5 +1,6 @@
 import 'package:meta/meta.dart';
 
+import 'area_emoji.dart';
 import 'device_settings.dart';
 import 'findings.dart';
 import 'hidden_from_ai.dart';
@@ -22,7 +23,8 @@ abstract final class PlaceKeys {
   /// An Area's colour as `RRGGBB` hex.
   static const colour = 'colour';
 
-  /// An Area's or a Topic's icon, one of [areaIcons] (obf-1156). A
+  /// An Area's or a Topic's icon, one of [areaIcons] (obf-1156) or one
+  /// emoji ([areaEmoji], obf-1426). A
   /// Topic has no colour of its own: its icon shows in its Area's.
   static const icon = 'icon';
 
@@ -31,54 +33,57 @@ abstract final class PlaceKeys {
 }
 
 /// The icons an Area or a Topic can carry, as keys every front end draws
-/// its own way, in the groups the look page shows them in (obf-1156):
-/// home and family, work and study, health and sport, hobbies, getting
-/// around, money and things, and the rest. A key once offered stays, so
-/// every stored look still reads; new ones join a group.
-const areaIconGroups = [
-  [
-    'home',
-    'kitchen',
-    'garden',
-    'kids',
-    'pets',
-    'cleaning',
-    'laundry',
-    'bed',
-    'repairs',
-    'plants',
-    'family',
-  ],
-  [
-    'work',
-    'school',
-    'computer',
-    'meetings',
-    'mail',
-    'book',
-    'science',
-    'idea',
-    'code',
-  ],
-  [
-    'health',
-    'sport',
-    'doctor',
-    'medication',
-    'food',
-    'running',
-    'cycling',
-    'relax',
-  ],
-  ['music', 'photo', 'movie', 'games', 'art', 'crafts', 'hiking', 'football'],
-  ['car', 'travel', 'bus', 'train', 'boat', 'beach', 'map', 'hotel'],
-  ['shopping', 'money', 'gift', 'phone', 'key', 'bank', 'receipt', 'document'],
-  ['star', 'brain', 'flag', 'event', 'party', 'coffee', 'bolt', 'sun'],
-];
+/// its own way, by the theme the look page heads them with (obf-1156,
+/// obf-1424). A key once offered stays, so every stored look still reads;
+/// new ones join a theme. Each is told apart from the others of its theme
+/// at a small size.
+final Map<String, List<String>> areaIconGroups = Map.unmodifiable({
+  for (final MapEntry(key: theme, value: keys) in _areaIconKeys.entries)
+    theme: List<String>.unmodifiable(keys.split(' ')),
+});
 
-/// Every key of [areaIconGroups], group by group.
+/// [areaIconGroups] as written down: each theme's keys in one text.
+const _areaIconKeys = {
+  'home':
+      'home kitchen cleaning laundry bed repairs garden sofa chair bath '
+      'shower toilet door window stairs heating water plug recycling tools '
+      'painting ironing tv flats lock boxes',
+  'food':
+      'food coffee cake pizza burger icecream bread egg wine beer soup '
+      'grill cookie',
+  'health':
+      'health doctor medication relax sport running cycling heartbeat '
+      'vaccine wheelchair walking sleep eye ear plaster hands meditation',
+  'money':
+      'money shopping bank receipt gift card cash wallet bag shop growth '
+      'percent insurance contract diamond clothes ticket',
+  'people':
+      'family kids meetings party phone mail person friends oldpeople pram '
+      'chat call smile help church mosque synagogue temple globe',
+  'animals':
+      'pets plants sun beetle bird rabbit fish tree grass leaf farm '
+      'mountain sea snow cloud storm volcano',
+  'travel':
+      'car travel bus train boat beach map hotel motorbike scooter lorry '
+      'campervan rocket luggage rucksack compass pin signpost fuel parking '
+      'anchor castle idcard lights',
+  'work':
+      'work school computer book science idea code document event folder '
+      'clip pencil calculator printer clock chart factory law microscope '
+      'megaphone languages maths robot',
+  'hobby':
+      'music photo movie games art crafts hiking football piano headphones '
+      'microphone radio theatre museum puzzle dice scissors basketball '
+      'tennis volleyball golf swimming sailing surfing skiing martialarts '
+      'fishing nightout trophy racing',
+  'signs':
+      'star flag bolt key brain bell warning question magic hourglass '
+      'bookmark fire heartbroken award pushpin',
+};
+
+/// Every key of [areaIconGroups], theme by theme.
 final List<String> areaIcons = List.unmodifiable([
-  for (final group in areaIconGroups) ...group,
+  for (final group in areaIconGroups.values) ...group,
 ]);
 
 /// The top level Notes are filed under (CONTEXT.md).
@@ -115,7 +120,8 @@ class Topic {
   /// The Starter Set slug, or null when the user made it.
   final String? starter;
 
-  /// One of [areaIcons], drawn in its Area's colour (obf-1156).
+  /// One of [areaIcons], drawn in its Area's colour (obf-1156), or one
+  /// emoji in its own colours (obf-1426).
   final String? icon;
 
   const Topic({
@@ -282,10 +288,7 @@ class Places {
   /// Sets or clears the icon of the Area [areaId].
   void setIcon(String areaId, String? icon) {
     _requireArea(areaId);
-    if (icon != null && !areaIcons.contains(icon)) {
-      throw ArgumentError.value(icon, 'icon', 'not one of areaIcons');
-    }
-    store.append(areaId, PlaceKeys.icon, icon);
+    store.append(areaId, PlaceKeys.icon, _icon(icon));
   }
 
   /// Sets or clears the icon of the Topic [topicId] (obf-1156), stored as
@@ -295,11 +298,19 @@ class Places {
     if (topicById(topicId) == null) {
       throw ArgumentError.value(topicId, 'topicId', 'not a Topic');
     }
-    if (icon != null && !areaIcons.contains(icon)) {
-      throw ArgumentError.value(icon, 'icon', 'not one of areaIcons');
-    }
-    store.append(topicId, PlaceKeys.icon, icon);
+    store.append(topicId, PlaceKeys.icon, _icon(icon));
   }
+
+  /// [icon] as it is stored: one of [areaIcons] or one emoji
+  /// ([areaEmoji], obf-1426); anything else is refused.
+  static String? _icon(String? icon) => icon == null || areaIcons.contains(icon)
+      ? icon
+      : areaEmoji(icon) ??
+            (throw ArgumentError.value(
+              icon,
+              'icon',
+              'neither one of areaIcons nor one emoji',
+            ));
 
   /// The Area [id], or null when there is none.
   Area? areaById(String id) {

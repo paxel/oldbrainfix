@@ -8,6 +8,7 @@ import 'leave_saves.dart';
 import 'look.dart';
 import 'note_editor_screen.dart';
 import 'page_bar.dart';
+import 'pictograms.dart';
 import 'routine_editor_screen.dart' show deviceWallClock;
 import 'system_bars.dart';
 import 'tally_view.dart' show decimalSign, showField;
@@ -318,13 +319,13 @@ class _TransactionScreenState extends State<TransactionScreen> {
                 key: const ValueKey('transaction-trash'),
                 tooltip: t.delete,
                 onPressed: () => _delete(transaction),
-                icon: const Icon(Icons.delete_outline),
+                icon: ActionIcon(Icon(Icons.delete_outline), t.delete),
               ),
             if (_changes)
               TextButton(
                 key: const ValueKey('transaction-save'),
                 onPressed: _save,
-                child: Text(t.save),
+                child: ActionWords(Icons.save_outlined, Text(t.save)),
               ),
           ],
         ),

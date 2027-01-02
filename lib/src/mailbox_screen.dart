@@ -9,6 +9,7 @@ import 'l10n.dart';
 import 'look.dart';
 import 'mail_fetch.dart';
 import 'page_bar.dart';
+import 'pictograms.dart';
 import 'schedule_text.dart';
 import 'secret_field.dart';
 import 'system_bars.dart';
@@ -184,12 +185,12 @@ class _MailboxScreenState extends State<MailboxScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: Text(t.cancel),
+            child: ActionWords(Icons.close, Text(t.cancel)),
           ),
           DestructiveButton(
             key: const ValueKey('mailbox-remove-confirm'),
             onPressed: () => Navigator.of(context).pop(true),
-            child: Text(t.remove),
+            child: ActionWords(Icons.delete_outline, Text(t.remove)),
           ),
         ],
       ),
@@ -355,7 +356,7 @@ class _MailboxScreenState extends State<MailboxScreen> {
               FilledButton(
                 key: const ValueKey('mailbox-save'),
                 onPressed: _save,
-                child: Text(t.save),
+                child: ActionWords(Icons.save_outlined, Text(t.save)),
               ),
               if (fetcher != null)
                 ListenableBuilder(
@@ -365,8 +366,11 @@ class _MailboxScreenState extends State<MailboxScreen> {
                     onPressed: fetcher.running
                         ? null
                         : () => unawaited(TapMarks.track(context, _fetchNow())),
-                    child: Text(
-                      fetcher.running ? t.mailboxFetching : t.mailboxFetchNow,
+                    child: ActionWords(
+                      Icons.cloud_download_outlined,
+                      Text(
+                        fetcher.running ? t.mailboxFetching : t.mailboxFetchNow,
+                      ),
                     ),
                   ),
                 ),
@@ -411,7 +415,7 @@ class _MailboxScreenState extends State<MailboxScreen> {
               child: OutlinedButton(
                 key: const ValueKey('mailbox-remove'),
                 onPressed: () => unawaited(_remove()),
-                child: Text(t.mailboxRemove),
+                child: ActionWords(Icons.delete_outline, Text(t.mailboxRemove)),
               ),
             ),
           ],

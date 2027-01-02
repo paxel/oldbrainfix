@@ -21,6 +21,7 @@ fn entry(question: &str, text: &str, notes: &[&str], read: &[&str]) -> ThreadEnt
         model: "claude-opus-5-5".into(),
         kept: None,
         added: None,
+        changes: Vec::new(),
     }
 }
 

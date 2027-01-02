@@ -9,6 +9,7 @@ import 'checklist_view.dart';
 import 'l10n.dart';
 import 'line_editing.dart';
 import 'look.dart';
+import 'pictograms.dart';
 import 'routine_editor_screen.dart';
 import 'run_over.dart';
 import 'setting_badges.dart';
@@ -180,10 +181,14 @@ class _CardShoppingListState extends State<CardShoppingList>
                 child: TextButton.icon(
                   key: const ValueKey('shopping-struck'),
                   onPressed: _toggleStruck,
-                  icon: Icon(
-                    _struckShown ? Icons.expand_less : Icons.expand_more,
+                  icon: besideWords(
+                    context,
+                    Icon(_struckShown ? Icons.expand_less : Icons.expand_more),
                   ),
-                  label: Text(context.t.shoppingStruckCount(struck.length)),
+                  label: ActionWords(
+                    _struckShown ? Icons.expand_less : Icons.expand_more,
+                    Text(context.t.shoppingStruckCount(struck.length)),
+                  ),
                 ),
               ),
             ),
@@ -704,13 +709,13 @@ class _ShoppingSectionState extends State<ShoppingSection>
           onPressed: ticked.isEmpty
               ? null
               : () => unawaited(_reappearSelected()),
-          icon: const Icon(reappearIcon),
-          label: Text(t.shoppingReappear),
+          icon: besideWords(context, const Icon(reappearIcon)),
+          label: ActionWords(reappearIcon, Text(t.shoppingReappear)),
         ),
         TextButton(
           key: const ValueKey('shopping-select-cancel'),
           onPressed: _endSelecting,
-          child: Text(t.cancel),
+          child: ActionWords(Icons.close, Text(t.cancel)),
         ),
       ],
     ),
@@ -828,23 +833,14 @@ class _ShoppingSectionState extends State<ShoppingSection>
             PopupMenuItem(
               key: ValueKey('shopping-${step.name}'),
               value: step,
-              child: Row(
-                children: [
-                  Icon(icon),
-                  const SizedBox(width: 12),
-                  Flexible(child: Text(label)),
-                ],
-              ),
+              child: ActionRow(icon: Icon(icon), words: Text(label)),
             ),
         PopupMenuItem(
           key: const ValueKey('shopping-delete'),
           value: _ShopStep.delete,
-          child: Row(
-            children: [
-              const Icon(Icons.delete_outline),
-              const SizedBox(width: 12),
-              Flexible(child: Text(t.delete)),
-            ],
+          child: ActionRow(
+            icon: const Icon(Icons.delete_outline),
+            words: Text(t.delete),
           ),
         ),
       ],

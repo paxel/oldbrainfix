@@ -285,6 +285,8 @@ struct PopupWindow {
     theme: Option<ThemeChoice>,
     /// The zoom this Device chose (#224), until it is set.
     zoom: Option<f32>,
+    /// Whether its actions show as pictograms (obf-1422).
+    pictograms: bool,
     system_theme: SystemTheme,
 }
 
@@ -299,6 +301,7 @@ impl eframe::App for PopupWindow {
         }
         if let Some(zoom) = self.zoom.take() {
             ui.ctx().set_zoom_factor(zoom);
+            oldbrainfix_gui::pictograms::set(ui.ctx(), self.pictograms);
         }
         let mut outcome = Outcome::Open;
         hang_watch::step("lock: tray commands");
@@ -610,6 +613,9 @@ impl Shell {
             // The system's when it cannot be read.
             theme: Some(DeviceSettings::new(&self.store).theme().unwrap_or_default()),
             zoom: Some(zoom),
+            pictograms: DeviceSettings::new(&self.store)
+                .pictograms()
+                .unwrap_or(false),
             system_theme: self.system_theme.clone(),
         };
         self.run(viewport, None, Box::new(window))?;

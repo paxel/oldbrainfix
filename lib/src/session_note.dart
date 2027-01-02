@@ -187,7 +187,7 @@ List<Widget> sessionBadges(
     SettingBadge(
       key: const ValueKey('badge-session-weekdays'),
       setting: t.sessionWeekdayCounts,
-      icon: Icons.calendar_view_week,
+      icon: Icons.date_range_outlined,
       value: t.sessionWeekdayCountsSummary(setup.counts.length),
       onTap: changes
           ? (_) async {
@@ -214,7 +214,7 @@ Future<void> _editWeekdays(
     context: context,
     builder: (context) => BadgeDialog(
       setting: context.t.sessionWeekdayCounts,
-      icon: Icons.calendar_view_week,
+      icon: Icons.date_range_outlined,
       content: StatefulBuilder(
         builder: (context, setInner) {
           void set(int day, int? own) {

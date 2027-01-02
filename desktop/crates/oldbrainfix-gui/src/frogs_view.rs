@@ -191,7 +191,8 @@ pub fn frog_row(
             }
             if shown.manages {
                 open.context_menu(|ui| {
-                    if crate::alt_keys::button(ui, t.move_to_trash(), text).clicked() {
+                    if crate::alt_keys::button(ui, icons::TRASH, t.move_to_trash(), text).clicked()
+                    {
                         actions.push(FrogAction::Delete(frog.id.clone()));
                         // Also a pick by keyboard or screen reader.
                         ui.close();
@@ -202,13 +203,13 @@ pub fn frog_row(
                 if let Some(icon) = shown
                     .area
                     .as_ref()
-                    .and_then(|a| icons::area_icon(a.icon.as_deref()))
+                    .and_then(|a| icons::place_icon(a.icon.as_deref()))
                 {
-                    icons::show(ui, icon, 20.0, colour.unwrap_or(weak));
+                    icons::show_symbol(ui, &icon, 20.0, colour.unwrap_or(weak));
                 }
             });
         });
-        if another && crate::alt_keys::button(ui, t.another_frog(), text).clicked() {
+        if another && crate::alt_keys::button(ui, icons::SWAP, t.another_frog(), text).clicked() {
             actions.push(FrogAction::Another(frog.id.clone()));
         }
     });

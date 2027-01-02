@@ -16,6 +16,7 @@ import 'l10n.dart';
 import 'note_card.dart';
 import 'note_editor_screen.dart';
 import 'page_bar.dart';
+import 'pictograms.dart';
 import 'place_names.dart';
 import 'routine_editor_screen.dart';
 import 'schedule_text.dart';
@@ -213,7 +214,7 @@ class _MonthScreenState extends State<MonthScreen> with TicksAtOnce {
               key: const ValueKey('calendarPage'),
               label: t.calendarPageTitle,
               onPressed: _openCalendar,
-              icon: Icons.event_outlined,
+              icon: Icons.event_note_outlined,
             ),
         ],
       ),
@@ -250,7 +251,7 @@ class _MonthScreenState extends State<MonthScreen> with TicksAtOnce {
                   key: const ValueKey('month-add'),
                   tooltip: t.newRoutineTooltip,
                   onPressed: _add,
-                  icon: const Icon(Icons.add),
+                  icon: ActionIcon(Icon(Icons.add), t.newRoutineTooltip),
                 ),
               ],
             ),
@@ -377,7 +378,7 @@ class _MonthHeading extends StatelessWidget {
             key: const ValueKey('month-previous'),
             tooltip: t.monthPrevious,
             onPressed: onPrevious,
-            icon: const Icon(Icons.chevron_left),
+            icon: ActionIcon(Icon(Icons.chevron_left), t.monthPrevious),
           ),
           Expanded(
             child: Text(
@@ -391,7 +392,7 @@ class _MonthHeading extends StatelessWidget {
             key: const ValueKey('month-next'),
             tooltip: t.monthNext,
             onPressed: onNext,
-            icon: const Icon(Icons.chevron_right),
+            icon: ActionIcon(Icon(Icons.chevron_right), t.monthNext),
           ),
         ],
       ),

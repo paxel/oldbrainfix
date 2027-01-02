@@ -22,6 +22,7 @@ import 'import_run.dart';
 import 'l10n.dart';
 import 'page_bar.dart';
 import 'password_import.dart';
+import 'pictograms.dart';
 import 'place_names.dart';
 import 'run_over.dart';
 import 'system_bars.dart';
@@ -190,12 +191,15 @@ Future<void> importVcardBytes(
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(false),
-          child: Text(t.cancel),
+          child: ActionWords(Icons.close, Text(t.cancel)),
         ),
         FilledButton(
           key: const ValueKey('file-import-yes'),
           onPressed: () => Navigator.of(context).pop(true),
-          child: Text(t.statementImport),
+          child: ActionWords(
+            Icons.file_download_outlined,
+            Text(t.statementImport),
+          ),
         ),
       ],
     ),
@@ -412,7 +416,7 @@ void _announceDone(
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(),
-            child: Text(context.t.close),
+            child: ActionWords(Icons.close, Text(context.t.close)),
           ),
           if (open != null)
             TextButton(
@@ -421,7 +425,10 @@ void _announceDone(
                 Navigator.of(context).pop();
                 open();
               },
-              child: Text(context.t.importOpenArea),
+              child: ActionWords(
+                Icons.folder_outlined,
+                Text(context.t.importOpenArea),
+              ),
             ),
         ],
       ),
@@ -612,7 +619,7 @@ class _ContactsPickScreenState extends State<ContactsPickScreen> {
                   _picked.addAll([for (final c in all) c.id]);
                 }
               }),
-              child: Text(t.selectAll),
+              child: ActionWords(Icons.select_all, Text(t.selectAll)),
             ),
         ],
       ),
@@ -657,7 +664,10 @@ class _ContactsPickScreenState extends State<ContactsPickScreen> {
                           for (final c in all)
                             if (_picked.contains(c.id)) c.id,
                         ]),
-                  child: Text(t.contactsImport(_picked.length)),
+                  child: ActionWords(
+                    Icons.file_download_outlined,
+                    Text(t.contactsImport(_picked.length)),
+                  ),
                 ),
               ),
             ),

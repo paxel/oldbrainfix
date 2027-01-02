@@ -10,6 +10,7 @@ use oldbrainfix_core::places::STARTER_SET;
 
 use crate::backup_view::WelcomeAction;
 use crate::design;
+use crate::icons;
 use crate::l10n::L10n;
 use crate::names::offered_area_name;
 use crate::theme;
@@ -90,10 +91,10 @@ pub fn starter_set(
     }
     gap(ui, 24.0);
     ui.horizontal(|ui| {
-        if theme::primary(ui, true, t.starter_set_done()).clicked() {
+        if theme::primary(ui, true, icons::CHECK, t.starter_set_done()).clicked() {
             actions.push(WelcomeAction::Plant);
         }
-        if design::row_button(ui, t.cancel()).clicked() {
+        if design::row_button(ui, icons::CLOSE, t.cancel()).clicked() {
             actions.push(WelcomeAction::Back);
         }
     });

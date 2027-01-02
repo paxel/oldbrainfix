@@ -88,18 +88,19 @@ There are three kinds, and an action takes the first that fits.
   Note's setting in the Note editor and the Note dialog is a split box
   with radius 8, its icon in a tinted cell on the left and its value on
   the right, a drop-down mark after the value where a tap opens a
-  choice. The phone's Ask page has two over its question field, the
-  model and Changes (obf-1346). It is neither a button nor a chip; the buttons beside it in a
+  choice. The phone's Ask page has one over its question field, the
+  model (obf-1346). It is neither a button nor a chip; the buttons beside it in a
   group keep their own kind and shape. Phone: `setting_badges.dart`.
-  Desktop: `setting_badges.rs`. On the desktop's Ask panel two such
-  badges stand left of the question field, in its row (obf-1346,
+  Desktop: `setting_badges.rs`. On the desktop's Ask panel one such
+  badge stands left of the question field, in its row (obf-1346,
   `ask_view.rs`): the model, its value the model asked as short text
   with ▾, whose click opens the models the provider listed and were not
   taken off, the one asked marked, each with its ✕, and last the field
-  "Other model…", taken with Enter; and Changes, On or Off as the
-  switch, which one click switches with no popup, On at first, kept on
-  this computer only (`ask:mayChange`). Both are greyed while a question
-  is asked. While Changes is Off, Ask is told the prompt that only reads
+  "Other model…", taken with Enter. Over the field stand two named choices
+  side by side, "Read only" and "May change Notes", the active one filled
+  (obf-1419), the second at first, kept on this computer only
+  (`ask:mayChange`). All are greyed while a question is asked. With Read
+  only, Ask is told the prompt that only reads
   and offered only the tools that read; a change tool called anyway is
   refused and opens no AI Task.
 
@@ -136,7 +137,15 @@ There are three kinds, and an action takes the first that fits.
   An Area's colour is drawn everywhere in its shade for the look, at
   least 3:1 to the ground, the question marks and the cards (phone
   `areaColour`, desktop `area_colour`, obf-1156); a Topic's icon is
-  drawn in its Area's colour.
+  drawn in its Area's colour. The icons to pick stand by theme under its
+  heading (obf-1424), each told apart from the others of its theme at a
+  small size and named for what it shows, for a screen reader and on a
+  long press or hover. A new one is shown to a reader who does not know
+  the app first; one they cannot name does not join. Above them one
+  emoji of the person's own can be typed (obf-1426): it keeps its own
+  colours, stands in the square an icon takes, and is drawn by the same
+  function everywhere (phone `placeIcon`, desktop `place_icon` and
+  `paint_symbol`), on the desktop from the bundled colour font.
 - Its kinds are a Note's card (`NoteCard`, padding 16, on the desktop
   14; the card text is 16), a Settings section's card with its title on top
   (obf-1085, phone `SettingsSection`), and the one card of a Checklist,
@@ -902,7 +911,7 @@ There are three kinds, and an action takes the first that fits.
   a Plain Note (#213), `text_format` with `short_text`, `format_bold` or
   `code`; Show on the Agenda for a Checklist without a Routine and for a
   Shopping List (#186); Show ticks while it has a box; "From Ann" while
-  a Pack brought the Note unclaimed (#164), `inventory_2` with the
+  a Pack brought the Note unclaimed (#164), `redeem_outlined` with the
   name, its tap offering "Remove “From Ann”" at the finger, which asks
   nothing and is undone (#268). A Tally's setup
   is the Tally's own badges, "One bar per" (#264) and "Sets", its number
@@ -950,14 +959,14 @@ There are three kinds, and an action takes the first that fits.
   placeholder, on its card; one's own Notes show none. Tapping another
   person's picture, anywhere it shows, opens their Profile.
 - **A Note a Pack brought unclaimed says who it came from** (#164):
-  "From Ann" on a weak line with `inventory_2` under the card's top row (#330),
+  "From Ann" on a weak line with `redeem_outlined` under the card's top row (#330),
   in either view, until "Remove “From Ann”" in the card's ⋮ ▸ This Note or its badge
   in the Note editor takes it away.
 - **"Export as Pack…"** (#164) is in the menu of every Area and Topic,
   for anyone who may read them, in a Note card's ⋮ after Copy text
   (under Share ▸, #281, obf-1014) and
   in the Note editor's Share group after Share to an app
-  (`inventory_2`, obf-1073). It
+  (`redeem_outlined`, obf-1073). It
   opens the Pack's tree: Areas and Topics as headings, each Note with
   its kind's icon and its first line, under it its files with their
   sizes, their texts, its Routines, Reminders and Frog, under a Session
@@ -1024,6 +1033,20 @@ There are three kinds, and an action takes the first that fits.
 
 ### Dialogs and pages
 
+- **Two versions side by side** (obf-1421): "Side by side", a split
+  square, stands wherever two versions of one thing can be compared: a
+  change of Ask under Inspect, the desktop's review page, an older text
+  in a Note's History beside the one showing now, and a Conflict of a
+  text. The older stands left, the newer right, each side headed by what
+  it is; both are whole, wrapped in their halves, the same line on one
+  height, what changed on red and green with "−" and "+" and its words
+  marked. Of more than two versions in Conflict the first stands beside
+  each of the others. A password and a one-time code stay covered. On the
+  phone it is a page of its own that lies sideways, and Back gives the
+  phone its way again; on a tablet it lies as the tablet does. On the
+  desktop it switches in place, "One below the other" switches back.
+  Phone: `side_by_side.dart`; desktop: `side_by_side.rs`; the lines are
+  paired by `text_diff` in both.
 - A dialog has one question and at most two actions plus Cancel. More
   than that is a page. A list to choose from (Areas, Topics, People) is
   a menu at the finger or a page, never a sheet.
@@ -1630,6 +1653,21 @@ There are three kinds, and an action takes the first that fits.
   `LookGrown`. The Agenda's measures (`AgendaSizes`) grow by the same
   factor, and the widget's text with them. On the desktop it is egui's
   zoom at 1.3.
+- **Pictograms** (obf-1422): one switch of the Device, off at first, in
+  Settings ▸ Look under Fat fingers, on the desktop under "Bigger text
+  and icons". With it on every action, a button, a menu entry or a tab,
+  shows its symbol large with its words small under it; nothing is
+  hidden and the words always stay. So an action is always written as a
+  symbol and its words together: on the phone `ActionWords`,
+  `ActionIcon` and `ActionRow` (`pictograms.dart`), on the desktop the
+  `icon` argument of `alt_keys::button`, `theme::primary` and their kin
+  (`pictograms.rs`). `test/pictograms_test.dart` fails on a button
+  without one. What is no action stays as it is: the rows of a list, a
+  chip, radio button or checkbox that picks a value, the handle that
+  drags a Line, a fold's chevron or its + and −, a swatch of colour. A
+  bar shows as many pictograms as fit, the rest under ⋮; buttons that
+  never go there shrink together where they need more room. A word is
+  never broken in the middle.
 - **The text has a size of its own** (#326, obf-1019, Q729): Text size,
   a local setting of the Device, Normal (1), Larger (1.15) or Largest
   (1.3), normal at first and for anything unknown, on the phone in
@@ -1677,6 +1715,20 @@ There are three kinds, and an action takes the first that fits.
   `lineGap`, `codeStyle`, `codeTint` in `text_marks_view.dart`; desktop:
   `LINE_HEIGHT`, `line_gap`, `spread`, `source_spread` in
   `text_marks_view.rs` and `theme::code_tint`.
+
+### Symbols
+
+- **One symbol, one meaning** (obf-1423): a symbol means the same
+  wherever it stands, and a thing has the same symbol wherever it
+  stands, on the phone and the desktop. The list is
+  [symbols.md](symbols.md): each symbol once, with its meaning;
+  `test/symbols_test.dart` reads it against both apps.
+- **A symbol is clear without its words.** A new one is drawn large and
+  shown to two cold readers who are told only the page it stands on.
+  Both must say what it does. Two that look alike, such as two calendar
+  sheets, are shown on one picture.
+- **Words beside a symbol tell where, the symbol tells what**: a table's
+  four "Insert …" all show the plus.
 
 ### The activity icon
 
@@ -1911,7 +1963,7 @@ There are three kinds, and an action takes the first that fits.
   it, the model, the API key hidden as typed with an eye button that
   shows it and the line that it stays on this phone, for an
   OpenAI-compatible provider "Let the model think"; whether Ask may
-  change the Notes is a badge of the Ask page (obf-1346). What is typed counts
+  change the Notes is chosen on the Ask page (obf-1346, obf-1419). What is typed counts
   at once and is kept in the phone's secure storage (Keychain, Android
   Keystore), never synced and in no Backup; a storage that did not keep
   it is announced at the top. It is a button of the Dashboard (obf-1276),
@@ -1925,30 +1977,41 @@ There are three kinds, and an action takes the first that fits.
   the next question, which stays in the field. While the provider is not
   set up, the question field says what is missing with the fix as its
   error, Ask cannot be pressed, and "Set up provider" beside it opens
-  the provider's page, read again on the way back (#317). **Two setting
-  badges stand in a row right above the question field** (obf-1346):
-  the model asked with ▾, whose tap opens the badge's dialog with the
+  the provider's page, read again on the way back (#317). **The model's badge and two named choices stand in a row right
+  above the question field** (obf-1346, obf-1419): the model asked with ▾, whose tap opens the badge's dialog with the
   models the provider lists less those taken off (obf-1249, ADR 0081),
   the one asked ticked, a tap picking it, each with an x that takes it
   off this phone's list, and "Other model…" at the end, where a name
-  typed and sent is picked; and Changes, On or Off, one tap switching
-  it without a popup, off at first and kept with the provider, which
-  lets Ask change the Notes (obf-1288). While a question runs neither
-  takes a tap, and the model's ▾ is gone. While Changes is On with an OpenAI-compatible
+  typed and sent is picked; and "Read only" and "May change Notes" side
+  by side, the active one filled, the first at first and kept with the
+  provider: the second lets Ask change the Notes (obf-1288). A switch whose
+  two states mean different things names both, never a bare toggle. On a
+  screen too low for its text size (`_low`, obf-1418: Fat fingers or
+  Pictograms on a small phone, any phone held sideways) the row ends the
+  thread and scrolls with it, and sideways Ask stands beside the field, so
+  that the answers and their changes keep room. While a
+  question runs none takes a tap, and the model's ▾ is gone. While Ask may
+  change Notes with an OpenAI-compatible
   provider, a weak line under the row says that a local model needs a
   context of 8192 tokens. While a
   question runs, a status line under it says "Asking Anthropic…", once
   Notes were read "Asking Anthropic… 3 Notes read", with Stop, which
   puts the question back into the field and ends the question at its
-  next round. **While Ask's changes wait** (obf-1288, ADR 0063), a
-  line above the field says "Changes by Ask wait for your review" with
-  Review beside it, greyed while a question runs, also once Changes is
-  Off again; Review opens a page of the changes
-  grouped by kind, each with the Note, Area, Topic or Routine it changes
-  and what each field was and becomes, a password and a one-time code
-  covered and what lies in a locked Area while it is closed named only
-  by that, with Accept, which keeps them all, and Reject, which keeps
-  none, each announced. Until Accept nothing of them shows anywhere
+  next round. **Ask's changes stand under the answer that made them** (obf-1418, ADR
+  0095), on phone and desktop: how many they are, with Accept, Reject and
+  Inspect, also once Ask only reads again. Inspect opens them there as a
+  patch, removed lines on red with "−", added ones on green with "+",
+  never wrapped, scrolling left and right, each change with its own
+  Accept and Reject; more than a few lines are cut until "Show all (N
+  more lines)". "Side by side" shows them whole beside each other (see
+  "Two versions side by side"). A line under the buttons names what goes along. A
+  password and a one-time code are covered, and what lies in a locked
+  Area while it is closed is named only by that. Accept and Reject are
+  greyed while a question runs, and each is announced. Changes of no
+  answer of this chat stand at its end, under "Other changes by Ask that
+  wait", and while any wait elsewhere than under the newest answer a line
+  above the field says so, with Show, which goes to them. The desktop's
+  review page is for the AI port alone. Until Accept nothing of them shows anywhere
   else on the phone: no list, card, alarm, Autofill, sync, send or
   export reads them. A question not answered goes back into the field,
   and its cause and fix stay under it, with Details, until the next is
@@ -2801,6 +2864,19 @@ There are three kinds, and an action takes the first that fits.
   focused. Without them each Login goes with its name, username and
   addresses. Back or a tap beside it exports nothing. An export without
   a Login asks nothing; the Backup is no export and asks nothing.
+- **"Forgot PIN?" stands beside every field that asks for the PIN**
+  (obf-1427, ADR 0096): on the lock screen under Unlock and in the PIN
+  dialog under the field. Its page takes the Backups' passphrase or the
+  recovery key, typed or scanned, then asks for a new PIN. What stays
+  locked without either stands under "If you have neither"; while no
+  Backups are set up, only that shows. Nothing there deletes anything.
+  While no Backups are set up, a warning with "Set up Backups" stands
+  under a new PIN's fields and under App Lock in the Settings. With a
+  PIN set, setting Backups up, printing or sharing the Recovery Sheet
+  or a Legacy Sheet, naming a Legacy Contact, syncing with a code and
+  sending a bundle ask for it first. Back after the re-lock time, the
+  fields for a PIN, the passphrase and the key are empty, and the New
+  PIN dialog and the page with this Device's code are gone.
 - **Legacy Contacts have a page of their own** (obf-1201, ADR 0066):
   on the Backups page, right after the Recovery Sheet, and before
   "Take Notes back" while Backups are not set up, a card "Legacy
@@ -3010,7 +3086,7 @@ There are three kinds, and an action takes the first that fits.
   its find bar.
 - **The Amend box shows only when asked** (obf-1072, C15c): the Note
   editor has no "Add to Note" field or button of its own. An existing
-  Note has **Add a part** (`post_add`) under Add on the editor's bar
+  Note has **Add a part** (`playlist_add`) under Add on the editor's bar
   (obf-1073), for everyone who may Amend it, and so has a card's ⋮ ▸
   Add (obf-1014); it opens the box "Add a part" with its format bar,
   "What's new?" and Add. A Note
@@ -3156,6 +3232,14 @@ There are three kinds, and an action takes the first that fits.
   wide, 1.3 times with Fat fingers (#224); while the activity icon
   shows, a bar without 24 px to spare counts one button fewer
   (obf-1326).
+- **A page with wide content turns with a button of its bar** (obf-1420):
+  the PDF viewer always has it, a Note's page while a text of the Note, of
+  a Section or read out of a file holds a table or code. "Turn sideways"
+  lays the app on its side whatever way the phone is held, "Turn upright"
+  brings it back; it never goes into ⋮. Once the page goes, or while
+  another page lies over it, the app lies as the phone's setting has it.
+  Other pages have no such button, and neither has a tablet. Phone:
+  `PageTurn` in `page_turn.dart`, owned by the page's state.
 - A destructive action has no special place: last in the order, on the
   bar when there is room; the offer to undo at the top is the guard, or
   for what goes for good its confirm dialog.
@@ -3508,7 +3592,7 @@ There are three kinds, and an action takes the first that fits.
   (ADR 0008), as lists keep theirs, Areas starting unfolded. A folded
   Area still shows the Topic shown under it, marked.
 - **The Dashboard is the sidebar's first row** (obf-1276), a
-  `dashboard_outlined` icon and "Dashboard", and the place the window
+  `widgets_outlined` icon and "Dashboard", and the place the window
   opens on: its heading, the Quick section and the Favourites (below),
   then "Go to" and the buttons of the phone's Dashboard, in the phone's
   order (see Phone ▸ Navigation, "The Dashboard is the start page";

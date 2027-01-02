@@ -16,6 +16,7 @@ use oldbrainfix_core::{MailAfterFetch, MailFetchSummary, MailProblem, MailProtoc
 
 use crate::app::name_field;
 use crate::covered;
+use crate::icons;
 use crate::l10n::L10n;
 use crate::mail_fetch::Fetched;
 use crate::theme::{self, Tones};
@@ -227,7 +228,7 @@ pub fn page(
                 }
             });
             ui.horizontal(|ui| {
-                if theme::primary(ui, true, t.save()).clicked() {
+                if theme::primary(ui, true, icons::SAVE_FILE, t.save()).clicked() {
                     asked = Some(MailboxAsk::Save);
                 }
                 let running = fetching.is_some();
@@ -237,7 +238,9 @@ pub fn page(
                     t.mailbox_fetch_now()
                 };
                 let fetch = ui
-                    .add_enabled_ui(!running, |ui| crate::alt_keys::button(ui, label, text))
+                    .add_enabled_ui(!running, |ui| {
+                        crate::alt_keys::button(ui, icons::CLOUD_DOWNLOAD, label, text)
+                    })
                     .inner;
                 if fetch.clicked() {
                     asked = Some(MailboxAsk::FetchNow);
@@ -263,7 +266,7 @@ pub fn page(
             }
             if form.set_up() {
                 ui.add_space(16.0);
-                if crate::alt_keys::button(ui, t.mailbox_remove(), text).clicked() {
+                if crate::alt_keys::button(ui, icons::TRASH, t.mailbox_remove(), text).clicked() {
                     asked = Some(MailboxAsk::Remove);
                 }
             }
@@ -359,7 +362,7 @@ fn secret_field(
                 .id(Id::unique(("mailbox", name)))
                 .password(!open)
                 .text_color(text)
-                .desired_width(ui.available_width() - covered::EYE_ROOM),
+                .desired_width(ui.available_width() - covered::eye_room(ui, t)),
         );
         name_field(ui, &edit, label);
         covered::eye(ui, t, key, open);

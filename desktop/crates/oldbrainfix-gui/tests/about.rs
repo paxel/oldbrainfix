@@ -58,6 +58,7 @@ fn the_licences_open_from_about_and_list_every_component() -> TestResult {
         "Material Icons",
         "SQLite",
         "Noto Emoji font",
+        "Noto Color Emoji font",
         "Noto Sans Symbols 2 font",
         "Noto Sans Math font",
         "rusto-rs 0.",

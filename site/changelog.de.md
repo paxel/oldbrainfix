@@ -2,7 +2,37 @@
 
 Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `CHANGELOG.md` und `OLDER_CHANGES.md` im Wurzelverzeichnis, in einer Datei: die aktuelle Version oben ohne Datum, die veröffentlichten darunter mit dem Datum ihres Tags. Die Seite "Was ist neu" der Dokumentation wird daraus gebaut; eine englische Version ohne deutschen Abschnitt lässt den Bau fehlschlagen.
 
-## [1.3.2]
+## [1.3.3]
+
+### Hinzugefügt
+
+- Wenn du Sicherungen eingerichtet hast und die PIN der Handy-App vergisst, kannst du jetzt mit der Passphrase oder dem Wiederherstellungsschlüssel eine neue PIN festlegen. ([obf-1427](https://github.com/paxel/oldbrainfix/issues/773))
+- Auf Handy und Computer kannst du jetzt jedes Emoji als Symbol für einen Bereich oder ein Thema verwenden. ([obf-1426](https://github.com/paxel/oldbrainfix/issues/772))
+- Auf dem Handy und am Computer zeigen alle Knöpfe und Menüs große Symbole mit kleinem Text darunter, wenn du unter Einstellungen ▸ Aussehen „Piktogramme“ einschaltest. ([obf-1422](https://github.com/paxel/oldbrainfix/issues/768))
+- Am Handy dreht ein Knopf oben ein PDF oder eine Notiz mit Tabelle oder Code ins Querformat, egal wie du das Handy hältst. ([obf-1420](https://github.com/paxel/oldbrainfix/issues/766))
+- Am Handy und Computer zeigt ein Knopf „Nebeneinander“ den alten neben dem neuen Text, etwa im Verlauf einer Notiz oder wenn die KI sie ändert. ([obf-1421](https://github.com/paxel/oldbrainfix/issues/767))
+
+### Geändert
+
+- Für deine Bereiche kannst du jetzt aus 36 statt bisher 18 Farben wählen, am Handy und am Computer; alle alten Farben sind noch dabei. ([obf-1425](https://github.com/paxel/oldbrainfix/issues/771))
+- Für deine Bereiche und Themen wählst du jetzt aus rund 200 statt bisher 60 Symbolen, nach Gruppen sortiert; bereits gewählte Symbole bleiben erhalten. ([obf-1424](https://github.com/paxel/oldbrainfix/issues/770))
+- Jedes Symbol bedeutet jetzt überall in der App dasselbe, und Einfügen, Zusammenführen, Wichtigkeit und einige andere haben ein neues, klareres Symbol. ([obf-1423](https://github.com/paxel/oldbrainfix/issues/769))
+- Änderungen, die „Fragen“ an deinen Notizen vorschlägt, stehen direkt unter der Antwort, am Handy und Computer; du kannst sie einzeln oder zusammen annehmen oder ablehnen. ([obf-1418](https://github.com/paxel/oldbrainfix/issues/764))
+- Bei „Fragen“ legst du jetzt fest, ob die KI deine Notizen ändern darf: Wähle über dem Fragefeld „Nur lesen“ oder „Darf Notizen ändern“. ([obf-1419](https://github.com/paxel/oldbrainfix/issues/765))
+- Die Anleitung auf der Website erklärt Wörter, die in der App eine eigene Bedeutung haben: am Computer mit der Maus darauf zeigen, am Handy antippen. ([obf-1415](https://github.com/paxel/oldbrainfix/issues/758))
+- Die Anleitung auf der Website wurde neu geschrieben, damit auch Leute, die die App nicht kennen, sie verstehen: erst, worum es geht, dann die Schritte. ([obf-1416](https://github.com/paxel/oldbrainfix/issues/759))
+
+### Behoben
+
+- Auf Handys im Querformat ist bei „Fragen“ jetzt genug Platz, um die Antworten zu lesen. ([obf-1418](https://github.com/paxel/oldbrainfix/issues/764))
+
+### Sicherheit
+
+- Wenn du in der Handy-App eine PIN hast, fragt sie jetzt danach, bevor alle deine Notizen auf ein neues Handy oder einen Computer übertragen werden. ([obf-1427](https://github.com/paxel/oldbrainfix/issues/773))
+- Hast du eine PIN, fragt die Handy-App jetzt danach, bevor du einen Nachlasskontakt einträgst, der nach deinem Tod auf deine Sicherungen zugreifen darf. ([obf-1427](https://github.com/paxel/oldbrainfix/issues/773))
+- Auf einem Computer mit Linux kann ein anderes Programm die Benachrichtigungen der App nicht mehr abschalten oder den Speicher volllaufen lassen (RUSTSEC-2026-0740, RUSTSEC-2026-0752). ([obf-1428](https://github.com/paxel/oldbrainfix/issues/774))
+
+## [1.3.2] - 2026-12-28
 
 ### Geändert
 

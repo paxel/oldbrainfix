@@ -19,6 +19,7 @@ import 'fake_files.dart';
 import 'fake_ocr.dart';
 import 'fake_photos.dart';
 import 'open_settings.dart';
+import 'turned.dart';
 
 /// The PDF viewer on the phone (#286): a tap on an attached PDF shows it
 /// full screen, its pages swiped and zoomed, drawn only around the page
@@ -144,6 +145,27 @@ void main() {
     expect(find.text('Page 1 of 50'), findsOneWidget);
     expect(files.drawn, [(index: 0, width: 800), (index: 1, width: 800)]);
     expect(key('pdf-page-0'), findsOneWidget);
+  });
+
+  testWidgets('a button of its bar turns it sideways and upright again; '
+      'closed, the app lies as the phone has it (obf-1420)', (tester) async {
+    final turned = watchTurns(tester);
+    await open(tester);
+    // A tablet, 800 wide, has no such button.
+    expect(key('page-turn'), findsNothing);
+    tester.view.physicalSize = const Size(400, 800);
+    await settle(tester);
+    expect(find.byTooltip('Turn sideways'), findsOneWidget);
+    await tap(tester, key('page-turn'));
+    expect(turned, [sideways]);
+    tester.view.physicalSize = const Size(800, 400);
+    await settle(tester);
+    expect(find.byTooltip('Turn upright'), findsOneWidget);
+    await tap(tester, key('page-turn'));
+    expect(turned, [sideways, upright]);
+    await tester.pageBack();
+    await settle(tester);
+    expect(turned, [sideways, upright, <String>[]]);
   });
 
   testWidgets('a swipe turns the page, which draws the one after it', (

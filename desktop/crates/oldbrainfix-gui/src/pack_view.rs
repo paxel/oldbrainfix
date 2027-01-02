@@ -21,15 +21,8 @@ use crate::profile_view::{self, Pictures};
 use crate::schedule_text::schedule_text;
 use crate::theme;
 
-/// `inventory_2_outlined`, as the phone marks a Pack.
-pub const PACK_ICON: char = '\u{f134}';
-
-/// `photo_outlined`, `notes`, `mic_none` and `notifications_outlined`, as
-/// the phone's tree marks a photo, a text, a recording and a Reminder.
-const PHOTO_ICON: char = '\u{f29e}';
-const TEXT_ICON: char = '\u{e44c}';
-const RECORDING_ICON: char = '\u{e3e4}';
-const REMINDER_ICON: char = '\u{f237}';
+/// `redeem_outlined`, as the phone marks a Pack.
+pub const PACK_ICON: char = '\u{f2f4}';
 
 /// What a click in a Pack's dialog asks beyond its ticks.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -114,10 +107,10 @@ pub fn export_form(
     tick_with_hint(ui, profile, t.pack_add_profile(), t.pack_add_profile_hint());
     let picked = worked.of(pack, ticks).0 > 0;
     crate::dialog_box::buttons(ui, |ui| {
-        if design::row_button(ui, t.cancel()).clicked() {
+        if design::row_button(ui, icons::CLOSE, t.cancel()).clicked() {
             *asked = Some(PackAsk::Cancel);
         }
-        if theme::main_action(ui, picked && !busy, t.pack_save()) {
+        if theme::main_action(ui, picked && !busy, icons::SAVE_FILE, t.pack_save()) {
             *asked = Some(PackAsk::Save);
         }
         if busy {
@@ -147,7 +140,9 @@ pub fn import_form(
             profile_view::person_picture(ui, pictures, from, 40.0, &t.author_picture(name));
             ui.label(RichText::new(&said).strong());
         });
-        if !opened.from_kept && crate::alt_keys::button(ui, t.pack_add_person(name), text).clicked()
+        if !opened.from_kept
+            && crate::alt_keys::button(ui, icons::PERSON_ADD, t.pack_add_person(name), text)
+                .clicked()
         {
             *asked = Some(PackAsk::AddPerson);
         }
@@ -162,10 +157,10 @@ pub fn import_form(
     }
     let picked = worked.of(pack, ticks).0 > 0;
     crate::dialog_box::buttons(ui, |ui| {
-        if design::row_button(ui, t.cancel()).clicked() {
+        if design::row_button(ui, icons::CLOSE, t.cancel()).clicked() {
             *asked = Some(PackAsk::Cancel);
         }
-        if theme::main_action(ui, picked, t.pack_add()) {
+        if theme::main_action(ui, picked, icons::REDEEM, t.pack_add()) {
             *asked = Some(PackAsk::Add);
         }
     });
@@ -180,10 +175,10 @@ fn heading(ui: &mut Ui, title: &str) {
 pub(crate) fn tick_buttons(ui: &mut Ui, t: &L10n, pack: &Pack, ticks: &mut PackTicks) {
     let text = ui.visuals().text_color();
     ui.horizontal(|ui| {
-        if crate::alt_keys::button(ui, t.pack_tick_all(), text).clicked() {
+        if crate::alt_keys::button(ui, icons::SELECT_ALL, t.pack_tick_all(), text).clicked() {
             *ticks = pack.all_keys();
         }
-        if crate::alt_keys::button(ui, t.pack_untick_all(), text).clicked() {
+        if crate::alt_keys::button(ui, icons::DESELECT, t.pack_untick_all(), text).clicked() {
             ticks.clear();
         }
     });
@@ -362,16 +357,17 @@ fn icon(pack: &Pack, item: &PackItem) -> char {
                 // A Person, as a Backup's and a Legacy space's tree hold
                 // one (obf-1382).
                 Some(oldbrainfix_core::note_kinds::NoteKind::Person) => icons::PERSON,
-                _ => icons::ALL_NOTES,
+                _ => icons::NOTE,
             }
         }
-        PackItemKind::Photo => PHOTO_ICON,
-        PackItemKind::PhotoText | PackItemKind::Transcript | PackItemKind::FileText => TEXT_ICON,
-        // Until attached files get their own look (#267).
-        PackItemKind::File => icons::ALL_NOTES,
-        PackItemKind::Recording => RECORDING_ICON,
+        PackItemKind::Photo => icons::PHOTO,
+        PackItemKind::PhotoText | PackItemKind::Transcript | PackItemKind::FileText => {
+            icons::SHORT_TEXT
+        }
+        PackItemKind::File => icons::ATTACH_FILE,
+        PackItemKind::Recording => icons::MIC,
         PackItemKind::Routine => icons::REPEAT,
-        PackItemKind::Reminder => REMINDER_ICON,
+        PackItemKind::Reminder => icons::REMINDER,
         PackItemKind::Frog => icons::FROG,
         PackItemKind::Area | PackItemKind::Topic => icons::NO_AREA_ICON,
     }

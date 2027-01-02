@@ -19,6 +19,7 @@ import 'note_editor_screen.dart';
 import 'pack_screen.dart';
 import 'page_bar.dart';
 import 'person_screen.dart';
+import 'pictograms.dart';
 import 'profile.dart';
 import 'profile_card.dart';
 import 'schedule_text.dart';
@@ -169,7 +170,7 @@ class _SendNoteDialogState extends State<SendNoteDialog> {
                 contentPadding: EdgeInsets.zero,
                 value: -1,
                 title: Text(t.sendAnyone),
-                secondary: const Icon(Icons.lock_open),
+                secondary: const Icon(Icons.lock_open_outlined),
               ),
               if (_picked == -1) Text(t.sendPlainHint),
               if (widget.update)
@@ -193,7 +194,7 @@ class _SendNoteDialogState extends State<SendNoteDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: Text(t.cancel),
+          child: ActionWords(Icons.close, Text(t.cancel)),
         ),
         TextButton(
           key: const ValueKey('send-note'),
@@ -204,7 +205,7 @@ class _SendNoteDialogState extends State<SendNoteDialog> {
               cancel: _cancel,
             )),
           },
-          child: Text(t.sendAction),
+          child: ActionWords(Icons.send_outlined, Text(t.sendAction)),
         ),
       ],
     );
@@ -412,12 +413,15 @@ class _SentItemScreenState extends State<SentItemScreen> {
           TextButton(
             key: const ValueKey('codes-differ'),
             onPressed: () => Navigator.of(context).pop(false),
-            child: Text(t.sentItemCodesDiffer),
+            child: ActionWords(
+              Icons.gpp_maybe_outlined,
+              Text(t.sentItemCodesDiffer),
+            ),
           ),
           TextButton(
             key: const ValueKey('codes-match'),
             onPressed: () => Navigator.of(context).pop(true),
-            child: Text(t.sentItemCodesMatch),
+            child: ActionWords(Icons.check, Text(t.sentItemCodesMatch)),
           ),
         ],
       ),
@@ -594,14 +598,20 @@ class _SentItemScreenState extends State<SentItemScreen> {
                       child: TextButton.icon(
                         key: const ValueKey('compare-codes'),
                         onPressed: () => _compare(name),
-                        icon: const Icon(Icons.compare_arrows),
-                        label: Text(t.sentItemCompare),
+                        icon: besideWords(
+                          context,
+                          const Icon(Icons.verified_user),
+                        ),
+                        label: ActionWords(
+                          Icons.verified_user,
+                          Text(t.sentItemCompare),
+                        ),
                       ),
                     ),
                   _Line(
                     icon: opened.encrypted
                         ? Icons.lock_outline
-                        : Icons.lock_open,
+                        : Icons.lock_open_outlined,
                     text: opened.encrypted
                         ? t.sentItemEncrypted
                         : t.sentItemPlain,
@@ -613,7 +623,7 @@ class _SentItemScreenState extends State<SentItemScreen> {
                     ],
                     SentItemState.cancel => [
                       _Line(
-                        icon: Icons.event_busy,
+                        icon: Icons.sports_score_outlined,
                         text: t.sentItemCancelled(
                           coveredVisible(item.textFormat, item.text),
                         ),
@@ -642,17 +652,22 @@ class _SentItemScreenState extends State<SentItemScreen> {
                         FilledButton.icon(
                           key: const ValueKey('accept-sent'),
                           onPressed: () => _accept(context),
-                          icon: const Icon(Icons.check),
-                          label: Text(accept),
+                          icon: besideWords(context, const Icon(Icons.check)),
+                          label: ActionWords(Icons.check, Text(accept)),
                         ),
                       OutlinedButton.icon(
                         key: const ValueKey('decline-sent'),
                         onPressed: () => accept == null
                             ? _close(context)
                             : _decline(context),
-                        icon: const Icon(Icons.close),
-                        label: Text(
-                          accept == null ? t.sentItemClose : t.sentItemDecline,
+                        icon: besideWords(context, const Icon(Icons.close)),
+                        label: ActionWords(
+                          Icons.close,
+                          Text(
+                            accept == null
+                                ? t.sentItemClose
+                                : t.sentItemDecline,
+                          ),
                         ),
                       ),
                     ],
@@ -662,8 +677,8 @@ class _SentItemScreenState extends State<SentItemScreen> {
                     OutlinedButton.icon(
                       key: const ValueKey('block-sent'),
                       onPressed: () => _declineAndBlock(name),
-                      icon: const Icon(Icons.block),
-                      label: Text(t.sentItemBlock),
+                      icon: besideWords(context, const Icon(Icons.block)),
+                      label: ActionWords(Icons.block, Text(t.sentItemBlock)),
                     ),
                   ],
                 ],
@@ -676,7 +691,10 @@ class _SentItemScreenState extends State<SentItemScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     if (changes.restores)
-                      _Line(icon: Icons.restore, text: t.sentItemRestores),
+                      _Line(
+                        icon: Icons.restore_from_trash,
+                        text: t.sentItemRestores,
+                      ),
                     if (changes.textBefore case final before?) ...[
                       _Line(icon: Icons.notes, text: t.sentItemTextWas(before)),
                       _Line(
@@ -727,7 +745,7 @@ class _SentItemScreenState extends State<SentItemScreen> {
                       ),
                     for (final r in changes.rescheduled)
                       _Line(
-                        icon: Icons.schedule,
+                        icon: Icons.edit_calendar_outlined,
                         text: t.sentItemRescheduled(
                           schedule(r.before),
                           schedule(r.after),
@@ -735,12 +753,12 @@ class _SentItemScreenState extends State<SentItemScreen> {
                       ),
                     for (final r in changes.rerung)
                       _Line(
-                        icon: Icons.notifications_active_outlined,
+                        icon: Icons.notifications_outlined,
                         text: t.sentItemRerung(schedule(r.schedule)),
                       ),
                     for (final r in changes.routinesAdded)
                       _Line(
-                        icon: Icons.alarm_add,
+                        icon: Icons.add_alarm,
                         text: t.sentItemRoutineAdded(schedule(r.schedule)),
                       ),
                     for (final r in changes.routinesRemoved)
@@ -998,8 +1016,14 @@ class _HeldSentItemScreenState extends State<HeldSentItemScreen> {
                 FilledButton.icon(
                   key: const ValueKey('show-sent'),
                   onPressed: _show,
-                  icon: const Icon(Icons.visibility_outlined),
-                  label: Text(t.sentItemShow),
+                  icon: besideWords(
+                    context,
+                    const Icon(Icons.visibility_outlined),
+                  ),
+                  label: ActionWords(
+                    Icons.visibility_outlined,
+                    Text(t.sentItemShow),
+                  ),
                 ),
                 const SizedBox(height: 8),
                 Row(
@@ -1008,8 +1032,8 @@ class _HeldSentItemScreenState extends State<HeldSentItemScreen> {
                       child: OutlinedButton.icon(
                         key: const ValueKey('accept-sent'),
                         onPressed: _accept,
-                        icon: const Icon(Icons.check),
-                        label: Text(t.sentItemAccept),
+                        icon: besideWords(context, const Icon(Icons.check)),
+                        label: ActionWords(Icons.check, Text(t.sentItemAccept)),
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -1017,8 +1041,11 @@ class _HeldSentItemScreenState extends State<HeldSentItemScreen> {
                       child: OutlinedButton.icon(
                         key: const ValueKey('decline-sent'),
                         onPressed: _decline,
-                        icon: const Icon(Icons.close),
-                        label: Text(t.sentItemDecline),
+                        icon: besideWords(context, const Icon(Icons.close)),
+                        label: ActionWords(
+                          Icons.close,
+                          Text(t.sentItemDecline),
+                        ),
                       ),
                     ),
                   ],
@@ -1027,8 +1054,8 @@ class _HeldSentItemScreenState extends State<HeldSentItemScreen> {
                 OutlinedButton.icon(
                   key: const ValueKey('block-sent'),
                   onPressed: () => _declineAndBlock(name),
-                  icon: const Icon(Icons.block),
-                  label: Text(t.sentItemBlock),
+                  icon: besideWords(context, const Icon(Icons.block)),
+                  label: ActionWords(Icons.block, Text(t.sentItemBlock)),
                 ),
               ],
             ),

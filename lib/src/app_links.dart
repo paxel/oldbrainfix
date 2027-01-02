@@ -22,6 +22,7 @@ import 'l10n.dart';
 import 'nudge_screen.dart';
 import 'note_editor_screen.dart';
 import 'page_bar.dart';
+import 'pictograms.dart';
 import 'place_names.dart';
 import 'profile.dart';
 import 'profile_screen.dart';
@@ -245,12 +246,12 @@ Future<void> openFileLink(
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(false),
-          child: Text(t.cancel),
+          child: ActionWords(Icons.close, Text(t.cancel)),
         ),
         TextButton(
           key: const ValueKey('fileLinkOpen'),
           onPressed: () => Navigator.of(context).pop(true),
-          child: Text(t.fileLinkOpen),
+          child: ActionWords(Icons.open_in_new, Text(t.fileLinkOpen)),
         ),
       ],
     ),

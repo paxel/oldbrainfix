@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'activity_icon.dart';
 import 'l10n.dart';
 import 'look.dart';
+import 'pictograms.dart';
 import 'spotlight.dart';
 
 /// Width from which a screen counts as wide (UI laws, "The bar"): below
@@ -18,6 +19,9 @@ const titleLines = 2;
 
 /// Room [titleIcon] takes before the title: 36 wide and a gap of 8.
 const _iconRoom = 44.0;
+
+/// Room a title keeps on a wide screen beside pictograms (obf-1422).
+const _wideTitle = 200.0;
 
 /// An action of a page's bar that goes into ⋮ when the bar is full (UI
 /// laws, "The bar"): on the bar its icon with [label] as its tooltip, in
@@ -51,7 +55,7 @@ class BarAction extends StatelessWidget {
     final button = IconButton(
       tooltip: label,
       onPressed: onPressed,
-      icon: Icon(icon),
+      icon: ActionIcon(Icon(icon), label),
     );
     return switch (spotlight) {
       final id? => Spotlight(id: id, child: button),
@@ -127,7 +131,7 @@ class _BarMore extends StatelessWidget {
   Widget _menu(BuildContext context) => PopupMenuButton<VoidCallback>(
     key: const ValueKey('bar-more'),
     tooltip: context.t.more,
-    icon: const Icon(Icons.more_vert),
+    icon: ActionIcon(Icon(Icons.more_vert), context.t.more),
     onSelected: (run) => run(),
     itemBuilder: (_) => [
       for (final action in actions)
@@ -135,13 +139,7 @@ class _BarMore extends StatelessWidget {
           key: action.key,
           value: action.onPressed,
           enabled: action.onPressed != null,
-          child: Row(
-            children: [
-              Icon(action.icon),
-              const SizedBox(width: 12),
-              Flexible(child: Text(action.label)),
-            ],
-          ),
+          child: ActionRow(icon: Icon(action.icon), words: Text(action.label)),
         ),
     ],
   );
@@ -198,7 +196,18 @@ AppBar pageBar(
     actions: bar,
     backgroundColor: background,
   );
-  if (width >= wideScreenWidth || (actions.isEmpty && !back)) {
+  // Pictograms (obf-1422) may take more than a wide screen has beside a
+  // title, so they are counted there too.
+  final pictograms = Pictograms.of(context);
+  final wide =
+      width >= wideScreenWidth &&
+      (!pictograms ||
+          (actions.length + 2) *
+                      (barPictogramWidth + 16) *
+                      LookScale.of(context) +
+                  _wideTitle <=
+              width);
+  if (wide || (actions.isEmpty && !back)) {
     // Room for all of them; only what stands in ⋮ always goes there.
     return oneRow([
       ...barActions(actions, actions.length + 1),
@@ -208,7 +217,10 @@ AppBar pageBar(
   final theme = Theme.of(context);
   // A button is 48 wide, grown with "Fat fingers" (#224); the way back
   // takes the bar's leading room.
-  final slot = kMinInteractiveDimension * LookScale.of(context);
+  // With Pictograms on (obf-1422) its words stand under its symbol.
+  final slot =
+      (pictograms ? barPictogramWidth + 16 : kMinInteractiveDimension) *
+      LookScale.of(context);
   final room =
       width -
       MediaQuery.paddingOf(context).horizontal -
@@ -241,7 +253,7 @@ AppBar pageBar(
   // place left while it shows, the last into ⋮ only where the room left
   // is too small for it.
   final spare = room - _actionsWidth(shown, slot, theme, direction, scaler);
-  final bar = spare >= activityIconWidth
+  final drawn = spare >= activityIconWidth
       ? [...shown, const ActivityIcon()]
       : [
           ActivityBuilder(
@@ -253,6 +265,20 @@ AppBar pageBar(
             ),
           ),
         ];
+  // Buttons that never go into ⋮ may need more than a narrow screen has
+  // with Pictograms on (obf-1422): they shrink together then.
+  final bar = pictograms
+      ? [
+          ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: room < 0 ? 0 : room),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: AlignmentDirectional.centerEnd,
+              child: Row(mainAxisSize: MainAxisSize.min, children: drawn),
+            ),
+          ),
+        ]
+      : drawn;
   if (fits) return oneRow(bar);
   // The line grows with a title that wraps, so the second line is not
   // cut off by the bar's edge. The bar keeps clear of a notch at the side.
@@ -340,7 +366,8 @@ double _actionsWidth(
       _ => shownAction,
     };
     if (action case ButtonStyleButton(
-      child: Text(:final data?, :final style),
+      child: Text(:final data?, :final style) ||
+          ActionWords(words: Text(:final data?, :final style)),
     )) {
       final words = TextPainter(
         text: TextSpan(text: data, style: label?.merge(style) ?? style),

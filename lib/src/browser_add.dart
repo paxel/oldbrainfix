@@ -59,14 +59,14 @@ Future<NewKind?> pickNewKind(
 FanEntry _describe(BuildContext context, NewKind kind) {
   final t = context.t;
   final (icon, label) = switch (kind) {
-    NewKind.note => (const Icon(Icons.edit_note), t.addFanNote),
+    NewKind.note => (const Icon(Icons.notes), t.addFanNote),
     NewKind.checklist => (const Icon(Icons.checklist), t.checklistHeading),
     NewKind.shopping => (
       const Icon(Icons.shopping_cart_outlined),
       t.shoppingHeading,
     ),
     NewKind.tally => (const Icon(Icons.bar_chart), t.tallyHeading),
-    NewKind.session => (const Icon(Icons.event_repeat), t.session),
+    NewKind.session => (const Icon(Icons.fitness_center), t.session),
     NewKind.frog => (const FrogIcon(), t.frog),
     NewKind.topic => (const Icon(Icons.folder_outlined), t.newTopic),
   };

@@ -112,7 +112,7 @@ class _ContextSwitchState extends State<ContextSwitch> {
     final kind = widget.kind;
     final (icon, title, detail) = switch (kind) {
       ContextKind.calendar => (
-        Icons.event_outlined,
+        Icons.event_note_outlined,
         t.calendarContextSwitch,
         t.calendarContextDetail,
       ),

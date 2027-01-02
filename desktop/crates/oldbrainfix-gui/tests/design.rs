@@ -181,7 +181,7 @@ fn a_text_button_is_in_the_accent_and_tinted_under_the_pointer() {
 fn a_dialog_rows_cancel_is_a_text_button_without_its_icon() {
     let mut harness = harness(TextSize::Normal, |ui| {
         ui.add_space(40.0);
-        design::row_button(ui, "Cancel");
+        design::row_button(ui, oldbrainfix_gui::icons::CLOSE, "Cancel");
     });
     let at = rect(&harness, Role::Button, "Cancel");
     assert!(frame(&harness, at).is_none(), "no frame while idle");

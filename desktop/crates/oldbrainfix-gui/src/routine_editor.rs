@@ -1166,7 +1166,8 @@ impl RoutineEditor {
                     crate::design::dialog_title(ui, heading);
                     // As in the bar of the phone's editor.
                     if let Some(id) = self.routine.as_ref().filter(|_| self.history) {
-                        ui.add_space((ui.available_width() - 28.0).max(0.0));
+                        let room = crate::pictograms::beside(ui, t.history_title(), 28.0);
+                        ui.add_space((ui.available_width() - room).max(0.0));
                         if icon_button(ui, icons::HISTORY, t.history_title(), text).clicked() {
                             intent = Some(Intent::History(id.clone()));
                         }
@@ -1260,16 +1261,16 @@ impl RoutineEditor {
                     }
                 });
                 ui.horizontal(|ui| {
-                    if design::row_button(ui, t.cancel()).clicked() {
+                    if design::row_button(ui, icons::CLOSE, t.cancel()).clicked() {
                         intent = Some(Intent::Close);
                     }
                     if self.routine.is_some()
                         && !self.locked
-                        && theme::destructive(ui, true, t.delete()).clicked()
+                        && theme::destructive(ui, true, icons::TRASH, t.delete()).clicked()
                     {
                         intent = Some(Intent::Delete);
                     }
-                    if theme::main_action(ui, self.can_save(), t.save()) {
+                    if theme::main_action(ui, self.can_save(), icons::SAVE_FILE, t.save()) {
                         intent = Some(Intent::Save);
                     }
                 });
@@ -1311,15 +1312,22 @@ impl RoutineEditor {
         let text = ui.visuals().text_color();
         let mut asked = None;
         design::group_gap(ui);
-        ui.horizontal_wrapped(|ui| {
+        crate::pictograms::wrapped(ui, |ui| {
             if let Some(pause) = &self.pause {
                 let line = pause_line(t, pause.back_on, self.today);
                 ui.label(RichText::new(line).strong().color(text));
-                if crate::alt_keys::button(ui, t.routine_unpause(), text).clicked() {
+                if crate::alt_keys::button(
+                    ui,
+                    icons::PLAY_CIRCLE_OUTLINE,
+                    t.routine_unpause(),
+                    text,
+                )
+                .clicked()
+                {
                     asked = Some(Intent::Unpause(id.clone()));
                 }
             }
-            let pause = crate::alt_keys::button(ui, t.routine_pause(), text);
+            let pause = crate::alt_keys::button(ui, icons::PAUSE, t.routine_pause(), text);
             spotlight::anchor(ui, "routine-pause", pause.rect);
             if pause.clicked() {
                 asked = Some(Intent::Pause(id.clone()));
@@ -1430,18 +1438,22 @@ impl RoutineEditor {
             self.heads_ups.retain(|m| *m != gone);
         }
         let offered = self.heads_up_choices();
-        let add = crate::alt_keys::button(ui, t.add_heads_up(), text);
+        let add = crate::alt_keys::button(ui, icons::ADD, t.add_heads_up(), text);
         let mut picked = None;
         egui::Popup::menu(&add).show(|ui| {
             let text = ui.visuals().text_color();
             for minutes in offered {
-                if crate::alt_keys::button(ui, heads_up_before(t, minutes), text).clicked() {
+                if crate::alt_keys::button(ui, icons::REMINDER, heads_up_before(t, minutes), text)
+                    .clicked()
+                {
                     picked = Some(minutes);
                     ui.close();
                 }
             }
             // Also with every one above set.
-            if crate::alt_keys::button(ui, t.heads_up_custom(), text).clicked() {
+            if crate::alt_keys::button(ui, icons::EDIT_CALENDAR, t.heads_up_custom(), text)
+                .clicked()
+            {
                 self.custom_asked = true;
                 ui.close();
             }
@@ -1552,7 +1564,7 @@ impl RoutineEditor {
             if !suggestions.is_empty() {
                 // Suggestions that fill in the line, not a choice of
                 // their own.
-                ui.horizontal_wrapped(|ui| {
+                crate::pictograms::wrapped(ui, |ui| {
                     for suggestion in &suggestions {
                         if ui
                             .small_button(RichText::new(&suggestion.text).color(text))
@@ -1604,12 +1616,12 @@ impl RoutineEditor {
             self.quick_shown.clone_from(&fresh);
         }
         let mut picked = None;
-        ui.horizontal_wrapped(|ui| {
+        crate::pictograms::wrapped(ui, |ui| {
             for quick in &self.quick_shown {
                 // Its own id, so a key meant for Tonight never lands on
                 // Tomorrow once Tonight is gone.
                 let button = ui.push_id(quick.chip, |ui| {
-                    crate::alt_keys::button(ui, quick_label(t, quick), text)
+                    crate::alt_keys::button(ui, icons::ADD_ALARM, quick_label(t, quick), text)
                 });
                 if button.inner.clicked() {
                     picked = Some(quick.chip);
@@ -1701,7 +1713,7 @@ impl RoutineEditor {
             }
         }
         if self.kind == RepeatKind::Weekdays {
-            ui.horizontal_wrapped(|ui| {
+            crate::pictograms::wrapped(ui, |ui| {
                 for day in 1..=7 {
                     let on = self.weekdays.contains(&day);
                     if design::chip(ui, on, weekday_text(t, day)).clicked() {
@@ -1851,7 +1863,7 @@ impl RoutineEditor {
         let mut changed = false;
         let text = ui.visuals().text_color();
         ui.label(RichText::new(t.times_heading()).strong());
-        ui.horizontal_wrapped(|ui| {
+        crate::pictograms::wrapped(ui, |ui| {
             if self.times.is_empty() {
                 design::chip(ui, false, t.all_day());
             }
@@ -1888,6 +1900,7 @@ impl RoutineEditor {
                     ui,
                     typed.is_some(),
                     egui::Button::new(RichText::new(t.add_time()).color(text)),
+                    icons::ADD,
                     t.add_time(),
                     text,
                 );
@@ -1963,7 +1976,7 @@ impl RoutineEditor {
                 ui.label(RichText::new(t.desk_ring_own_shared()).small().color(weak));
             }
         }
-        if crate::alt_keys::button(ui, t.ring_listen(), text).clicked() {
+        if crate::alt_keys::button(ui, icons::PLAY, t.ring_listen(), text).clicked() {
             if self.own.chosen && self.own.shown.is_some() {
                 self.own.listen = true;
             } else {
@@ -1976,10 +1989,11 @@ impl RoutineEditor {
     /// time running up to 0:30 while it records (obf-1258).
     fn own_row(&mut self, ui: &mut Ui, t: &L10n) {
         let text = ui.visuals().text_color();
-        let row = ui.horizontal_wrapped(|ui| {
+        let row = crate::pictograms::wrapped(ui, |ui| {
             ui.label(RichText::new(t.desk_ring_own_sound()).color(text));
             if let Some(elapsed) = self.own.recording {
-                if crate::alt_keys::button(ui, t.desk_ring_own_stop(), text).clicked() {
+                if crate::alt_keys::button(ui, icons::STOP, t.desk_ring_own_stop(), text).clicked()
+                {
                     self.own.asked = Some(OwnAsk::Stop);
                 }
                 let ms = i64::try_from(elapsed.as_millis()).unwrap_or(i64::MAX);
@@ -1994,6 +2008,7 @@ impl RoutineEditor {
                 ui,
                 idle,
                 egui::Button::new(RichText::new(t.desk_ring_own_pick()).color(text)),
+                icons::AUDIO_FILE,
                 t.desk_ring_own_pick(),
                 text,
             )
@@ -2005,6 +2020,7 @@ impl RoutineEditor {
                 ui,
                 idle,
                 egui::Button::new(RichText::new(t.desk_ring_own_record()).color(text)),
+                icons::MIC,
                 t.desk_ring_own_record(),
                 text,
             )

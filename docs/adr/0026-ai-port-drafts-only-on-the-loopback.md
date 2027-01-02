@@ -124,6 +124,8 @@ Amended by #294 (Q692): the `instructions` the port sends on `initialize` carry 
 
 Amended by obf-1156: a Topic has an icon, one of the Area icons, shown in its Area's colour and without a colour of its own. `set_topic_icon` sets it up as `set_area_icon` sets an Area's, and `list_places` gives each Topic's `icon` beside its id and name. It is a field of the place like its name, so an AI Task may write it on a Topic; no trust rule changed.
 
+Amended by obf-1426: the icon of an Area or a Topic may also be one emoji, which both tools take as they take a key; anything else is refused. No trust rule changed.
+
 ## A number of sets per Tally (obf-1159)
 
 Amended by obf-1159 (ADR 0028): `read_note` reports a Tally's `sets` as its number of sets, 1 for none, and `make_tally` and `set_tally` take `sets` as a whole number from 1 to 99. A boolean, as the tools took it before, still counts so an older call does not break: `true` as 2 unless the Tally counts in sets already, `false` as 1. An AI Task may write `tally:setCount` beside `tally:sets`; no trust rule changed.
@@ -181,3 +183,7 @@ Amended by obf-1288 (ADR 0063): the phone has an AI Task too, though no port. On
 ## The mailbox (obf-1323)
 
 Amended by ADR 0089: the port reads and sets up one more setting of the person, the mailbox Mails are fetched from. `read_mailbox` reads its server, port and username, whether a password is kept and the Area "Mail" (null when Hidden from AI), from the log alone, never the password. `set_up_mailbox` drafts its server, port and username, reviewed as Other; a password kept stays while the server and username stay. An AI Task's draft of the setup must keep the Area it has, or name an id nothing has yet for the first one, and no AI Task clears the setup or writes its password. Ask has neither tool.
+
+## Ask's changes (obf-1418)
+
+Amended by [ADR 0095](0095-asks-changes-are-judged-in-the-chat-one-by-one.md): the desktop's review page shows only what the port's client changed. What Ask changed is judged in its chat.

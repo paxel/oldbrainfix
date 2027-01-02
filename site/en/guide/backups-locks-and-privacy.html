@@ -1,7 +1,7 @@
 <!-- page: title="Backups, locks and privacy" track="guide" order=9 summary="Set up encrypted Backups and keep the Recovery Sheet, back up every week, leave your Notes to someone you trust, lock the phone app with a PIN, keep passwords, hide Notes from the AI, block a person, see what the app keeps where, and send feedback." -->
 <p class="lede">
   A <a href="../reference/glossary.html#backup">Backup</a> is an encrypted file of everything on one of your <a href="../reference/glossary.html#device">Devices</a>.
-  Your passphrase opens it, and so does the recovery key on the <a href="../reference/glossary.html#recovery-sheet">Recovery Sheet</a>.
+  Your passphrase, a long password, opens it, and so does the recovery key on the <a href="../reference/glossary.html#recovery-sheet">Recovery Sheet</a>.
   On the phone, the <a href="../reference/glossary.html#app-lock">App Lock</a> and the <a href="../reference/glossary.html#area-lock">Area Locks</a> keep other people
   out of your <a href="../reference/glossary.html#note">Notes</a>. This page also shows how to keep passwords, hide Notes from the AI,
   block a person and send feedback.
@@ -14,7 +14,7 @@
 
 <guide-box name="set-up">
 <h2 id="set-up-backups">Set up Backups</h2>
-<p>Choose a passphrase and keep the Recovery Sheet, so your Backups can be opened later.</p>
+<p>Choose a passphrase, a long password you make up, and keep the Recovery Sheet. Either one opens your Backups later. If you lose both, nobody can open them.</p>
 <box-tab device="phone" alt="Backups on the phone, not set up yet: the fields Passphrase and Passphrase again with Set up Backups, below them Take Notes back with Open a Backup…">
 <li>Tap <strong>Profile</strong>, your picture at the top of the <a href="../reference/glossary.html#dashboard">Dashboard</a>.</li>
 <li>Tap <strong>Back up this Device</strong>.</li>
@@ -33,7 +33,7 @@
 
 <guide-box name="folder">
 <h2 id="back-up-every-week">Back up every week</h2>
-<p>Let the app write a Backup into a folder you choose, once a week.</p>
+<p>Let the app write a Backup into a folder you choose, once a week. Set up Backups first. On the phone that is under <strong>Back up this Device</strong>, on the desktop under <strong>Sync ▸ Backups…</strong>. There you choose a passphrase and confirm with <strong>Set up Backups</strong>. It protects every Backup.</p>
 <box-tab device="phone" alt="Backups set up: the Recovery Sheet with Print or save and Share, and the folder with Back up every week, the last Backup and Back up now">
 <li>Tap <strong>Profile</strong>, your picture at the top of the Dashboard.</li>
 <li>Tap <strong>Back up this Device</strong>.</li>
@@ -49,7 +49,7 @@
 
 <guide-box name="legacy">
 <h2 id="name-a-legacy-contact">Leave your Notes to someone you trust</h2>
-<p>Name a person's Device as your <a href="../reference/glossary.html#legacy-contact">Legacy Contact</a>, so they can open your Backups once you are gone.</p>
+<p>Name a person's Device as your <a href="../reference/glossary.html#legacy-contact">Legacy Contact</a>, so they can open your Backups once you are gone. They need the app on their Device and the <a href="../reference/glossary.html#legacy-sheet">Legacy Sheet</a> you give them, not your passphrase. Only the Devices of people you share an Area with can be named.</p>
 <box-tab device="phone" alt="Legacy Contacts on the phone: Lena's Device named, how its copy stands, its Legacy Sheet with Print or save and Share, and Remove">
 <li>Tap <strong>Profile</strong>, your picture at the top of the Dashboard.</li>
 <li>Tap <strong>Back up this Device</strong>.</li>
@@ -67,7 +67,7 @@
 
 <guide-box name="open-legacy">
 <h2 id="open-a-legacy">Open the Notes someone left you</h2>
-<p>Open the Backup of a person who named you their Legacy Contact.</p>
+<p>Open the Backup of a person who named you their Legacy Contact. You need the Legacy Sheet they gave you: its key opens the Backup on your Device.</p>
 <box-tab device="phone" alt="Legacy Contacts on the phone: under Legacies you hold, Lena with the date of her Backup and Open">
 <li>Tap <strong>Profile</strong>, your picture at the top of the Dashboard.</li>
 <li>Tap <strong>Back up this Device</strong>.</li>
@@ -85,7 +85,7 @@
 
 <guide-box name="app-lock">
 <h2 id="lock-the-app-with-a-pin">Lock the app with a PIN</h2>
-<p>Make the phone ask for a PIN before it shows your Notes.</p>
+<p>Make the phone ask for a PIN before it shows your Notes. <strong>Lock again after</strong> sets how long you may leave the app before it locks again. The desktop app has no App Lock. Also set up Backups, as shown at the top of this page. If you forget the PIN, they get you back to your Notes on this phone.</p>
 <box-tab device="phone" alt="Settings on the phone under Privacy: App Lock switched on, Change PIN, Lock again after and Area Locks">
 <li>On the Dashboard, tap <strong>Settings</strong> ▸ <strong>Privacy</strong>.</li>
 <li>Switch on <strong>App Lock</strong>.</li>
@@ -97,9 +97,26 @@
 </box-tab>
 </guide-box>
 
+<guide-box name="forgot-pin" data-tickets="obf-1427">
+<h2 id="get-back-in-after-a-forgotten-pin">Get back in after a forgotten PIN</h2>
+<p>Choose a new PIN on the phone if you have set up Backups. You need the passphrase you chose for them, or the Recovery Sheet. That is a page with a key, which you printed or saved. Your Notes stay as they are. If you switched on <strong>Unlock with fingerprint or screen lock</strong>, that still lets you in, even without Backups. Without either, nobody can reset the PIN, and the Notes stay locked on this phone.</p>
+<box-tab device="phone" alt="Forgot PIN? on the phone: the field Passphrase, Scan the Recovery Sheet, the field Recovery key and Choose a new PIN">
+<li>Tap <strong>Forgot PIN?</strong> where the app asks for the PIN.</li>
+<li>Type the passphrase, or tap <strong>Scan the Recovery Sheet</strong>.</li>
+<li>Tap <strong>Choose a new PIN</strong>.</li>
+<li>Type the new PIN twice and tap <strong>Save</strong>.</li>
+</box-tab>
+<box-tab device="desktop" alt="The Backups dialog in the desktop app, set up: Save the Recovery Sheet…, and the folder for Backups">
+<li>If your phone and computer sync, their Recovery Sheet is the same.</li>
+<li>Click <strong>Sync ▸ Backups…</strong>.</li>
+<li>Click <strong>Save the Recovery Sheet…</strong> and open the saved file.</li>
+<li>Use its key on the phone, as shown under Phone.</li>
+</box-tab>
+</guide-box>
+
 <guide-box name="area-locks">
 <h2 id="hide-an-area-behind-the-pin">Hide an Area behind the PIN</h2>
-<p>Keep one Area and its Notes hidden on the phone until you unlock it.</p>
+<p>Keep one Area and its Notes hidden on the phone until you unlock it. If you have no PIN yet, the app asks for one. <strong>Masked</strong> shows its alarms with the time only, not what they are; <strong>In full</strong> shows them as usual. The desktop app has no Area Locks.</p>
 <box-tab device="phone" alt="Area Locks: Car unlocked, Household locked and Masked, Work locked and shown in full">
 <li>On the Dashboard, tap <strong>Settings</strong> ▸ <strong>Privacy</strong>.</li>
 <li>Tap <strong>Area Locks</strong>.</li>
@@ -113,7 +130,7 @@
 
 <guide-box name="passwords" data-tickets="obf-1263">
 <h2 id="keep-a-password">Keep a password</h2>
-<p>Keep a password with its web address, username and one-time code. The password stays covered until you show it.</p>
+<p>Keep a password with its web address, username and one-time code. The one-time code is the 6 or 8 digits many sites ask for after the password. The site shows a QR code for it when you switch that on there. The password stays covered until you show it.</p>
 <box-tab device="phone" alt="A Login in the Note editor: its address, its username and its password covered">
 <li>Write a Note with a <code>user:</code> line and a <code>pass:</code> line.</li>
 <li>Long-press the Note's card.</li>
@@ -132,7 +149,7 @@
 
 <guide-box name="make-login" data-tickets="obf-1287">
 <h2 id="make-a-login-from-a-notes-lines">Turn a Note's lines into a Login</h2>
-<p>Pick the web address, username and password of a <a href="../reference/glossary.html#login">Login</a> from the lines of a Note.</p>
+<p>Pick the web address, username and password of a <a href="../reference/glossary.html#login">Login</a> from the lines of a Note. The Note itself becomes the Login. The lines you picked move into its fields; the rest of its text stays.</p>
 <box-tab device="phone" alt="Make a Login over the Note editor: Web address, Username and Password, the Username's list open on every line of the Note">
 <li>Long-press the Note's card.</li>
 <li>Tap <strong>This Note</strong> ▸ <strong>Make a Login…</strong>.</li>
@@ -164,11 +181,11 @@
 
 <guide-box name="block">
 <h2 id="block-a-person">Block a person</h2>
-<p>Keep everything a person writes off your Devices.</p>
+<p>Keep everything a person writes off your Devices. The block holds on all your Devices. What they wrote before is deleted from them, and the person is not told. <strong>Unblock</strong> on their Profile ends it.</p>
 <box-tab device="phone" alt="Block Lena? The dialog over Lena's Profile, with Cancel and Block">
 <li>Tap <strong>Profile</strong>, your picture at the top of the Dashboard.</li>
 <li>Under <a href="../reference/glossary.html#people">People</a>, tap the person.</li>
-<li>Tap <strong>Block</strong> on the bar.</li>
+<li>Tap <strong>Block</strong> on the bar at the top.</li>
 <li>Tap <strong>Block</strong> in the dialog.</li>
 </box-tab>
 <box-tab device="desktop" alt="Block Lena? The dialog in the desktop app, with Cancel and Block">
@@ -180,7 +197,7 @@
 
 <guide-box name="privacy">
 <h2 id="see-what-the-app-keeps-where">See what the app keeps where</h2>
-<p>Find out which Devices hold your Notes and settings, and what leaves them.</p>
+<p>Find out which Devices hold your Notes and settings, and what leaves them. Syncing means copying to your other Devices. The app has no server and no account.</p>
 <box-tab device="phone" alt="Settings on the phone: under the search field, which settings sync to your own Devices">
 <li>On the Dashboard, tap <strong>Settings</strong>.</li>
 <li>Read the line under the search field: it says what syncs.</li>
@@ -196,17 +213,17 @@
 
 <guide-box name="feedback">
 <h2 id="send-feedback">Send feedback</h2>
-<p>Tell the developer what happened or what could be better. You see everything before it is sent.</p>
+<p>Tell the developer what happened or what could be better. You see everything before it is sent. Nothing is sent until you send it yourself from the app that opens. At first the app version, the system and the device are ticked. So is where the app was installed from, such as Google Play. You can untick each of them. <strong>Mail</strong> opens your mail app with the text addressed to the developer. On the phone, <strong>Share…</strong> hands the text to another app you pick.</p>
 <box-tab device="phone" alt="Send feedback on the phone: the words typed, the ticks of what goes along and the preview, with Mail and Share">
 <li>On the Dashboard, tap <strong>Settings</strong> ▸ <strong>Help</strong>.</li>
 <li>Tap <strong>Send feedback</strong>.</li>
-<li>Write what happened, and tick what goes along.</li>
+<li>Write what happened, and tick what is sent along.</li>
 <li>Read the preview, then tap <strong>Mail</strong> or <strong>Share…</strong>.</li>
 </box-tab>
 <box-tab device="desktop" alt="Send feedback in the desktop app: the words typed, the ticks of what goes along and the preview, with Mail and Save as file">
 <li>Click <strong>Edit ▸ Settings…</strong>, then <strong>Help</strong>.</li>
 <li>Click <strong>Send feedback</strong>.</li>
-<li>Write what happened, and tick what goes along.</li>
+<li>Write what happened, and tick what is sent along.</li>
 <li>Read the preview, then click <strong>Mail</strong> or <strong>Save as file…</strong>.</li>
 </box-tab>
 </guide-box>

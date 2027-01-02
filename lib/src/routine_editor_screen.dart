@@ -19,6 +19,7 @@ import 'note_card.dart';
 import 'note_editor_screen.dart';
 import 'occurrence_answers.dart';
 import 'page_bar.dart';
+import 'pictograms.dart';
 import 'ring_sounds.dart';
 import 'routine_history_screen.dart';
 import 'schedule_sentence_field.dart';
@@ -957,20 +958,20 @@ class _RoutineEditorScreenState extends State<RoutineEditorScreen> {
               IconButton(
                 tooltip: t.historyTitle,
                 onPressed: () => openHistory(context, widget.notes, routine),
-                icon: const Icon(Icons.history),
+                icon: ActionIcon(Icon(Icons.history), t.historyTitle),
               ),
             if (routine != null && !_locked)
               IconButton(
                 tooltip: t.delete,
                 onPressed: _delete,
-                icon: const Icon(Icons.delete_outline),
+                icon: ActionIcon(Icon(Icons.delete_outline), t.delete),
               ),
             // Locked, it saves the Heads-ups alone.
             Spotlight(
               id: 'routine-save',
               child: TextButton(
                 onPressed: _locked || _canSave ? _save : null,
-                child: Text(t.save),
+                child: ActionWords(Icons.save_outlined, Text(t.save)),
               ),
             ),
           ],
@@ -1118,8 +1119,11 @@ class _RoutineEditorScreenState extends State<RoutineEditorScreen> {
               title: Text(once ? t.onDay : t.startsOn),
               control: TextButton.icon(
                 onPressed: _pickStart,
-                icon: const Icon(Icons.event),
-                label: Text(dayText(locale, _start)),
+                icon: besideWords(context, const Icon(Icons.event_outlined)),
+                label: ActionWords(
+                  Icons.event_outlined,
+                  Text(dayText(locale, _start)),
+                ),
               ),
             ),
             if (!_advanced && _kind != RepeatKind.once) ..._endEditor(t),
@@ -1152,8 +1156,8 @@ class _RoutineEditorScreenState extends State<RoutineEditorScreen> {
               Spotlight(
                 id: 'routine-times',
                 child: ActionChip(
-                  avatar: const Icon(Icons.add),
-                  label: Text(t.addTime),
+                  avatar: besideWords(context, const Icon(Icons.add)),
+                  label: ActionWords(Icons.add, Text(t.addTime)),
                   onPressed: _addTime,
                 ),
               ),
@@ -1214,8 +1218,8 @@ class _RoutineEditorScreenState extends State<RoutineEditorScreen> {
       child: OutlinedButton.icon(
         key: const ValueKey('routine-pause'),
         onPressed: () => _pickPause(routine),
-        icon: const Icon(Icons.pause_circle_outline),
-        label: Text(t.routinePause),
+        icon: besideWords(context, const Icon(Icons.pause_circle_outline)),
+        label: ActionWords(Icons.pause_circle_outline, Text(t.routinePause)),
       ),
     );
     return EditorPanel(
@@ -1246,8 +1250,14 @@ class _RoutineEditorScreenState extends State<RoutineEditorScreen> {
                     OutlinedButton.icon(
                       key: const ValueKey('routine-unpause'),
                       onPressed: () => _unpause(routine),
-                      icon: const Icon(Icons.play_circle_outline),
-                      label: Text(t.routineUnpause),
+                      icon: besideWords(
+                        context,
+                        const Icon(Icons.play_circle_outline),
+                      ),
+                      label: ActionWords(
+                        Icons.play_circle_outline,
+                        Text(t.routineUnpause),
+                      ),
                     ),
                     pauseButton,
                   ],
@@ -1409,8 +1419,8 @@ class _RoutineEditorScreenState extends State<RoutineEditorScreen> {
             OutlinedButton.icon(
               key: const ValueKey('ringListen'),
               onPressed: () => unawaited(_listen(alarms)),
-              icon: const Icon(Icons.play_arrow),
-              label: Text(t.ringListen),
+              icon: besideWords(context, const Icon(Icons.play_arrow)),
+              label: ActionWords(Icons.play_arrow, Text(t.ringListen)),
             ),
           ],
           if (advanced) ...[
@@ -1443,8 +1453,8 @@ class _RoutineEditorScreenState extends State<RoutineEditorScreen> {
           OutlinedButton.icon(
             key: const ValueKey('ringOwnStop'),
             onPressed: () => unawaited(_stopRecording(alarms)),
-            icon: const Icon(Icons.stop),
-            label: Text(t.ringOwnStop),
+            icon: besideWords(context, const Icon(Icons.stop)),
+            label: ActionWords(Icons.stop, Text(t.ringOwnStop)),
           ),
           Text(
             '${ownSoundLength(seconds * 1000)} / '
@@ -1455,17 +1465,20 @@ class _RoutineEditorScreenState extends State<RoutineEditorScreen> {
           OutlinedButton.icon(
             key: const ValueKey('ringOwnPick'),
             onPressed: idle ? () => unawaited(_pickOwn(alarms)) : null,
-            icon: const Icon(Icons.audio_file_outlined),
-            label: Text(t.ringOwnPick),
+            icon: besideWords(context, const Icon(Icons.audio_file_outlined)),
+            label: ActionWords(Icons.audio_file_outlined, Text(t.ringOwnPick)),
           ),
           OutlinedButton.icon(
             key: const ValueKey('ringOwnRecord'),
             onPressed: idle ? () => unawaited(_record(alarms)) : null,
-            icon: const Icon(Icons.mic_none),
-            label: Text(t.ringOwnRecord),
+            icon: besideWords(context, const Icon(Icons.mic_none)),
+            label: ActionWords(Icons.mic_none, Text(t.ringOwnRecord)),
           ),
           if (!idle)
-            const Icon(Icons.hourglass_empty, key: ValueKey('ringOwnBusy')),
+            const Icon(
+              Icons.hourglass_top_outlined,
+              key: ValueKey('ringOwnBusy'),
+            ),
         ],
       ],
     );
@@ -1840,8 +1853,11 @@ class _RoutineEditorScreenState extends State<RoutineEditorScreen> {
           title: Text(t.endLastDay),
           control: TextButton.icon(
             onPressed: _pickUntil,
-            icon: const Icon(Icons.event_busy),
-            label: Text(dayText(locale, _untilDay)),
+            icon: besideWords(context, const Icon(Icons.sports_score_outlined)),
+            label: ActionWords(
+              Icons.sports_score_outlined,
+              Text(dayText(locale, _untilDay)),
+            ),
           ),
         ),
       if (_end == RepeatEnd.count)
@@ -1921,13 +1937,19 @@ class _AddHeadsUpState extends State<_AddHeadsUp> {
           PopupMenuItem(
             key: ValueKey('addHeadsUp-$minutes'),
             value: minutes,
-            child: Text(headsUpBefore(t, minutes)),
+            child: ActionWords(
+              Icons.notifications_outlined,
+              Text(headsUpBefore(t, minutes)),
+            ),
           ),
         // 0 stands for Custom…: no Heads-up lies 0 min before.
         PopupMenuItem(
           key: const ValueKey('addHeadsUp-custom'),
           value: 0,
-          child: Text(t.headsUpCustom),
+          child: ActionWords(
+            Icons.edit_calendar_outlined,
+            Text(t.headsUpCustom),
+          ),
         ),
       ],
     );
@@ -1949,8 +1971,8 @@ class _AddHeadsUpState extends State<_AddHeadsUp> {
     onPointerDown: (event) => _finger = event.position,
     child: ActionChip(
       key: const ValueKey('addHeadsUp'),
-      avatar: const Icon(Icons.add),
-      label: Text(context.t.addHeadsUp),
+      avatar: besideWords(context, const Icon(Icons.add)),
+      label: ActionWords(Icons.add, Text(context.t.addHeadsUp)),
       onPressed: _open,
     ),
   );
@@ -2040,12 +2062,12 @@ class _CustomHeadsUpDialogState extends State<_CustomHeadsUpDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: Text(t.cancel),
+          child: ActionWords(Icons.close, Text(t.cancel)),
         ),
         TextButton(
           key: const ValueKey('customHeadsUp-add'),
           onPressed: minutes == null ? null : _add,
-          child: Text(t.add),
+          child: ActionWords(Icons.add, Text(t.add)),
         ),
       ],
     );
@@ -2141,12 +2163,15 @@ class _PauseDialogState extends State<_PauseDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: Text(t.cancel),
+          child: ActionWords(Icons.close, Text(t.cancel)),
         ),
         TextButton(
           key: const ValueKey('routine-pause-ok'),
           onPressed: () => Navigator.of(context).pop<_PausePick>((backOn: day)),
-          child: Text(MaterialLocalizations.of(context).okButtonLabel),
+          child: ActionWords(
+            Icons.check,
+            Text(MaterialLocalizations.of(context).okButtonLabel),
+          ),
         ),
       ],
     );

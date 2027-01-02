@@ -681,6 +681,55 @@ impl Store {
     /// in its `payload` is its own to apply.
     pub fn accept_pending(&self, id: &str) -> Result<AcceptedChanges> {
         let set = self.set_of(id)?;
+        self.accept_set(set, Vec::new())
+    }
+
+    /// [`Store::accept_pending`] of just the drafts `only` holds true for;
+    /// the others wait on in the set, which is gone with its last one
+    /// (ADR 0095), as the Dart core's `acceptPending` with `only`. For a
+    /// set without received entries. A restart between the two finds the
+    /// written ones waiting still, as no change any more.
+    pub fn accept_drafts(
+        &self,
+        id: &str,
+        only: impl Fn(&PendingDraft) -> bool,
+    ) -> Result<AcceptedChanges> {
+        let mut set = self.set_of(id)?;
+        if !set.received().is_empty() {
+            return Err(Error::Invalid(
+                "a set with received entries is accepted whole".into(),
+            ));
+        }
+        let (taken, left) = set.changes.into_iter().partition(|c| match c {
+            PendingChange::Draft(d) => only(d),
+            PendingChange::Entry(_) => true,
+        });
+        set.changes = taken;
+        self.accept_set(set, left)
+    }
+
+    /// Drops the drafts of the set `id` that `drop` holds true for; the
+    /// others wait on, and the set is gone with its last change (ADR
+    /// 0095).
+    pub fn decline_drafts(&self, id: &str, drop: impl Fn(&PendingDraft) -> bool) -> Result<()> {
+        let mut set = self.set_of(id)?;
+        let held = set.changes.len();
+        set.changes.retain(|c| match c {
+            PendingChange::Draft(d) => !drop(d),
+            PendingChange::Entry(_) => true,
+        });
+        if set.changes.is_empty() {
+            self.forget_pending_set(id)
+        } else if set.changes.len() < held {
+            self.keep_pending_set(set)
+        } else {
+            Ok(())
+        }
+    }
+
+    /// Accepts `set`; `left` waits on in it after.
+    fn accept_set(&self, set: PendingSet, left: Vec<PendingChange>) -> Result<AcceptedChanges> {
+        let id = set.id.as_str();
         let up_to = self.current_seq()?;
         let received: Vec<PendingEntry> = set.received().into_iter().cloned().collect();
         let ids: HashSet<String> = received
@@ -768,9 +817,19 @@ impl Store {
             }
             // In the same transaction: a restart before the file is gone
             // finds the set accepted, not waiting.
-            self.set_local_setting(&format!("{ACCEPTED_PENDING_PREFIX}{id}"), "accepted")
+            if left.is_empty() {
+                self.set_local_setting(&format!("{ACCEPTED_PENDING_PREFIX}{id}"), "accepted")?;
+            }
+            Ok(())
         })?;
-        self.forget_pending_set(id)?;
+        if left.is_empty() {
+            self.forget_pending_set(id)?;
+        } else {
+            self.keep_pending_set(PendingSet {
+                changes: left,
+                ..set
+            })?;
+        }
         Ok(AcceptedChanges {
             taken,
             written,

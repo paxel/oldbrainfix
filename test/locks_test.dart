@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
@@ -14,26 +15,34 @@ import 'package:oldbrainfix/src/app.dart';
 import 'package:oldbrainfix/src/app_lock.dart';
 import 'package:oldbrainfix/src/areas_screen.dart';
 import 'package:oldbrainfix/src/all_routines_screen.dart';
+import 'package:oldbrainfix/src/backup_screen.dart';
+import 'package:oldbrainfix/src/bundle_platform.dart';
 import 'package:oldbrainfix/src/calendar_mirror.dart';
 import 'package:oldbrainfix/src/calendar_platform.dart';
 import 'package:oldbrainfix/src/capture_requests.dart';
 import 'package:oldbrainfix/src/capture_screen.dart';
 import 'package:oldbrainfix/src/file_into_screen.dart';
+import 'package:oldbrainfix/src/forgot_pin_screen.dart';
+import 'package:oldbrainfix/src/host_screen.dart';
+import 'package:oldbrainfix/src/l10n.dart';
 import 'package:oldbrainfix/src/lock_screen.dart';
 import 'package:oldbrainfix/src/merge_into_screen.dart';
 import 'package:oldbrainfix/src/note_editor_screen.dart';
 import 'package:oldbrainfix/src/missed_summary_card.dart';
 import 'package:oldbrainfix/src/notes_screen.dart';
 import 'package:oldbrainfix/src/nudge_screen.dart';
+import 'package:oldbrainfix/src/pairing_platform.dart';
 import 'package:oldbrainfix/src/photo_platform.dart';
 import 'package:oldbrainfix/src/ring_screen.dart';
 import 'package:oldbrainfix/src/routine_editor_screen.dart';
 import 'package:oldbrainfix/src/running.dart';
 import 'package:oldbrainfix/src/trash_screen.dart';
 import 'package:oldbrainfix/src/settings_screen.dart';
+import 'package:oldbrainfix/src/sync_screen.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import 'fake_alarms.dart';
+import 'bundle_test.dart' show FakeBundles;
 import 'fake_calendar.dart';
 import 'fake_capture_requests.dart';
 import 'fake_lock.dart';
@@ -41,6 +50,16 @@ import 'fake_mirror.dart';
 import 'fake_photos.dart';
 import 'open_settings.dart';
 import 'open_capture.dart';
+
+/// Reads [code] out of every photo.
+class _ReadsCode extends NoPairing {
+  final String code;
+
+  const _ReadsCode(this.code);
+
+  @override
+  Future<String?> readQr(Uint8List photo) async => code;
+}
 
 void main() {
   late Store store;
@@ -1083,6 +1102,456 @@ void main() {
       expect(biometrics.asked, isEmpty);
       await tap(tester, find.widgetWithText(TextButton, en.cancel));
       expect(store.biometricsOn, isFalse);
+    });
+  });
+
+  group('a forgotten PIN (obf-1427)', () {
+    Finder key(String name) => find.byKey(ValueKey(name));
+
+    /// Sets Backups up; their recovery key.
+    Future<String> backups() => setUpBackups(
+      store,
+      'correct horse',
+      kdf: const BackupKdf(memory: 64, iterations: 1),
+    );
+
+    Future<void> typeKey(WidgetTester tester, String code) async {
+      await tester.enterText(key('restore-code'), code);
+      await tester.ensureVisible(key('restore'));
+      await tap(tester, key('restore'));
+    }
+
+    Future<void> newPin(WidgetTester tester, String pin) async {
+      await tester.enterText(key('newPin'), pin);
+      await tester.enterText(key('newPinAgain'), pin);
+      await tap(tester, find.widgetWithText(TextButton, en.save));
+    }
+
+    testWidgets('at the App Lock the recovery key lets a new PIN be set, '
+        'and the app opens', (tester) async {
+      store.appLockOn = true;
+      final code = await backups();
+      await start(tester);
+      await tap(tester, key('forgotPin'));
+      await typeKey(tester, code);
+      // Given up: still locked, the old PIN stays.
+      await tap(tester, find.widgetWithText(TextButton, en.cancel));
+      expect(store.checkPin(pin), isTrue);
+      // Right counts once: the key is asked for again.
+      expect(find.text(code), findsNothing);
+      await typeKey(tester, code);
+      await newPin(tester, '97531');
+      expect(lockScreen, findsNothing);
+      expect(store.checkPin('97531'), isTrue);
+      expect(store.checkPin(pin), isFalse);
+    });
+
+    testWidgets('another recovery key opens nothing', (tester) async {
+      store.appLockOn = true;
+      final other = Store.inMemory();
+      addTearDown(other.close);
+      await backups();
+      final code = await setUpBackups(
+        other,
+        'correct horse',
+        kdf: const BackupKdf(memory: 64, iterations: 1),
+      );
+      await start(tester);
+      await tap(tester, key('forgotPin'));
+      await typeKey(tester, code);
+      expect(key('forgotPinWrong'), findsOneWidget);
+      expect(key('newPin'), findsNothing);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(lockScreen, findsOneWidget);
+    });
+
+    testWidgets('the page stays while the camera locks the app again', (
+      tester,
+    ) async {
+      store
+        ..appLockOn = true
+        ..relockAfter = Duration.zero;
+      await backups();
+      await start(tester);
+      await tap(tester, key('forgotPin'));
+      await away(tester, const Duration(minutes: 1));
+      expect(find.byType(ForgotPinScreen), findsOneWidget);
+    });
+
+    testWidgets('a phone put down halfway lets nobody in: what was typed '
+        'and the New PIN dialog are gone', (tester) async {
+      store.appLockOn = true;
+      final code = await backups();
+      await start(tester);
+      await tester.enterText(key('lockPin'), pin);
+      await away(tester, store.relockAfter);
+      await tap(tester, key('unlockPin'));
+      expect(lockScreen, findsOneWidget);
+      await tap(tester, key('forgotPin'));
+      await tester.enterText(key('restore-passphrase'), 'correct horse');
+      await tester.enterText(key('restore-code'), code);
+      // A short look elsewhere keeps them.
+      await away(tester, const Duration(seconds: 1));
+      expect(find.text(code), findsOneWidget);
+      await away(tester, store.relockAfter);
+      expect(find.text(code), findsNothing);
+      expect(find.text('correct horse'), findsNothing);
+      await typeKey(tester, code);
+      expect(key('newPin'), findsOneWidget);
+      await away(tester, store.relockAfter);
+      expect(key('newPin'), findsNothing);
+      expect(find.text(code), findsNothing);
+      expect(find.byType(ForgotPinScreen), findsOneWidget);
+      expect(store.checkPin(pin), isTrue);
+    });
+
+    /// [page] over a first page, with the [AppLock] it listens to.
+    Future<AppLock> over(
+      WidgetTester tester,
+      Widget page, {
+      PairingPlatform pairing = const NoPairing(),
+    }) async {
+      final lock = AppLock(store: store, platform: biometrics);
+      addTearDown(lock.dispose);
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: appLocalizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          builder: (context, child) => LockScope(
+            lock: lock,
+            child: PhotoScope(
+              photos: photos,
+              bytes: (_) => null,
+              child: PairingScope(
+                pairing: pairing,
+                child: child ?? const SizedBox.shrink(),
+              ),
+            ),
+          ),
+          home: Builder(
+            builder: (context) => TextButton(
+              onPressed: () =>
+                  Navigator.of(context)
+                      .push(MaterialPageRoute<void>(builder: (_) => page)),
+              child: const Text('open'),
+            ),
+          ),
+        ),
+      );
+      await tap(tester, find.text('open'));
+      return lock;
+    }
+
+    /// The phone is put down until after the re-lock time; no frame is
+    /// drawn meanwhile.
+    void putDown(AppLock lock) {
+      lock.hidden();
+      now = now.add(store.relockAfter);
+      lock.shown();
+    }
+
+    testWidgets('a check that ends while the phone is put down lets nobody '
+        'set a PIN', (tester) async {
+      await backups();
+      final derived = Completer<Uint8List>();
+      final lock = await over(
+        tester,
+        ForgotPinScreen(store: store, derive: (_, _, _) => derived.future),
+      );
+      await tester.enterText(key('restore-passphrase'), 'correct horse');
+      await tester.ensureVisible(key('restore'));
+      await tester.tap(key('restore'));
+      await tester.pump();
+      lock.hidden();
+      derived.complete(
+        await tester.runAsync(
+          () => backupPassKey(
+            'correct horse',
+            store.backupPass!.kdf,
+            store.backupPass!.salt,
+          ),
+        ),
+      );
+      await tester.idle();
+      now = now.add(store.relockAfter);
+      lock.shown();
+      await tester.pumpAndSettle();
+      expect(key('newPin'), findsNothing);
+      expect(find.byType(ForgotPinScreen), findsOneWidget);
+      expect(store.checkPin(pin), isTrue);
+    });
+
+    testWidgets('a page opened over the New PIN dialog stays when the dialog '
+        'goes', (tester) async {
+      final lock = await over(tester, const Scaffold(body: Text('below')));
+      final context = tester.element(find.text('below'));
+      String? given = 'nothing yet';
+      unawaited(askNewPin(context, store).then((p) => given = p));
+      await tester.pumpAndSettle();
+      unawaited(
+        Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => const Scaffold(body: Text('an alarm')),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      putDown(lock);
+      await tester.pumpAndSettle();
+      expect(find.text('an alarm'), findsOneWidget);
+      expect(given, isNull);
+      Navigator.of(context).pop();
+      await tester.pumpAndSettle();
+      expect(key('newPin'), findsNothing);
+      expect(find.text('below'), findsOneWidget);
+    });
+
+    testWidgets('a scanned key stays, a typed one is gone after a long time '
+        'in the camera', (tester) async {
+      final code = await backups();
+      photos.camera = Completer();
+      final lock = await over(
+        tester,
+        ForgotPinScreen(store: store),
+        pairing: _ReadsCode(code),
+      );
+      await tester.enterText(key('restore-code'), 'typed');
+      await tap(tester, key('restore-scan'));
+      putDown(lock);
+      await tester.pumpAndSettle();
+      expect(find.text('typed'), findsNothing);
+      photos.camera!.complete(Uint8List(1));
+      await tester.pumpAndSettle();
+      expect(find.text(code), findsOneWidget);
+    });
+
+    testWidgets('the page with this Device\'s code goes when the phone is put '
+        'down, and lets nobody in', (tester) async {
+      late Future<bool> Function(JoinAsk, ProfileChoice?) asks;
+      final lock = await over(
+        tester,
+        HostScreen(
+          store: store,
+          title: 'Pair',
+          start:
+              (
+                _, {
+                required name,
+                required ask,
+                inviting,
+                required onSession,
+              }) async {
+                asks = ask;
+                throw StateError('no network here');
+              },
+        ),
+      );
+      var let = true;
+      unawaited(
+        asks(
+          const JoinAsk(device: 'x', name: 'Stranger'),
+          null,
+        ).then((v) => let = v),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(JoinAskDialog), findsOneWidget);
+      putDown(lock);
+      await tester.pumpAndSettle();
+      expect(find.byType(JoinAskDialog), findsNothing);
+      expect(find.byType(HostScreen), findsNothing);
+      expect(let, isFalse);
+    });
+
+    testWidgets('at Change PIN a new PIN is asked for once', (tester) async {
+      final code = await backups();
+      await start(tester);
+      await openSettingsPage(tester, SettingsPage.privacy);
+      await tap(tester, key('changePin'));
+      await tap(tester, key('forgotPin'));
+      await typeKey(tester, code);
+      await newPin(tester, '97531');
+      expect(key('newPin'), findsNothing);
+      expect(key('pinField'), findsNothing);
+      expect(store.checkPin('97531'), isTrue);
+    });
+
+    for (final way in ['show-code', 'join', 'send-bundle']) {
+      testWidgets('Sync asks for the PIN before $way, as it hands out the '
+          'locked Areas', (tester) async {
+        tester.view.physicalSize = const Size(800, 4000);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        lockedDoctor();
+        final lock = AppLock(store: store, platform: biometrics);
+        addTearDown(lock.dispose);
+        var went = false;
+        final bundles = FakeBundles(Directory.systemTemp);
+        await tester.pumpWidget(
+          MaterialApp(
+            localizationsDelegates: appLocalizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: LockScope(
+              lock: lock,
+              child: BundleScope(
+                bundles: bundles,
+                child: SyncScreen(
+                  store: store,
+                  host:
+                      (
+                        _, {
+                        required name,
+                        required ask,
+                        inviting,
+                        required onSession,
+                      }) async {
+                        went = true;
+                        throw StateError('not reached');
+                      },
+                  join: (_, _, {required name}) async {
+                    went = true;
+                    throw StateError('not reached');
+                  },
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        await tester.enterText(
+          key('code'),
+          encodePairCode('192.168.1.5', 4711, '123456', List.filled(32, 7)),
+        );
+        await tap(tester, key(way));
+        expect(key('pinField'), findsOneWidget);
+        await tap(tester, find.widgetWithText(TextButton, en.cancel));
+        expect(went, isFalse);
+        expect(bundles.shared, isEmpty);
+        expect(find.byType(HostScreen), findsNothing);
+      });
+    }
+
+    testWidgets('without Backups it only says what stays locked', (
+      tester,
+    ) async {
+      store.appLockOn = true;
+      await start(tester);
+      await tap(tester, key('forgotPin'));
+      expect(find.text(en.forgotPinNoBackups), findsOneWidget);
+      expect(find.text(en.forgotPinStaysLocked), findsOneWidget);
+      expect(key('restore'), findsNothing);
+    });
+
+    testWidgets('the passphrase works as well', (tester) async {
+      await backups();
+      bool? set;
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: appLocalizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Builder(
+            builder: (context) => TextButton(
+              onPressed: () async => set = await Navigator.of(context).push(
+                MaterialPageRoute<bool>(
+                  builder: (_) =>
+                      ForgotPinScreen(store: store, derive: backupPassKey),
+                ),
+              ),
+              child: const Text('open'),
+            ),
+          ),
+        ),
+      );
+      await tap(tester, find.text('open'));
+      await tester.enterText(key('restore-passphrase'), 'correct horse');
+      await tap(tester, key('restore'));
+      await newPin(tester, '97531');
+      expect(set, isTrue);
+      expect(store.checkPin('97531'), isTrue);
+    });
+
+    for (final ready in [false, true]) {
+      testWidgets(
+        ready
+            ? 'the Recovery Sheet asks for the PIN first, so it opens no '
+                  'locked Area'
+            : 'setting Backups up asks for the PIN first, so it opens no '
+                  'locked Area',
+        (tester) async {
+          lockedDoctor();
+          if (ready) await backups();
+          final lock = AppLock(store: store, platform: biometrics);
+          addTearDown(lock.dispose);
+          await tester.pumpWidget(
+            MaterialApp(
+              localizationsDelegates: appLocalizationsDelegates,
+              supportedLocales: AppLocalizations.supportedLocales,
+              home: LockScope(
+                lock: lock,
+                child: BackupScreen(store: store, derive: backupPassKey),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          if (ready) {
+            await tap(tester, key('sheet-share'));
+          } else {
+            await tester.enterText(key('passphrase'), 'my own words');
+            await tester.enterText(key('passphrase-again'), 'my own words');
+            await tester.ensureVisible(key('set-up'));
+            await tap(tester, key('set-up'));
+          }
+          expect(key('pinField'), findsOneWidget);
+          await tap(tester, find.widgetWithText(TextButton, en.cancel));
+          expect(store.backupsSetUp, ready);
+        },
+      );
+    }
+
+    testWidgets('a new PIN without Backups warns and leads to them; the '
+        'warning stays in the Settings until they are set up', (tester) async {
+      store.setLocalSetting('lockPin', '');
+      await start(tester);
+      await openSettingsPage(tester, SettingsPage.privacy);
+      expect(key('noWayBack'), findsNothing);
+      await tap(tester, key('appLock'));
+      expect(key('noWayBack'), findsOneWidget);
+      await tester.ensureVisible(key('noWayBackSetUp'));
+      await tap(tester, key('noWayBackSetUp'));
+      expect(find.byType(BackupScreen), findsOneWidget);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      await newPin(tester, '1357');
+      expect(store.appLockOn, isTrue);
+      expect(key('noWayBack'), findsOneWidget);
+      await backups();
+      store.appLockOn = false;
+      await tester.pumpWidget(const SizedBox());
+      await start(tester);
+      await openSettingsPage(tester, SettingsPage.privacy);
+      expect(key('changePin'), findsOneWidget);
+      expect(key('noWayBack'), findsNothing);
+    });
+
+    testWidgets('on a small phone in German with Fat fingers and Pictograms '
+        'nothing overflows', (tester) async {
+      tester.view
+        ..physicalSize = const Size(360, 720)
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      tester.platformDispatcher.localesTestValue = const [Locale('de')];
+      addTearDown(tester.platformDispatcher.clearLocalesTestValue);
+      store
+        ..appLockOn = true
+        ..fatFingers = true
+        ..pictograms = true;
+      await backups();
+      await start(tester);
+      await tester.ensureVisible(key('forgotPin'));
+      await tap(tester, key('forgotPin'));
+      await tester.drag(find.byType(ListView).last, const Offset(0, -900));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
     });
   });
 }

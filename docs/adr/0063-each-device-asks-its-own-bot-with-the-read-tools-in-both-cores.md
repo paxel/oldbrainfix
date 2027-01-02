@@ -93,3 +93,7 @@ Amended by [obf-1345](https://github.com/paxel/oldbrainfix/issues/681): asked "M
 - **In a question of Ask**, a Note is changed only once `read_note` read it in that question, or a tool that reads handed out its id there (any text of a Note's form in its output: `find_notes`, `list_new`, `list_notes` and the others), or the AI Task drafted on it already (a Note it captured). Otherwise the tool does nothing and says `not read yet: <id>; call read_note {"id":"<id>"} first, then call <tool> again by what it holds`. `Store.askCalls` and `Store::ask_calls` keep what was read and shown, call by call. The AI port, which no question frames, does not ask for it.
 
 Both run while the AI Task drafts, so that a Note it captured counts. Every change still waits for the user's review.
+
+Amended by [ADR 0095](0095-asks-changes-are-judged-in-the-chat-one-by-one.md) (obf-1418): the phone's review page is gone. On both devices Ask's changes stand under the answer that made them, accepted or rejected together or one by one.
+
+Amended by [obf-1419](https://github.com/paxel/oldbrainfix/issues/765): the Changes badge is two named choices over the question field, "Read only" and "May change Notes", the active one filled; what each device starts with and where it keeps it stays.

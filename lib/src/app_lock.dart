@@ -2,8 +2,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import '../l10n/app_localizations.dart';
+import 'forgot_pin_screen.dart';
 import 'l10n.dart';
 import 'lock_platform.dart';
+import 'pictograms.dart';
 import 'schedule_text.dart';
 import 'secret_field.dart';
 
@@ -32,6 +34,11 @@ class AppLock extends ChangeNotifier {
   late bool _locked = store.appLockOn;
   final _open = <String>{};
   DateTime? _hiddenAt;
+
+  /// Counts up each time the app comes back after the re-lock time,
+  /// locked already or not: what was typed or proven before no longer
+  /// counts (obf-1427).
+  final timesAway = ValueNotifier(0);
   var _asking = 0;
 
   /// Whether the run it locked is over: the app going away and coming
@@ -108,6 +115,7 @@ class AppLock extends ChangeNotifier {
     if (at == null || store.clock().difference(at) < store.relockAfter) {
       return;
     }
+    timesAway.value++;
     final lock = store.appLockOn && !_locked;
     if (!lock && _open.isEmpty) return;
     _locked = _locked || lock;
@@ -130,6 +138,7 @@ class AppLock extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    timesAway.dispose();
     super.dispose();
   }
 }
@@ -165,18 +174,21 @@ String maskedText(
 
 /// Makes sure it is the owner: biometrics or the screen lock when they
 /// are on, else, or when they fail, the PIN. [title] says what for.
-/// Whether they are; true at once while no PIN is set.
+/// Whether they are; true at once while no PIN is set. [onNewPin] is
+/// called when they forgot the PIN and set a new one on the way.
 Future<bool> confirmOwner(
   BuildContext context,
   AppLock lock, {
   required String title,
+  VoidCallback? onNewPin,
 }) async {
   if (!lock.store.hasPin) return true;
   if (await lock.biometrics(title)) return true;
   if (!context.mounted) return false;
   final ok = await showDialog<bool>(
     context: context,
-    builder: (_) => _PinDialog(store: lock.store, title: title),
+    builder: (_) =>
+        _PinDialog(store: lock.store, title: title, onNewPin: onNewPin),
   );
   return ok ?? false;
 }
@@ -203,8 +215,9 @@ Future<bool> openLockedArea(
 class _PinDialog extends StatefulWidget {
   final Store store;
   final String title;
+  final VoidCallback? onNewPin;
 
-  const _PinDialog({required this.store, required this.title});
+  const _PinDialog({required this.store, required this.title, this.onNewPin});
 
   @override
   State<_PinDialog> createState() => _PinDialogState();
@@ -229,33 +242,54 @@ class _PinDialogState extends State<_PinDialog> {
     setState(() => _wrong = true);
   }
 
+  Future<void> _forgot() async {
+    final set = await openForgotPin(context, widget.store);
+    if (!set) return;
+    widget.onNewPin?.call();
+    if (mounted) Navigator.of(context).pop(true);
+  }
+
   @override
   Widget build(BuildContext context) {
     final t = context.t;
     return AlertDialog(
       icon: const Icon(Icons.lock_outline),
       title: Text(widget.title),
-      content: PinField(
-        key: const ValueKey('pinField'),
-        controller: _pin,
-        label: t.pinLabel,
-        error: _wrong ? t.pinWrong : null,
-        onSubmitted: _check,
+      scrollable: true,
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          PinField(
+            key: const ValueKey('pinField'),
+            controller: _pin,
+            label: t.pinLabel,
+            error: _wrong ? t.pinWrong : null,
+            onSubmitted: _check,
+          ),
+          const SizedBox(height: 8),
+          ForgotPinButton(onPressed: _forgot),
+        ],
       ),
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(false),
-          child: Text(t.cancel),
+          child: ActionWords(Icons.close, Text(t.cancel)),
         ),
-        TextButton(onPressed: _check, child: Text(t.unlock)),
+        TextButton(
+          onPressed: _check,
+          child: ActionWords(Icons.lock_open_outlined, Text(t.unlock)),
+        ),
       ],
     );
   }
 }
 
 /// A field for a PIN: digits only, hidden until its eye shows them
-/// (obf-1398), with the number keyboard.
-class PinField extends StatelessWidget {
+/// (obf-1398), with the number keyboard. It is emptied when the app
+/// comes back after the re-lock time, so nobody finds a PIN typed there
+/// (obf-1427).
+class PinField extends StatefulWidget {
   final TextEditingController controller;
   final String label;
   final String? error;
@@ -272,27 +306,120 @@ class PinField extends StatelessWidget {
   });
 
   @override
+  State<PinField> createState() => _PinFieldState();
+}
+
+class _PinFieldState extends State<PinField> {
+  late final _away = LockScope.of(context)?.timesAway;
+
+  @override
+  void initState() {
+    super.initState();
+    _away?.addListener(_empty);
+  }
+
+  @override
+  void dispose() {
+    _away?.removeListener(_empty);
+    super.dispose();
+  }
+
+  void _empty() => widget.controller.clear();
+
+  @override
   Widget build(BuildContext context) => SecretField(
-    controller: controller,
-    autofocus: autofocus,
+    controller: widget.controller,
+    autofocus: widget.autofocus,
     keyboardType: TextInputType.number,
     maxLength: PinHash.maxLength,
     textInputAction: TextInputAction.done,
-    onSubmitted: (_) => onSubmitted?.call(),
+    onSubmitted: (_) => widget.onSubmitted?.call(),
     decoration: InputDecoration(
-      labelText: label,
-      errorText: error,
+      labelText: widget.label,
+      errorText: widget.error,
       counterText: '',
     ),
   );
 }
 
-/// Asks for a new PIN twice; the PIN, or null when given up.
-Future<String?> askNewPin(BuildContext context) =>
-    showDialog<String>(context: context, builder: (_) => const _NewPinDialog());
+/// Asks for a new PIN twice, and says when [store] has no way back after
+/// a forgotten one; the PIN, or null when given up, which coming back
+/// after the re-lock time counts as while a PIN is set: the owner who
+/// was let in here may have put the phone down (obf-1427).
+Future<String?> askNewPin(BuildContext context, Store store) async {
+  final away = LockScope.of(context)?.timesAway;
+  final since = away?.value;
+  final pin = await showDialog<String>(
+    context: context,
+    builder: (_) => GoneWhenAway(
+      store: store,
+      since: since,
+      child: _NewPinDialog(store: store),
+    ),
+  );
+  return store.hasPin && away?.value != since ? null : pin;
+}
+
+/// Takes the page or dialog it stands on away when the app comes back
+/// after the re-lock time while a PIN is set: the owner who was let in
+/// there may have put the phone down (obf-1427). Only its own route
+/// goes, so Capture and an alarm over it stay.
+class GoneWhenAway extends StatefulWidget {
+  final Store store;
+
+  /// [AppLock.timesAway] when the route was asked for: one opened while
+  /// the app was in the background is built only after it came back.
+  final int? since;
+  final Widget child;
+
+  const GoneWhenAway({
+    super.key,
+    required this.store,
+    this.since,
+    required this.child,
+  });
+
+  @override
+  State<GoneWhenAway> createState() => _GoneWhenAwayState();
+}
+
+class _GoneWhenAwayState extends State<GoneWhenAway> {
+  late final _away = LockScope.of(context)?.timesAway;
+
+  @override
+  void initState() {
+    super.initState();
+    final away = _away;
+    if (away == null) return;
+    away.addListener(_go);
+    final since = widget.since;
+    if (since != null && since != away.value) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _go());
+    }
+  }
+
+  void _go() {
+    if (!mounted || !widget.store.hasPin) return;
+    final route = ModalRoute.of(context);
+    if (route != null && route.isActive) {
+      Navigator.of(context).removeRoute(route);
+    }
+  }
+
+  @override
+  void dispose() {
+    _away?.removeListener(_go);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
+}
 
 class _NewPinDialog extends StatefulWidget {
-  const _NewPinDialog();
+  final Store store;
+
+  const _NewPinDialog({required this.store});
 
   @override
   State<_NewPinDialog> createState() => _NewPinDialogState();
@@ -329,6 +456,7 @@ class _NewPinDialogState extends State<_NewPinDialog> {
     return AlertDialog(
       icon: const Icon(Icons.pin_outlined),
       title: Text(t.pinNewTitle),
+      scrollable: true,
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -347,14 +475,19 @@ class _NewPinDialogState extends State<_NewPinDialog> {
             autofocus: false,
             onSubmitted: _done,
           ),
+          const SizedBox(height: 12),
+          NoWayBackNote(store: widget.store),
         ],
       ),
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: Text(t.cancel),
+          child: ActionWords(Icons.close, Text(t.cancel)),
         ),
-        TextButton(onPressed: _done, child: Text(t.save)),
+        TextButton(
+          onPressed: _done,
+          child: ActionWords(Icons.save_outlined, Text(t.save)),
+        ),
       ],
     );
   }
@@ -448,8 +581,14 @@ class _LockCover extends StatelessWidget {
                 FilledButton.icon(
                   key: const ValueKey('area-lock-unlock'),
                   onPressed: onUnlock,
-                  icon: const Icon(Icons.lock_open),
-                  label: Text(t.unlockArea(areaName)),
+                  icon: besideWords(
+                    context,
+                    const Icon(Icons.lock_open_outlined),
+                  ),
+                  label: ActionWords(
+                    Icons.lock_open_outlined,
+                    Text(t.unlockArea(areaName)),
+                  ),
                 ),
               ],
             ),

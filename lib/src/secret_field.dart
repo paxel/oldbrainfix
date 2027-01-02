@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'l10n.dart';
+import 'pictograms.dart';
 
 /// A field that hides what is typed, with an eye at its end that shows
 /// it and hides it again (obf-1398), as a Login's password has it. It
@@ -60,8 +61,13 @@ class _SecretFieldState extends State<SecretField> {
         suffixIcon: IconButton(
           key: name == null ? null : ValueKey('$name-show'),
           tooltip: _shown ? t.secretHide : t.secretShow,
-          icon: Icon(
-            _shown ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+          icon: ActionIcon(
+            Icon(
+              _shown
+                  ? Icons.visibility_off_outlined
+                  : Icons.visibility_outlined,
+            ),
+            _shown ? t.secretHide : t.secretShow,
           ),
           onPressed: () => setState(() => _shown = !_shown),
         ),

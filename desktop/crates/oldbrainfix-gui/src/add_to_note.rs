@@ -24,6 +24,7 @@ use oldbrainfix_core::{DeviceSettings, Notes, Search, Store};
 
 use crate::app::{merge_row, merges_into, name_field};
 use crate::design;
+use crate::icons;
 use crate::l10n::L10n;
 pub use crate::note_tree::Listed;
 use crate::note_tree::{self, listed};
@@ -201,7 +202,9 @@ impl NotePicker {
                     picked = Some(id);
                 }
             });
-        if crate::dialog_box::buttons(ui, |ui| design::row_button(ui, t.cancel()).clicked()) {
+        if crate::dialog_box::buttons(ui, |ui| {
+            design::row_button(ui, icons::CLOSE, t.cancel()).clicked()
+        }) {
             return Some(NoteAsk::Close);
         }
         match picked {

@@ -332,6 +332,96 @@ abstract class AppLocalizations {
   /// **'No icon'**
   String get noIcon;
 
+  /// A colour of an Area (obf-1425), for a screen reader and on a long press or hover. The key is its stored value after a c.
+  ///
+  /// In en, this message translates to:
+  /// **'{colour, select, c620E1C{Dark wine red} cC62828{Red} cFF8A65{Salmon} cFF9999{Light pink} c993300{Rust} cEF6C00{Orange} cF9A825{Amber} cD1B275{Sand} c544B1C{Dark olive} c9E9D24{Olive} cD9D4BF{Cream} c669900{Grass green} cAED581{Light green} c1B5E20{Dark green} c2E7D32{Green} c33E600{Bright green} c2A4633{Fir green} c8CBAAB{Sage green} c00838F{Petrol} c00EBC4{Turquoise} c1565C0{Blue} c4FC3F7{Light blue} c283593{Dark blue} c8C75FF{Blue violet} cB2A6F2{Lavender} c6A1B9A{Purple} cC8BFD9{Pale lilac} c462A46{Aubergine} cFF1AD9{Bright pink} cBA68C8{Orchid} cAD1457{Raspberry} cF06292{Pink} cF2A6CC{Pale pink} c202020{Black} c8D6E63{Brown} c546E7A{Blue grey} other{Colour}}'**
+  String areaColourName(String colour);
+
+  /// No description provided for @ownEmoji.
+  ///
+  /// In en, this message translates to:
+  /// **'Your own emoji'**
+  String get ownEmoji;
+
+  /// No description provided for @ownEmojiHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Type or paste one emoji'**
+  String get ownEmojiHint;
+
+  /// No description provided for @ownEmojiRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'Only a single emoji can be the symbol.'**
+  String get ownEmojiRefused;
+
+  /// What a symbol of an Area or a Topic shows (obf-1424), for a screen reader and on a long press or hover.
+  ///
+  /// In en, this message translates to:
+  /// **'{icon, select, home{Home} kitchen{Fridge} cleaning{Broom} laundry{Washing machine} bed{Bed} repairs{Spanner} garden{Garden} sofa{Sofa} chair{Chair} bath{Bath} shower{Shower} toilet{Toilet} door{Door} window{Window} stairs{Stairs} heating{Thermometer} water{Water} plug{Plug} recycling{Recycling} tools{Tools} painting{Paint roller} ironing{Iron} tv{TV} flats{Block of flats} lock{Lock} boxes{Box} food{Knife and fork} coffee{Cup} cake{Cake} pizza{Pizza} burger{Burger} icecream{Ice cream} bread{Croissant} egg{Egg} wine{Wine glass} beer{Beer} soup{Soup} grill{Barbecue} cookie{Cookie} health{Heart} doctor{Medical cross} medication{Medicine} relax{Lotus flower} sport{Dumbbell} running{Running} cycling{Cycling} heartbeat{Heartbeat} vaccine{Vaccination} wheelchair{Wheelchair} walking{Walking} sleep{Moon} eye{Eye} ear{Ear} plaster{Plaster} hands{Washing hands} meditation{Meditation} money{Piggy bank} shopping{Shopping trolley} bank{Bank} receipt{Receipt} gift{Present} card{Bank card} cash{Banknotes} wallet{Wallet} bag{Shopping bag} shop{Shop} growth{Rising line} percent{Percent} insurance{Shield} contract{Handshake} diamond{Diamond} clothes{Clothes hanger} ticket{Ticket} family{Family} kids{Child} meetings{Group} party{Party} phone{Mobile phone} mail{Envelope} person{Person} friends{Two people} oldpeople{Old person} pram{Pram} chat{Speech bubble} call{Phone receiver} smile{Smiling face} help{Hand with heart} church{Church} mosque{Mosque} synagogue{Synagogue} temple{Temple} globe{Globe} pets{Paw} plants{Flower} sun{Sun} beetle{Beetle} bird{Bird} rabbit{Rabbit} fish{Fish} tree{Tree} grass{Grass} leaf{Leaf} farm{Tractor} mountain{Mountains} sea{Waves} snow{Snowflake} cloud{Cloud} storm{Thunderstorm} volcano{Volcano} car{Car} travel{Plane} bus{Bus} train{Train} boat{Ship} beach{Beach umbrella} map{Map} hotel{Hotel bed} motorbike{Motorbike} scooter{Scooter} lorry{Lorry} campervan{Van} rocket{Rocket} luggage{Suitcase} rucksack{Rucksack} compass{Compass} pin{Place marker} signpost{Signpost} fuel{Petrol pump} parking{Parking} anchor{Anchor} castle{Castle} idcard{ID card} lights{Traffic light} work{Briefcase} school{Graduation cap} computer{Laptop} book{Book} science{Lab flask} idea{Light bulb} code{Code} document{Document} event{Calendar page} folder{Folder} clip{Paper clip} pencil{Pencil} calculator{Calculator} printer{Printer} clock{Clock} chart{Bar chart} factory{Factory} law{Judge’s hammer} microscope{Microscope} megaphone{Megaphone} languages{Languages} maths{Sum sign} robot{Robot} music{Music note} photo{Camera} movie{Film clapper} games{Game controller} art{Paint palette} crafts{Paintbrush} hiking{Hiking} football{Football} piano{Piano} headphones{Headphones} microphone{Microphone} radio{Radio} theatre{Theatre masks} museum{Museum} puzzle{Puzzle piece} dice{Dice} scissors{Scissors} basketball{Basketball} tennis{Tennis} volleyball{Volleyball} golf{Golf} swimming{Swimming} sailing{Sailing boat} surfing{Surfing} skiing{Skiing} martialarts{Martial arts} fishing{Fish hook} nightout{Drink and music} trophy{Trophy} racing{Chequered flag} star{Star} flag{Flag} bolt{Lightning bolt} key{Key} brain{Head with cogwheel} bell{Bell} warning{Warning} question{Question mark} magic{Sparkles} hourglass{Hourglass} bookmark{Bookmark} fire{Fire} heartbroken{Broken heart} award{Award} pushpin{Drawing pin} other{Icon}}'**
+  String iconName(String icon);
+
+  /// Heads the home symbols an Area or a Topic can have (obf-1424).
+  ///
+  /// In en, this message translates to:
+  /// **'Home'**
+  String get iconThemeHome;
+
+  /// Heads the food and drink symbols an Area or a Topic can have (obf-1424).
+  ///
+  /// In en, this message translates to:
+  /// **'Food and drink'**
+  String get iconThemeFood;
+
+  /// Heads the health and fitness symbols an Area or a Topic can have (obf-1424).
+  ///
+  /// In en, this message translates to:
+  /// **'Health and fitness'**
+  String get iconThemeHealth;
+
+  /// Heads the money and shopping symbols an Area or a Topic can have (obf-1424).
+  ///
+  /// In en, this message translates to:
+  /// **'Money and shopping'**
+  String get iconThemeMoney;
+
+  /// Heads the people symbols an Area or a Topic can have (obf-1424).
+  ///
+  /// In en, this message translates to:
+  /// **'People'**
+  String get iconThemePeople;
+
+  /// Heads the animals and nature symbols an Area or a Topic can have (obf-1424).
+  ///
+  /// In en, this message translates to:
+  /// **'Animals and nature'**
+  String get iconThemeAnimals;
+
+  /// Heads the travel symbols an Area or a Topic can have (obf-1424).
+  ///
+  /// In en, this message translates to:
+  /// **'Travel'**
+  String get iconThemeTravel;
+
+  /// Heads the work and school symbols an Area or a Topic can have (obf-1424).
+  ///
+  /// In en, this message translates to:
+  /// **'Work and school'**
+  String get iconThemeWork;
+
+  /// Heads the hobbies symbols an Area or a Topic can have (obf-1424).
+  ///
+  /// In en, this message translates to:
+  /// **'Hobbies'**
+  String get iconThemeHobby;
+
+  /// Heads the signs symbols an Area or a Topic can have (obf-1424).
+  ///
+  /// In en, this message translates to:
+  /// **'Signs'**
+  String get iconThemeSigns;
+
   /// No description provided for @deleteAreaQuestion.
   ///
   /// In en, this message translates to:
@@ -691,6 +781,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'+{count} more'**
   String findingsMore(int count);
+
+  /// Name of the button that shows two versions of a text beside each other, the older left, the newer right, and of the page it opens on the phone (obf-1421): in Inspect in the Ask chat, the AI review, a Note's History and a Conflict.
+  ///
+  /// In en, this message translates to:
+  /// **'Side by side'**
+  String get sideBySide;
+
+  /// Name of the same button on the desktop while the two versions stand beside each other; shows the changes below each other again.
+  ///
+  /// In en, this message translates to:
+  /// **'One below the other'**
+  String get sideBySideOff;
+
+  /// Heading over the right side of two versions beside each other in a Note's History: the text as it is now; the left side is headed by the date of the older one.
+  ///
+  /// In en, this message translates to:
+  /// **'Now'**
+  String get sideBySideNow;
+
+  /// Name of the button in the top bar of a PDF or of a Note with a table or code that lays the page on its side, whatever way the phone is held (obf-1420).
+  ///
+  /// In en, this message translates to:
+  /// **'Turn sideways'**
+  String get pageTurnSideways;
+
+  /// Name of the same button while the page lies on its side; turns it upright again.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn upright'**
+  String get pageTurnUpright;
 
   /// No description provided for @findInNote.
   ///
@@ -3302,6 +3422,18 @@ abstract class AppLocalizations {
   /// **'Dark'**
   String get themeDark;
 
+  /// The switch in Settings > Look that shows every action as a large symbol with its words small under it, on this Device (obf-1422).
+  ///
+  /// In en, this message translates to:
+  /// **'Pictograms'**
+  String get pictograms;
+
+  /// Under the switch pictograms.
+  ///
+  /// In en, this message translates to:
+  /// **'Every button and menu entry shows a large symbol, with its text small under it.'**
+  String get pictogramsDetail;
+
   /// The switch in Settings > Look that shows text, icons and tap targets 1.3 times their size on this Device (#224). The desktop calls it Bigger text and icons.
   ///
   /// In en, this message translates to:
@@ -3751,6 +3883,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'It unlocks the App Lock and the Area Locks on this phone.'**
   String get pinNewExplain;
+
+  /// A button beside every field that asks for the PIN, and the title of the page it opens (obf-1427).
+  ///
+  /// In en, this message translates to:
+  /// **'Forgot PIN?'**
+  String get forgotPin;
+
+  /// Top of the page Forgot PIN? while Backups are set up.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the passphrase of your Backups, or the recovery key on your Recovery Sheet. Then choose a new PIN. Your Notes stay as they are.'**
+  String get forgotPinIntro;
+
+  /// Top of the page Forgot PIN? while no Backups are set up.
+  ///
+  /// In en, this message translates to:
+  /// **'With the passphrase or the Recovery Sheet of your Backups you could set a new PIN here. But Backups are not set up on this phone, so there is neither.'**
+  String get forgotPinNoBackups;
+
+  /// The button that checks the passphrase or recovery key and then asks for a new PIN.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a new PIN'**
+  String get forgotPinContinue;
+
+  /// Beside a spinner while the passphrase is checked.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking…'**
+  String get forgotPinChecking;
+
+  /// Under the form when neither matches.
+  ///
+  /// In en, this message translates to:
+  /// **'This is not the passphrase or recovery key of your Backups. An older passphrase or Recovery Sheet no longer works here.'**
+  String get forgotPinWrong;
+
+  /// Heading over forgotPinStaysLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'If you have neither'**
+  String get forgotPinNeither;
+
+  /// What a forgotten PIN means without passphrase and Recovery Sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody can reset the PIN for you. What it locks stays locked on this phone. If you sync with other devices, your synced Notes are still there. If you reinstall the app, it starts without your Notes on this phone.'**
+  String get forgotPinStaysLocked;
+
+  /// Under a new PIN's fields and under App Lock in the Settings, while no Backups are set up; the button 'backupSetUp' stands below.
+  ///
+  /// In en, this message translates to:
+  /// **'If you forget this PIN, the passphrase or Recovery Sheet of your Backups lets you back in. You have not set up Backups yet.'**
+  String get pinNoWayBack;
+
+  /// A Spotlight (obf-1043) on App Lock in the Settings under Privacy (obf-1427): one sentence of what it does. At most 15 words.
+  ///
+  /// In en, this message translates to:
+  /// **'Forgot the PIN? The passphrase or Recovery Sheet of your Backups lets you back in.'**
+  String get spotSettingsAppLock;
 
   /// No description provided for @pinChange.
   ///
@@ -12656,11 +12848,17 @@ abstract class AppLocalizations {
   /// **'Changes need a context of 16384 tokens or more. For Ollama, start it with OLLAMA_CONTEXT_LENGTH=16384: its default of 4096 cuts the request, and the model then gets nothing done.'**
   String get phoneAskBotChangesContext;
 
-  /// Name of the setting badge over the Ask page's question field that lets Ask change the Notes, On or Off with one tap (obf-1346, obf-1288); each change waits for review. A screen reader reads it as 'Changes: On'.
+  /// First of two choices side by side over Ask's question field, the active one filled (obf-1419): Ask only reads the Notes and changes none. Phone and desktop.
   ///
   /// In en, this message translates to:
-  /// **'Changes'**
-  String get phoneAskChanges;
+  /// **'Read only'**
+  String get phoneAskReadOnly;
+
+  /// Second of two choices side by side over Ask's question field, the active one filled (obf-1419): Ask may change the Notes; each change waits under its answer until accepted. Phone and desktop.
+  ///
+  /// In en, this message translates to:
+  /// **'May change Notes'**
+  String get phoneAskMayChange;
 
   /// Label of the field that ends the list the Ask page's model badge opens (obf-1346): a model's name typed there and sent is asked from then on.
   ///
@@ -12674,163 +12872,187 @@ abstract class AppLocalizations {
   /// **'None'**
   String get phoneAskModelNoneYet;
 
-  /// Line at the top of the Ask page while the AI Task of the phone's Ask waits for Accept or Reject (obf-1288).
+  /// Line over the question field while changes of Ask wait elsewhere in the chat than under the newest answer (obf-1418).
   ///
   /// In en, this message translates to:
-  /// **'Changes by Ask wait for your review'**
+  /// **'Other changes by Ask wait in this chat'**
   String get phoneAskChangesWaiting;
 
-  /// Button beside phoneAskChangesWaiting: opens the review of the changes.
+  /// Button beside phoneAskChangesWaiting: scrolls the chat to those changes (obf-1418).
   ///
   /// In en, this message translates to:
-  /// **'Review'**
-  String get phoneAskReview;
+  /// **'Show'**
+  String get phoneAskChangesShow;
 
-  /// Title of the page that reviews what the phone's Ask changed (obf-1288).
+  /// Over Accept, Reject and Inspect under an answer of Ask: how many changes it made (obf-1418).
   ///
   /// In en, this message translates to:
-  /// **'Review the changes'**
-  String get phoneAskReviewTitle;
+  /// **'{count, plural, =1{1 change, kept once you accept it} other{{count} changes, kept once you accept them}}'**
+  String phoneAskChanged(int count);
 
-  /// At the top of the review page.
+  /// Button under an answer of Ask: opens its changes line by line, in the chat (obf-1418).
   ///
   /// In en, this message translates to:
-  /// **'Nothing of this is kept until you accept it. Where you changed something yourself after Ask did, your edit stays.'**
-  String get phoneAskReviewIntro;
+  /// **'Inspect'**
+  String get phoneAskInspect;
 
-  /// On the review page when the AI Task changes nothing.
+  /// phoneAskInspect while the changes are open.
   ///
   /// In en, this message translates to:
-  /// **'No changes.'**
-  String get phoneAskReviewNone;
+  /// **'Close'**
+  String get phoneAskInspectClose;
 
-  /// Main button of the review page: keeps every change.
+  /// Under a change of Ask cut to its first lines (obf-1418).
+  ///
+  /// In en, this message translates to:
+  /// **'Show all ({count} more lines)'**
+  String phoneAskShowAll(int count);
+
+  /// In a change of a text shown line by line: lines left out because they stay the same (obf-1418).
+  ///
+  /// In en, this message translates to:
+  /// **'… {count, plural, =1{1 unchanged line} other{{count} unchanged lines}}'**
+  String phoneAskFolded(int count);
+
+  /// Under a change of Ask to something the user edited since (obf-1418).
+  ///
+  /// In en, this message translates to:
+  /// **'You changed this yourself after Ask did. Your edit stays.'**
+  String get phoneAskEditStays;
+
+  /// Under Accept and Reject of a change of Ask that needs other ones (obf-1418).
+  ///
+  /// In en, this message translates to:
+  /// **'Accept also keeps: {names}'**
+  String phoneAskAlsoAccepts(String names);
+
+  /// Under Accept and Reject of a change of Ask that other ones need (obf-1418).
+  ///
+  /// In en, this message translates to:
+  /// **'Reject also drops: {names}'**
+  String phoneAskAlsoRejects(String names);
+
+  /// Heading at the end of the chat over changes no answer of this chat made: of another chat or of a question that failed (obf-1418).
+  ///
+  /// In en, this message translates to:
+  /// **'Other changes by Ask that wait'**
+  String get phoneAskOtherChanges;
+
+  /// Button on changes of Ask in the chat: keeps them.
   ///
   /// In en, this message translates to:
   /// **'Accept'**
   String get phoneAskReviewAccept;
 
-  /// Button of the review page: keeps none of the changes.
+  /// Button on changes of Ask in the chat: keeps none of them.
   ///
   /// In en, this message translates to:
   /// **'Reject'**
   String get phoneAskReviewReject;
 
-  /// Announced after Accept on the review page.
+  /// Announced after Accept on changes of Ask.
   ///
   /// In en, this message translates to:
   /// **'The changes by Ask were kept.'**
   String get phoneAskAccepted;
 
-  /// Announced after Reject on the review page.
+  /// Announced after Reject on changes of Ask.
   ///
   /// In en, this message translates to:
   /// **'The changes by Ask were rejected; nothing was kept.'**
   String get phoneAskRejected;
 
-  /// On the review page of Ask's changes (obf-1288): the field where a Note is filed, or a Topic's Area.
+  /// Among Ask's changes in the chat (obf-1288): the field where a Note is filed, or a Topic's Area.
   ///
   /// In en, this message translates to:
   /// **'Area or Topic'**
   String get phoneAskFieldPlace;
 
-  /// On the review page of Ask's changes: the Note a Note is merged into.
+  /// Among Ask's changes in the chat: the Note a Note is merged into.
   ///
   /// In en, this message translates to:
   /// **'Merged into'**
   String get phoneAskFieldMerged;
 
-  /// On the review page instead of a change in a locked Area while it is closed.
+  /// In the chat instead of a change of Ask in a locked Area while it is closed.
   ///
   /// In en, this message translates to:
   /// **'In a locked Area'**
   String get phoneAskReviewLocked;
 
-  /// A changed value on the review page of Ask's changes (obf-1288): what it becomes, then what it was.
-  ///
-  /// In en, this message translates to:
-  /// **'{after} (was {before})'**
-  String phoneAskReviewWas(String after, String before);
-
-  /// Instead of the value after, for a value the change takes away, on the review page.
-  ///
-  /// In en, this message translates to:
-  /// **'removed'**
-  String get phoneAskReviewRemoved;
-
-  /// Group heading on the review page.
+  /// Over a change of Ask in the chat: what kind it is.
   ///
   /// In en, this message translates to:
   /// **'Notes added'**
   String get phoneAskKindNoteAdded;
 
-  /// Group heading on the review page.
+  /// Over a change of Ask in the chat: what kind it is.
   ///
   /// In en, this message translates to:
   /// **'Notes filed'**
   String get phoneAskKindNoteFiled;
 
-  /// Group heading on the review page.
+  /// Over a change of Ask in the chat: what kind it is.
   ///
   /// In en, this message translates to:
   /// **'Notes merged'**
   String get phoneAskKindNoteMerged;
 
-  /// Group heading on the review page.
+  /// Over a change of Ask in the chat: what kind it is.
   ///
   /// In en, this message translates to:
   /// **'Notes moved to the trash'**
   String get phoneAskKindNoteTrashed;
 
-  /// Group heading on the review page.
+  /// Over a change of Ask in the chat: what kind it is.
   ///
   /// In en, this message translates to:
   /// **'Notes restored'**
   String get phoneAskKindNoteRestored;
 
-  /// Group heading on the review page.
+  /// Over a change of Ask in the chat: what kind it is.
   ///
   /// In en, this message translates to:
   /// **'Texts changed'**
   String get phoneAskKindNoteText;
 
-  /// Group heading on the review page.
+  /// Over a change of Ask in the chat: what kind it is.
   ///
   /// In en, this message translates to:
   /// **'Importance changed'**
   String get phoneAskKindNoteImportance;
 
-  /// Group heading on the review page.
+  /// Over a change of Ask in the chat: what kind it is.
   ///
   /// In en, this message translates to:
   /// **'Checklists and Shopping Lists changed'**
   String get phoneAskKindList;
 
-  /// Group heading on the review page.
+  /// Over a change of Ask in the chat: what kind it is.
   ///
   /// In en, this message translates to:
   /// **'Logins changed'**
   String get phoneAskKindLogin;
 
-  /// Group heading on the review page.
+  /// Over a change of Ask in the chat: what kind it is.
   ///
   /// In en, this message translates to:
   /// **'Frogs changed'**
   String get phoneAskKindFrog;
 
-  /// Group heading on the review page.
+  /// Over a change of Ask in the chat: what kind it is.
   ///
   /// In en, this message translates to:
   /// **'Routines and Reminders changed'**
   String get phoneAskKindRoutine;
 
-  /// Group heading on the review page.
+  /// Over a change of Ask in the chat: what kind it is.
   ///
   /// In en, this message translates to:
   /// **'Areas and Topics changed'**
   String get phoneAskKindPlace;
 
-  /// Group heading on the review page.
+  /// Over a change of Ask in the chat: what kind it is.
   ///
   /// In en, this message translates to:
   /// **'Other changes'**
@@ -15818,11 +16040,17 @@ abstract class AppLocalizations {
   /// **'New chat keeps this chat under Chats, where you open it again later.'**
   String get spotAskNewChat;
 
-  /// A Spotlight (obf-1043) on Review beside the line that Ask's changes wait for review, on the Ask page and the desktop's Ask panel (obf-1288). At most 15 words.
+  /// A Spotlight (obf-1043) on the changes under an answer of Ask, on the phone and the desktop (obf-1418). At most 15 words.
   ///
   /// In en, this message translates to:
-  /// **'Review shows what Ask changed; nothing is kept until you accept it.'**
+  /// **'Under its answer, Ask shows what it changed; nothing is kept until you accept it.'**
   String get spotAskReview;
+
+  /// A Spotlight (obf-1043) on the field Your own emoji, where an Area or a Topic gets its icon (obf-1426): one sentence of what it does. At most 15 words.
+  ///
+  /// In en, this message translates to:
+  /// **'Type or paste an emoji here, and it becomes the icon.'**
+  String get spotOwnEmoji;
 
   /// A Spotlight (obf-1043) on the first paired Device's Sync now, on the phone's Sync page and the desktop's Sync dialog (obf-1298). At most 15 words.
   ///
@@ -16183,6 +16411,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'A home screen widget opens an Area, Topic or Note with one tap.'**
   String get spotDashboardPlaceWidget;
+
+  /// A Spotlight (obf-1043) on the button of a change of Ask that shows its two versions beside each other (obf-1421), phone and desktop; 'Side by side' is the button's name. At most 15 words.
+  ///
+  /// In en, this message translates to:
+  /// **'Side by side shows the old and the new text next to each other.'**
+  String get spotAskSideBySide;
+
+  /// A Spotlight (obf-1043) on the button of the Note page's top bar that turns the page sideways (obf-1420); a PDF has the same button. At most 15 words.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn a wide table, code or PDF sideways here, however you hold the phone.'**
+  String get spotEditorTurn;
 
   /// A Spotlight (obf-1043) on Ask's model badge: the home-screen widget, and on the iPhone the Capture widget's choice and Control Center control, that opens Ask (obf-1337). At most 15 words.
   ///
@@ -16735,6 +16975,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Pick the day your weeks start on, for the Agenda, Routines and the Month calendar.'**
   String get spotSettingsFirstDay;
+
+  /// A Spotlight (obf-1043) on Pictograms in the Settings under Look (obf-1422): one sentence of what it does. At most 15 words.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch on Pictograms: every button shows a large symbol with its text small underneath.'**
+  String get spotSettingsPictograms;
 
   /// A Spotlight (obf-1043) on Pause… in the Routine editor (obf-1378): one sentence of what it does. At most 15 words.
   ///

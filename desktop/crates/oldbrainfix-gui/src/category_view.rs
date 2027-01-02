@@ -124,7 +124,7 @@ fn categories(ui: &mut Ui, t: &L10n, shown: &CategoriesShown, asked: &mut Option
     for (value, name) in &shown.list {
         line(ui, name, None, |ui| {
             let heard = format!("{}: {name}", t.remove());
-            if row_button(ui, icons::REMOVE, t.remove(), &heard) {
+            if row_button(ui, icons::CLOSE, t.remove(), &heard) {
                 *asked = Some(CategoryAsk::Remove {
                     value: value.clone(),
                     name: name.clone(),
@@ -143,7 +143,7 @@ fn categories(ui: &mut Ui, t: &L10n, shown: &CategoriesShown, asked: &mut Option
     // removed.
     let built_in = Some(t.category_transfer_built_in());
     line(ui, t.account_transfer(), built_in, |_| {});
-    let add = crate::alt_keys::button(ui, t.category_add(), text);
+    let add = crate::alt_keys::button(ui, icons::ADD, t.category_add(), text);
     // Its tip says what the page does (obf-1246).
     crate::spotlight::anchor(ui, "settings-categories", add.rect);
     if add.clicked() {
@@ -162,7 +162,7 @@ fn payee_rules(ui: &mut Ui, t: &L10n, shown: &CategoriesShown, asked: &mut Optio
     for (rule, name) in &shown.rules {
         line(ui, &rule.payee, Some(name), |ui| {
             let heard = format!("{}: {}", t.remove(), rule.payee);
-            if row_button(ui, icons::REMOVE, t.remove(), &heard) {
+            if row_button(ui, icons::CLOSE, t.remove(), &heard) {
                 *asked = Some(CategoryAsk::RemoveRule(rule.clone()));
             }
         });

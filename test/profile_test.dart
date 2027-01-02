@@ -94,7 +94,7 @@ void main() {
 
     testWidgets('shows a person until the defaults are known', (tester) async {
       await tester.pumpWidget(MaterialApp(home: ProfileAvatar(profile: null)));
-      expect(find.byIcon(Icons.person), findsOneWidget);
+      expect(find.byIcon(Icons.person_outline), findsOneWidget);
     });
   });
 

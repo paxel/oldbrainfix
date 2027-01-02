@@ -39,6 +39,7 @@ use oldbrainfix_core::text_format;
 
 use crate::doodles::{self, Which};
 use crate::format_bar::{self, Format};
+use crate::icons;
 use crate::l10n::L10n;
 
 /// The format bar's entries the menu offers, in its order.
@@ -149,56 +150,90 @@ fn entries(
     let offers_search = offers_search(ui.ctx());
     let mut picked = None;
     let shown = Popup::context_menu(response).show(|ui| {
-        let colour = ui.visuals().text_color();
-        let mut entry = |ui: &mut Ui, label: &str, enabled: bool, pick: Pick| {
-            let button = egui::Button::new(RichText::new(label).color(colour));
-            if crate::alt_keys::add_enabled(ui, enabled, button, label, colour).clicked() {
-                picked = Some(pick);
-                ui.close();
-            }
-        };
-        entry(ui, t.menu_cut(), copies && selected, Pick::Cut);
-        entry(ui, t.menu_copy(), copies && selected, Pick::Copy);
-        entry(ui, t.paste(), true, Pick::Paste);
-        if offers_search {
+        crate::pictograms::rows(ui, |ui| {
+            let colour = ui.visuals().text_color();
+            let mut entry = |ui: &mut Ui, icon: char, label: &str, enabled: bool, pick: Pick| {
+                let button = egui::Button::new(RichText::new(label).color(colour));
+                if crate::alt_keys::add_enabled(ui, enabled, button, icon, label, colour).clicked()
+                {
+                    picked = Some(pick);
+                    ui.close();
+                }
+            };
             entry(
                 ui,
-                search_label(ui.ctx(), t),
-                !words.is_empty(),
-                Pick::Search,
+                icons::CONTENT_CUT,
+                t.menu_cut(),
+                copies && selected,
+                Pick::Cut,
             );
-        }
-        entry(ui, t.menu_select_all(), !text.is_empty(), Pick::SelectAll);
-        if splits && selected && splittable(text, (start, end)) {
-            ui.separator();
-            entry(ui, t.split_to_own_note(), true, Pick::Split(start, end));
-        }
-        let offered: Vec<Format> = FORMATS
-            .into_iter()
-            .filter(|f| formats.contains(f))
-            .collect();
-        if selected && !offered.is_empty() {
-            ui.separator();
-            for format in offered {
-                entry(ui, format.label(t), true, Pick::Format(format));
+            entry(
+                ui,
+                icons::COPY,
+                t.menu_copy(),
+                copies && selected,
+                Pick::Copy,
+            );
+            entry(ui, icons::PASTE, t.paste(), true, Pick::Paste);
+            if offers_search {
+                entry(
+                    ui,
+                    icons::SEARCH,
+                    search_label(ui.ctx(), t),
+                    !words.is_empty(),
+                    Pick::Search,
+                );
             }
-        }
-        // The doodles on the words right-clicked, read only while the
-        // menu is open.
-        let removes = match formats.contains(&Format::Ring) {
-            true => doodles::at(text, (start, end)),
-            false => Vec::new(),
-        };
-        if !removes.is_empty() {
-            ui.separator();
-            for which in removes {
-                let label = match which {
-                    Which::Ring(_) => t.desk_remove_ring(),
-                    Which::Arrow(_) => t.desk_remove_arrow(),
-                };
-                entry(ui, label, true, Pick::Doodle(which));
+            entry(
+                ui,
+                icons::SELECT_ALL,
+                t.menu_select_all(),
+                !text.is_empty(),
+                Pick::SelectAll,
+            );
+            if splits && selected && splittable(text, (start, end)) {
+                ui.separator();
+                entry(
+                    ui,
+                    icons::CALL_SPLIT,
+                    t.split_to_own_note(),
+                    true,
+                    Pick::Split(start, end),
+                );
             }
-        }
+            let offered: Vec<Format> = FORMATS
+                .into_iter()
+                .filter(|f| formats.contains(f))
+                .collect();
+            if selected && !offered.is_empty() {
+                ui.separator();
+                for format in offered {
+                    entry(
+                        ui,
+                        format.icon(),
+                        format.label(t),
+                        true,
+                        Pick::Format(format),
+                    );
+                }
+            }
+            // The doodles on the words right-clicked, read only while the
+            // menu is open.
+            let removes = match formats.contains(&Format::Ring) {
+                true => doodles::at(text, (start, end)),
+                false => Vec::new(),
+            };
+            if !removes.is_empty() {
+                ui.separator();
+                for which in removes {
+                    let label = match which {
+                        Which::Ring(_) => t.desk_remove_ring(),
+                        Which::Arrow(_) => t.desk_remove_arrow(),
+                    };
+                    entry(ui, icons::TRASH, label, true, Pick::Doodle(which));
+                }
+            }
+        })
     });
     // A click on the menu takes the keyboard from the field, which keeps
     // it: what it does on losing it, a save or a close, does not happen.

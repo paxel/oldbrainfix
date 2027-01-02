@@ -10,7 +10,7 @@ Map<String, Object?> output(Store store, String name, Object? args) {
   final out = store.askTool(name, args, utc, mayChange: true);
   expect(out.isError, isFalse, reason: out.text);
   final json = jsonDecode(out.text) as Map<String, Object?>;
-  expect(json['pending'], 'kept once the user accepts the AI Task');
+  expect(json['pending'], 'kept once the user accepts it');
   return json;
 }
 

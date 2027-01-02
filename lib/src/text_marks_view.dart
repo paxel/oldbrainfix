@@ -19,6 +19,7 @@ import 'l10n.dart';
 import 'look.dart';
 import 'person_screen.dart';
 import 'photo_views.dart';
+import 'pictograms.dart';
 import 'profile.dart';
 import 'table_screen.dart';
 import 'text_images.dart';
@@ -235,30 +236,22 @@ Future<void> openBoxMenu(
             PopupMenuItem(
               key: ValueKey('box-${to.name}'),
               value: _ToState(to),
-              child: Row(
-                children: [
-                  Text(to.glyph, style: _glyphStyle()),
-                  const SizedBox(width: 12),
-                  Flexible(
-                    child: Text(switch (to) {
-                      BoxState.done => t.textMarkCheck,
-                      BoxState.failed => t.textMarkFail,
-                      BoxState.open => t.textMarkReopen,
-                    }),
-                  ),
-                ],
+              child: ActionRow(
+                icon: Text(to.glyph, style: _glyphStyle()),
+                words: Text(switch (to) {
+                  BoxState.done => t.textMarkCheck,
+                  BoxState.failed => t.textMarkFail,
+                  BoxState.open => t.textMarkReopen,
+                }),
               ),
             ),
       if (ticked)
         PopupMenuItem(
           key: const ValueKey('box-history'),
           value: _History(),
-          child: Row(
-            children: [
-              const Icon(Icons.history),
-              const SizedBox(width: 12),
-              Flexible(child: Text(t.historyTitle)),
-            ],
+          child: ActionRow(
+            icon: const Icon(Icons.history),
+            words: Text(t.historyTitle),
           ),
         ),
     ],
@@ -325,7 +318,7 @@ Future<void> showBoxHistory(
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: Text(t.close),
+          child: ActionWords(Icons.close, Text(t.close)),
         ),
       ],
     ),
@@ -2483,7 +2476,10 @@ class _ReadTableState extends State<_ReadTable> {
           TextButton(
             key: ValueKey('table-show-all-${table.firstLine}'),
             onPressed: _unfoldAll,
-            child: Text(t.tableShowAll(table.rows.length - 1)),
+            child: ActionWords(
+              Icons.expand_more,
+              Text(t.tableShowAll(table.rows.length - 1)),
+            ),
           ),
       ],
     );

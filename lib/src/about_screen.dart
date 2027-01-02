@@ -9,6 +9,7 @@ import 'frame_times.dart';
 import 'l10n.dart';
 import 'look.dart';
 import 'page_bar.dart';
+import 'pictograms.dart';
 import 'question_mark_background.dart';
 
 const _repoUrl = 'https://github.com/paxel/oldbrainfix';
@@ -158,7 +159,7 @@ class _AboutScreenState extends State<AboutScreen> {
               onTap: () => _open(url),
             ),
           ListTile(
-            leading: const Icon(Icons.description_outlined),
+            leading: const Icon(Icons.gavel),
             title: Text(t.openSourceLicenses),
             onTap: () => showLicensePage(
               context: context,
@@ -212,7 +213,7 @@ class _DangerButton extends StatelessWidget {
               actions: [
                 TextButton(
                   onPressed: () => Navigator.of(context).pop(),
-                  child: Text(context.t.setupDone),
+                  child: ActionWords(Icons.check, Text(context.t.setupDone)),
                 ),
               ],
             ),

@@ -234,10 +234,14 @@ void main() {
         for (final secret in [hidden, vault, 'Quokka', 'Zanzibar']) {
           expect(web.sent, isNot(contains(secret)));
         }
-        // 4. Reviewed under the Logins, kept by Accept.
-        final kinds = [for (final (kind, _) in store.aiReview(task)) kind];
+        // 4. Under the Logins, kept by Accept in the chat (obf-1418).
+        final changes = store.askChanges();
+        final kinds = [
+          for (final change in changes)
+            for (final item in change.items) item.kind,
+        ];
         expect(kinds, contains(AiChangeKind.login));
-        store.acceptPending(task);
+        store.acceptAskChanges(changes);
         expect(Logins(store).isLogin(wifi), isTrue);
         expect(store.aiTask, isNull);
       },

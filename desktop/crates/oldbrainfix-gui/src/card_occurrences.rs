@@ -225,11 +225,11 @@ pub fn open_lines(
 ) -> Option<OpenAsked> {
     let mut asked = None;
     for o in open {
-        ui.horizontal_wrapped(|ui| {
+        crate::pictograms::wrapped(ui, |ui| {
             let text = ui.visuals().text_color();
             ui.label(RichText::new(open_text(t, o, today)).size(16.0).color(text));
             let id = o.routine.id.clone();
-            if theme::primary(ui, true, t.mark_done()).clicked() {
+            if theme::primary(ui, true, icons::CHECK, t.mark_done()).clicked() {
                 asked = Some(OpenAsked::Done(id.clone(), o.occurrence));
             }
             // Snooze rings from now on: not for one Missed.
@@ -244,14 +244,14 @@ pub fn open_lines(
                 ..Answers::default()
             };
             let mut picked = None;
-            for (shown, label, answers) in [
-                (!o.missed, t.snooze(), snooze),
-                (true, t.not_today(), not_today),
+            for (shown, icon, label, answers) in [
+                (!o.missed, icons::LATER, t.snooze(), snooze),
+                (true, icons::DAY_SKIPPED, t.not_today(), not_today),
             ] {
                 if !shown {
                     continue;
                 }
-                let button = crate::alt_keys::button(ui, label, text);
+                let button = crate::alt_keys::button(ui, icon, label, text);
                 egui::Popup::menu(&button).show(|ui| {
                     picked = picked.or(occurrence_answers::entries(ui, t, answers));
                 });
@@ -261,7 +261,7 @@ pub fn open_lines(
             }
             if trashes
                 && o.routine.is_reminder()
-                && theme::destructive(ui, true, t.done_and_trash()).clicked()
+                && theme::destructive(ui, true, icons::TRASH, t.done_and_trash()).clicked()
             {
                 asked = Some(OpenAsked::DoneAndTrash(id, o.occurrence));
             }

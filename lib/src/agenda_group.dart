@@ -4,6 +4,7 @@ import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 import 'area_look.dart';
 import 'l10n.dart';
 import 'look.dart';
+import 'pictograms.dart';
 import 'tap_mark.dart';
 
 /// How the Agenda's rows are measured (#208): tighter than 0.3.1's, not
@@ -212,11 +213,9 @@ class AgendaGroup extends StatelessWidget {
             ),
             for (final mark in marks)
               Padding(padding: const EdgeInsets.only(left: 8), child: mark),
-            if (areaIconData(area?.icon) case final icon?)
-              Padding(
-                padding: const EdgeInsets.only(left: 8),
-                child: Icon(icon, size: sizes.areaIcon, color: colour),
-              ),
+            if (placeIcon(area?.icon, size: sizes.areaIcon, color: colour)
+                case final icon?)
+              Padding(padding: const EdgeInsets.only(left: 8), child: icon),
             if (onMenu != null)
               // The same menu as the long press, at the button.
               Builder(
@@ -225,7 +224,7 @@ class AgendaGroup extends StatelessWidget {
                   tooltip: t.more,
                   // 40 by 40, as the boxes.
                   style: sizes.button,
-                  icon: const Icon(Icons.more_vert),
+                  icon: ActionIcon(Icon(Icons.more_vert), t.more),
                   onPressed: () {
                     final box = button.findRenderObject() as RenderBox?;
                     if (box == null) return;

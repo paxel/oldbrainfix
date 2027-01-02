@@ -16,6 +16,7 @@ use oldbrainfix_core::{
     WallClock,
 };
 
+use crate::icons;
 use crate::l10n::L10n;
 use crate::undo::Undo;
 use oldbrainfix_core::saturating::SaturatingAdd;
@@ -105,7 +106,7 @@ pub fn entries(ui: &mut Ui, t: &L10n, answers: Answers) -> Option<Answer> {
     if answers.snooze {
         ui.label(RichText::new(t.snooze()).small().color(weak));
         for minutes in answers.level.minutes() {
-            if crate::alt_keys::button(ui, snooze_label(t, minutes), text).clicked() {
+            if crate::alt_keys::button(ui, icons::LATER, snooze_label(t, minutes), text).clicked() {
                 picked = Some(Answer::Snooze(minutes));
             }
         }
@@ -115,10 +116,13 @@ pub fn entries(ui: &mut Ui, t: &L10n, answers: Answers) -> Option<Answer> {
     }
     if answers.not_today {
         ui.label(RichText::new(t.not_today()).small().color(weak));
-        if crate::alt_keys::button(ui, t.skip(), text).clicked() {
+        if crate::alt_keys::button(ui, icons::DAY_SKIPPED, t.skip(), text).clicked() {
             picked = Some(Answer::Skip);
         }
-        if answers.tomorrow && crate::alt_keys::button(ui, t.not_today_tomorrow(), text).clicked() {
+        if answers.tomorrow
+            && crate::alt_keys::button(ui, icons::ARROW_FORWARD, t.not_today_tomorrow(), text)
+                .clicked()
+        {
             picked = Some(Answer::Tomorrow);
         }
     }

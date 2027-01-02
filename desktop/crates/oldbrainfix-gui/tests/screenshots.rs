@@ -109,6 +109,8 @@ struct Texts {
     /// tyres' Note, `{id}` its id.
     ask_question: &'static str,
     ask_answer: &'static str,
+    ask_change: &'static str,
+    ask_changed: &'static str,
     /// Two earlier chats of the Ask panel (obf-1232), each a question and
     /// its answer, the one left last first.
     ask_chats: [(&'static str, &'static str); 2],
@@ -204,6 +206,8 @@ const EN: Texts = Texts {
     fixed: "Pick up the parcel for Dana at the post office tomorrow",
     ask_question: "Where are the winter tyres?",
     ask_answer: "In the cellar, on the left shelf, with the wheel bolts ([Winter tyres](oldbrainfix://note/{id})).",
+    ask_change: "Fix the typos and sort what is new",
+    ask_changed: "Done. Accept under this answer keeps it.",
     ask_chats: [
         ("Where is my passport?", "In the blue folder in the desk."),
         ("What is the wifi password?", "On the back of the router."),
@@ -279,6 +283,8 @@ const DE: Texts = Texts {
     fixed: "Paket für Dana morgen bei der Post abholen",
     ask_question: "Wo sind die Winterreifen?",
     ask_answer: "Im Keller, im linken Regal, mit den Radschrauben ([Winterreifen](oldbrainfix://note/{id})).",
+    ask_change: "Verbessere die Tippfehler und sortiere das Neue ein",
+    ask_changed: "Erledigt. Mit „Annehmen“ unter dieser Antwort bleibt es.",
     ask_chats: [
         (
             "Wo ist mein Reisepass?",
@@ -1128,6 +1134,34 @@ fn all_guide_frames() -> TestResult {
                 &mut harness,
                 &box_frame("capture-and-sort", "sort-later"),
             )?);
+            // An emoji as the Household's icon (obf-1426), in the dialog of
+            // its name, colour and icon, scrolled to the field.
+            let mut household = None;
+            let mut harness = window_with(texts, language, theme, |store, _| {
+                let places = Places::new(store);
+                let area = places
+                    .areas()?
+                    .into_iter()
+                    .find(|a| a.name == texts.household);
+                if let Some(area) = area {
+                    places.set_icon(&area.id, Some("🏡"))?;
+                    household = Some(area.id);
+                }
+                Ok(())
+            })?;
+            let household = household.ok_or("the Household")?;
+            harness.state_mut().select(Selection::Place(household));
+            harness.run();
+            harness.key_press(egui::Key::F2);
+            harness.run();
+            harness
+                .get_by_label(L10n::new(language).icon_heading())
+                .scroll_to_me();
+            harness.run_steps(50);
+            problems.extend(match_frame(
+                &mut harness,
+                &box_frame("capture-and-sort", "own-icon"),
+            )?);
             // Favourites (obf-1208): the Household, its Repairs and the
             // kitchen tap's Note starred, listed on the Dashboard under
             // its Quick section (obf-1278), scrolled to them.
@@ -1243,27 +1277,11 @@ fn all_guide_frames() -> TestResult {
                 &mut harness,
                 &box_frame("capture-and-sort", "same-person"),
             )?);
-            // An AI Task that fixed a typo and filed two Unsorted Notes
-            // into the Household waits for its review: since before the
-            // window opened, so the review shows at once.
-            let mut harness = window_with(texts, language, theme, |store, ids| {
-                let notes = Notes::new(store);
-                let parcel = notes.capture(texts.typo, None, None)?;
-                let household = Places::new(store)
-                    .areas()?
-                    .into_iter()
-                    .find(|a| a.name == texts.household)
-                    .map(|a| a.id)
-                    .unwrap_or_default();
-                let task = store.open_ai_task()?;
-                store.drafting(&task, || {
-                    notes.edit(&parcel.id, texts.fixed)?;
-                    notes.file(&parcel.id, &household)?;
-                    notes.file(&ids[5], &household)
-                })
-            })?;
-            problems.extend(match_frame(
-                &mut harness,
+            // What Ask changed, under its answer (obf-1418).
+            problems.extend(ask_changes_frame(
+                texts,
+                language,
+                theme,
                 &box_frame("sharing-and-sync", "ai-task"),
             )?);
             // The Household's Notes under the kitchen tap's, filed into
@@ -1311,7 +1329,11 @@ fn all_guide_frames() -> TestResult {
             file_menu(&mut harness)?;
             problems.extend(match_frame(&mut harness, &box_frame(DESKTOP, "menu-bar"))?);
             file_menu(&mut harness)?;
-            // ⋮ ▸ History of that Note.
+            // ⋮ ▸ History of that Note, its text edited once, down at the
+            // older text with its two buttons (obf-1421).
+            let (first, _) = texts.filed[0].split_once(". ").ok_or("two sentences")?;
+            Notes::new(harness.state().store()).edit(&tap, first)?;
+            harness.run();
             harness.get_by_label(texts.note_more).click();
             harness.run();
             harness
@@ -1320,6 +1342,10 @@ fn all_guide_frames() -> TestResult {
                 .ok_or("⋮ ▸ History")?
                 .click();
             harness.run();
+            harness
+                .get_by_label(L10n::new(language).side_by_side())
+                .scroll_to_me();
+            harness.run_steps(8);
             problems.extend(match_frame(
                 &mut harness,
                 &box_frame("capture-and-sort", "history"),
@@ -2897,7 +2923,7 @@ fn privacy_frames(
     theme: egui::Theme,
     box_frame: impl Fn(&str) -> String,
 ) -> Result<Vec<String>, Box<dyn std::error::Error>> {
-    let scenes: [(&str, PrivacyScene); 10] = [
+    let scenes: [(&str, PrivacyScene); 11] = [
         ("set-up", |harness, _| {
             harness.state_mut().open(Page::Backups);
             harness.run();
@@ -2910,6 +2936,14 @@ fn privacy_frames(
             // nothing writes there.
             store.set_backup_folder(Some("/home/sam/Backups"))?;
             store.set_local_setting("backup:last", "2026-10-25T19:30:00.000Z")?;
+            harness.state_mut().open(Page::Backups);
+            harness.run();
+            Ok(())
+        }),
+        // The Recovery Sheet, the phone's way back (obf-1427).
+        ("forgot-pin", |harness, _| {
+            let store = harness.state().store();
+            backup::set_up(store, "correct horse", CHEAP, &mut backup::system_random)?;
             harness.state_mut().open(Page::Backups);
             harness.run();
             Ok(())
@@ -2984,7 +3018,7 @@ fn privacy_frames(
             harness.state_mut().select_note(&id);
             harness.run();
             let make = harness.state().t().make_login().to_string();
-            harness.get_by_label(&make).click();
+            harness.get_by_label(&make).click_accesskit();
             harness.run();
             let lines = harness.state().t().make_login_lines().to_string();
             harness
@@ -3080,7 +3114,7 @@ fn desktop_frames(
     let mut harness = Box::new(first_start(language, theme)?);
     problems.extend(match_frame(&mut harness, &box_frame("install"))?);
     drop(harness);
-    let scenes: [(&str, DesktopScene); 8] = [
+    let scenes: [(&str, DesktopScene); 9] = [
         ("cards", |harness, texts| {
             show_household(harness, texts)?;
             // Ctrl-clicked, each after a pause, so no click counts double.
@@ -3148,6 +3182,11 @@ fn desktop_frames(
         ("look", |harness, _| {
             let view = harness.state().t().menu_view().to_string();
             click_last(harness, &view)
+        }),
+        // Large symbols with their words under them (obf-1422).
+        ("pictograms", |harness, texts| {
+            oldbrainfix_core::DeviceSettings::new(harness.state().store()).set_pictograms(true)?;
+            show_household(harness, texts)
         }),
         // File ▸ Export as vault… (#267).
         ("vault", |harness, _| {
@@ -3318,6 +3357,7 @@ fn ask_chats_frame(
                 model: store.ask_provider()?.model,
                 kept: None,
                 added: None,
+                changes: Vec::new(),
             };
             oldbrainfix_core::ask_thread::keep_thread(store, &[entry])?;
             oldbrainfix_core::ask_thread::new_chat(store)?;
@@ -3326,6 +3366,59 @@ fn ask_chats_frame(
     })?;
     harness
         .get_by_role_and_label(Role::Button, L10n::new(language).ask_chats())
+        .click();
+    harness.run();
+    match_frame(&mut harness, path)
+}
+
+/// The Ask panel with an answer that fixed a typo and filed an Unsorted
+/// Note into the Household, its two changes opened with Inspect
+/// (obf-1418), as the frame `path`.
+fn ask_changes_frame(
+    texts: &Texts,
+    language: &str,
+    theme: egui::Theme,
+    path: &str,
+) -> Result<Option<String>, Box<dyn std::error::Error>> {
+    let mut harness = Box::new(window_with(texts, language, theme, |store, ids| {
+        store.set_ai_on(true)?;
+        store.set_ask_key("sk-ant-frames")?;
+        let notes = Notes::new(store);
+        let parcel = notes.capture(texts.typo, None, None)?;
+        let household = Places::new(store)
+            .areas()?
+            .into_iter()
+            .find(|a| a.name == texts.household)
+            .map(|a| a.id)
+            .unwrap_or_default();
+        let task = store.open_ai_task()?;
+        store.drafting(&task, || {
+            notes.edit(&parcel.id, texts.fixed)?;
+            notes.file(&ids[5], &household)
+        })?;
+        store.note_ask_call(std::slice::from_ref(&parcel.id))?;
+        store.note_ask_call(std::slice::from_ref(&ids[5]))?;
+        let entry = oldbrainfix_core::ask_thread::ThreadEntry {
+            question: texts.ask_change.into(),
+            answer: oldbrainfix_core::ask::Answer {
+                text: texts.ask_changed.into(),
+                notes: Vec::new(),
+                read: Vec::new(),
+                cut: false,
+                unchecked: false,
+            },
+            provider: "Anthropic".into(),
+            model: store.ask_provider()?.model,
+            kept: None,
+            added: None,
+            changes: store.ask_call_ids()?,
+        };
+        oldbrainfix_core::ask_thread::keep_thread(store, &[entry])
+    })?);
+    harness.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::J);
+    harness.run();
+    harness
+        .get_by_role_and_label(Role::Button, L10n::new(language).phone_ask_inspect())
         .click();
     harness.run();
     match_frame(&mut harness, path)

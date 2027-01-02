@@ -437,7 +437,7 @@ impl CapturePopup {
                 ui.add_space(4.0);
                 if !quick.nudge_buttons {
                     // Without the Nudge buttons, Save nudges in 1 h (#142).
-                    if theme::primary(ui, typed, t.save()).clicked() {
+                    if theme::primary(ui, typed, icons::SAVE_FILE, t.save()).clicked() {
                         picked = Some(Notes::default_nudge());
                     }
                 } else {
@@ -448,8 +448,15 @@ impl CapturePopup {
                             labels.into_iter().zip(capture_choices::nudge_times())
                         {
                             let button = egui::Button::new(RichText::new(label).color(text));
-                            if crate::alt_keys::add_enabled(ui, typed, button, label, text)
-                                .clicked()
+                            if crate::alt_keys::add_enabled(
+                                ui,
+                                typed,
+                                button,
+                                icons::LATER,
+                                label,
+                                text,
+                            )
+                            .clicked()
                             {
                                 picked = Some(nudge_in);
                             }

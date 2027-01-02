@@ -311,6 +311,14 @@ class NoteHistory {
     return may && _textOf(id) != after;
   }
 
+  /// The text that shows now where [change] set an older one, to compare
+  /// the two (obf-1421); null where it set none or the one showing now.
+  String? nowOf(NoteChange change) {
+    if (!change.setsText || change.after == null) return null;
+    final now = _textOf(change.entity);
+    return now == change.after ? null : now;
+  }
+
   /// Brings back the text of [change] as a new version of the Note
   /// [noteId] or its Section (#193): an edit like any other, nothing is
   /// deleted. Refused unless [mayUse].

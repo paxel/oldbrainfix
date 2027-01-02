@@ -22,6 +22,7 @@ use oldbrainfix_core::{Area, DeviceSettings, PersonSettings, Places, Store, Topi
 use crate::app::{name_field, name_ready};
 use crate::design;
 use crate::fold::{self, FOLD_WIDTH};
+use crate::icons;
 use crate::l10n::L10n;
 use crate::names::{TakenNames, area_name, topic_name};
 use crate::text_menu;
@@ -264,7 +265,7 @@ impl FileIntoPicker {
             let place = |ui: &mut Ui, id: &str, name: String, indent: f32| {
                 ui.horizontal(|ui| {
                     ui.add_space(indent);
-                    crate::alt_keys::button(ui, name, text).clicked()
+                    crate::alt_keys::button(ui, icons::FOLDER_OPEN, name, text).clicked()
                 })
                 .inner
                 .then(|| Row::Place(id.to_string()))
@@ -272,7 +273,8 @@ impl FileIntoPicker {
             let new_topic = |ui: &mut Ui, area: &str| {
                 ui.horizontal(|ui| {
                     ui.add_space(TOPIC_INDENT);
-                    crate::alt_keys::button(ui, t.file_into_new_topic(), accent).clicked()
+                    crate::alt_keys::button(ui, icons::ADD, t.file_into_new_topic(), accent)
+                        .clicked()
                 })
                 .inner
                 .then(|| Row::NewTopic(area.to_string()))
@@ -282,7 +284,9 @@ impl FileIntoPicker {
                 ui.horizontal(|ui| {
                     let folds =
                         fold::fold(ui, open, (t.file_into_fold(), t.file_into_unfold()), text);
-                    let picked = crate::alt_keys::button(ui, area_name(t, area), text).clicked();
+                    let picked =
+                        crate::alt_keys::button(ui, icons::FOLDER_OPEN, area_name(t, area), text)
+                            .clicked();
                     (folds, picked.then(|| Row::Place(area.id.clone())))
                 })
                 .inner
@@ -313,7 +317,7 @@ impl FileIntoPicker {
                         None => area_name(t, area),
                     };
                     ui.horizontal(|ui| {
-                        if crate::alt_keys::button(ui, shown, text).clicked() {
+                        if crate::alt_keys::button(ui, icons::FOLDER_OPEN, shown, text).clicked() {
                             row = Some(Row::Place(id_of(area, topic.as_ref())));
                         }
                         // A Topic shows the Area it is in.
@@ -346,7 +350,7 @@ impl FileIntoPicker {
                     }
                 }
             }
-            if crate::alt_keys::button(ui, t.file_into_new_area(), accent).clicked() {
+            if crate::alt_keys::button(ui, icons::ADD, t.file_into_new_area(), accent).clicked() {
                 row = Some(Row::NewArea);
             }
         });
@@ -356,7 +360,9 @@ impl FileIntoPicker {
             self.open.insert(area);
         }
         self.tall = self.tall.max(list.content_size.y.min(LIST_HEIGHT));
-        if crate::dialog_box::buttons(ui, |ui| design::row_button(ui, t.cancel()).clicked()) {
+        if crate::dialog_box::buttons(ui, |ui| {
+            design::row_button(ui, icons::CLOSE, t.cancel()).clicked()
+        }) {
             return Some(Picked::Close);
         }
         match row? {
@@ -414,8 +420,8 @@ impl FileIntoPicker {
         let mut made = ready && field.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter));
         let mut back = false;
         crate::dialog_box::buttons(ui, |ui| {
-            back = design::row_button(ui, t.cancel()).clicked();
-            made |= theme::main_action(ui, ready, t.create());
+            back = design::row_button(ui, icons::CLOSE, t.cancel()).clicked();
+            made |= theme::main_action(ui, ready, icons::ADD, t.create());
         });
         let picked = made.then(|| Picked::Make {
             area: naming.area.clone(),

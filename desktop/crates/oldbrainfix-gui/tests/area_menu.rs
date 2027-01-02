@@ -427,6 +427,41 @@ fn an_area_lists_its_topics_as_their_own_group_over_its_notes() -> TestResult {
 }
 
 #[test]
+fn an_emoji_of_ones_own_is_the_symbol_and_other_text_is_refused() -> TestResult {
+    let (store, _, repairs) = store()?;
+    let refused = "Only a single emoji can be the symbol.";
+    let mut app = App::new(store.clone(), "en");
+    app.select(Selection::Place(repairs.clone()));
+    let mut harness = window(app);
+    harness.key_press(Key::F2);
+    harness.run();
+    last(&harness, "Your own emoji").focus();
+    harness.run();
+    harness.event(egui::Event::Text("🚀🐸".into()));
+    harness.run();
+    assert!(shows(&harness, refused));
+    harness.key_press_modifiers(egui::Modifiers::COMMAND, Key::A);
+    harness.event(egui::Event::Text("🚀".into()));
+    harness.run();
+    assert!(!shows(&harness, refused));
+    last(&harness, "Save").click_accesskit();
+    harness.run();
+    let places = Places::new(&store);
+    let icon = places.topic_by_id(&repairs)?.and_then(|t| t.icon);
+    assert_eq!(icon.as_deref(), Some("🚀"));
+    // Drawn in the sidebar, and the dialog starts with it.
+    harness.key_press(Key::F2);
+    harness.run();
+    last(&harness, "No icon").click_accesskit();
+    harness.run();
+    last(&harness, "Save").click_accesskit();
+    harness.run();
+    let icon = places.topic_by_id(&repairs)?.and_then(|t| t.icon);
+    assert_eq!(icon, None);
+    Ok(())
+}
+
+#[test]
 fn a_topics_dialog_picks_its_icon_and_no_colour() -> TestResult {
     let (store, household, repairs) = store()?;
     Places::new(&store).set_colour(&household, Some("1565C0"))?;
@@ -439,7 +474,9 @@ fn a_topics_dialog_picks_its_icon_and_no_colour() -> TestResult {
     assert!(shows(&harness, "Name and icon"));
     assert!(!shows(&harness, "No colour"));
     assert!(shows(&harness, "No icon"));
-    last(&harness, "mail").click_accesskit();
+    // By theme, each symbol named for what it shows (obf-1424).
+    assert!(shows(&harness, "Animals and nature") && shows(&harness, "Rabbit"));
+    last(&harness, "Envelope").click_accesskit();
     harness.run();
     last(&harness, "Save").click_accesskit();
     harness.run();

@@ -132,6 +132,298 @@ class AppLocalizationsEn extends AppLocalizations {
   String get noIcon => 'No icon';
 
   @override
+  String areaColourName(String colour) {
+    String _temp0 = intl.Intl.selectLogic(colour, {
+      'c620E1C': 'Dark wine red',
+      'cC62828': 'Red',
+      'cFF8A65': 'Salmon',
+      'cFF9999': 'Light pink',
+      'c993300': 'Rust',
+      'cEF6C00': 'Orange',
+      'cF9A825': 'Amber',
+      'cD1B275': 'Sand',
+      'c544B1C': 'Dark olive',
+      'c9E9D24': 'Olive',
+      'cD9D4BF': 'Cream',
+      'c669900': 'Grass green',
+      'cAED581': 'Light green',
+      'c1B5E20': 'Dark green',
+      'c2E7D32': 'Green',
+      'c33E600': 'Bright green',
+      'c2A4633': 'Fir green',
+      'c8CBAAB': 'Sage green',
+      'c00838F': 'Petrol',
+      'c00EBC4': 'Turquoise',
+      'c1565C0': 'Blue',
+      'c4FC3F7': 'Light blue',
+      'c283593': 'Dark blue',
+      'c8C75FF': 'Blue violet',
+      'cB2A6F2': 'Lavender',
+      'c6A1B9A': 'Purple',
+      'cC8BFD9': 'Pale lilac',
+      'c462A46': 'Aubergine',
+      'cFF1AD9': 'Bright pink',
+      'cBA68C8': 'Orchid',
+      'cAD1457': 'Raspberry',
+      'cF06292': 'Pink',
+      'cF2A6CC': 'Pale pink',
+      'c202020': 'Black',
+      'c8D6E63': 'Brown',
+      'c546E7A': 'Blue grey',
+      'other': 'Colour',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get ownEmoji => 'Your own emoji';
+
+  @override
+  String get ownEmojiHint => 'Type or paste one emoji';
+
+  @override
+  String get ownEmojiRefused => 'Only a single emoji can be the symbol.';
+
+  @override
+  String iconName(String icon) {
+    String _temp0 = intl.Intl.selectLogic(icon, {
+      'home': 'Home',
+      'kitchen': 'Fridge',
+      'cleaning': 'Broom',
+      'laundry': 'Washing machine',
+      'bed': 'Bed',
+      'repairs': 'Spanner',
+      'garden': 'Garden',
+      'sofa': 'Sofa',
+      'chair': 'Chair',
+      'bath': 'Bath',
+      'shower': 'Shower',
+      'toilet': 'Toilet',
+      'door': 'Door',
+      'window': 'Window',
+      'stairs': 'Stairs',
+      'heating': 'Thermometer',
+      'water': 'Water',
+      'plug': 'Plug',
+      'recycling': 'Recycling',
+      'tools': 'Tools',
+      'painting': 'Paint roller',
+      'ironing': 'Iron',
+      'tv': 'TV',
+      'flats': 'Block of flats',
+      'lock': 'Lock',
+      'boxes': 'Box',
+      'food': 'Knife and fork',
+      'coffee': 'Cup',
+      'cake': 'Cake',
+      'pizza': 'Pizza',
+      'burger': 'Burger',
+      'icecream': 'Ice cream',
+      'bread': 'Croissant',
+      'egg': 'Egg',
+      'wine': 'Wine glass',
+      'beer': 'Beer',
+      'soup': 'Soup',
+      'grill': 'Barbecue',
+      'cookie': 'Cookie',
+      'health': 'Heart',
+      'doctor': 'Medical cross',
+      'medication': 'Medicine',
+      'relax': 'Lotus flower',
+      'sport': 'Dumbbell',
+      'running': 'Running',
+      'cycling': 'Cycling',
+      'heartbeat': 'Heartbeat',
+      'vaccine': 'Vaccination',
+      'wheelchair': 'Wheelchair',
+      'walking': 'Walking',
+      'sleep': 'Moon',
+      'eye': 'Eye',
+      'ear': 'Ear',
+      'plaster': 'Plaster',
+      'hands': 'Washing hands',
+      'meditation': 'Meditation',
+      'money': 'Piggy bank',
+      'shopping': 'Shopping trolley',
+      'bank': 'Bank',
+      'receipt': 'Receipt',
+      'gift': 'Present',
+      'card': 'Bank card',
+      'cash': 'Banknotes',
+      'wallet': 'Wallet',
+      'bag': 'Shopping bag',
+      'shop': 'Shop',
+      'growth': 'Rising line',
+      'percent': 'Percent',
+      'insurance': 'Shield',
+      'contract': 'Handshake',
+      'diamond': 'Diamond',
+      'clothes': 'Clothes hanger',
+      'ticket': 'Ticket',
+      'family': 'Family',
+      'kids': 'Child',
+      'meetings': 'Group',
+      'party': 'Party',
+      'phone': 'Mobile phone',
+      'mail': 'Envelope',
+      'person': 'Person',
+      'friends': 'Two people',
+      'oldpeople': 'Old person',
+      'pram': 'Pram',
+      'chat': 'Speech bubble',
+      'call': 'Phone receiver',
+      'smile': 'Smiling face',
+      'help': 'Hand with heart',
+      'church': 'Church',
+      'mosque': 'Mosque',
+      'synagogue': 'Synagogue',
+      'temple': 'Temple',
+      'globe': 'Globe',
+      'pets': 'Paw',
+      'plants': 'Flower',
+      'sun': 'Sun',
+      'beetle': 'Beetle',
+      'bird': 'Bird',
+      'rabbit': 'Rabbit',
+      'fish': 'Fish',
+      'tree': 'Tree',
+      'grass': 'Grass',
+      'leaf': 'Leaf',
+      'farm': 'Tractor',
+      'mountain': 'Mountains',
+      'sea': 'Waves',
+      'snow': 'Snowflake',
+      'cloud': 'Cloud',
+      'storm': 'Thunderstorm',
+      'volcano': 'Volcano',
+      'car': 'Car',
+      'travel': 'Plane',
+      'bus': 'Bus',
+      'train': 'Train',
+      'boat': 'Ship',
+      'beach': 'Beach umbrella',
+      'map': 'Map',
+      'hotel': 'Hotel bed',
+      'motorbike': 'Motorbike',
+      'scooter': 'Scooter',
+      'lorry': 'Lorry',
+      'campervan': 'Van',
+      'rocket': 'Rocket',
+      'luggage': 'Suitcase',
+      'rucksack': 'Rucksack',
+      'compass': 'Compass',
+      'pin': 'Place marker',
+      'signpost': 'Signpost',
+      'fuel': 'Petrol pump',
+      'parking': 'Parking',
+      'anchor': 'Anchor',
+      'castle': 'Castle',
+      'idcard': 'ID card',
+      'lights': 'Traffic light',
+      'work': 'Briefcase',
+      'school': 'Graduation cap',
+      'computer': 'Laptop',
+      'book': 'Book',
+      'science': 'Lab flask',
+      'idea': 'Light bulb',
+      'code': 'Code',
+      'document': 'Document',
+      'event': 'Calendar page',
+      'folder': 'Folder',
+      'clip': 'Paper clip',
+      'pencil': 'Pencil',
+      'calculator': 'Calculator',
+      'printer': 'Printer',
+      'clock': 'Clock',
+      'chart': 'Bar chart',
+      'factory': 'Factory',
+      'law': 'Judge’s hammer',
+      'microscope': 'Microscope',
+      'megaphone': 'Megaphone',
+      'languages': 'Languages',
+      'maths': 'Sum sign',
+      'robot': 'Robot',
+      'music': 'Music note',
+      'photo': 'Camera',
+      'movie': 'Film clapper',
+      'games': 'Game controller',
+      'art': 'Paint palette',
+      'crafts': 'Paintbrush',
+      'hiking': 'Hiking',
+      'football': 'Football',
+      'piano': 'Piano',
+      'headphones': 'Headphones',
+      'microphone': 'Microphone',
+      'radio': 'Radio',
+      'theatre': 'Theatre masks',
+      'museum': 'Museum',
+      'puzzle': 'Puzzle piece',
+      'dice': 'Dice',
+      'scissors': 'Scissors',
+      'basketball': 'Basketball',
+      'tennis': 'Tennis',
+      'volleyball': 'Volleyball',
+      'golf': 'Golf',
+      'swimming': 'Swimming',
+      'sailing': 'Sailing boat',
+      'surfing': 'Surfing',
+      'skiing': 'Skiing',
+      'martialarts': 'Martial arts',
+      'fishing': 'Fish hook',
+      'nightout': 'Drink and music',
+      'trophy': 'Trophy',
+      'racing': 'Chequered flag',
+      'star': 'Star',
+      'flag': 'Flag',
+      'bolt': 'Lightning bolt',
+      'key': 'Key',
+      'brain': 'Head with cogwheel',
+      'bell': 'Bell',
+      'warning': 'Warning',
+      'question': 'Question mark',
+      'magic': 'Sparkles',
+      'hourglass': 'Hourglass',
+      'bookmark': 'Bookmark',
+      'fire': 'Fire',
+      'heartbroken': 'Broken heart',
+      'award': 'Award',
+      'pushpin': 'Drawing pin',
+      'other': 'Icon',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get iconThemeHome => 'Home';
+
+  @override
+  String get iconThemeFood => 'Food and drink';
+
+  @override
+  String get iconThemeHealth => 'Health and fitness';
+
+  @override
+  String get iconThemeMoney => 'Money and shopping';
+
+  @override
+  String get iconThemePeople => 'People';
+
+  @override
+  String get iconThemeAnimals => 'Animals and nature';
+
+  @override
+  String get iconThemeTravel => 'Travel';
+
+  @override
+  String get iconThemeWork => 'Work and school';
+
+  @override
+  String get iconThemeHobby => 'Hobbies';
+
+  @override
+  String get iconThemeSigns => 'Signs';
+
+  @override
   String deleteAreaQuestion(String name) {
     return 'Delete the Area “$name”?';
   }
@@ -341,6 +633,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String findingsMore(int count) {
     return '+$count more';
   }
+
+  @override
+  String get sideBySide => 'Side by side';
+
+  @override
+  String get sideBySideOff => 'One below the other';
+
+  @override
+  String get sideBySideNow => 'Now';
+
+  @override
+  String get pageTurnSideways => 'Turn sideways';
+
+  @override
+  String get pageTurnUpright => 'Turn upright';
 
   @override
   String get findInNote => 'Find in Note';
@@ -2096,6 +2403,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get themeDark => 'Dark';
 
   @override
+  String get pictograms => 'Pictograms';
+
+  @override
+  String get pictogramsDetail =>
+      'Every button and menu entry shows a large symbol, with its text small under it.';
+
+  @override
   String get fatFingers => 'Fat fingers';
 
   @override
@@ -2345,6 +2659,42 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get pinNewExplain =>
       'It unlocks the App Lock and the Area Locks on this phone.';
+
+  @override
+  String get forgotPin => 'Forgot PIN?';
+
+  @override
+  String get forgotPinIntro =>
+      'Enter the passphrase of your Backups, or the recovery key on your Recovery Sheet. Then choose a new PIN. Your Notes stay as they are.';
+
+  @override
+  String get forgotPinNoBackups =>
+      'With the passphrase or the Recovery Sheet of your Backups you could set a new PIN here. But Backups are not set up on this phone, so there is neither.';
+
+  @override
+  String get forgotPinContinue => 'Choose a new PIN';
+
+  @override
+  String get forgotPinChecking => 'Checking…';
+
+  @override
+  String get forgotPinWrong =>
+      'This is not the passphrase or recovery key of your Backups. An older passphrase or Recovery Sheet no longer works here.';
+
+  @override
+  String get forgotPinNeither => 'If you have neither';
+
+  @override
+  String get forgotPinStaysLocked =>
+      'Nobody can reset the PIN for you. What it locks stays locked on this phone. If you sync with other devices, your synced Notes are still there. If you reinstall the app, it starts without your Notes on this phone.';
+
+  @override
+  String get pinNoWayBack =>
+      'If you forget this PIN, the passphrase or Recovery Sheet of your Backups lets you back in. You have not set up Backups yet.';
+
+  @override
+  String get spotSettingsAppLock =>
+      'Forgot the PIN? The passphrase or Recovery Sheet of your Backups lets you back in.';
 
   @override
   String get pinChange => 'Change PIN';
@@ -7859,7 +8209,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Changes need a context of 16384 tokens or more. For Ollama, start it with OLLAMA_CONTEXT_LENGTH=16384: its default of 4096 cuts the request, and the model then gets nothing done.';
 
   @override
-  String get phoneAskChanges => 'Changes';
+  String get phoneAskReadOnly => 'Read only';
+
+  @override
+  String get phoneAskMayChange => 'May change Notes';
 
   @override
   String get phoneAskModelOther => 'Other model…';
@@ -7868,20 +8221,60 @@ class AppLocalizationsEn extends AppLocalizations {
   String get phoneAskModelNoneYet => 'None';
 
   @override
-  String get phoneAskChangesWaiting => 'Changes by Ask wait for your review';
+  String get phoneAskChangesWaiting => 'Other changes by Ask wait in this chat';
 
   @override
-  String get phoneAskReview => 'Review';
+  String get phoneAskChangesShow => 'Show';
 
   @override
-  String get phoneAskReviewTitle => 'Review the changes';
+  String phoneAskChanged(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count changes, kept once you accept them',
+      one: '1 change, kept once you accept it',
+    );
+    return '$_temp0';
+  }
 
   @override
-  String get phoneAskReviewIntro =>
-      'Nothing of this is kept until you accept it. Where you changed something yourself after Ask did, your edit stays.';
+  String get phoneAskInspect => 'Inspect';
 
   @override
-  String get phoneAskReviewNone => 'No changes.';
+  String get phoneAskInspectClose => 'Close';
+
+  @override
+  String phoneAskShowAll(int count) {
+    return 'Show all ($count more lines)';
+  }
+
+  @override
+  String phoneAskFolded(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count unchanged lines',
+      one: '1 unchanged line',
+    );
+    return '… $_temp0';
+  }
+
+  @override
+  String get phoneAskEditStays =>
+      'You changed this yourself after Ask did. Your edit stays.';
+
+  @override
+  String phoneAskAlsoAccepts(String names) {
+    return 'Accept also keeps: $names';
+  }
+
+  @override
+  String phoneAskAlsoRejects(String names) {
+    return 'Reject also drops: $names';
+  }
+
+  @override
+  String get phoneAskOtherChanges => 'Other changes by Ask that wait';
 
   @override
   String get phoneAskReviewAccept => 'Accept';
@@ -7904,14 +8297,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get phoneAskReviewLocked => 'In a locked Area';
-
-  @override
-  String phoneAskReviewWas(String after, String before) {
-    return '$after (was $before)';
-  }
-
-  @override
-  String get phoneAskReviewRemoved => 'removed';
 
   @override
   String get phoneAskKindNoteAdded => 'Notes added';
@@ -10029,7 +10414,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get spotAskReview =>
-      'Review shows what Ask changed; nothing is kept until you accept it.';
+      'Under its answer, Ask shows what it changed; nothing is kept until you accept it.';
+
+  @override
+  String get spotOwnEmoji =>
+      'Type or paste an emoji here, and it becomes the icon.';
 
   @override
   String get spotSyncNow =>
@@ -10318,6 +10707,14 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get spotDashboardPlaceWidget =>
       'A home screen widget opens an Area, Topic or Note with one tap.';
+
+  @override
+  String get spotAskSideBySide =>
+      'Side by side shows the old and the new text next to each other.';
+
+  @override
+  String get spotEditorTurn =>
+      'Turn a wide table, code or PDF sideways here, however you hold the phone.';
 
   @override
   String get spotAskWidget =>
@@ -10649,6 +11046,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get spotSettingsFirstDay =>
       'Pick the day your weeks start on, for the Agenda, Routines and the Month calendar.';
+
+  @override
+  String get spotSettingsPictograms =>
+      'Switch on Pictograms: every button shows a large symbol with its text small underneath.';
 
   @override
   String get spotRoutinePause =>

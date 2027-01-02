@@ -222,7 +222,7 @@ pub fn details(
         asked = Some(DetailsAsk::Mine(mine));
     }
     ui.label(RichText::new(t.account_mine_detail()).small().color(weak));
-    if gives_currency && design::text_button(ui, icons::WALLET, t.account_currency()).clicked() {
+    if gives_currency && design::text_button(ui, icons::CURRENCY, t.account_currency()).clicked() {
         asked = Some(DetailsAsk::Currency);
     }
     asked
@@ -351,14 +351,14 @@ pub fn dialog(ui: &mut Ui, t: &L10n, form: &mut BankForm, focus: bool) -> Option
     }
     let mut asked = None;
     crate::dialog_box::buttons(ui, |ui| {
-        if design::row_button(ui, t.cancel()).clicked() {
+        if design::row_button(ui, icons::CLOSE, t.cancel()).clicked() {
             asked = Some(BankAsk::Cancel);
         }
-        let done = match adds {
-            true => t.create(),
-            false => t.save(),
+        let (icon, done) = match adds {
+            true => (icons::ADD, t.create()),
+            false => (icons::SAVE_FILE, t.save()),
         };
-        if theme::main_action(ui, true, done) {
+        if theme::main_action(ui, true, icon, done) {
             asked = Some(BankAsk::Done);
         }
     });

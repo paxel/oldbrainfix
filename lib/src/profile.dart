@@ -6,6 +6,7 @@ import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import '../l10n/app_localizations.dart';
 import 'l10n.dart';
+import 'pictograms.dart';
 import 'profile_platform.dart';
 
 /// The user's own Profile as the screens show it (ADR 0017): made with
@@ -130,7 +131,7 @@ class ProfileQuestionDialog extends StatelessWidget {
         TextButton(
           key: const ValueKey('whichLater'),
           onPressed: () => Navigator.of(context).pop(),
-          child: Text(t.profileWhichLater),
+          child: ActionWords(Icons.snooze, Text(t.profileWhichLater)),
         ),
       ],
     );
@@ -186,7 +187,13 @@ class _Choice extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 8),
-            OutlinedButton(onPressed: onPick, child: Text(t.profileWhichPick)),
+            OutlinedButton(
+              onPressed: onPick,
+              child: ActionWords(
+                Icons.person_search_outlined,
+                Text(t.profileWhichPick),
+              ),
+            ),
           ],
         ),
       ),
@@ -243,7 +250,7 @@ class ProfileAvatar extends StatelessWidget {
       ),
       child: initials.isEmpty
           ? Icon(
-              Icons.person,
+              Icons.person_outline,
               size: size * 0.6,
               color: profile == null ? scheme.onSurfaceVariant : Colors.white,
             )

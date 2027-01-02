@@ -6,19 +6,21 @@ import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 import 'alarm_sync.dart';
 import 'app_lock.dart';
 import 'calendar_mirror.dart';
+import 'forgot_pin_screen.dart';
 import 'iphone_words.dart';
 import 'l10n.dart';
 import 'look.dart';
 import 'page_bar.dart';
 import 'place_names.dart';
 import 'settings_search.dart';
+import 'spotlight.dart';
 import 'system_bars.dart';
 
 /// Makes sure a PIN is set, asking for a new one when none is; whether
 /// one is set now.
 Future<bool> _ensurePin(BuildContext context, Store store) async {
   if (store.hasPin) return true;
-  final pin = await askNewPin(context);
+  final pin = await askNewPin(context, store);
   if (pin == null) return false;
   store.setPin(pin);
   return true;
@@ -124,9 +126,20 @@ class _LockSettingsSectionState extends State<LockSettingsSection> {
 
   Future<void> _changePin() async {
     final t = context.t;
-    if (!await confirmOwner(context, widget.lock, title: t.pinChange)) return;
-    if (!mounted) return;
-    final pin = await askNewPin(context);
+    var changed = false;
+    final owner = await confirmOwner(
+      context,
+      widget.lock,
+      title: t.pinChange,
+      onNewPin: () => changed = true,
+    );
+    if (!owner || !mounted) return;
+    // Forgotten and set anew on the way: not asked a second time.
+    if (changed) {
+      _reread();
+      return;
+    }
+    final pin = await askNewPin(context, _store);
     if (pin == null) return;
     _store.setPin(pin);
     _reread();
@@ -153,15 +166,26 @@ class _LockSettingsSectionState extends State<LockSettingsSection> {
           children: [
             SettingsRow(
               words: [t.appLock, t.appLockDetail],
-              child: SwitchBelow(
-                switchKey: const ValueKey('appLock'),
-                leading: const Icon(Icons.lock_outline),
-                value: _appLock,
-                onChanged: _setAppLock,
-                title: Text(t.appLock),
-                subtitle: Text(t.appLockDetail),
+              child: Spotlight(
+                id: 'settings-app-lock',
+                child: SwitchBelow(
+                  switchKey: const ValueKey('appLock'),
+                  leading: const Icon(Icons.lock_outline),
+                  value: _appLock,
+                  onChanged: _setAppLock,
+                  title: Text(t.appLock),
+                  subtitle: Text(t.appLockDetail),
+                ),
               ),
             ),
+            if (_hasPin && !_store.backupsSetUp && !_store.isLegacySpace)
+              SettingsRow(
+                words: [t.pinNoWayBack, t.backupSetUp],
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(56, 0, 16, 8),
+                  child: NoWayBackNote(store: _store),
+                ),
+              ),
             if (_hasPin && _canBiometrics == true)
               SettingsRow(
                 words: [t.unlockBiometricsHere, t.biometricsDetail],
@@ -187,7 +211,7 @@ class _LockSettingsSectionState extends State<LockSettingsSection> {
             SettingsRow(
               words: [t.relockAfter, t.relockDetail],
               child: ControlBelow(
-                leading: const Icon(Icons.timer_outlined),
+                leading: const Icon(Icons.lock_clock_outlined),
                 title: Text(t.relockAfter),
                 subtitle: Text(t.relockDetail),
                 control: ChoiceChips<int>(
@@ -356,7 +380,7 @@ class _AreaLocksScreenState extends State<AreaLocksScreen> {
                           leading: Icon(
                             _locked.contains(area.id)
                                 ? Icons.lock_outline
-                                : Icons.lock_open,
+                                : Icons.lock_open_outlined,
                           ),
                           title: Text(areaName(t, area)),
                           value: _locked.contains(area.id),

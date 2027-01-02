@@ -96,10 +96,10 @@ pub fn dialog(
     );
     let mut asked = None;
     crate::dialog_box::buttons(ui, |ui| {
-        if design::row_button(ui, t.cancel()).clicked() {
+        if design::row_button(ui, icons::CLOSE, t.cancel()).clicked() {
             asked = Some(MakeLoginAsk::Cancel);
         }
-        if theme::main_action(ui, true, t.create()) {
+        if theme::main_action(ui, true, icons::ADD, t.create()) {
             asked = Some(MakeLoginAsk::Create);
         }
     });
@@ -121,7 +121,8 @@ fn combo_box(
     let weak = ui.visuals().weak_text_color();
     ui.label(RichText::new(label).color(text));
     ui.horizontal(|ui| {
-        let list_width = 24.0 + ui.spacing().item_spacing.x;
+        let usual = 24.0 + ui.spacing().item_spacing.x;
+        let list_width = crate::pictograms::beside(ui, t.make_login_lines(), usual);
         let edit = ui.add(
             theme::field(ui, value)
                 .id(Id::unique(("make login", name)))
@@ -151,7 +152,9 @@ fn combo_box(
                             )
                             .min_size(egui::vec2(ui.available_width(), 0.0));
                             let words = line.as_str();
-                            if crate::alt_keys::add(ui, row, words, text).clicked() {
+                            if crate::alt_keys::add(ui, row, icons::SHORT_TEXT, words, text)
+                                .clicked()
+                            {
                                 *value = logins::login_line_value(line, field);
                                 ui.close();
                             }

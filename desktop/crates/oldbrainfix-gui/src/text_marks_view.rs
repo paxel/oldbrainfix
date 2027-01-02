@@ -393,9 +393,9 @@ pub(crate) fn paint_sort_arrow(
     );
     if ui.is_rect_visible(at) {
         let icon = if descending {
-            icons::ARROW_DOWN
+            icons::SORTED_DOWN
         } else {
-            icons::ARROW_UP
+            icons::SORTED_UP
         };
         icons::paint(ui.painter(), at, icon, colour);
     }
@@ -2884,7 +2884,7 @@ pub fn table_clicks(
             let said = t.table_show_all(count as i64);
             let shown = ui.scope_builder(builder, |ui| {
                 let text = ui.visuals().text_color();
-                crate::alt_keys::button(ui, said, text).clicked()
+                crate::alt_keys::button(ui, icons::EXPAND_MORE, said, text).clicked()
             });
             if shown.inner {
                 ui.data_mut(|d| {
@@ -2925,22 +2925,22 @@ pub(crate) fn table_menu(
     let mut picked = None;
     Popup::menu(&resp).show(|ui| {
         let text = ui.visuals().text_color();
-        let mut entries = vec![(TableAct::Copy, t.table_copy(), true)];
+        let mut entries = vec![(TableAct::Copy, (icons::COPY, t.table_copy()), true)];
         if edits {
             entries.extend([
-                (TableAct::Up, t.table_up(), up),
-                (TableAct::Down, t.table_down(), down),
-                (TableAct::Delete, t.table_delete(), true),
+                (TableAct::Up, (icons::ARROW_UP, t.table_up()), up),
+                (TableAct::Down, (icons::ARROW_DOWN, t.table_down()), down),
+                (TableAct::Delete, (icons::TRASH, t.table_delete()), true),
             ]);
         }
-        for (act, words, enabled) in entries {
+        for (act, (icon, words), enabled) in entries {
             let colour = if act == TableAct::Delete {
                 ui.visuals().error_fg_color
             } else {
                 text
             };
             let entry = egui::Button::new(RichText::new(words).color(colour));
-            if crate::alt_keys::add_enabled(ui, enabled, entry, words, colour).clicked() {
+            if crate::alt_keys::add_enabled(ui, enabled, entry, icon, words, colour).clicked() {
                 picked = Some(act);
                 ui.close();
             }
@@ -3846,14 +3846,17 @@ pub fn box_clicks(
             if ticks {
                 for to in BoxState::ALL {
                     if to != spot.state
-                        && crate::alt_keys::button(ui, menu_entry(t, to), text).clicked()
+                        && crate::alt_keys::button(ui, to.glyph(), menu_entry(t, to), text)
+                            .clicked()
                     {
                         picked = Some(BoxAsk::Tick(spot.id.clone(), to));
                         ui.close();
                     }
                 }
             }
-            if history && crate::alt_keys::button(ui, t.history_title(), text).clicked() {
+            if history
+                && crate::alt_keys::button(ui, icons::HISTORY, t.history_title(), text).clicked()
+            {
                 picked = Some(BoxAsk::History(spot.id.clone()));
                 ui.close();
             }

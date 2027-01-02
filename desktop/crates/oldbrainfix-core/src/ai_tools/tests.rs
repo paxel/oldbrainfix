@@ -557,6 +557,7 @@ fn a_change_waits_and_a_read_shows_it_as_the_user_sees_it() -> TestResult {
     DeviceSettings::new(&store).set_quick_note_shows(QuickNoteControl::FileInto, true)?;
     DeviceSettings::new(&store).set_agenda_hides_checked(true)?;
     DeviceSettings::new(&store).set_fat_fingers(true)?;
+    DeviceSettings::new(&store).set_pictograms(true)?;
     DeviceSettings::new(&store).set_text_size(crate::settings::TextSize::Larger)?;
     PersonSettings::new(&store).set_trashes_done_reminder(true)?;
     let settings = call(&store, &task, "read_settings", &json!({}))?;
@@ -588,6 +589,7 @@ fn a_change_waits_and_a_read_shows_it_as_the_user_sees_it() -> TestResult {
         Some(&json!(["duplicates"]))
     );
     assert_eq!(read.pointer("/fatFingers"), Some(&json!(true)));
+    assert_eq!(read.pointer("/pictograms"), Some(&json!(true)));
     // The text's own step (#326, obf-1019), read only as every setting.
     assert_eq!(read.pointer("/textSize"), Some(&json!("larger")));
     assert_eq!(read.pointer("/trashesDoneReminder"), Some(&json!(true)));
@@ -736,7 +738,7 @@ fn a_topics_icon_is_set_up_and_listed_as_drafted() -> TestResult {
         &store,
         &task,
         "set_topic_icon",
-        &json!({"id": post, "icon": "rocket"}),
+        &json!({"id": post, "icon": "nope"}),
     )?;
     assert!(odd.is_error, "{odd:?}");
     let area = call(
@@ -2661,9 +2663,9 @@ fn read_guide_lists_the_pages_gives_a_pages_outline_and_a_box_in_full() -> TestR
     let outline = read(json!({"page": "getting-started"}), "en")?;
     let text = outline["text"].as_str().ok_or("text")?;
     assert!(text.contains(
-        "## Start new (oldbrainfix://guide/getting-started#start-new)\nBegin with an empty app. It offers the Starter Set, a list of ready-made Areas. Areas are groups for your Notes; you keep the ones you want.\n## Set up this Device from another of yours"
+        "## Start new (oldbrainfix://guide/getting-started#start-new)\nBegin with an empty app. It offers the Starter Set, a list of ready-made Areas. Areas are groups for your Notes; you keep the ones you want. Simple shows the basics, Advanced adds the rest; you can change that later.\n## Set up this Device from another of yours"
     ));
-    assert!(!text.contains("1. Tap New to Old Brain Fix."));
+    assert!(!text.contains("1. Tap New to Old Brain Fix on the first screen."));
     let full = read(json!({"page": "getting-started", "box": "start-new"}), "en")?;
     assert_eq!(full["box"], "start-new");
     assert_eq!(full["title"], "Getting started");
@@ -2673,7 +2675,7 @@ fn read_guide_lists_the_pages_gives_a_pages_outline_and_a_box_in_full() -> TestR
         Some(
             &[
                 "## Start new (oldbrainfix://guide/getting-started#start-new)",
-                "Begin with an empty app. It offers the Starter Set, a list of ready-made Areas. Areas are groups for your Notes; you keep the ones you want.",
+                "Begin with an empty app. It offers the Starter Set, a list of ready-made Areas. Areas are groups for your Notes; you keep the ones you want. Simple shows the basics, Advanced adds the rest; you can change that later.",
                 "Phone:",
             ][..]
         )
@@ -3042,7 +3044,7 @@ fn a_note_is_made_a_login_with_its_values_as_a_pending_change() -> TestResult {
     for out in [made, set] {
         assert_eq!(
             text_of(&out)?,
-            format!("{{\"id\":\"{wifi}\",\"pending\":\"kept once the user accepts the AI Task\"}}")
+            format!("{{\"id\":\"{wifi}\",\"pending\":\"kept once the user accepts it\"}}")
         );
     }
     // Without such a title, outside a question: none is taken.

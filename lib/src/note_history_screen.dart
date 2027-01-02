@@ -9,7 +9,9 @@ import 'l10n.dart';
 import 'login_view.dart';
 import 'note_editor_screen.dart';
 import 'page_bar.dart';
+import 'pictograms.dart';
 import 'place_names.dart';
+import 'side_by_side.dart';
 import 'system_bars.dart';
 
 /// Opens the History of the Note [noteId] (#193); whether a text was
@@ -127,12 +129,30 @@ class _NoteHistoryScreenState extends State<NoteHistoryScreen> {
             if (before != null) Text(t.noteHistoryAfter, style: weak),
             value('after', after),
           ],
-          if (_history.mayUse(widget.noteId, change))
-            TextButton(
-              key: ValueKey('use-version-$i'),
-              onPressed: () => _use(change),
-              child: Text(t.useThisVersion),
-            ),
+          Wrap(
+            spacing: 8,
+            children: [
+              if (_history.mayUse(widget.noteId, change))
+                TextButton(
+                  key: ValueKey('use-version-$i'),
+                  onPressed: () => _use(change),
+                  child: ActionWords(Icons.check, Text(t.useThisVersion)),
+                ),
+              // The older text beside the one showing now (obf-1421).
+              if (_history.nowOf(change) case final now?)
+                SideBySideButton(
+                  key: ValueKey('side-by-side-$i'),
+                  parts: () => [
+                    SidePart(
+                      leftTitle: said,
+                      rightTitle: t.sideBySideNow,
+                      left: after,
+                      right: now,
+                    ),
+                  ],
+                ),
+            ],
+          ),
           const Divider(),
         ],
       ),

@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import '../l10n/app_localizations.dart';
+import 'app_lock.dart';
 import 'auto_sync.dart';
 import 'bundle_platform.dart';
 import 'failure_dialog.dart';
@@ -16,6 +17,7 @@ import 'l10n.dart';
 import 'legacy_space_screen.dart';
 import 'look.dart';
 import 'page_bar.dart';
+import 'pictograms.dart';
 import 'system_bars.dart';
 
 /// The name a Legacy Sheet is shared and printed under.
@@ -305,12 +307,12 @@ class _LegacyContactsScreenState extends State<LegacyContactsScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: Text(t.cancel),
+            child: ActionWords(Icons.close, Text(t.cancel)),
           ),
           DestructiveButton(
             key: const ValueKey('legacy-space-close-confirm'),
             onPressed: () => Navigator.of(context).pop(true),
-            child: Text(t.close),
+            child: ActionWords(Icons.close, Text(t.close)),
           ),
         ],
       ),
@@ -377,14 +379,14 @@ class _LegacyContactsScreenState extends State<LegacyContactsScreen> {
           open: OutlinedButton.icon(
             key: ValueKey('legacy-space-open-${shown.space.id}'),
             onPressed: () => unawaited(_enter(shown)),
-            icon: const Icon(Icons.folder_open_outlined),
-            label: Text(t.legacyOpen),
+            icon: besideWords(context, const Icon(Icons.folder_open_outlined)),
+            label: ActionWords(Icons.folder_open_outlined, Text(t.legacyOpen)),
           ),
           close: TextButton.icon(
             key: ValueKey('legacy-space-close-${shown.space.id}'),
             onPressed: () => unawaited(_close(shown)),
-            icon: const Icon(Icons.close),
-            label: Text(t.close),
+            icon: besideWords(context, const Icon(Icons.close)),
+            label: ActionWords(Icons.close, Text(t.close)),
           ),
         ),
       for (final held in _held)
@@ -397,11 +399,19 @@ class _LegacyContactsScreenState extends State<LegacyContactsScreen> {
             onPressed: _spacesDir == null
                 ? null
                 : () => unawaited(_openHeld(held)),
-            icon: const Icon(Icons.lock_open_outlined),
-            label: Text(t.legacyOpen),
+            icon: besideWords(context, const Icon(Icons.lock_open_outlined)),
+            label: ActionWords(Icons.lock_open_outlined, Text(t.legacyOpen)),
           ),
         ),
     ];
+  }
+
+  /// Whether it is the owner, before someone else is given a way to
+  /// open everything, locked Areas included (obf-1427); true at once
+  /// while no PIN is set.
+  Future<bool> _owner(String title) async {
+    final lock = LockScope.of(context);
+    return lock == null || await confirmOwner(context, lock, title: title);
   }
 
   /// Asks which Device to name, in a dialog of its own, and names it.
@@ -433,12 +443,13 @@ class _LegacyContactsScreenState extends State<LegacyContactsScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(),
-            child: Text(t.cancel),
+            child: ActionWords(Icons.close, Text(t.cancel)),
           ),
         ],
       ),
     );
     if (!mounted || picked == null) return;
+    if (!await _owner(t.legacyNameTitle) || !mounted) return;
     // Still one to name: a sync meanwhile may have named it already.
     if (_store.legacyCandidates.contains(picked)) {
       _store.nameLegacyContact(picked);
@@ -458,12 +469,12 @@ class _LegacyContactsScreenState extends State<LegacyContactsScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: Text(t.cancel),
+            child: ActionWords(Icons.close, Text(t.cancel)),
           ),
           DestructiveButton(
             key: const ValueKey('legacy-remove-confirm'),
             onPressed: () => Navigator.of(context).pop(true),
-            child: Text(t.remove),
+            child: ActionWords(Icons.delete_outline, Text(t.remove)),
           ),
         ],
       ),
@@ -510,6 +521,7 @@ class _LegacyContactsScreenState extends State<LegacyContactsScreen> {
     final t = context.t;
     final locale = Localizations.localeOf(context).toString();
     final bundles = BundleScope.of(context);
+    if (!await _owner(t.legacySheetTitle) || !mounted) return;
     setState(() => _sheetBusy = true);
     try {
       final path = await bundles.exportPath(legacySheetName);
@@ -584,16 +596,28 @@ class _LegacyContactsScreenState extends State<LegacyContactsScreen> {
                       onPressed: _sheetBusy
                           ? null
                           : () => _sheet(shown, print: true),
-                      icon: const Icon(Icons.print_outlined),
-                      label: Text(t.backupSheetPrint),
+                      icon: besideWords(
+                        context,
+                        const Icon(Icons.print_outlined),
+                      ),
+                      label: ActionWords(
+                        Icons.print_outlined,
+                        Text(t.backupSheetPrint),
+                      ),
                     ),
                     OutlinedButton.icon(
                       key: ValueKey('legacy-sheet-share-$id'),
                       onPressed: _sheetBusy
                           ? null
                           : () => _sheet(shown, print: false),
-                      icon: const Icon(Icons.share_outlined),
-                      label: Text(t.backupSheetShare),
+                      icon: besideWords(
+                        context,
+                        const Icon(Icons.share_outlined),
+                      ),
+                      label: ActionWords(
+                        Icons.share_outlined,
+                        Text(t.backupSheetShare),
+                      ),
                     ),
                   ],
                 ),
@@ -603,8 +627,14 @@ class _LegacyContactsScreenState extends State<LegacyContactsScreen> {
                   child: TextButton.icon(
                     key: ValueKey('legacy-remove-$id'),
                     onPressed: () => unawaited(_remove(shown)),
-                    icon: const Icon(Icons.person_remove_outlined),
-                    label: Text(t.remove),
+                    icon: besideWords(
+                      context,
+                      const Icon(Icons.person_remove_outlined),
+                    ),
+                    label: ActionWords(
+                      Icons.person_remove_outlined,
+                      Text(t.remove),
+                    ),
                   ),
                 ),
               ],
@@ -640,8 +670,11 @@ class _LegacyContactsScreenState extends State<LegacyContactsScreen> {
                 // This page opens from the Backups page, which sets
                 // them up.
                 onPressed: () => Navigator.of(context).pop(),
-                icon: const Icon(Icons.backup_outlined),
-                label: Text(t.legacySetUpBackups),
+                icon: besideWords(context, const Icon(Icons.backup_outlined)),
+                label: ActionWords(
+                  Icons.backup_outlined,
+                  Text(t.legacySetUpBackups),
+                ),
               ),
             ),
             const SizedBox(height: 16),
@@ -656,8 +689,14 @@ class _LegacyContactsScreenState extends State<LegacyContactsScreen> {
                     : OutlinedButton.icon(
                         key: const ValueKey('legacy-backup-now'),
                         onPressed: _backUpNow,
-                        icon: const Icon(Icons.backup_outlined),
-                        label: Text(t.backupNow),
+                        icon: besideWords(
+                          context,
+                          const Icon(Icons.backup_outlined),
+                        ),
+                        label: ActionWords(
+                          Icons.backup_outlined,
+                          Text(t.backupNow),
+                        ),
                       ),
               ),
             ],
@@ -675,8 +714,14 @@ class _LegacyContactsScreenState extends State<LegacyContactsScreen> {
               child: FilledButton.icon(
                 key: const ValueKey('legacy-name'),
                 onPressed: () => unawaited(_name()),
-                icon: const Icon(Icons.person_add_alt_outlined),
-                label: Text(t.legacyNameTitle),
+                icon: besideWords(
+                  context,
+                  const Icon(Icons.person_add_alt_1_outlined),
+                ),
+                label: ActionWords(
+                  Icons.person_add_alt_1_outlined,
+                  Text(t.legacyNameTitle),
+                ),
               ),
             ),
           if (_held.isNotEmpty || _spaces.isNotEmpty) ..._legacies(t),

@@ -261,6 +261,21 @@ void main() {
     expect(store.allEntries(), isEmpty, reason: 'settings are never logged');
   });
 
+  test('actions show as words until this Device switches on Pictograms '
+      '(obf-1422)', () {
+    final store = Store.inMemory();
+    addTearDown(store.close);
+    expect(store.pictograms, isFalse);
+    store.pictograms = true;
+    expect(store.pictograms, isTrue);
+    expect(store.localSetting('pictograms'), 'true');
+    store.pictograms = false;
+    expect(store.pictograms, isFalse);
+    store.setLocalSetting('pictograms', 'garbled');
+    expect(store.pictograms, isFalse);
+    expect(store.allEntries(), isEmpty, reason: 'settings are never logged');
+  });
+
   test('Snooze waits normal until this Device picks a longer level '
       '(obf-1339)', () {
     final store = Store.inMemory();

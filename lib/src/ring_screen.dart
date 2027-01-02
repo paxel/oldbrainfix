@@ -3,6 +3,7 @@ import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import 'alarm_platform.dart';
 import 'alarm_sync.dart';
+import 'pictograms.dart';
 import 'snooze_choices.dart';
 import 'l10n.dart';
 import 'look.dart';
@@ -76,10 +77,10 @@ class _RingScreenState extends State<RingScreen> {
                           style: FilledButton.styleFrom(
                             textStyle: text.titleLarge,
                           ),
-                          icon: const Icon(Icons.check),
+                          icon: besideWords(context, const Icon(Icons.check)),
                           label: Padding(
                             padding: const EdgeInsets.all(12),
-                            child: Text(t.markDone),
+                            child: ActionWords(Icons.check, Text(t.markDone)),
                           ),
                         ),
                       ),
@@ -101,7 +102,7 @@ class _RingScreenState extends State<RingScreen> {
                                   : () => _answer(
                                       snooze: Duration(minutes: minutes),
                                     ),
-                              child: Text(label),
+                              child: ActionWords(Icons.snooze, Text(label)),
                             ),
                         ],
                       ),

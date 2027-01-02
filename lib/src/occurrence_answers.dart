@@ -5,6 +5,7 @@ import '../l10n/app_localizations.dart';
 import 'alarm_sync.dart';
 import 'announcements.dart';
 import 'l10n.dart';
+import 'pictograms.dart';
 import 'routine_editor_screen.dart';
 import 'snooze_choices.dart';
 
@@ -95,7 +96,11 @@ List<PopupMenuEntry<T>> occurrenceAnswerItems<T>(
   PopupMenuItem<T> item(OccurrenceAnswer answer, String label) => PopupMenuItem(
     key: ValueKey('answer-${answer.name}'),
     value: value(answer),
-    child: Text(label),
+    child: ActionWords(switch (answer) {
+      OccurrenceAnswer.skip => Icons.remove_circle_outline,
+      OccurrenceAnswer.tomorrow => Icons.arrow_forward,
+      _ => Icons.snooze,
+    }, Text(label)),
   );
   return [
     if (snooze) ...[
@@ -159,6 +164,7 @@ void answerOccurrence(
 /// whose tap opens its choices where the finger is, as its notification
 /// replaces its buttons with them.
 class AnswerButton extends StatefulWidget {
+  final IconData icon;
   final String label;
 
   /// The choices it opens, as [occurrenceAnswerItems] makes them.
@@ -167,6 +173,7 @@ class AnswerButton extends StatefulWidget {
 
   const AnswerButton({
     super.key,
+    required this.icon,
     required this.label,
     required this.items,
     required this.onAnswer,
@@ -203,6 +210,9 @@ class _AnswerButtonState extends State<AnswerButton> {
   @override
   Widget build(BuildContext context) => Listener(
     onPointerDown: (event) => _finger = event.position,
-    child: OutlinedButton(onPressed: _open, child: Text(widget.label)),
+    child: OutlinedButton(
+      onPressed: _open,
+      child: ActionWords(widget.icon, Text(widget.label)),
+    ),
   );
 }

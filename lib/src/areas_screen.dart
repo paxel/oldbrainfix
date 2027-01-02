@@ -31,6 +31,7 @@ import 'note_editor_screen.dart';
 import 'note_selection.dart';
 import 'pack_screen.dart';
 import 'page_bar.dart';
+import 'pictograms.dart';
 import 'place_names.dart';
 import 'profile.dart';
 import 'routine_editor_screen.dart';
@@ -693,6 +694,7 @@ class _AreasScreenState extends State<AreasScreen>
         }
 
         return PopupMenuButton<_AreaAction>(
+          icon: ActionIcon(Icon(Icons.more_vert), context.t.more),
           key: ValueKey('area-menu-${area.id}'),
           onSelected: picked,
           itemBuilder: (_) {
@@ -728,34 +730,47 @@ class _AreasScreenState extends State<AreasScreen>
       PopupMenuItem(
         key: ValueKey('area-star-${area.id}'),
         value: _AreaAction.star,
-        child: Text(starLabel(context, on)),
+        child: ActionWords(
+          on ? Icons.star : Icons.star_border,
+          Text(starLabel(context, on)),
+        ),
       ),
     if (isMailArea(widget.places.store, area.id))
       PopupMenuItem(
         key: ValueKey('area-mailbox-${area.id}'),
         value: _AreaAction.mailbox,
-        child: Text(t.mailboxMenu),
+        child: ActionWords(Icons.mail_outline, Text(t.mailboxMenu)),
       ),
     if (manages) ...[
-      PopupMenuItem(value: _AreaAction.rename, child: Text(t.rename)),
-      PopupMenuItem(value: _AreaAction.look, child: Text(t.areaLook)),
-      PopupMenuItem(value: _AreaAction.share, child: Text(t.shareArea)),
+      PopupMenuItem(
+        value: _AreaAction.rename,
+        child: ActionWords(Icons.edit_outlined, Text(t.rename)),
+      ),
+      PopupMenuItem(
+        value: _AreaAction.look,
+        child: ActionWords(Icons.palette_outlined, Text(t.areaLook)),
+      ),
+      PopupMenuItem(
+        value: _AreaAction.share,
+        child: ActionWords(Icons.share_outlined, Text(t.shareArea)),
+      ),
     ],
     // Copies of what anyone may read (#164), under one entry so the
     // menu keeps to seven (obf-1208).
     PopupMenuItem(
       key: ValueKey('area-export-${area.id}'),
       value: _AreaAction.export,
-      child: Row(
-        children: [
-          Expanded(child: Text(t.areaExport)),
-          const SizedBox(width: 12),
-          const Icon(Icons.chevron_right),
-        ],
+      child: ActionEnd(
+        Icons.file_upload_outlined,
+        Text(t.areaExport),
+        end: const Icon(Icons.chevron_right),
       ),
     ),
     if (shared)
-      PopupMenuItem(value: _AreaAction.people, child: Text(t.peopleTitle)),
+      PopupMenuItem(
+        value: _AreaAction.people,
+        child: ActionWords(Icons.people_outline, Text(t.peopleTitle)),
+      ),
     // Read as the menu opens: a sync may have shared it meanwhile.
     if (hiddenFromAiEntry(widget.places.store, area.id, () {}) case (
       :final on,
@@ -768,7 +783,10 @@ class _AreasScreenState extends State<AreasScreen>
         on: on,
       ),
     if (manages)
-      PopupMenuItem(value: _AreaAction.delete, child: Text(t.delete)),
+      PopupMenuItem(
+        value: _AreaAction.delete,
+        child: ActionWords(Icons.delete_outline, Text(t.delete)),
+      ),
   ];
 
   /// Export's second menu of [area]'s menu, opened where [anchor] is:
@@ -782,17 +800,20 @@ class _AreasScreenState extends State<AreasScreen>
         PopupMenuItem(
           key: ValueKey('area-pack-${area.id}'),
           value: () => unawaited(_act(area, _AreaAction.pack)),
-          child: Text(t.exportAsPack),
+          child: ActionWords(Icons.redeem_outlined, Text(t.exportAsPack)),
         ),
         PopupMenuItem(
           key: ValueKey('area-axt-${area.id}'),
           value: () => unawaited(_act(area, _AreaAction.axt)),
-          child: Text(t.exportAsAxt),
+          child: ActionWords(
+            Icons.send_to_mobile_outlined,
+            Text(t.exportAsAxt),
+          ),
         ),
         PopupMenuItem(
           key: ValueKey('area-nearby-${area.id}'),
           value: () => unawaited(_act(area, _AreaAction.nearby)),
-          child: Text(t.nearbySend),
+          child: ActionWords(Icons.send_to_mobile_outlined, Text(t.nearbySend)),
         ),
       ]),
     );
@@ -865,26 +886,35 @@ class _AreasScreenState extends State<AreasScreen>
                       IconButton(
                         tooltip: t.allNotesTitle,
                         onPressed: _openAllNotes,
-                        icon: const Icon(Icons.notes),
+                        icon: ActionIcon(
+                          Icon(Icons.library_books_outlined),
+                          t.allNotesTitle,
+                        ),
                       ),
                       IconButton(
                         tooltip: t.frogsTitle,
                         onPressed: _openFrogs,
-                        icon: const FrogIcon(),
+                        icon: ActionIcon(const FrogIcon(), t.frogsTitle),
                       ),
                       IconButton(
                         tooltip: t.trashTitle,
                         onPressed: _openTrash,
                         // A bin with an arrow up opens the Trash; the plain bin
                         // deletes (#166).
-                        icon: const Icon(Icons.restore_from_trash),
+                        icon: ActionIcon(
+                          Icon(Icons.restore_from_trash),
+                          t.trashTitle,
+                        ),
                       ),
                       if (searching && mayTick(_hits)) selectButton(context),
                       if (_rearranging)
                         TextButton(
                           key: const ValueKey('areas-rearrange-done'),
                           onPressed: _stopRearranging,
-                          child: Text(t.rearrangeDone),
+                          child: ActionWords(
+                            Icons.check,
+                            Text(t.rearrangeDone),
+                          ),
                         )
                       else if (!searching && _areas.length > 1)
                         _rearrangeAction(t),
@@ -976,7 +1006,7 @@ class _AreasScreenState extends State<AreasScreen>
               child: FloatingActionButton(
                 tooltip: t.newArea,
                 onPressed: _add,
-                child: const Icon(Icons.add),
+                child: ActionIcon(Icon(Icons.add), t.newArea),
               ),
             ),
           ),
@@ -1337,6 +1367,7 @@ class _AreaScreenState extends State<AreaScreen>
           // Anyone may export copies (#164); renaming and deleting are a
           // Manager's.
           menu: PopupMenuButton<_TopicAction>(
+            icon: ActionIcon(Icon(Icons.more_vert), context.t.more),
             key: ValueKey('topic-menu-${topic.id}'),
             onSelected: (action) => _act(area, topic, action),
             itemBuilder: (_) => [
@@ -1349,38 +1380,47 @@ class _AreaScreenState extends State<AreaScreen>
                 PopupMenuItem(
                   key: ValueKey('topic-star-${topic.id}'),
                   value: _TopicAction.star,
-                  child: Text(starLabel(context, on)),
+                  child: ActionWords(
+                    on ? Icons.star : Icons.star_border,
+                    Text(starLabel(context, on)),
+                  ),
                 ),
               if (_manages)
                 PopupMenuItem(
                   value: _TopicAction.rename,
-                  child: Text(t.rename),
+                  child: ActionWords(Icons.edit_outlined, Text(t.rename)),
                 ),
               if (_manages)
                 PopupMenuItem(
                   key: ValueKey('topic-look-${topic.id}'),
                   value: _TopicAction.look,
-                  child: Text(t.topicLook),
+                  child: ActionWords(Icons.palette_outlined, Text(t.topicLook)),
                 ),
               PopupMenuItem(
                 key: ValueKey('topic-pack-${topic.id}'),
                 value: _TopicAction.pack,
-                child: Text(t.exportAsPack),
+                child: ActionWords(Icons.redeem_outlined, Text(t.exportAsPack)),
               ),
               PopupMenuItem(
                 key: ValueKey('topic-axt-${topic.id}'),
                 value: _TopicAction.axt,
-                child: Text(t.exportAsAxt),
+                child: ActionWords(
+                  Icons.send_to_mobile_outlined,
+                  Text(t.exportAsAxt),
+                ),
               ),
               PopupMenuItem(
                 key: ValueKey('topic-nearby-${topic.id}'),
                 value: _TopicAction.nearby,
-                child: Text(t.nearbySend),
+                child: ActionWords(
+                  Icons.send_to_mobile_outlined,
+                  Text(t.nearbySend),
+                ),
               ),
               if (_manages)
                 PopupMenuItem(
                   value: _TopicAction.delete,
-                  child: Text(t.delete),
+                  child: ActionWords(Icons.delete_outline, Text(t.delete)),
                 ),
             ],
           ),
@@ -1546,7 +1586,7 @@ class _AreaScreenState extends State<AreaScreen>
                       child: FloatingActionButton(
                         tooltip: t.addHere,
                         onPressed: () => _add(button),
-                        child: const Icon(Icons.add),
+                        child: ActionIcon(Icon(Icons.add), t.addHere),
                       ),
                     ),
                   ),
@@ -1894,7 +1934,7 @@ class _TopicScreenState extends State<TopicScreen>
                       child: FloatingActionButton(
                         tooltip: t.addHere,
                         onPressed: () => _add(button),
-                        child: const Icon(Icons.add),
+                        child: ActionIcon(Icon(Icons.add), t.addHere),
                       ),
                     ),
                   ),
@@ -2044,7 +2084,8 @@ class _AreaMark extends StatelessWidget {
     final colour =
         areaColour(area.colour, Theme.of(context).brightness) ??
         Theme.of(context).colorScheme.outline;
-    return Icon(areaIconData(area.icon) ?? Icons.folder, color: colour);
+    return placeIcon(area.icon, color: colour) ??
+        Icon(Icons.folder, color: colour);
   }
 }
 
@@ -2287,11 +2328,14 @@ class _NameDialogState extends State<_NameDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: Text(t.cancel),
+          child: ActionWords(Icons.close, Text(t.cancel)),
         ),
         TextButton(
           onPressed: _taken ? null : _done,
-          child: Text(widget.creates ? t.create : t.rename),
+          child: ActionWords(
+            widget.creates ? Icons.add : Icons.edit_outlined,
+            Text(widget.creates ? t.create : t.rename),
+          ),
         ),
       ],
     );
@@ -2322,17 +2366,20 @@ Future<NotesGo?> confirmDeleteArea(
         if (count == 0)
           _destructive(
             context,
+            Icons.delete_outline,
             t.delete,
             () => Navigator.of(context).pop(NotesGo.unsorted),
           )
         else ...[
           _destructive(
             context,
+            Icons.inbox_outlined,
             t.moveToUnsorted,
             () => Navigator.of(context).pop(NotesGo.unsorted),
           ),
           _destructive(
             context,
+            Icons.delete_outline,
             t.trashThem,
             () => Navigator.of(context).pop(NotesGo.trash),
           ),
@@ -2365,22 +2412,26 @@ Future<NotesGo?> confirmDeleteTopic(
         if (count == 0)
           _destructive(
             context,
+            Icons.delete_outline,
             t.delete,
             () => Navigator.of(context).pop(NotesGo.unsorted),
           )
         else ...[
           _destructive(
             context,
+            Icons.inbox_outlined,
             t.moveToUnsorted,
             () => Navigator.of(context).pop(NotesGo.unsorted),
           ),
           _destructive(
             context,
+            Icons.drive_file_move_outline,
             t.moveToArea(areaName(t, area)),
             () => Navigator.of(context).pop(NotesGo.area),
           ),
           _destructive(
             context,
+            Icons.delete_outline,
             t.trashThem,
             () => Navigator.of(context).pop(NotesGo.trash),
           ),
@@ -2395,10 +2446,14 @@ Widget? _lines(List<String> lines) =>
 
 Widget _cancel(BuildContext context, AppLocalizations t) => TextButton(
   onPressed: () => Navigator.of(context).pop(),
-  child: Text(t.cancel),
+  child: ActionWords(Icons.close, Text(t.cancel)),
 );
 
 /// A confirm button for a step that deletes: filled on the error colour
 /// (UI laws, "Design system").
-Widget _destructive(BuildContext context, String label, VoidCallback onTap) =>
-    DestructiveButton(onPressed: onTap, child: Text(label));
+Widget _destructive(
+  BuildContext context,
+  IconData icon,
+  String label,
+  VoidCallback onTap,
+) => DestructiveButton(onPressed: onTap, child: ActionWords(icon, Text(label)));

@@ -7,6 +7,7 @@ import 'leave_saves.dart';
 import 'look.dart';
 import 'note_editor_screen.dart';
 import 'page_bar.dart';
+import 'pictograms.dart';
 import 'system_bars.dart';
 import 'tally_view.dart';
 import 'tap_mark.dart';
@@ -434,7 +435,10 @@ class _TallyEntryScreenState extends State<TallyEntryScreen> {
                   key: ValueKey('tally-set-remove-$index'),
                   tooltip: t.tallyRemoveSet(index + 1),
                   onPressed: () => _removeSet(index),
-                  icon: const Icon(Icons.remove_circle_outline),
+                  icon: ActionIcon(
+                    Icon(Icons.close),
+                    t.tallyRemoveSet(index + 1),
+                  ),
                 ),
             ],
           ),
@@ -489,12 +493,12 @@ class _TallyEntryScreenState extends State<TallyEntryScreen> {
                 key: const ValueKey('tally-entry-trash'),
                 tooltip: t.delete,
                 onPressed: () => _delete(entry),
-                icon: const Icon(Icons.delete_outline),
+                icon: ActionIcon(Icon(Icons.delete_outline), t.delete),
               ),
             TextButton(
               key: const ValueKey('tally-entry-save'),
               onPressed: _save,
-              child: Text(t.save),
+              child: ActionWords(Icons.save_outlined, Text(t.save)),
             ),
           ],
         ),
@@ -539,8 +543,8 @@ class _TallyEntryScreenState extends State<TallyEntryScreen> {
                       onPressed: _sets.length < TallyKeys.maxSets
                           ? _addSet
                           : null,
-                      icon: const Icon(Icons.add),
-                      label: Text(t.tallyAddSet),
+                      icon: besideWords(context, const Icon(Icons.add)),
+                      label: ActionWords(Icons.add, Text(t.tallyAddSet)),
                     ),
                   ),
                 ),

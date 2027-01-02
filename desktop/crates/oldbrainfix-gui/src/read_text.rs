@@ -37,6 +37,7 @@ use egui::{
 use oldbrainfix_core::markdown;
 use oldbrainfix_core::text_boxes::{self, BoxState};
 
+use crate::icons;
 use crate::l10n::L10n;
 
 /// A text only shown, where it lay last drawn.
@@ -745,21 +746,23 @@ pub fn menu(ctx: &Context, t: &L10n) {
         .show(ctx, |ui| {
             egui::Frame::menu(ui.style()).show(ui, |ui| {
                 let colour = ui.visuals().text_color();
-                let entry = |ui: &mut Ui, label: &str, enabled: bool| {
+                let entry = |ui: &mut Ui, icon: char, label: &str, enabled: bool| {
                     let button = egui::Button::new(RichText::new(label).color(colour));
-                    let picked = crate::alt_keys::add_enabled(ui, enabled, button, label, colour);
+                    let picked =
+                        crate::alt_keys::add_enabled(ui, enabled, button, icon, label, colour);
                     let at = |p: Pos2| picked.rect.contains(p);
                     picked.clicked() || (enabled && open.clicked.is_some_and(at))
                 };
-                copy = entry(ui, t.menu_copy(), copies);
+                copy = entry(ui, icons::COPY, t.menu_copy(), copies);
                 if open.region.searches {
                     search = entry(
                         ui,
+                        icons::SEARCH,
                         crate::text_menu::search_label(ctx, t),
                         !words.is_empty(),
                     );
                 }
-                all = entry(ui, t.menu_select_all(), true);
+                all = entry(ui, icons::SELECT_ALL, t.menu_select_all(), true);
             });
         });
     let pressed_beside = ctx.input(|i| {

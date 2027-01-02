@@ -8,6 +8,7 @@ import 'announcements.dart';
 import 'failure_dialog.dart';
 import 'l10n.dart';
 import 'page_bar.dart';
+import 'pictograms.dart';
 import 'routine_editor_screen.dart' show deviceWallClock;
 import 'schedule_text.dart';
 import 'system_bars.dart';
@@ -105,12 +106,15 @@ class CalendarImportScreen extends StatelessWidget {
                   FilledButton(
                     key: const ValueKey('events-import'),
                     onPressed: () => Navigator.of(context).pop(true),
-                    child: Text(t.statementImport),
+                    child: ActionWords(
+                      Icons.file_download_outlined,
+                      Text(t.statementImport),
+                    ),
                   ),
                 OutlinedButton(
                   key: const ValueKey('events-cancel'),
                   onPressed: () => Navigator.of(context).pop(false),
-                  child: Text(t.cancel),
+                  child: ActionWords(Icons.close, Text(t.cancel)),
                 ),
               ],
             ),

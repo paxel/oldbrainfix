@@ -251,7 +251,7 @@ class _MirrorSwitchState extends State<MirrorSwitch> {
         child: Material(
           type: MaterialType.transparency,
           child: SwitchBelow(
-            leading: const Icon(Icons.event_repeat),
+            leading: const Icon(Icons.upload_outlined),
             title: Text(t.calendarMirrorSwitch),
             subtitle: Text(
               calendar == null

@@ -22,6 +22,7 @@ use egui::{Context, Event, Id, Key, Popup, Pos2, Rect, Response, RichText, Ui};
 use oldbrainfix_core::BoxState;
 use oldbrainfix_core::markdown::table::{self, Align, TableCopy};
 
+use crate::icons;
 use crate::l10n::L10n;
 
 /// A rectangle of the cells of a table: its rows from `top` to `bottom`
@@ -268,17 +269,18 @@ pub fn menu(response: &Response, t: &L10n, words: Option<&str>) -> Option<Pick> 
     let mut picked = None;
     Popup::context_menu(response).show(|ui| {
         let colour = ui.visuals().text_color();
-        let mut entry = |ui: &mut Ui, label: &str, enabled: bool, pick: Pick| {
+        let mut entry = |ui: &mut Ui, icon: char, label: &str, enabled: bool, pick: Pick| {
             let button = egui::Button::new(RichText::new(label).color(colour));
-            if crate::alt_keys::add_enabled(ui, enabled, button, label, colour).clicked() {
+            if crate::alt_keys::add_enabled(ui, enabled, button, icon, label, colour).clicked() {
                 picked = Some(pick);
                 ui.close();
             }
         };
-        entry(ui, t.menu_copy(), true, Pick::Copy);
+        entry(ui, icons::COPY, t.menu_copy(), true, Pick::Copy);
         if searches {
             entry(
                 ui,
+                icons::SEARCH,
                 crate::text_menu::search_label(&ctx, t),
                 !words.is_empty(),
                 Pick::Search,

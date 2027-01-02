@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import 'l10n.dart';
+import 'pictograms.dart';
 
 /// The most entries a menu of actions shows (UI laws, #321): the rest go
 /// under "More…".
@@ -18,14 +19,10 @@ PopupMenuItem<T> groupMenuItem<T>({
 }) => PopupMenuItem(
   key: key,
   value: value,
-  child: Row(
-    children: [
-      icon,
-      const SizedBox(width: 12),
-      Expanded(child: Text(label)),
-      const SizedBox(width: 12),
-      const Icon(Icons.chevron_right),
-    ],
+  child: ActionRow(
+    icon: icon,
+    words: Text(label),
+    trailing: const Icon(Icons.chevron_right),
   ),
 );
 

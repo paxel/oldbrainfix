@@ -355,7 +355,14 @@ fn line_menu(ui: &mut Ui, t: &L10n, (up, down): (bool, bool)) -> Option<ShopStep
     if down && checklist_view::step_button(ui, t, LineStep::Down) {
         picked = Some(ShopStep::Down);
     }
-    if theme::destructive(ui, true, t.shopping_delete_for_good()).clicked() {
+    if theme::destructive(
+        ui,
+        true,
+        icons::DELETE_FOREVER,
+        t.shopping_delete_for_good(),
+    )
+    .clicked()
+    {
         picked = Some(ShopStep::Delete);
     }
     picked
@@ -545,14 +552,14 @@ pub fn section(
 /// The bar over the Lines while "Select Lines" is on (obf-1359): "Reappear
 /// time", for the Lines ticked while `any` is, and Cancel.
 fn select_bar(ui: &mut Ui, t: &L10n, any: bool, actions: &mut Vec<ShoppingAction>) {
-    ui.horizontal_wrapped(|ui| {
+    crate::pictograms::wrapped(ui, |ui| {
         let text = ui.visuals().text_color();
         let words = t.shopping_reappear();
         let set = egui::Button::new(RichText::new(words).color(text));
-        if crate::alt_keys::add_enabled(ui, any, set, words, text).clicked() {
+        if crate::alt_keys::add_enabled(ui, any, set, icons::REAPPEAR, words, text).clicked() {
             actions.push(ShoppingAction::PickSelected);
         }
-        if crate::alt_keys::button(ui, t.cancel(), text).clicked() {
+        if crate::alt_keys::button(ui, icons::CLOSE, t.cancel(), text).clicked() {
             actions.push(ShoppingAction::SelectEnd);
         }
     });
@@ -584,8 +591,8 @@ pub fn card_on_agenda(ui: &mut Ui, t: &L10n, menu: &CardMenu) -> Option<Shopping
 pub fn agenda_menu(ui: &mut Ui, t: &L10n, current: ShoppingOnAgenda) -> Option<ShoppingOnAgenda> {
     let text = ui.visuals().text_color();
     let mut picked = None;
-    let label = RichText::new(t.checklist_show_on_agenda()).color(text);
-    ui.menu_button(label, |ui| {
+    let label = t.checklist_show_on_agenda();
+    crate::pictograms::menu(ui, icons::ON_AGENDA, label, text, |ui| {
         for shows in ShoppingOnAgenda::ALL {
             let on = shows == current;
             let label = RichText::new(on_agenda_label(t, shows)).color(text);
@@ -601,6 +608,7 @@ pub fn agenda_menu(ui: &mut Ui, t: &L10n, current: ShoppingOnAgenda) -> Option<S
 /// the Note one: whether it was clicked.
 pub fn card_menu_entry(ui: &mut Ui, t: &L10n, menu: &CardMenu) -> Option<ShoppingAction> {
     let text = ui.visuals().text_color();
-    (menu.make_shopping && crate::alt_keys::button(ui, t.make_shopping_list(), text).clicked())
-        .then(|| ShoppingAction::Make(menu.note.clone()))
+    (menu.make_shopping
+        && crate::alt_keys::button(ui, icons::ADD, t.make_shopping_list(), text).clicked())
+    .then(|| ShoppingAction::Make(menu.note.clone()))
 }

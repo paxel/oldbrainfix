@@ -10,6 +10,7 @@ import 'look.dart';
 import 'note_card.dart';
 import 'note_editor_screen.dart';
 import 'page_bar.dart';
+import 'pictograms.dart';
 import 'routine_editor_screen.dart';
 import 'schedule_text.dart';
 import 'system_bars.dart';
@@ -166,7 +167,7 @@ class _AllRoutinesScreenState extends State<AllRoutinesScreen>
             key: const ValueKey('new-routine'),
             tooltip: t.newRoutineTooltip,
             onPressed: _newRoutine,
-            icon: const Icon(Icons.add_alarm),
+            icon: ActionIcon(Icon(Icons.add_alarm), t.newRoutineTooltip),
           ),
           // Sessions are made only in Advanced (#197).
           if (widget.notes.store.advanced)
@@ -174,14 +175,17 @@ class _AllRoutinesScreenState extends State<AllRoutinesScreen>
               key: const ValueKey('new-session'),
               tooltip: t.newSession,
               onPressed: _newSession,
-              icon: const Icon(Icons.event_repeat),
+              icon: ActionIcon(Icon(Icons.fitness_center), t.newSession),
             ),
           if (CalendarScope.of(context).available)
             IconButton(
               key: const ValueKey('export'),
               tooltip: t.exportCalendarFile,
               onPressed: rows.isEmpty ? null : () => _export(rows),
-              icon: const Icon(Icons.file_upload_outlined),
+              icon: ActionIcon(
+                Icon(Icons.file_upload_outlined),
+                t.exportCalendarFile,
+              ),
             ),
         ],
       ),
@@ -287,10 +291,7 @@ class _RoutineCard extends StatelessWidget {
                   ),
                 },
                 isThreeLine: paused != null || mark != null,
-                trailing: switch (areaIconData(area?.icon)) {
-                  final icon? => Icon(icon, size: 20, color: colour),
-                  null => null,
-                },
+                trailing: placeIcon(area?.icon, size: 20, color: colour),
                 onTap: onTap,
               ),
             ),

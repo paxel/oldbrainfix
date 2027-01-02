@@ -5,6 +5,7 @@ import '../l10n/app_localizations.dart';
 
 import 'covered_text.dart';
 import 'l10n.dart';
+import 'pictograms.dart';
 import 'tally_entry_screen.dart';
 import 'tally_view.dart';
 
@@ -175,8 +176,11 @@ class SessionPicks extends StatelessWidget {
             TextButton.icon(
               key: ValueKey('session-another-${pick.noteId}'),
               onPressed: another,
-              icon: const Icon(Icons.swap_horiz),
-              label: Text(t.sessionAnother),
+              icon: besideWords(context, const Icon(Icons.skip_next_outlined)),
+              label: ActionWords(
+                Icons.skip_next_outlined,
+                Text(t.sessionAnother),
+              ),
             ),
         ],
       ],

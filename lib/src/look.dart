@@ -3,6 +3,7 @@ import 'package:flutter/rendering.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import 'l10n.dart';
+import 'pictograms.dart';
 import 'tap_mark.dart';
 
 /// The colours of one brightness (UI laws, "Look"): a light teal ground
@@ -297,6 +298,7 @@ class RenderGrown extends RenderProxyBox {
 ThemeData lookTheme(
   Brightness brightness, {
   bool fatFingers = false,
+  bool pictograms = false,
   TextSize textSize = TextSize.normal,
   TapMarkSplashFactory? tapMarks,
 }) {
@@ -317,24 +319,64 @@ ThemeData lookTheme(
   ButtonStyle? marked(ButtonStyle? style) => tapMarks == null
       ? style
       : (style ?? const ButtonStyle()).copyWith(splashFactory: tapMarks);
+  // With Pictograms on (obf-1422) every bar is high enough for the words
+  // under its symbols.
+  final barHeight = pictograms
+      ? pictogramBarHeight * scale
+      : fatFingers
+      ? kToolbarHeight * scale
+      : null;
+  // A pill's round ends would cut into a button two lines high.
+  final pictogramShape = pictograms
+      ? WidgetStatePropertyAll<OutlinedBorder>(
+          RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        )
+      : null;
   final iconButton = marked(
-    fatFingers
+    fatFingers || pictograms
         ? ButtonStyle(
+            padding: pictograms
+                ? const WidgetStatePropertyAll(EdgeInsets.all(4))
+                : null,
             iconSize: WidgetStatePropertyAll(icon),
+            shape: pictogramShape,
             minimumSize: WidgetStatePropertyAll(
               Size.square(kMinInteractiveDimension * scale),
             ),
           )
         : null,
   );
+  final pictogramPadding = pictograms
+      ? const WidgetStatePropertyAll<EdgeInsetsGeometry>(
+          EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+        )
+      : null;
   final textButton = marked(
-    fatFingers ? ButtonStyle(iconSize: buttonIcon) : null,
+    fatFingers || pictograms
+        ? ButtonStyle(
+            iconSize: fatFingers ? buttonIcon : null,
+            padding: pictogramPadding,
+            shape: pictogramShape,
+          )
+        : null,
   );
   final filledButton = marked(
-    fatFingers ? ButtonStyle(iconSize: buttonIcon) : null,
+    fatFingers || pictograms
+        ? ButtonStyle(
+            iconSize: fatFingers ? buttonIcon : null,
+            padding: pictogramPadding,
+            shape: pictogramShape,
+          )
+        : null,
   );
   final elevatedButton = marked(
-    fatFingers ? ButtonStyle(iconSize: buttonIcon) : null,
+    fatFingers || pictograms
+        ? ButtonStyle(
+            iconSize: fatFingers ? buttonIcon : null,
+            padding: pictogramPadding,
+            shape: pictogramShape,
+          )
+        : null,
   );
   return ThemeData(
     colorScheme: scheme,
@@ -342,6 +384,7 @@ ThemeData lookTheme(
     extensions: [
       LookScale(scale),
       TextSizeScale(textSize.factor),
+      Pictograms(pictograms),
       if (tapMarks != null) TapMarkTheme(tapMarks),
     ],
     splashFactory: tapMarks,
@@ -352,6 +395,9 @@ ThemeData lookTheme(
     iconButtonTheme: iconButton == null
         ? null
         : IconButtonThemeData(style: iconButton),
+    segmentedButtonTheme: pictograms
+        ? SegmentedButtonThemeData(style: ButtonStyle(shape: pictogramShape))
+        : null,
     textButtonTheme: textButton == null
         ? null
         : TextButtonThemeData(style: textButton),
@@ -371,6 +417,8 @@ ThemeData lookTheme(
             disabledBackgroundColor: scheme.onSurface.withValues(alpha: 0.12),
           ).copyWith(
             iconSize: fatFingers ? buttonIcon : null,
+            padding: pictogramPadding,
+            shape: pictogramShape,
             splashFactory: tapMarks,
           ),
     ),
@@ -381,8 +429,12 @@ ThemeData lookTheme(
     appBarTheme: AppBarTheme(
       backgroundColor: tones.background,
       scrolledUnderElevation: 0,
-      toolbarHeight: fatFingers ? kToolbarHeight * scale : null,
-      leadingWidth: fatFingers ? kToolbarHeight * scale : null,
+      toolbarHeight: barHeight,
+      leadingWidth: pictograms
+          ? (barPictogramWidth + 16) * scale
+          : fatFingers
+          ? kToolbarHeight * scale
+          : null,
       // Material's colours of the bar's icons, with their size.
       iconTheme: fatFingers
           ? IconThemeData(color: scheme.onSurface, size: icon)
@@ -397,7 +449,35 @@ ThemeData lookTheme(
       backgroundColor: scheme.primary,
       foregroundColor: scheme.onPrimary,
       iconSize: fatFingers ? icon : null,
+      sizeConstraints: pictograms
+          ? BoxConstraints.tight(Size.square(88 * scale))
+          : null,
+      extendedSizeConstraints: pictograms
+          ? BoxConstraints(minHeight: 72 * scale)
+          : null,
     ),
+    actionIconTheme: pictograms
+        ? ActionIconThemeData(
+            backButtonIconBuilder: (context) => ActionIcon(
+              const Icon(Icons.arrow_back),
+              MaterialLocalizations.of(context).backButtonTooltip,
+            ),
+            closeButtonIconBuilder: (context) => ActionIcon(
+              const Icon(Icons.close),
+              MaterialLocalizations.of(context).closeButtonTooltip,
+            ),
+          )
+        : null,
+    // Its higher buttons need a low window's whole height, as with the
+    // keyboard open sideways. The page behind a dialog is dimmed as
+    // before material_ui 1.12, which lightened its default.
+    dialogTheme: pictograms
+        ? const DialogThemeData(
+            barrierColor: Colors.black54,
+            insetPadding: EdgeInsets.symmetric(horizontal: 24, vertical: 8),
+            actionsPadding: EdgeInsets.fromLTRB(24, 0, 24, 8),
+          )
+        : const DialogThemeData(barrierColor: Colors.black54),
     // Chips are full pills, round ends at half their height, 32 high
     // inside their outline (UI laws, "Design system", obf-1081):
     // Material's 8 above and below its 20 high words made them 36. The
@@ -864,7 +944,7 @@ class CountStepper extends StatelessWidget {
         IconButton(
           tooltip: context.t.fewer,
           onPressed: value > min ? () => onChanged(value - 1) : null,
-          icon: const Icon(Icons.remove),
+          icon: ActionIcon(Icon(Icons.remove), context.t.fewer),
         ),
         Text('$value', style: Theme.of(context).textTheme.titleMedium),
         IconButton(
@@ -872,7 +952,7 @@ class CountStepper extends StatelessWidget {
           onPressed: max == null || value < max
               ? () => onChanged(value + 1)
               : null,
-          icon: const Icon(Icons.add),
+          icon: ActionIcon(Icon(Icons.add), context.t.more),
         ),
         if (unit case final unit?) Text(unit),
       ],

@@ -186,11 +186,11 @@ void main() {
       expect(
         [for (final icon in agenda.icons) icon.icon],
         [
-          Icons.format_list_bulleted,
+          Icons.pending_actions_outlined,
           Icons.add_alarm,
           Icons.repeat,
-          Icons.event_repeat,
-          Icons.move_to_inbox,
+          Icons.fitness_center,
+          Icons.inbox_outlined,
         ],
       );
       expect(

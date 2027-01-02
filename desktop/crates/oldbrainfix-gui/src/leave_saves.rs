@@ -8,6 +8,7 @@
 
 use egui::{RichText, Ui};
 
+use crate::icons;
 use crate::l10n::L10n;
 use crate::theme;
 
@@ -41,10 +42,10 @@ pub fn question(ui: &mut Ui, t: &L10n) -> Option<bool> {
     ui.label(RichText::new(t.leave_discard_body()).color(text));
     let mut answer = None;
     crate::dialog_box::buttons(ui, |ui| {
-        if crate::alt_keys::button(ui, t.leave_keep_editing(), text).clicked() {
+        if crate::alt_keys::button(ui, icons::EDIT, t.leave_keep_editing(), text).clicked() {
             answer = Some(false);
         }
-        if theme::destructive(ui, true, t.leave_discard()).clicked() {
+        if theme::destructive(ui, true, icons::CLOSE, t.leave_discard()).clicked() {
             answer = Some(true);
         }
     });

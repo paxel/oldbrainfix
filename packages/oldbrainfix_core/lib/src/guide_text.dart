@@ -35,14 +35,14 @@ const guideJson = r'''
      ],
      "lines": [
       "## Start new (oldbrainfix://guide/getting-started#start-new)",
-      "Begin with an empty app. It offers the Starter Set, a list of ready-made Areas. Areas are groups for your Notes; you keep the ones you want.",
+      "Begin with an empty app. It offers the Starter Set, a list of ready-made Areas. Areas are groups for your Notes; you keep the ones you want. Simple shows the basics, Advanced adds the rest; you can change that later.",
       "Phone:",
-      "1. Tap New to Old Brain Fix.",
+      "1. Tap New to Old Brain Fix on the first screen.",
       "2. Pick Simple or Advanced.",
       "3. Untick the Areas and Topics you don't need.",
       "4. Tap Start.",
       "Desktop:",
-      "1. Click New to Old Brain Fix.",
+      "1. Click New to Old Brain Fix on the first screen.",
       "2. Pick Simple or Advanced.",
       "3. Untick the Areas and Topics you don't need.",
       "4. Click Start."
@@ -64,10 +64,10 @@ const guideJson = r'''
      ],
      "lines": [
       "## Set up this Device from another of yours (oldbrainfix://guide/getting-started#add-a-device-of-mine)",
-      "Connect this phone or computer with another one of yours that already has your Notes. This one then gets them all. The app calls each of them a Device.",
+      "Connect this phone or computer with another one of yours that already has your Notes. This one then gets them all. The app calls each of them a Device. Your other Device shows a code for this. On a phone it is under Settings, then Sync with another Device. On a computer it is under Sync ▸ Pair a Device.",
       "Phone:",
       "1. Tap Add a Device of mine.",
-      "2. Open Sync on your other Device and show its code.",
+      "2. Show the code on your other Device.",
       "3. Tap Scan the code, or type the code into Pair code.",
       "4. Tap Sync now.",
       "Desktop:",
@@ -94,13 +94,13 @@ const guideJson = r'''
      ],
      "lines": [
       "## Restore everything from a Backup (oldbrainfix://guide/getting-started#restore-from-a-backup)",
-      "Bring back your Notes and settings from a Backup file, onto a phone or computer that holds nothing yet.",
+      "Bring back your Notes and settings from a Backup file, onto a phone or computer that holds nothing yet. The app saved the Backup file earlier, into the folder you chose for Backups. That folder is on a device, on a USB stick or in a cloud app. You need the passphrase, the long password of your Backups. Afterwards the phone asks once more for the folders it syncs and saves Backups to.",
       "Phone:",
       "1. Tap Restore from a Backup.",
       "2. Choose the Backup file.",
       "3. Type the passphrase, or the recovery key from the Recovery Sheet.",
       "4. Tap Restore.",
-      "5. Tap Choose the folders and pick each folder again.",
+      "5. Tap Choose the folders and confirm each folder the phone shows.",
       "Desktop:",
       "1. Click Restore from a Backup.",
       "2. Choose the Backup file in the system's file dialog.",
@@ -148,12 +148,13 @@ const guideJson = r'''
      ],
      "lines": [
       "## Import notes from another app (oldbrainfix://guide/getting-started#import-notes-from-another-app)",
-      "Turn a folder of text files from another notes app into Notes. “All about it, with examples” lists the kinds of files that work.",
+      "Turn a folder of text files from another notes app into Notes, for example .txt files. “All about it, with examples” lists every kind of file that works. If you imported the folder before, Fill in adds only what is missing; Import as new brings in everything again.",
       "Phone:",
       "1. Tap Imports on the Dashboard.",
       "2. Tap Import a folder.",
       "3. Pick the folder.",
-      "4. Tap Import finished. at the top of the screen.",
+      "4. Tap Fill in or Import as new if the app asks.",
+      "5. Tap Import finished. at the top of the screen.",
       "Desktop:",
       "1. Click File ▸ Import….",
       "2. Click A folder… and pick the folder.",
@@ -188,12 +189,13 @@ const guideJson = r'''
      ],
      "lines": [
       "## Import notes from Google Keep (oldbrainfix://guide/getting-started#import-notes-from-google-keep)",
-      "Turn your notes from Google Keep into Notes. You first download them from Google as one file.",
+      "Turn your notes from Google Keep into Notes. You first download them as one zip file from Google Takeout, Google's page for downloading your data. There, deselect everything, select Keep alone and create the export. Fill in adds only what an earlier Import left out; Import as new brings in everything again.",
       "Phone:",
       "1. Export only Keep on takeout.google.com.",
       "2. Tap Imports on the Dashboard.",
       "3. Tap Import from Google Keep.",
       "4. Tap Zip file or Folder and pick the export.",
+      "5. Tap Fill in or Import as new if the app asks.",
       "Desktop:",
       "1. Export only Keep on takeout.google.com.",
       "2. Click File ▸ Import…, then Google Keep….",
@@ -229,14 +231,14 @@ const guideJson = r'''
      ],
      "lines": [
       "## Keep emails as Notes (oldbrainfix://guide/getting-started#keep-mails-as-notes)",
-      "For you if you want to keep an email with your Notes. You need a second email address, used only for the app. Forward the email there, and the app collects it from there.",
+      "For you if you want to keep an email with your Notes. You need a second email address, used only for the app. Forward the email there, and the app collects it from there. Your email provider tells you the server; username and password are the ones of that second address.",
       "Phone:",
-      "1. Forward the Mails you want to keep to your mailbox.",
+      "1. Forward the Mails you want to keep to that second address.",
       "2. Tap Imports on the Dashboard, then Mail.",
       "3. Fill in Server, Username and Password.",
       "4. Tap Save, then Fetch now.",
       "Desktop:",
-      "1. Forward the Mails you want to keep to your mailbox.",
+      "1. Forward the Mails you want to keep to that second address.",
       "2. Click File ▸ Import…, then Mail.",
       "3. Fill in Server, Username and Password.",
       "4. Click Save, then Fetch now."
@@ -266,10 +268,10 @@ const guideJson = r'''
      ],
      "lines": [
       "## Set up alarms and voice Notes (oldbrainfix://guide/getting-started#set-up-alarms-and-voice-notes)",
-      "For you if the app should remind you, or if you want to speak a Note instead of typing it. Give the app what it needs to ring on time and to write down what you say.",
+      "For you if the app should remind you, or if you want to speak a Note instead of typing it. Give the app what it needs to ring on time and to write down what you say. The speech model turns what you say into text on the device itself. On the phone it is a 148 MB download. Not now skips it; you can get it later in the Settings, under Speech model. The phone then asks three times: notifications, for alarms exactly on the minute, and for alarms that fill the screen.",
       "Phone:",
       "1. Tap Download for the speech model, or Not now.",
-      "2. Tap Allow for each access the alarms need.",
+      "2. Tap Allow on each of the three steps.",
       "3. Tap Next, or Done on the last one.",
       "Desktop:",
       "1. Click Edit ▸ Settings…, then Look.",
@@ -298,15 +300,15 @@ const guideJson = r'''
      ],
      "lines": [
       "## Find your way from the Dashboard (oldbrainfix://guide/getting-started#find-your-way-from-the-dashboard)",
-      "The Dashboard is the page you see when you open the app. Each of its buttons takes you to one part of the app, such as People or Settings.",
+      "The Dashboard is the page you see when you open the app. Each of its buttons takes you to one part of the app, such as People or Settings. Areas are the groups you sort your Notes into.",
       "Phone:",
       "1. Open the app: the Dashboard shows first.",
       "2. Tap a button, such as Agenda or Settings.",
-      "3. Swipe left for the Agenda, and again for the Areas list.",
+      "3. Swipe left for the Agenda, and again for your Areas.",
       "Desktop:",
       "1. Open the app: the Dashboard shows first.",
       "2. Click a button, such as Agenda or Settings.",
-      "3. Click Dashboard in the sidebar to come back."
+      "3. Click Dashboard in the list on the left to come back."
      ],
      "name": "dashboard"
     },
@@ -322,15 +324,17 @@ const guideJson = r'''
      ],
      "lines": [
       "## Find a person (oldbrainfix://guide/getting-started#find-a-person)",
-      "For you if you want to keep people in the app. A Person is someone you saved here, like a contact on your phone. Find and add them on one page; contacts you already have elsewhere can come in too.",
+      "For you if you want to keep people in the app. A Person is someone you saved here, like a contact on your phone. Find and add them on one page. Contacts you already have elsewhere can come in too, on the computer as a vCard file from your contacts app.",
       "Phone:",
       "1. Tap People on the Dashboard.",
       "2. Type a name into the search, or tap All.",
       "3. Tap a card to open the Person.",
+      "4. Tap New Person to add one, Import contacts for your phone's contacts.",
       "Desktop:",
       "1. Click People on the Dashboard.",
       "2. Type a name into the search, or click All.",
-      "3. Click a card to open the Person."
+      "3. Click a card to open the Person.",
+      "4. Click New Person to add one, or Import a vCard file."
      ],
      "name": "find-people"
     },
@@ -347,7 +351,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Join two Persons (oldbrainfix://guide/getting-started#join-two-persons)",
-      "When the same human is in the app twice, make one Person of the two. You choose which details to keep.",
+      "When the same human is in the app twice, make one Person of the two. The page shows their details side by side. Where they differ, Left keeps the detail of the Person whose name comes first in the alphabet, Right the other's. Both, offered for the name and the description, keeps both. Right after, Undo on the phone or Ctrl+Z on the computer takes it back.",
       "Phone:",
       "1. Tap People on the Dashboard, then Select.",
       "2. Tick the two Persons that are one.",
@@ -429,7 +433,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Capture a thought (oldbrainfix://guide/capture-and-sort#capture-a-thought)",
-      "Write, say or photograph a thought before it slips away.",
+      "Write, say or photograph a thought before it slips away. The time you tap at the end sets when a notification reminds you to sort the Note. Sorting means filing the Note in an Area, a group of Notes such as Household.",
       "Phone:",
       "1. Open the Dashboard.",
       "2. Tap Text, Voice, Photo, Gallery, Paste or File.",
@@ -469,16 +473,16 @@ const guideJson = r'''
      ],
      "lines": [
       "## Sort a Note while you capture it (oldbrainfix://guide/capture-and-sort#sort-while-capturing)",
-      "Put the Note in its Area, or set it up, before you leave it.",
+      "File a new Note in its Area right away, so nothing is left to sort later. Open in the editor shows the Note with all its settings. There, under This Note, the place badge is the small button that shows where the Note is filed. On a new Note it reads Unsorted.",
       "Phone:",
       "1. Tap Text on the Dashboard and type.",
       "2. Tap Open in the editor.",
-      "3. Tap This Note ▸ the place badge, then an Area.",
+      "3. Under This Note, tap the place badge, then an Area.",
       "4. Tap Back.",
       "Desktop:",
       "1. Press Ctrl+N and type.",
       "2. Click Open in the editor.",
-      "3. Click This Note ▸ the place badge, then an Area.",
+      "3. Under This Note, click the place badge, then an Area.",
       "4. Press Esc."
      ],
      "name": "sort-while-capturing"
@@ -522,9 +526,9 @@ const guideJson = r'''
      ],
      "lines": [
       "## Capture without opening the app (oldbrainfix://guide/capture-and-sort#the-hotkey-and-the-popup)",
-      "Start a Note from the phone's home screen, or from anywhere on the computer.",
+      "Start a Note from the phone's home screen, or from anywhere on the computer. On the phone, the time you tap at the end sets when a notification reminds you to sort it. Sorting means filing the Note in an Area, a group of Notes.",
       "Phone:",
-      "1. Long-press the Old Brain Fix icon.",
+      "1. Press and hold the Old Brain Fix icon on the home screen.",
       "2. Tap Voice, Text or Photo.",
       "3. Type, speak or take the photo.",
       "4. After speaking, tap Stop.",
@@ -574,8 +578,6 @@ const guideJson = r'''
       "### The next Unsorted Note comes by itself",
       "A Note opened from Unsorted, or on the phone from \"Waiting to be sorted\", moves on once it is sorted. Sorted means filed, merged, added to a Note, made a Checklist, Shopping List or Tally, or given a Routine, Reminder, Frog or Session. The Note editor, or the Note dialog, then shows the next Unsorted Note. Once none is left, the Agenda shows.",
       "When you sort from the list itself, the list stays; the desktop selects its first card. A Note opened from an Area, the search or the Agenda stays open. A Note moved to the trash does not move on to the next one. On the desktop, Ctrl+Z brings a sorted Note back into Unsorted and shows it there again.",
-      "### Colours and icons of Areas and Topics",
-      "An Area has a colour and an icon. A Topic has an icon only, shown in its Area's colour. On the phone, Colour and icon in an Area's ⋮ and Icon in a Topic's ⋮ pick them; on the desktop, Name, colour and icon… and Name and icon…. About 60 icons stand in groups, such as home, work, health and hobbies, beside 18 colours. Each colour is drawn a little darker in the light look, or brighter in the dark one, where it would not stand out enough. A Topic with an icon shows it before its name in the Areas list, File into… and the sidebar.",
       "### Empty the trash",
       "The Trash deletes what is in it for good after 30 days. Empty the trash now does it at once: on the phone in the Trash's bar, on the desktop beside the Trash's search field. It asks once, such as \"Delete 128 Notes and 4 Routines for good? They can't come back.\". Delete for good removes them, with their photos, recordings and files on this Device; Cancel keeps them.",
       "- Notes you may not change in a Shared Area stay in the Trash, and so do Frogs.",
@@ -588,9 +590,9 @@ const guideJson = r'''
      ],
      "lines": [
       "## Sort your Unsorted Notes (oldbrainfix://guide/capture-and-sort#sort-what-is-unsorted)",
-      "File the Notes you captured without sorting them, several at once.",
+      "File the Notes you captured without sorting them, several at once. The Nudge is the notification that reminds you of them, such as “3 Notes are Unsorted”.",
       "Phone:",
-      "1. Tap the Nudge, or x Unsorted on the Agenda.",
+      "1. Tap the Nudge, or x Unsorted at the top of the Agenda.",
       "2. Tap Select and tick the Notes.",
       "3. Tap the folder, File into…, in the bar.",
       "4. Open the Area with the arrow beside it.",
@@ -626,7 +628,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Keep what you use most at hand (oldbrainfix://guide/capture-and-sort#find-what-you-use-most-at-once)",
-      "Star Areas, Topics and Notes, and find them on the Dashboard.",
+      "Star Areas, Topics and Notes, and find them on the Dashboard. On the phone, the ⋮ of an Area or a Topic offers the same. Remove from Favourites, in the same place, takes the star off again.",
       "Phone:",
       "1. Tap ⋮ on a card, then This Note.",
       "2. Tap Add to Favourites.",
@@ -639,6 +641,33 @@ const guideJson = r'''
       "4. Scroll down to Favourites under Quick."
      ],
      "name": "favourites"
+    },
+    {
+     "box": "give-an-area-or-a-topic-an-icon",
+     "deep": [
+      "An Area has a colour and an icon. A Topic has an icon only, shown in its Area's colour. On the phone, Colour and icon in an Area's ⋮ and Icon in a Topic's ⋮ pick them; on the desktop, Name, colour and icon… and Name and icon….",
+      "About 200 icons stand in groups, such as home, animals, travel and hobbies, beside 36 colours. Hold one on the phone, or point at it on the desktop, to read its name. Each colour is drawn a little darker in the light look, or brighter in the dark one, where it would not stand out enough.",
+      "Your own emoji, above the icons, takes one emoji instead. It keeps its own colours, so the Area's colour does not show in it. Two emoji, or a word, are refused, and the icon stays as it was. Empty the field to take the emoji away.",
+      "A Topic with an icon shows it before its name in the Areas list, File into… and the sidebar.",
+      "### Technical details",
+      "An emoji is stored as text and syncs as a name does. A Device with a version before 1.3.3 shows no icon there and keeps the emoji."
+     ],
+     "lines": [
+      "## Give an Area or a Topic an icon (oldbrainfix://guide/capture-and-sort#give-an-area-or-a-topic-an-icon)",
+      "An icon is the small picture beside the name of an Area or a Topic. Use any emoji, such as 🏡, or pick one of about 200 icons.",
+      "Phone:",
+      "1. Tap Areas on the Dashboard.",
+      "2. Tap the three dots ⋮ beside the Area, then Colour and icon.",
+      "3. For a Topic, tap its ⋮, then Icon.",
+      "4. Type an emoji under Your own emoji, or tap an icon.",
+      "Desktop:",
+      "1. Right-click the Area or the Topic in the sidebar.",
+      "2. For an Area, click Name, colour and icon….",
+      "3. For a Topic, click Name and icon….",
+      "4. Paste an emoji under Your own emoji, or click an icon.",
+      "5. Click Save."
+     ],
+     "name": "own-icon"
     },
     {
      "box": "tidy-up-your-notes",
@@ -675,15 +704,15 @@ const guideJson = r'''
      ],
      "lines": [
       "## Tidy up your Notes (oldbrainfix://guide/capture-and-sort#tidy-up-your-notes)",
-      "Let Grooming find duplicate, outdated and empty Notes, and clear them up in one place.",
+      "Let Grooming find duplicate, outdated and empty Notes, and clear them up in one place. It shows what it found in groups, and each group says what Do it will do there. Mostly it merges Notes into one or moves them to the trash, where you can get them back. Later hides the group until you open Grooming again.",
       "Phone:",
       "1. Tap Grooming on the Dashboard.",
       "2. Give your fingerprint or PIN if it asks.",
-      "3. Tap the kinds to look for at the top.",
+      "3. Tick at the top what it should look for.",
       "4. Tap Do it or Later on each group.",
       "Desktop:",
       "1. Click Grooming on the Dashboard.",
-      "2. Click the kinds to look for at the top.",
+      "2. Tick at the top what it should look for.",
       "3. Click Do it or Later on each group."
      ],
      "name": "grooming"
@@ -703,7 +732,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Delete empty Areas and Topics (oldbrainfix://guide/capture-and-sort#delete-empty-areas-and-topics)",
-      "Let Grooming delete the Areas and Topics that hold no Notes.",
+      "Let Grooming delete the Areas and Topics that hold no Notes. An Area counts as empty when its Topics hold no Notes either. All of them start ticked. Do it asks first, and Delete then removes every ticked one. This cannot be undone.",
       "Phone:",
       "1. Tap Grooming on the Dashboard.",
       "2. Tap Empty places at the top.",
@@ -734,7 +763,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Join a Person you have twice (oldbrainfix://guide/capture-and-sort#join-persons-you-have-twice)",
-      "Let Grooming find two Persons who are the same person, and join them.",
+      "Let Grooming find two Persons who are the same person, and join them. It shows the two together as a group, and Do it opens their details side by side. Where they differ, Left keeps the detail of the Person shown on the left. Right keeps that of the one on the right. Both, offered for the name and the description, keeps both. The Person joined in goes to the trash. To take the join back, tap Undo, which the phone shows for ten seconds. On the computer, press Ctrl+Z.",
       "Phone:",
       "1. Tap Grooming on the Dashboard.",
       "2. Tap Same Person at the top.",
@@ -815,16 +844,16 @@ const guideJson = r'''
      ],
      "lines": [
       "## Change a Note (oldbrainfix://guide/capture-and-sort#the-note-editor)",
-      "Change a Note's text and its settings, such as its Area or its Importance.",
+      "Change a Note's text and its settings, such as its Area or its Importance. The Note opens for editing. Under the heading This Note, each setting has a badge, a small button that shows its current value. Back, or Esc on the computer, saves the changes. To drop them, choose Revert all changes before you leave. Later the older text is in the Note's history; see “See what changed in a Note”.",
       "Phone:",
-      "1. Long-press the Note's card.",
+      "1. Press and hold the Note's card in a list.",
       "2. Change the text.",
-      "3. Tap This Note ▸ a badge to change its setting.",
+      "3. Under This Note, tap a badge and pick the new value.",
       "4. Tap Back.",
       "Desktop:",
-      "1. Double-click the Note's card.",
+      "1. Double-click the Note's card in a list.",
       "2. Change the text.",
-      "3. Click This Note ▸ a badge to change its setting.",
+      "3. Under This Note, click a badge and pick the new value.",
       "4. Press Esc."
      ],
      "name": "edit"
@@ -841,21 +870,24 @@ const guideJson = r'''
       "- photos and recordings added and removed.",
       "Each change says who made it and when; in a Shared Area, by the person's Profile name. An Area or Topic in a locked Area that is not open shows as \"A locked Area\".",
       "Use this version under an older text of the Note, or of an Amend you may edit, brings that text back as a new change. Nothing is deleted, and the History keeps every version, so you can go back again.",
+      "Side by side under an older text shows it on the left and the text as it is now on the right, both whole. Lines that are the same stand at the same height; what changed is red on the left and green on the right. On the phone this is a page of its own that lies sideways, and Back closes it. On the desktop it opens right there, and One below the other closes it. The same button stands under a Conflict of a text, under Inspect in Ask, and on the desktop where you review an AI Task.",
       "On the desktop, History in the ⋮ at the top of the Note dialog opens the same list, as a dialog for the Note open in it.",
       "### Example",
       "Yesterday the Note \"Boiler\" read Service due in May. Today you changed it to Service done, then decided that was wrong. Long-press the card and tap History. The newest change shows the text before and after. Under the older text, tap Use this version. The Note reads Service due in May again, and the History now lists this as a new change, with both earlier versions still there."
      ],
      "lines": [
       "## See what changed in a Note (oldbrainfix://guide/capture-and-sort#see-what-changed-in-a-note)",
-      "See every change to a Note, and bring back an older text.",
+      "See every change to a Note, and bring back an older text. The text you replace is not lost; the History keeps every version. Side by side shows an older text next to the one you have now, with the changed words marked. You find Side by side in a Conflict too. It is also there for changes an AI made in Ask, the app's chat with an AI.",
       "Phone:",
-      "1. Long-press the Note's card.",
+      "1. Press and hold the Note's card in a list.",
       "2. Tap History, the clock with an arrow.",
-      "3. Tap Use this version under an older text.",
+      "3. Tap Side by side under an older text to compare it.",
+      "4. Tap Use this version to bring it back.",
       "Desktop:",
-      "1. Double-click the Note's card.",
+      "1. Double-click the Note's card in a list.",
       "2. Click ⋮ ▸ History at the top of the Note dialog.",
-      "3. Click Use this version under an older text."
+      "3. Click Side by side under an older text to compare it.",
+      "4. Click Use this version to bring it back."
      ],
      "name": "history"
     }
@@ -903,7 +935,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Set up a Routine or Reminder (oldbrainfix://guide/routines-and-agenda#set-up-a-routine-or-reminder)",
-      "Get reminded of something, once or again and again.",
+      "Get reminded of something, once or again and again. Once makes a Reminder. For a Routine, pick how it repeats. Every … repeats after a number of days, weeks, months or years. Weekdays repeats on the days of the week you pick. Monthly repeats on one day each month.",
       "Phone:",
       "1. On the Agenda, tap + ▸ New Reminder or New Routine.",
       "2. Type what is to be done.",
@@ -955,7 +987,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Choose when it comes up (oldbrainfix://guide/routines-and-agenda#choose-when-it-comes-up)",
-      "Repeat it on chosen weekdays, every few days or weeks, or once a month.",
+      "Repeat it on chosen weekdays, every few days or weeks, or once a month. Every … repeats after a number of days, weeks, months or years; you set the number with − and +. The two Monthly choices take a day of the month or a weekday, such as the last Friday. Ends offers Never, On a day and After a number of times. The steps show the weekdays.",
       "Phone:",
       "1. On the Agenda, tap the Routine's ⋮ ▸ Edit schedule.",
       "2. Tap Weekdays.",
@@ -1002,16 +1034,16 @@ const guideJson = r'''
      ],
      "lines": [
       "## Get reminded again until it is Done (oldbrainfix://guide/routines-and-agenda#get-reminded-again-until-it-is-done)",
-      "Let an ignored alarm ring again, and grow more insistent after a while.",
+      "Let an ignored alarm ring again, and grow more insistent after a while. Re-nag sets the minutes between two rings, from 5 to 60. With the last switch on, an alarm ignored three times becomes a full-screen alarm with sound. On the computer it becomes an urgent notification with sound. On the phone, both show only when the app is set to Advanced. Simple shows the basics, Advanced adds the rest. You see and set that on the Dashboard under Settings, then Complexity.",
       "Phone:",
       "1. On the Agenda, tap the Routine's ⋮ ▸ Edit schedule.",
       "2. Tap Ring.",
-      "3. Under Re-nag, pick how often it rings again.",
+      "3. Under Re-nag, pick the minutes until it rings again.",
       "4. Switch on Escalate to a full-screen alarm.",
       "5. Tap Save.",
       "Desktop:",
       "1. On the Agenda, click the Routine's ⋮ ▸ Edit schedule.",
-      "2. Under Re-nag, pick how often it rings again.",
+      "2. Under Re-nag, pick the minutes until it rings again.",
       "3. Tick Escalate to an urgent alarm with sound.",
       "4. Click Save."
      ],
@@ -1130,7 +1162,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Check it off when it rings (oldbrainfix://guide/routines-and-agenda#check-it-off-when-it-rings)",
-      "Mark a Routine or Reminder as Done when its alarm comes.",
+      "Mark a Routine or Reminder as Done when its alarm comes. A tap on the notification opens the Agenda and marks the row that rang. A row is one entry of the Agenda, with a box to tick.",
       "Phone:",
       "1. Tap the notification.",
       "2. Tap the box of the marked row.",
@@ -1155,7 +1187,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Snooze for hours (oldbrainfix://guide/routines-and-agenda#snooze-for-hours)",
-      "Let Snooze wait hours when you do a Routine only later in the day.",
+      "Let Snooze wait hours when you do a Routine only later in the day. Snooze quiets an alarm and rings again after the time you tap. It starts with 10 min, 30 min and 1 h. Lazy offers 1, 2 and 3 hours, Depression 2, 4 and 8 hours.",
       "Phone:",
       "1. On the Dashboard, tap Settings ▸ Agenda and alarms.",
       "2. Under Snooze choices, tap Lazy or Depression.",
@@ -1176,7 +1208,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Pause a Routine (oldbrainfix://guide/routines-and-agenda#pause-a-routine)",
-      "Keep a Routine quiet while you are away, until a day or until you unpause it.",
+      "Keep a Routine quiet while you are away, until a day or until you unpause it. A paused Routine does not ring and is not on the Agenda. Find it under All Routines and Reminders; Unpause there ends the pause at once.",
       "Phone:",
       "1. On the Agenda, tap the Routine's ⋮ ▸ Edit schedule.",
       "2. Tap Pause….",
@@ -1204,7 +1236,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## See what you missed (oldbrainfix://guide/routines-and-agenda#see-what-was-missed)",
-      "Catch up on what was not Done in time.",
+      "Catch up on what was not Done in time. Tick a box and that time counts as Done. Seen only takes the Missed list away; what you left unticked still counts as Missed.",
       "Phone:",
       "1. Look at Missed at the top of the Agenda.",
       "2. Tap the box of anything you did after all.",
@@ -1299,7 +1331,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## See what is due today (oldbrainfix://guide/routines-and-agenda#see-what-is-due-today)",
-      "The Agenda lists today and the six days after it, ready to check off.",
+      "The Agenda lists the Routines and Reminders due today and in the six days after it. Each is a row with a box to tick.",
       "Phone:",
       "1. Open Old Brain Fix.",
       "2. Tap the box beside what you have done.",
@@ -1416,9 +1448,9 @@ const guideJson = r'''
      ],
      "lines": [
       "## Use your calendar (oldbrainfix://guide/routines-and-agenda#use-your-calendar)",
-      "See your appointments on the Agenda, and your Routines in your calendar.",
+      "See the appointments of your phone's calendar on the Agenda, and your Routines in that calendar. That calendar follows every change you make later. Calendar is a button on the Month calendar page. The computer writes a calendar file instead, which most calendar apps can import; export it again after changes.",
       "Phone:",
-      "1. On the Agenda, tap Month calendar ▸ Calendar.",
+      "1. On the Agenda, tap Month calendar, then Calendar.",
       "2. Switch on Show my calendar's appointments on the Agenda.",
       "3. Tick the calendars to show.",
       "4. Switch on Write Routines and Reminders into a calendar.",
@@ -1467,7 +1499,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Make a list, Tally, Session or Frog (oldbrainfix://guide/lists-tallies-sessions-frogs#make-a-list-tally-session-or-frog)",
-      "Make a new one right in the Area or Topic it belongs to.",
+      "Make a new one right in the Area or Topic it belongs to. A Checklist is a list you tick off, a Shopping List one whose items come back. A Tally counts what you do, a Session picks Tallies for you, and a Frog is a put-off job.",
       "Phone:",
       "1. Tap Areas on the Dashboard, then an Area.",
       "2. Tap +.",
@@ -1556,7 +1588,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Change what kind of Note it is (oldbrainfix://guide/lists-tallies-sessions-frogs#change-a-notes-kind)",
-      "Turn a Note into another kind, such as a list or a Person, or back into plain text.",
+      "Turn a Note into another kind, such as a list or a Person, or back into plain text. Its text stays; the first line becomes its name.",
       "Phone:",
       "1. Long-press the Note's card.",
       "2. Tap This Note ▸ Kind.",
@@ -1654,7 +1686,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Show a list on today's Agenda (oldbrainfix://guide/lists-tallies-sessions-frogs#show-a-list-on-the-agenda)",
-      "Choose whether a list shows on today's Agenda, and how.",
+      "Choose whether a list shows on today's Agenda, and how. Off hides it. One row with the number of open Lines shows the list as one row. Each open Line on its own row shows every Line you have not checked.",
       "Phone:",
       "1. Long-press the list's card.",
       "2. Tap This Note ▸ Show on the Agenda.",
@@ -1701,7 +1733,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Keep a shopping list that refills itself (oldbrainfix://guide/lists-tallies-sessions-frogs#keep-a-shopping-list)",
-      "Check off what you bought, and it comes back when you need it again.",
+      "Check off what you bought, and it comes back when you need it again. Each Line has a badge at its end, a small label showing its Reappear time.",
       "Phone:",
       "1. Tap a card's ⋮ ▸ This Note ▸ Make it a Shopping List.",
       "2. Tap a Line's box once you bought it.",
@@ -1764,7 +1796,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Count what you do (oldbrainfix://guide/lists-tallies-sessions-frogs#count-what-you-do-with-a-tally)",
-      "Set up a Tally to record how much you did, such as push-ups or pages read.",
+      "Set up a Tally to record how much you did, such as push-ups or pages read. A field is one thing you count. Each field has badges, small labels you tap. One sets the unit, such as min or km, another a target to reach.",
       "Phone:",
       "1. Tap + in an Area, then Tally.",
       "2. Type its Name and the name of a field.",
@@ -1815,7 +1847,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Record what you did (oldbrainfix://guide/lists-tallies-sessions-frogs#record-what-you-did-in-a-tally)",
-      "Add an entry to a Tally and see it in the Tally's chart.",
+      "Add an entry to a Tally and see it in the Tally's chart. A set repeats the fields, such as three rounds of 20 push-ups. A box is a field you only tick.",
       "Phone:",
       "1. Tap Add entry on the Tally's card.",
       "2. Type the values and tick the boxes.",
@@ -1871,12 +1903,12 @@ const guideJson = r'''
      ],
      "lines": [
       "## Let a Session pick what you do each time (oldbrainfix://guide/lists-tallies-sessions-frogs#let-a-session-pick-tallies)",
-      "Let a Session pick a few Tallies each time, such as exercises or rooms to clean.",
+      "Let a Session pick a few Tallies each time, such as exercises or rooms to clean. A Tally counts one thing you do. The Pool is the Tallies the Session may pick from. Its badges are small labels you tap: how many it picks, in which order, and when. Random picks by chance, Rolling takes them in turn, and Least selected takes those with the fewest entries first.",
       "Phone:",
       "1. Tap + in an Area, then Session.",
       "2. Type its Name.",
       "3. Tick the Tallies of its Pool.",
-      "4. Tap the badges to set how many, how and when.",
+      "4. Tap the badges, such as Picks 1 Tally, Rolling and Every day.",
       "5. Tap Save.",
       "Desktop:",
       "1. Click + beside an Area's name, then Session.",
@@ -1909,7 +1941,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Get one put-off job done each day (oldbrainfix://guide/lists-tallies-sessions-frogs#eat-a-frog)",
-      "Turn a put-off job into a Frog, and eat one Frog a day.",
+      "Turn a put-off job into a Frog, and eat one Frog a day. The Agenda offers two open Frogs a day, and eating one is enough. The other stays open for another day.",
       "Phone:",
       "1. Tap the alarm clock on a Note's card, then Frog.",
       "2. Check one Frog under Eat a frog on the Agenda.",
@@ -1945,7 +1977,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Keep an eye on your money (oldbrainfix://guide/lists-tallies-sessions-frogs#keep-an-eye-on-your-money)",
-      "See this month's money and all your Accounts on one page.",
+      "See this month's money and all your Accounts on one page. In is the money that came in, Out what you spent. Left is what remains of In after Out.",
       "Phone:",
       "1. Tap Finances on the Dashboard.",
       "2. Read This month: In, Out and Left.",
@@ -1996,11 +2028,11 @@ const guideJson = r'''
      ],
      "lines": [
       "## Keep a payment card (oldbrainfix://guide/lists-tallies-sessions-frogs#keep-a-payment-card)",
-      "Keep your card in an Account and fill it in without typing it.",
+      "Keep your card in the app and fill it in without typing it. Add card… makes an Account for the card. Its number shows only the last four digits and its security code stays hidden until you tap them. The card stays on your own devices; the app has no server. It is part of your backups and reaches your other devices when they sync. If the phone is lost, the card stays on it. With the App Lock on, a stranger cannot open the app. Without it, whoever unlocks the phone can open the app and the card. On an Android phone, a payment form then offers the card as a suggestion; on an iPhone, copy each field.",
       "Phone:",
       "1. Tap Finances ▸ Add card… on the Dashboard.",
       "2. Type the card's number, month, name and code.",
-      "3. In a payment form, pick the card from autofill.",
+      "3. In a payment form, pick the card from the autofill suggestions.",
       "Desktop:",
       "1. Click Finances ▸ Add card… on the Dashboard.",
       "2. Type the card's number, month, name and code.",
@@ -2026,7 +2058,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Sort your spending into categories (oldbrainfix://guide/lists-tallies-sessions-frogs#sort-money-into-categories)",
-      "Keep your own categories, and let each payee fill in its category by itself.",
+      "Keep your own categories. A payee is who you pay or who pays you. Save a transaction with a payee and a category once. The next transaction of that payee gets the category by itself. A removed category stays on its transactions.",
       "Phone:",
       "1. Tap Finances ▸ Categories on the Dashboard.",
       "2. Rename or remove a category.",
@@ -2081,25 +2113,25 @@ const guideJson = r'''
      ],
      "lines": [
       "## Import a bank statement (oldbrainfix://guide/lists-tallies-sessions-frogs#import-a-bank-statement)",
-      "Bring your bank's transactions into an Account instead of typing them.",
+      "Bring your bank's transactions into an Account instead of typing them. Make the Account first with New Account on the Finances page. CAMT and CSV are file formats that banks offer for statements. A transaction that is already there is skipped, so a second import adds nothing twice.",
       "Phone:",
-      "1. Save your bank's statement as a CAMT or CSV file.",
+      "1. Download your statement from your bank as a CAMT or CSV file.",
       "2. Open the Account and tap Import statement.",
       "3. Pick the file.",
-      "4. For a CSV file, pick its columns and tap Import.",
+      "4. Pick a CSV file's Date and Amount columns, then tap Import.",
       "Desktop:",
-      "1. Save your bank's statement as a CAMT or CSV file.",
+      "1. Download your statement from your bank as a CAMT or CSV file.",
       "2. Open the Account and click Import statement.",
       "3. Pick the file.",
-      "4. For a CSV file, pick its columns and click Import."
+      "4. Pick a CSV file's Date and Amount columns, then click Import."
      ],
      "name": "import-statement"
     }
    ],
    "intro": [
-    "A Note can hold more than text. It can be a Checklist you tick off, a Shopping List whose items come back, or a Tally that counts what you do. A Session picks a few Tallies for you each time, and a Frog is one put-off job to get done. A Note can also become a Person, with what you know about someone. The last three boxes keep track of your money in an Account.",
-    "Most boxes start from the Dashboard, the app's start page, or from an Area or a Topic, where your Notes are filed. Lists and Frogs can show on the Agenda, the list of what is due today.",
-    "Each box shows the steps on the phone and in the desktop app. The desktop app works the same way, with the mouse and the keyboard, and a few things sit elsewhere. + New Note at the top of a list opens a menu of what it makes. A Note opens in the Note dialog over the window, where you type its Lines as on the phone. Show on the Agenda is three radio buttons in the menu of a list's card, and Frogs sits on the left. The compendium says, for each box, where the desktop differs."
+    "A Note can hold more than text. It can be a Checklist you tick off, a Shopping List whose items come back, or a Tally that counts what you do. A Session picks a few Tallies for you each time, and a Frog is one put-off job to get done. A Note can also become a Person, with what you know about someone. The last three guides on this page keep track of your money in an Account.",
+    "Most guides start from the Dashboard, the app's start page, or from an Area or a Topic, where your Notes are filed. Lists and Frogs can show on the Agenda, the list of what is due today.",
+    "Each guide on this page shows the steps on the phone and in the desktop app. The desktop app works the same way, with the mouse and the keyboard, and a few things sit elsewhere. + New Note at the top of a list opens a menu of what it makes. A Note opens in the Note dialog over the window, where you type its Lines as on the phone. Show on the Agenda offers its three choices in the menu of a list's card, and Frogs sits on the left. The compendium, the full manual, says for each guide where the desktop differs."
    ],
    "page": "lists-tallies-sessions-frogs",
    "title": "Lists, Tallies, Sessions and Frogs"
@@ -2208,7 +2240,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Format a Note's text (oldbrainfix://guide/formatted-text-transcripts-photo-texts#format-a-notes-text)",
-      "Make words bold, italic or a heading, or make a list, quote, link or code.",
+      "Make words bold, italic or a heading, or make a list, quote, link or code. On the phone, the format bar is the row of buttons on the keyboard. Going back saves the text.",
       "Phone:",
       "1. Long-press the Note's card.",
       "2. Select the words to format.",
@@ -2254,7 +2286,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Keep a script as code (oldbrainfix://guide/formatted-text-transcripts-photo-texts#keep-a-script-as-code)",
-      "Show a Note's whole text exactly as you wrote it, such as a script.",
+      "Show a Note's whole text exactly as you wrote it, such as a script. Code shows it in a fixed-width font and formats nothing in it. With a language picked, such as Python, JavaScript or SQL, its words are coloured. Only the look changes; the text stays as you typed it.",
       "Phone:",
       "1. Long-press the Note's card.",
       "2. Tap This Note ▸ Text format.",
@@ -2300,7 +2332,7 @@ const guideJson = r'''
       "- On the phone, a table wider than the field moves sideways when you drag it, and the row above the keyboard is hidden while you edit a cell.",
       "### Reading a table",
       "On a card, and where you may only read the Note, a table is drawn as a grid at the size of the text. Its header row is bold, and a long cell wraps onto more lines. Its header row stays in view while the rows scroll. A card shows the first 10 rows under the header; a button such as Show all 200 under them shows the rest in place.",
-      "A table wider than its room moves sideways inside it, and the first column stays while it holds headings. On the phone, drag on its cells or use Move the table sideways above it. On the desktop, use the bar under it or Shift and the mouse wheel.",
+      "A table wider than its room moves sideways inside it, and the first column stays while it holds headings. On the phone, drag on its cells or use Move the table sideways above it. For more of it at once, tap Turn sideways in the top bar of the Note editor: it stands there while the Note holds a table or code. On the desktop, use the bar under it or Shift and the mouse wheel.",
       "A tap or click on a table opens it full screen, to edit it from the card or only to read it. The header row stays on screen while the rows scroll, and so does the first column while it holds headings. On the desktop, Alt+Left, the mouse's back button, Esc or the arrow at the top leave full screen.",
       "Copy at the top puts the table on the clipboard. An app that takes formatted text, such as a mail or a document, pastes it as a table; any other app pastes its Markdown lines, which paste into a Note as the same table. Each box goes as it shows, ticked or not. On the phone, ⋮ at the top right corner of a table on a card, in a text being read and full screen offers the same Copy. On the desktop, ⋮ beside a table's top right corner offers it on a card, in a Section, in the reading view, in the Markdown viewer and full screen. A tap or click on ⋮ opens neither the table nor the Note.",
       "### Copying some cells",
@@ -2314,7 +2346,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Put a table in a Note (oldbrainfix://guide/formatted-text-transcripts-photo-texts#put-a-table-in-a-note)",
-      "Keep rows and columns, such as meter readings, in a Note's text.",
+      "Keep rows and columns, such as meter readings, in a Note's text. On the phone, the format bar is the row of buttons on the keyboard. If a table is too wide for the screen, tap Turn sideways at the top. This button lays the app on its side, and you see more columns.",
       "Phone:",
       "1. Long-press the Note's card.",
       "2. Tap where the table should go.",
@@ -2365,7 +2397,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Tick a box in the text (oldbrainfix://guide/formatted-text-transcripts-photo-texts#tick-a-box-in-the-text)",
-      "Mark a point in a text as done or failed, such as \"✅ v2 supported\".",
+      "Mark a point in a text as done or failed, such as \"✅ v2 supported\". A box shows open ☐, done ✅ or failed ❌. History lists every change of the box, with who made it and when. On the phone, the format bar is the row of buttons on the keyboard.",
       "Phone:",
       "1. Type ☐ in the text, or tap ☐ on the format bar.",
       "2. Tap Back.",
@@ -2427,7 +2459,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Browse your #tags (oldbrainfix://guide/formatted-text-transcripts-photo-texts#browse-your-tags)",
-      "See every #tag of your Notes by its levels, such as #life/health below #life.",
+      "A #tag is a word with # in front that you typed into a Note. A / in it puts one tag below another, such as #life/health below #life. See all your tags as such a tree.",
       "Phone:",
       "1. Tap Areas on the Dashboard.",
       "2. Tap All tags…, the first button under the search.",
@@ -2477,7 +2509,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Get the words of a voice recording (oldbrainfix://guide/formatted-text-transcripts-photo-texts#get-the-words-of-a-voice-recording)",
-      "Let the app write down what a voice recording says, as its Transcript.",
+      "Let the app write down what a voice recording says, as its Transcript. Tapping a speech model downloads it once, and the Base model is enough for English or German. After that, each voice Note gets its Transcript.",
       "Phone:",
       "1. Tap Settings ▸ Capture on the Dashboard.",
       "2. Tap Speech model.",
@@ -2509,7 +2541,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Get the text of a photo (oldbrainfix://guide/formatted-text-transcripts-photo-texts#get-the-text-of-a-photo)",
-      "Let the app read the text on a photo, such as a receipt, as its Photo Text.",
+      "Let the app read the text on a photo, such as a receipt, as its Photo Text. The time you tap at the end sets when a notification reminds you to sort the Note. Sorting means filing it in an Area, a group of Notes.",
       "Phone:",
       "1. Open the Dashboard.",
       "2. Tap Photo or Gallery.",
@@ -2535,7 +2567,7 @@ const guideJson = r'''
       "- Attach a file… under Add on the Note editor's bar.",
       "A file larger than 256 MB is not attached, and the app says so at the top. A Note made from one file alone shows the file as its card. While it has no text, it goes by the file's name, also in alarms.",
       "### Opening a file",
-      "A tap on a PDF shows it in the app, full screen, as a photo does. Swipe sideways to turn its pages, and spread two fingers to zoom in. A zoomed page moves under your finger and turns again once it is back at its size. \"Page 2 of 12\" at the top says which page shows. Open in another app in its ⋮ hands it to the phone's app for PDFs. Back closes it. A PDF the phone cannot show, such as one locked with a password, opens with the phone's app for PDFs instead.",
+      "A tap on a PDF shows it in the app, full screen, as a photo does. Swipe sideways to turn its pages, and spread two fingers to zoom in. A zoomed page moves under your finger and turns again once it is back at its size. \"Page 2 of 12\" at the top says which page shows. Turn sideways in the top bar lays the page on its side, for a wide one, whichever way you hold the phone; Turn upright brings it back. Open in another app in its ⋮ hands it to the phone's app for PDFs. Back closes it. A PDF the phone cannot show, such as one locked with a password, opens with the phone's app for PDFs instead.",
       "A tap on any other file, such as a Word or Excel file, opens it with the phone's app for that kind. A file that has not synced to the phone yet, or that no app opens, is reported at the top. An Android app (.apk) asks \"Open it anyway?\" first, and names who added it when another person did.",
       "### The text of a file",
       "The app reads the text out of a file where its format allows. This is the file's Attachment Text. It goes into the Note's own text as a Transcript does, under the lines -----8<-------- and # Extracted text, and you edit it like typed text. Nothing shows under the file. The search finds the text in the Note, and it finds the file's name too.",
@@ -2564,7 +2596,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Attach a file to a Note (oldbrainfix://guide/formatted-text-transcripts-photo-texts#attach-a-file-to-a-note)",
-      "Keep a letter, a contract or any other file with the Note it belongs to.",
+      "Keep a letter, a contract or any other file with the Note it belongs to. The file arrives in a new Note. The time you tap at the end sets when a notification reminds you to sort the Note. Sorting means filing it in an Area, a group of Notes.",
       "Phone:",
       "1. Open the Dashboard.",
       "2. Tap File.",
@@ -2609,7 +2641,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Move an attached file to another Note (oldbrainfix://guide/formatted-text-transcripts-photo-texts#move-an-attached-file-to-another-note)",
-      "Put a file where it belongs, for example an invoice that arrived in a mail.",
+      "Put a file where it belongs, for example an invoice that arrived in a mail. The file leaves its old Note, and the app reads its text again into the new one. Text it read into the old Note before stays there too.",
       "Phone:",
       "1. Tap ⋮ at the end of the file's row.",
       "2. Tap Move to another Note….",
@@ -2662,7 +2694,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Print a page into a Note (oldbrainfix://guide/formatted-text-transcripts-photo-texts#print-a-page-into-a-note)",
-      "Keep a page from an app that does not let you share or copy it.",
+      "Keep a page from an app that does not let you share or copy it. The page arrives as a PDF in a new Note. The time you tap at the end sets when a notification reminds you to sort the Note. Sorting means filing it in an Area, a group of Notes.",
       "Phone:",
       "1. Tap Settings ▸ Capture on the Dashboard.",
       "2. Tap Open print settings and turn on Old Brain Fix.",
@@ -2693,7 +2725,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Read a recording, photo or file again, or remove it (oldbrainfix://guide/formatted-text-transcripts-photo-texts#read-a-recording-photo-or-file-again-or-remove-it)",
-      "Add its text to the Note once more, or remove only the file.",
+      "Have the app read a recording, photo or file once more; the new text is added after the old. Or remove the file: it is deleted from all your devices. The text already in the Note stays.",
       "Phone:",
       "1. Long-press the Note's card.",
       "2. Tap Transcribe again or Read the text again.",
@@ -2753,7 +2785,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Search your Notes (oldbrainfix://guide/formatted-text-transcripts-photo-texts#search-your-notes)",
-      "Find Notes by a word in their text, Transcripts, Photo Texts and lists.",
+      "Find Notes by a word in their text, Transcripts, Photo Texts and lists. A filter keeps only some Notes, such as +kind:login for Logins or +area:Work for one Area. +tag:garden keeps the Notes with #garden in them.",
       "Phone:",
       "1. Tap Areas on the Dashboard.",
       "2. Type a word into Search all Notes.",
@@ -2772,7 +2804,7 @@ const guideJson = r'''
    ],
    "intro": [
     "You can format a Note's text, keep it as code, and put tables, boxes and #tags in it. The app writes down what a voice recording says, as its Transcript, and reads the text on a photo, as its Photo Text. Both happen on your Device, and the search finds your Notes by them.",
-    "The desktop app does the same with the mouse and the keyboard. Double-click a Note's card to open it in the Note dialog. The format bar sits above the text field. In a table, Tab and Shift+Tab go to the next and the previous cell. The search field sits above the list of Notes. Each box links to its section in the compendium, which also says where the desktop differs."
+    "The desktop app does the same with the mouse and the keyboard. Double-click a Note's card to open it in the Note dialog. The format bar sits above the text field. In a table, Tab and Shift+Tab go to the next and the previous cell. The search field sits above the list of Notes. Each guide links to its section in the compendium, the full manual, which also says where the desktop differs."
    ],
    "page": "formatted-text-transcripts-photo-texts",
    "title": "Formatted text, Transcripts and Photo Texts"
@@ -2798,7 +2830,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Let someone add you (oldbrainfix://guide/sharing-and-sync#let-someone-add-you)",
-      "Give another person your Profile card, so you appear among their People.",
+      "Give another person your Profile card, so you appear among their People. The card holds your name and picture and gives nobody your Notes. The other person needs Old Brain Fix too. Exchange in person shows a QR code for the other phone to scan. Then each of you has the other's Profile.",
       "Phone:",
       "1. Tap Profile, your picture at the top of the Dashboard.",
       "2. Tap Send my Profile and pick a messenger.",
@@ -2861,7 +2893,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Check that a person is who they say (oldbrainfix://guide/sharing-and-sync#make-sure-a-person-is-who-they-say)",
-      "Compare codes face to face, so you know whose Notes and Areas you take in.",
+      "Anyone can write any name into a Profile. Every Profile has a short code of eight characters. A Profile that only imitates someone has another code. Compare the codes face to face, so you know whose Notes and Areas you take in. If they differ, tap Codes differ: the Profile stays unverified and may not be that person. The app still takes what an unverified person sends you, and marks it “Not verified”.",
       "Phone:",
       "1. Tap the person under People on your Profile page.",
       "2. Tap Compare codes.",
@@ -2929,16 +2961,16 @@ const guideJson = r'''
      ],
      "lines": [
       "## Share an Area with someone far away (oldbrainfix://guide/sharing-and-sync#share-an-area-with-someone-far-away)",
-      "Send someone among your People an offer file for one Area.",
+      "Share an Area with someone among your People without meeting them. They get an offer file and decide whether to take the Area. The first time, the app asks how your changes reach each other. Through a shared folder they travel on their own; as files, you send them yourself.",
       "Phone:",
       "1. Tap ⋮ next to the Area, then Share with people….",
       "2. Tap Share with… and pick the person.",
-      "3. Pick how changes travel between you.",
+      "3. Pick A shared folder you both reach or Files through a messenger.",
       "4. Pick the messenger that carries the offer.",
       "Desktop:",
       "1. Right-click the Area in the left pane, then click Share with people….",
       "2. Click Share with…, then click the person.",
-      "3. Pick how changes travel between you.",
+      "3. Pick A shared folder you both reach or Files through a messenger.",
       "4. Choose where to save the offer, then send the file."
      ],
      "name": "share-afar"
@@ -2958,7 +2990,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Change what a person may do (oldbrainfix://guide/sharing-and-sync#change-what-a-person-may-do)",
-      "Make someone in a Shared Area a Manager or a Member, or remove them.",
+      "Everyone in a Shared Area is a Manager or a Member. Whoever shares an Area first is its first Manager. A Manager may do everything in the Area and change the others' roles. A Member adds Notes and changes their own. Once removed, a person gets nothing more of the Area; what they already have stays with them. Their Notes stay in the Area for everyone else. You cannot remove yourself or change your own role; only another Manager can. So an Area with one Manager keeps that Manager.",
       "Phone:",
       "1. Tap Areas on the Dashboard.",
       "2. Tap ⋮ next to the Shared Area, then People.",
@@ -2993,7 +3025,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Pass a Note to another app (oldbrainfix://guide/sharing-and-sync#hand-a-note-to-another-app)",
-      "Hand a Note's text, photos, recordings and attached files to a messenger, an email or another program.",
+      "Give a copy of a Note to another app, such as a messenger or an email. The other person needs no Old Brain Fix. On the phone the text, photos, recordings and attached files go along. On the desktop you copy the text or save it as a file. Save as Markdown… writes a text file, with photos, recordings and attached files in a folder beside it.",
       "Phone:",
       "1. Tap ⋮ on the Note's card.",
       "2. Tap Share ▸ Share to an app.",
@@ -3020,7 +3052,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Send a Note to someone who uses Old Brain Fix (oldbrainfix://guide/sharing-and-sync#send-a-note-to-a-person)",
-      "Send one Note with its Routines and Reminders, and update it later.",
+      "Send one Note to someone who also has Old Brain Fix. Its text, its Routines and its Reminders go along, but no photos or recordings. The Note stays yours: send it again later and the other person gets the update.",
       "Phone:",
       "1. Tap ⋮ on the Note's card.",
       "2. Tap Share ▸ Send to a person.",
@@ -3053,7 +3085,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Take in a Note someone sent you (oldbrainfix://guide/sharing-and-sync#take-in-a-note-someone-sent-you)",
-      "See who sent a Note and what it holds before the app keeps it.",
+      "A Note someone sent you opens as a preview first. It shows who sent it and what it holds. Accept adds the Note to your Notes, and its Routines and Reminders are switched on at once. Decline keeps nothing of it.",
       "Phone:",
       "1. Tap the file in the messenger to open it.",
       "2. Check who sent it and what it holds.",
@@ -3082,16 +3114,16 @@ const guideJson = r'''
      ],
      "lines": [
       "## Give someone copies of your Notes (oldbrainfix://guide/sharing-and-sync#give-someone-copies-of-your-notes)",
-      "Send copies of an Area, a Topic or a Note for the other person to keep.",
+      "Send copies of an Area, a Topic or a Note for another person with Old Brain Fix to keep. The copies become theirs; later changes of yours do not reach them. Everything ticked goes into the file. The file is not encrypted: whoever gets it can read it.",
       "Phone:",
       "1. Tap ⋮ beside an Area or a Topic, or on a Note's card.",
       "2. Tap Export as Pack…; on a card it is under Share.",
-      "3. Untick what should stay with you.",
+      "3. Untick what should not go along.",
       "4. Tap Share… and pick the messenger.",
       "Desktop:",
       "1. Right-click an Area, a Topic or a Note's card.",
       "2. Click Export as Pack…; on a card it is under Share.",
-      "3. Untick what should stay with you.",
+      "3. Untick what should not go along.",
       "4. Click Save…, then send the file through any messenger or email."
      ],
      "name": "send-pack"
@@ -3108,7 +3140,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Add copies someone sent you (oldbrainfix://guide/sharing-and-sync#add-copies-someone-sent-you)",
-      "Pick what to keep from a Pack; it goes into new Areas of your own.",
+      "A Pack is a file of copies someone sent you. You need Old Brain Fix to open it. Pick what to keep. Add puts the copies into new Areas, never into one you already have. They are yours; nothing links them to the sender's Notes.",
       "Phone:",
       "1. Tap the file in the messenger to open it.",
       "2. Untick what you don't want.",
@@ -3142,7 +3174,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Take in records from another app (oldbrainfix://guide/sharing-and-sync#take-records-from-another-app)",
-      "Turn the records another app wrote into an AXT file into Notes.",
+      "Some other apps can save their records, such as appointments, tasks or contacts, as an AXT file. AXT is an open file format for exchanging such records. Old Brain Fix turns every record you accept into a Note. An appointment, for example, becomes a Note with a Reminder at its start. A task becomes a Note too, and a contact joins your People.",
       "Phone:",
       "1. Tap the AXT file in the messenger or file manager.",
       "2. Untick what you don't want.",
@@ -3166,7 +3198,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Exchange records with an app on the same Wi-Fi (oldbrainfix://guide/sharing-and-sync#exchange-records-with-an-app-nearby)",
-      "Take records from another app, or send it Notes, without a file in between.",
+      "Another app that supports AXT, an open format for exchanging records, can send its records straight to Old Brain Fix. Both apps must be on the same Wi-Fi. Old Brain Fix shows a QR code, and the other app scans it. To send Notes the other way, use Send to an app nearby… next to Export as AXT file….",
       "Phone:",
       "1. Tap Imports on the Dashboard.",
       "2. Tap Take from an app nearby.",
@@ -3186,7 +3218,7 @@ const guideJson = r'''
       "Pairing introduces two of your own Devices to each other once, by code. From then on both hold the same Notes, Areas and Routines. The settings of this Device stay on it and are never synced. The settings of your person, Simple or Advanced and \"Move a Note to the Trash when its one-time Reminder is done\", are the same on all of your own Devices and never reach anyone else.",
       "Scan the code, or type the Pair code, or show this Device's code.",
       "On the Profile page, under Your Devices, Sync with another Device opens Sync. Both Devices are on the same Wi-Fi. Either one shows its code and the other scans or types it, in both directions, also from phone to phone:",
-      "- Show this Device's code shows a QR code with the code to type under it, for as long as the page is open.",
+      "- Show this Device's code shows a QR code with the code to type under it, for as long as the page is open. If you have set a PIN, the phone asks for it first, and the page closes when you come back to the app after the time under Lock again after.",
       "- On the other Device, tap Scan the code, or type the code into Pair code and tap Sync now.",
       "The Device showing the code asks \"Let {name} join?\" and explains: \"It gets everything on this Device and syncs with it from then on. Say yes only to a Device of your own.\" Let it join pairs them. Meanwhile the Device that scanned says \"Confirm on the other Device…\" and waits until the question is answered or the code is closed. When both Devices had a Profile of their own, the app asks \"Which one is you?\". The one you pick is kept on all of your Devices.",
       "\"Paired Devices on the same Wi-Fi sync on their own about once a minute while the app is open, and every quarter of an hour in the background. On mobile data only the shared folder syncs.\" A Device syncs on its own only once the network has found it; opening the app or making a change does not start a sync, it waits for the next minute. Under Paired Devices, Sync lists each one with whether it is on the network now and when it last synced, with Sync now and Forget. A Device that can be found on the network also has the switch Sync automatically, on by default.",
@@ -3207,7 +3239,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Sync with another Device of yours (oldbrainfix://guide/sharing-and-sync#pairing)",
-      "Pair your own Devices once. From then on they hold the same Notes.",
+      "Pair your own Devices once, while both are on the same Wi-Fi. From then on they hold the same Notes, Areas and Routines. One Device shows a code and the other scans it. Notes that were already on either Device end up on both.",
       "Phone:",
       "1. Tap Profile, your picture at the top of the Dashboard.",
       "2. Tap Sync with another Device.",
@@ -3215,7 +3247,7 @@ const guideJson = r'''
       "4. Tap Let it join on the other Device.",
       "Desktop:",
       "1. Click Sync ▸ Pair a Device.",
-      "2. Scan the code it shows from the phone's Sync page.",
+      "2. Scan it on the phone, under Sync with another Device.",
       "3. Click Trust when the computer asks about the phone."
      ],
      "name": "pairing"
@@ -3236,7 +3268,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Sync one of your Devices now (oldbrainfix://guide/sharing-and-sync#sync-now)",
-      "See which paired Device is on the network, and sync with it at once.",
+      "See which of your paired Devices can be reached right now, and sync with it at once. Paired means you connected the two once; see “Sync with another Device of yours”. A Device that is not found has the app closed, is switched off or is out of the Wi-Fi.",
       "Phone:",
       "1. Tap Profile, your picture at the top of the Dashboard.",
       "2. Tap Sync with another Device.",
@@ -3264,7 +3296,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Sync through a shared folder (oldbrainfix://guide/sharing-and-sync#sync-through-a-shared-folder)",
-      "Sync your Devices wherever they are, through a folder that Syncthing or Nextcloud carries.",
+      "Sync your own Devices wherever they are, through a folder both can reach. A separate app such as Syncthing or Nextcloud must already keep that folder the same on both Devices. Everything Old Brain Fix puts there is encrypted. The Devices must be paired first; see “Sync with another Device of yours”. How to set up such a folder is on the page Sync with family and friends.",
       "Phone:",
       "1. Tap Profile, your picture at the top of the Dashboard.",
       "2. Tap Sync with another Device.",
@@ -3289,7 +3321,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Sync by sending a file (oldbrainfix://guide/sharing-and-sync#sync-by-sending-a-file)",
-      "Carry what is new to another Device as one file, through any messenger or email.",
+      "Without a common Wi-Fi or shared folder, send what is new to another Device as one file. The app calls this file a bundle. It is encrypted, and only a Device paired with this one can read it. Pairing is described under “Sync with another Device of yours”. Everything puts all your Notes into it, for a Device that holds nothing yet.",
       "Phone:",
       "1. Tap Sync with another Device on your Profile page.",
       "2. Pick the Device or Everything under For.",
@@ -3316,7 +3348,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Send your changes to someone you share with (oldbrainfix://guide/sharing-and-sync#send-your-changes-to-a-person)",
-      "Bring someone up to date when your changes travel to them as files.",
+      "If you chose Files through a messenger when sharing an Area with someone, your changes reach them only as files. Nothing reaches them until you send it. Send changes to {name} makes one file with everything new. The other person opens it with Old Brain Fix, and the changes arrive.",
       "Phone:",
       "1. Tap the Changes Nudge, or the person under People.",
       "2. Tap Send changes to {name}.",
@@ -3346,7 +3378,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Settle a Conflict (oldbrainfix://guide/sharing-and-sync#settle-a-conflict)",
-      "Pick which version stays when two Devices changed the same thing before they synced.",
+      "A Conflict happens when two Devices changed the same thing before they synced. Until you decide, every Device shows the newer version. There is no hurry: both versions are kept until you pick one. The version you pick then shows on every Device; the other no longer shows. A Note's History still lists the text you did not pick, and you can bring it back there. How to open it is in “See what changed in a Note”.",
       "Phone:",
       "1. Tap the announcement at the top after a sync.",
       "2. Tap the version that stays.",
@@ -3361,8 +3393,10 @@ const guideJson = r'''
      "deep": [
       "An AI Task is one job an AI model does on your Notes. Its changes wait as Pending Changes until you review them. Nothing of it is kept until you accept it.",
       "### On the phone",
-      "Ask does it (see Ask about your Notes) while the changes badge above the Ask page's question field shows On. One tap switches it on or off. It is for this phone only, and off at first. Switched off, Ask only reads. With an OpenAI-compatible provider, a line under the badge says that changes need a context of 16384 tokens or more: start Ollama with OLLAMA_CONTEXT_LENGTH=16384.",
-      "The model may then change Notes and Sections, where Notes are filed, Merges, the trash, Importance, captured details, Areas, Topics, Routines and Reminders, Logins and their values, and Favourites. It sets up no Tally, Session, list or Frog. Its changes wait as one AI Task and show nowhere else on the phone: not in the lists, the alarms or Autofill, nor in what it syncs or sends. Changes by Ask wait for your review on the Ask page says so, and Review lists them, with a password or a one-time code covered. The notice stays while changes wait, also after you switch the badge off again. Accept keeps them; Reject drops them.",
+      "Ask does it (see Ask about your Notes) while May change Notes is filled above the Ask page's question field. The other choice beside it, Read only, is filled at first: Ask then changes nothing. Your choice is for this phone only. With an OpenAI-compatible provider, a line under the choices says that changes need a context of 16384 tokens or more: start Ollama with OLLAMA_CONTEXT_LENGTH=16384.",
+      "The model may then change Notes and Sections, where Notes are filed, Merges, the trash, Importance, captured details, Areas, Topics, Routines and Reminders, Logins and their values, and Favourites. It sets up no Tally, Session, list or Frog. Its changes show nowhere else on the phone until you accept them: not in the lists, the alarms or Autofill, nor in what it syncs or sends.",
+      "They stand under the answer that made them, on the desktop too. Accept keeps everything that answer changed; Reject drops it. Inspect opens the changes line by line: what goes on red, what comes on green, a password or a one-time code covered. Each change has its own Accept and Reject there. A long change shows its first lines until you tap Show all. Some changes belong together, such as a new Topic and a Note filed into it; a line under the buttons then names what goes along.",
+      "Changes wait until you decide, also after you pick Read only or start a new chat. A line above the question field says when some wait further up, and Show goes to them. Those of another chat stand at the end, under Other changes by Ask that wait.",
       "### On the desktop",
       "AI ▸ AI settings… has Open the AI port. It opens a port that a client reaches only with its token, and shows its address with ways to copy what a client needs: Copy client config for MCP clients that connect over HTTP, Copy the command for Claude Code and Copy the config for Claude Desktop.",
       "Changes grouped by kind; a changed text shows each line before and after.",
@@ -3380,18 +3414,19 @@ const guideJson = r'''
      ],
      "lines": [
       "## Let an AI work on your Notes (oldbrainfix://guide/sharing-and-sync#the-ai-task)",
-      "Have an AI model of your choice do one task on your Notes, such as fixing typos.",
+      "Have an AI model do one task on your Notes, such as fixing typos. You tell it what to do in Ask, the app's chat with an AI. The AI is a service on the internet that you choose, for example from the company Anthropic. You sign up with that service yourself, and it may cost money. You set it up once on each device. How, also on the phone, is described under “Ask about your Notes” on the page The desktop app. The changes stand under the answer, and nothing is kept until you accept it. On the desktop an AI program of your own can work on your Notes too. That is described on the same page, under “Let an AI do one task on your Notes”.",
       "Phone:",
       "1. Tap Ask on the Dashboard.",
-      "2. Switch on the changes badge above the question field.",
+      "2. Tap May change Notes above the question field.",
       "3. Ask for a change, such as “File what is new”.",
-      "4. Tap Review, then Accept or Reject.",
+      "4. Tap Inspect under the answer to see what changes.",
+      "5. Tap Accept to keep it or Reject to drop it.",
       "Desktop:",
-      "1. Click AI ▸ AI settings…, then Open the AI port.",
-      "2. Click Copy client config and paste it into the AI client.",
-      "3. Give the AI its task.",
-      "4. Click Done, review.",
-      "5. Click Accept all or Reject all."
+      "1. Click AI ▸ Ask….",
+      "2. Click May change Notes above the question field.",
+      "3. Ask for a change, such as “File what is new”.",
+      "4. Click Inspect under the answer to see what changes.",
+      "5. Click Accept to keep it or Reject to drop it."
      ],
      "name": "ai-task"
     }
@@ -3435,16 +3470,16 @@ const guideJson = r'''
      ],
      "lines": [
       "## Keep your phone and computer in sync with Syncthing (oldbrainfix://guide/sync-with-family-and-friends#sync-your-own-devices-with-syncthing)",
-      "Keep your phone and your computer the same wherever they are, without a cloud.",
+      "Keep your phone and your computer the same wherever they are, without a cloud. Syncthing, a free app, copies one folder between them; on Android the app is Syncthing-Fork.",
       "Phone:",
       "1. Install Syncthing-Fork from F-Droid or Google Play.",
       "2. In Syncthing-Fork, add a folder and share it with your computer.",
-      "3. Tap Profile, your picture at the top of the Dashboard.",
+      "3. In Old Brain Fix, tap Profile, your picture on the Dashboard.",
       "4. Tap Sync with another Device.",
       "5. Tap Choose folder and pick the Syncthing folder.",
       "Desktop:",
       "1. Install Syncthing and accept the folder your phone shares.",
-      "2. Click Sync ▸ Sync now.",
+      "2. In Old Brain Fix, click Sync ▸ Sync now.",
       "3. Click Choose folder and pick the same Syncthing folder."
      ],
      "name": "syncthing-own"
@@ -3476,7 +3511,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Share an Area with your family through Syncthing (oldbrainfix://guide/sync-with-family-and-friends#share-an-area-with-your-family-through-syncthing)",
-      "Share one Area with someone far away through a Syncthing folder you both have.",
+      "Share one Area, a group of your Notes, with someone far away. Its Notes travel through a folder that Syncthing, a free app, keeps the same between you.",
       "Phone:",
       "1. In Syncthing, share your folder with their device.",
       "2. Tap ⋮ next to the Area, then Share with people….",
@@ -3513,16 +3548,16 @@ const guideJson = r'''
      ],
      "lines": [
       "## Sync through a cloud you already use, with Autosync (oldbrainfix://guide/sync-with-family-and-friends#use-a-cloud-you-already-share-with-autosync)",
-      "Keep the shared folder in a cloud your family already uses, such as Google Drive or Dropbox.",
+      "Sync through a folder in a cloud your family already uses, such as Google Drive or Dropbox. Autosync, a phone app, keeps that folder the same on the phone.",
       "Phone:",
       "1. Install Autosync from Google Play.",
-      "2. In Autosync, pair a folder on the phone with a cloud folder.",
-      "3. Tap Profile, your picture at the top of the Dashboard.",
+      "2. In Autosync, link a folder on the phone to a cloud folder.",
+      "3. In Old Brain Fix, tap Profile, your picture on the Dashboard.",
       "4. Tap Sync with another Device.",
       "5. Tap Choose folder and pick the phone folder Autosync syncs.",
       "Desktop:",
-      "1. Install the cloud's desktop app, such as Dropbox or Nextcloud.",
-      "2. Click Sync ▸ Sync now.",
+      "1. Install the cloud's desktop app, such as Google Drive or Dropbox.",
+      "2. In Old Brain Fix, click Sync ▸ Sync now.",
       "3. Click Choose folder and pick a folder the cloud app syncs."
      ],
      "name": "autosync"
@@ -3543,18 +3578,18 @@ const guideJson = r'''
       "## Why the Google Drive app on the phone is not enough (oldbrainfix://guide/sync-with-family-and-friends#why-the-google-drive-app-is-not-enough)",
       "The phone apps of Google Drive, Dropbox and Nextcloud do not keep a folder in sync both ways.",
       "Phone:",
-      "1. Use Autosync or Syncthing-Fork instead of the cloud's own app.",
-      "2. Tap Choose folder and pick the folder that app syncs.",
+      "1. Install Autosync if you use a cloud, Syncthing-Fork if you use none.",
+      "2. In Old Brain Fix, tap Choose folder and pick that app's folder.",
       "Desktop:",
       "1. Install the cloud's desktop app.",
-      "2. Click Sync ▸ Sync now.",
+      "2. In Old Brain Fix, click Sync ▸ Sync now.",
       "3. Click Choose folder and pick a folder inside its synced folder."
      ],
      "name": "cloud-apps"
     }
    ],
    "intro": [
-    "Old Brain Fix has no sync over the internet of its own. When your Devices are far apart, they sync through a shared folder: a folder that another app keeps the same on each of them. Syncthing does this from device to device, without a cloud. Autosync does it through a cloud you already use, such as Google Drive, Dropbox or OneDrive. The same folder also carries a Shared Area to your family. Everything Old Brain Fix writes into the folder is encrypted.",
+    "Old Brain Fix has no sync over the internet of its own. When your Devices are far apart, they sync through a shared folder: a folder that another app keeps the same on each of them. Syncthing, a free app, does this from device to device, without a cloud. Autosync, another app, does it through a cloud you already use, such as Google Drive, Dropbox or OneDrive. The same folder also carries a Shared Area, a group of Notes you share, to your family. Everything Old Brain Fix writes into the folder is encrypted.",
     "On the iPhone, iCloud Drive or the Syncthing app Möbius Sync keeps the folder. Each box below shows the steps on the phone and on the desktop."
    ],
    "page": "sync-with-family-and-friends",
@@ -3591,15 +3626,15 @@ const guideJson = r'''
      ],
      "lines": [
       "## See your family calendar on the Agenda (oldbrainfix://guide/calendar-apps#see-your-family-calendar-on-the-agenda)",
-      "Show the appointments of your FamilyWall calendar beside your Routines on the Agenda.",
+      "Show the appointments of your FamilyWall calendar on the Agenda, the page of what is due.",
       "Phone:",
-      "1. In FamilyWall's calendar settings, generate the iCal link and copy it.",
-      "2. On a computer, add it in Google Calendar with From URL.",
+      "1. In FamilyWall's calendar settings, copy the iCal link, the calendar's web address.",
+      "2. On a computer, add the link in Google Calendar with From URL.",
       "3. On the Agenda, tap Month calendar ▸ Calendar.",
       "4. Switch on Show my calendar's appointments on the Agenda.",
       "5. Tick the FamilyWall calendar.",
       "Desktop:",
-      "1. Use the phone: the desktop shows no calendar appointments."
+      "1. Only on the phone: the desktop app shows no calendar appointments."
      ],
      "name": "family-calendar-on-agenda"
     },
@@ -3634,20 +3669,20 @@ const guideJson = r'''
       "1. On the Agenda, tap All Routines and Reminders.",
       "2. Tap Export and save the calendar file.",
       "3. In a web browser, open familywall.com and log in.",
-      "4. Tap Calendar, then Import event from ICS.",
+      "4. Tap Calendar, then Import event from ICS, its word for calendar files.",
       "5. Pick the calendar file.",
       "Desktop:",
       "1. On the Agenda, click All Routines and Reminders.",
       "2. Click Export and choose where to save the file.",
       "3. In a web browser, open familywall.com and log in.",
-      "4. Click Calendar, then Import event from ICS.",
+      "4. Click Calendar, then Import event from ICS, its word for calendar files.",
       "5. Pick the calendar file."
      ],
      "name": "routines-into-family-calendar"
     }
    ],
    "intro": [
-    "Old Brain Fix has no direct connection to calendar apps such as FamilyWall. It signs in to none of their accounts and talks to none of their servers. It reaches them in two ways: through the phone's calendar, and through calendar files. This page uses FamilyWall as the example. Another calendar app that gives an iCal link or imports calendar files works the same way.",
+    "Old Brain Fix has no direct connection to calendar apps such as FamilyWall. It signs in to none of their accounts and talks to none of their servers. It reaches them in two ways: through the phone's calendar, and through calendar files. This page uses FamilyWall as the example. Another calendar app works the same way if it gives an iCal link, a web address from which other calendars read its appointments, or imports calendar files.",
     "The desktop app has no Calendar page and shows no calendar appointments. It only saves your Routines and Reminders as a calendar file."
    ],
    "page": "calendar-apps",
@@ -3693,7 +3728,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Set up Backups (oldbrainfix://guide/backups-locks-and-privacy#set-up-backups)",
-      "Choose a passphrase and keep the Recovery Sheet, so your Backups can be opened later.",
+      "Choose a passphrase, a long password you make up, and keep the Recovery Sheet. Either one opens your Backups later. If you lose both, nobody can open them.",
       "Phone:",
       "1. Tap Profile, your picture at the top of the Dashboard.",
       "2. Tap Back up this Device.",
@@ -3729,7 +3764,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Back up every week (oldbrainfix://guide/backups-locks-and-privacy#back-up-every-week)",
-      "Let the app write a Backup into a folder you choose, once a week.",
+      "Let the app write a Backup into a folder you choose, once a week. Set up Backups first. On the phone that is under Back up this Device, on the desktop under Sync ▸ Backups…. There you choose a passphrase and confirm with Set up Backups. It protects every Backup.",
       "Phone:",
       "1. Tap Profile, your picture at the top of the Dashboard.",
       "2. Tap Back up this Device.",
@@ -3755,7 +3790,7 @@ const guideJson = r'''
       "When the last copy was made for other contacts than those named now, the page says the next Backup makes a new one, and offers Back up now. Copies go over only when the contact's Device syncs with one of yours; two desktops hand each other none.",
       "Remove asks once: \"Remove … as a Legacy Contact?\" Their Legacy Sheet then opens no Backup made after that, and their Device is told to delete the copy it holds. A contact with a new phone must be named again, and gets a new sheet.",
       "### Example",
-      "You share the Area Household with Lena. Tap Show Legacy Contacts, then Name a Legacy Contact, and tap Lena's phone. Her Legacy Sheet appears; tap Print or save, print it and give it to her. Her entry says \"Waiting for the next Backup.\", and the page offers Back up now. Tap it: the entry now says \"Waiting to meet\" until her phone next syncs with yours. Then it says \"Copy sent: the Backup of\" and the date of that Backup.",
+      "You share the Area Household with Lena. Tap Show Legacy Contacts, then Name a Legacy Contact, and tap Lena's phone. If you have set a PIN, the phone asks for it here and again before the sheet goes out. Her Legacy Sheet appears; tap Print or save, print it and give it to her. Her entry says \"Waiting for the next Backup.\", and the page offers Back up now. Tap it: the entry now says \"Waiting to meet\" until her phone next syncs with yours. Then it says \"Copy sent: the Backup of\" and the date of that Backup.",
       "### Technical details",
       "- The Legacy key on the sheet has the same form as the recovery key: 52 Crockford base32 characters in groups of four, with a QR code. It is a key of its own: it opens none of your Backups.",
       "- Opening needs both the Legacy key and the secret key of the contact's Device, which never leaves it. The passphrase and the recovery key open no Legacy copy.",
@@ -3763,7 +3798,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Leave your Notes to someone you trust (oldbrainfix://guide/backups-locks-and-privacy#name-a-legacy-contact)",
-      "Name a person's Device as your Legacy Contact, so they can open your Backups once you are gone.",
+      "Name a person's Device as your Legacy Contact, so they can open your Backups once you are gone. They need the app on their Device and the Legacy Sheet you give them, not your passphrase. Only the Devices of people you share an Area with can be named.",
       "Phone:",
       "1. Tap Profile, your picture at the top of the Dashboard.",
       "2. Tap Back up this Device.",
@@ -3793,7 +3828,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Open the Notes someone left you (oldbrainfix://guide/backups-locks-and-privacy#open-a-legacy)",
-      "Open the Backup of a person who named you their Legacy Contact.",
+      "Open the Backup of a person who named you their Legacy Contact. You need the Legacy Sheet they gave you: its key opens the Backup on your Device.",
       "Phone:",
       "1. Tap Profile, your picture at the top of the Dashboard.",
       "2. Tap Back up this Device.",
@@ -3821,7 +3856,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Lock the app with a PIN (oldbrainfix://guide/backups-locks-and-privacy#lock-the-app-with-a-pin)",
-      "Make the phone ask for a PIN before it shows your Notes.",
+      "Make the phone ask for a PIN before it shows your Notes. Lock again after sets how long you may leave the app before it locks again. The desktop app has no App Lock. Also set up Backups, as shown at the top of this page. If you forget the PIN, they get you back to your Notes on this phone.",
       "Phone:",
       "1. On the Dashboard, tap Settings ▸ Privacy.",
       "2. Switch on App Lock.",
@@ -3831,6 +3866,27 @@ const guideJson = r'''
       "1. Lock the computer's own screen when you leave it."
      ],
      "name": "app-lock"
+    },
+    {
+     "box": "get-back-in-after-a-forgotten-pin",
+     "deep": [
+      "Forgot PIN? stands wherever the app asks for the PIN. It takes the passphrase of your Backups or the recovery key on the Recovery Sheet, typed or scanned, and checks it on the phone, without a Backup file. Then you choose a new PIN; your Notes stay as they are. Only the newest passphrase and Recovery Sheet work. While no Backups are set up, the app warns you when you choose a PIN and under App Lock in Settings. Once a PIN is set, the phone asks for it before you set up Backups, print or share the Recovery Sheet, name a Legacy Contact, print or share a Legacy Sheet, sync with a code or send a bundle file. What you typed here is gone when you come back to the app after the time set under Lock again after."
+     ],
+     "lines": [
+      "## Get back in after a forgotten PIN (oldbrainfix://guide/backups-locks-and-privacy#get-back-in-after-a-forgotten-pin)",
+      "Choose a new PIN on the phone if you have set up Backups. You need the passphrase you chose for them, or the Recovery Sheet. That is a page with a key, which you printed or saved. Your Notes stay as they are. If you switched on Unlock with fingerprint or screen lock, that still lets you in, even without Backups. Without either, nobody can reset the PIN, and the Notes stay locked on this phone.",
+      "Phone:",
+      "1. Tap Forgot PIN? where the app asks for the PIN.",
+      "2. Type the passphrase, or tap Scan the Recovery Sheet.",
+      "3. Tap Choose a new PIN.",
+      "4. Type the new PIN twice and tap Save.",
+      "Desktop:",
+      "1. If your phone and computer sync, their Recovery Sheet is the same.",
+      "2. Click Sync ▸ Backups….",
+      "3. Click Save the Recovery Sheet… and open the saved file.",
+      "4. Use its key on the phone, as shown under Phone."
+     ],
+     "name": "forgot-pin"
     },
     {
      "box": "hide-an-area-behind-the-pin",
@@ -3852,7 +3908,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Hide an Area behind the PIN (oldbrainfix://guide/backups-locks-and-privacy#hide-an-area-behind-the-pin)",
-      "Keep one Area and its Notes hidden on the phone until you unlock it.",
+      "Keep one Area and its Notes hidden on the phone until you unlock it. If you have no PIN yet, the app asks for one. Masked shows its alarms with the time only, not what they are; In full shows them as usual. The desktop app has no Area Locks.",
       "Phone:",
       "1. On the Dashboard, tap Settings ▸ Privacy.",
       "2. Tap Area Locks.",
@@ -3913,7 +3969,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Keep a password (oldbrainfix://guide/backups-locks-and-privacy#keep-a-password)",
-      "Keep a password with its web address, username and one-time code. The password stays covered until you show it.",
+      "Keep a password with its web address, username and one-time code. The one-time code is the 6 or 8 digits many sites ask for after the password. The site shows a QR code for it when you switch that on there. The password stays covered until you show it.",
       "Phone:",
       "1. Write a Note with a user: line and a pass: line.",
       "2. Long-press the Note's card.",
@@ -3942,7 +3998,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Turn a Note's lines into a Login (oldbrainfix://guide/backups-locks-and-privacy#make-a-login-from-a-notes-lines)",
-      "Pick the web address, username and password of a Login from the lines of a Note.",
+      "Pick the web address, username and password of a Login from the lines of a Note. The Note itself becomes the Login. The lines you picked move into its fields; the rest of its text stays.",
       "Phone:",
       "1. Long-press the Note's card.",
       "2. Tap This Note ▸ Make a Login….",
@@ -4000,11 +4056,11 @@ const guideJson = r'''
      ],
      "lines": [
       "## Block a person (oldbrainfix://guide/backups-locks-and-privacy#block-a-person)",
-      "Keep everything a person writes off your Devices.",
+      "Keep everything a person writes off your Devices. The block holds on all your Devices. What they wrote before is deleted from them, and the person is not told. Unblock on their Profile ends it.",
       "Phone:",
       "1. Tap Profile, your picture at the top of the Dashboard.",
       "2. Under People, tap the person.",
-      "3. Tap Block on the bar.",
+      "3. Tap Block on the bar at the top.",
       "4. Tap Block in the dialog.",
       "Desktop:",
       "1. Click Sync ▸ People, then the person.",
@@ -4026,7 +4082,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## See what the app keeps where (oldbrainfix://guide/backups-locks-and-privacy#see-what-the-app-keeps-where)",
-      "Find out which Devices hold your Notes and settings, and what leaves them.",
+      "Find out which Devices hold your Notes and settings, and what leaves them. Syncing means copying to your other Devices. The app has no server and no account.",
       "Phone:",
       "1. On the Dashboard, tap Settings.",
       "2. Read the line under the search field: it says what syncs.",
@@ -4059,23 +4115,23 @@ const guideJson = r'''
      ],
      "lines": [
       "## Send feedback (oldbrainfix://guide/backups-locks-and-privacy#send-feedback)",
-      "Tell the developer what happened or what could be better. You see everything before it is sent.",
+      "Tell the developer what happened or what could be better. You see everything before it is sent. Nothing is sent until you send it yourself from the app that opens. At first the app version, the system and the device are ticked. So is where the app was installed from, such as Google Play. You can untick each of them. Mail opens your mail app with the text addressed to the developer. On the phone, Share… hands the text to another app you pick.",
       "Phone:",
       "1. On the Dashboard, tap Settings ▸ Help.",
       "2. Tap Send feedback.",
-      "3. Write what happened, and tick what goes along.",
+      "3. Write what happened, and tick what is sent along.",
       "4. Read the preview, then tap Mail or Share….",
       "Desktop:",
       "1. Click Edit ▸ Settings…, then Help.",
       "2. Click Send feedback.",
-      "3. Write what happened, and tick what goes along.",
+      "3. Write what happened, and tick what is sent along.",
       "4. Read the preview, then click Mail or Save as file…."
      ],
      "name": "feedback"
     }
    ],
    "intro": [
-    "A Backup is an encrypted file of everything on one of your Devices. Your passphrase opens it, and so does the recovery key on the Recovery Sheet. On the phone, the App Lock and the Area Locks keep other people out of your Notes. This page also shows how to keep passwords, hide Notes from the AI, block a person and send feedback.",
+    "A Backup is an encrypted file of everything on one of your Devices. Your passphrase, a long password, opens it, and so does the recovery key on the Recovery Sheet. On the phone, the App Lock and the Area Locks keep other people out of your Notes. This page also shows how to keep passwords, hide Notes from the AI, block a person and send feedback.",
     "On the desktop, all Backups are in one dialog: Sync ▸ Backups…. The desktop locks neither the app nor an Area. To block a person, open their Profile: Block is at its end."
    ],
    "page": "backups-locks-and-privacy",
@@ -4101,7 +4157,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Install the desktop app (oldbrainfix://guide/desktop-app#install-the-desktop-app)",
-      "Put Old Brain Fix on a computer and start it for the first time.",
+      "Put Old Brain Fix on a computer and start it for the first time. The first start asks how the app begins on this Device. New to Old Brain Fix starts without any Notes. Add a Device of mine brings everything over from another Device of yours. For that you pair the two; see “Pair the computer with the phone”. Restore from a Backup brings everything back from a Backup file. The computer also offers Rebuild from a vault; a vault is a folder that holds your Notes as text files.",
       "Phone:",
       "1. Install Old Brain Fix as the Install page says.",
       "2. Open the app.",
@@ -4109,7 +4165,7 @@ const guideJson = r'''
       "Desktop:",
       "1. Install the app as the Install page says.",
       "2. Start Old Brain Fix.",
-      "3. Pick one of the choices on the first start."
+      "3. Pick one of the four choices on the first start."
      ],
      "name": "install"
     },
@@ -4227,7 +4283,7 @@ const guideJson = r'''
       "1. Click a card to select it.",
       "2. Ctrl-click more cards, or Shift-click the last card of a run.",
       "3. Click File into… in the bar above the cards.",
-      "4. Click the chevron of a card to switch its view.",
+      "4. Click the chevron at a card's top right to switch its view.",
       "5. Double-click a card to open it."
      ],
      "name": "cards"
@@ -4290,7 +4346,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Work in the Note dialog (oldbrainfix://guide/desktop-app#work-in-the-note-dialog)",
-      "Read and change one Note in a dialog over the list.",
+      "Read and change one Note in a dialog over the list. The badges under This Note are small labels. One shows the Kind of the Note, one the place it is filed in, one its Importance. Tap or click a badge to change its setting.",
       "Phone:",
       "1. Long-press a card to open it.",
       "2. Type into the text.",
@@ -4396,7 +4452,8 @@ const guideJson = r'''
       "1. Click Edit ▸ Settings… for the Settings of this computer.",
       "2. Click Sync for Sync, pairing, People, Profile and Backups.",
       "3. Click File for a new Note, an Import or Quit.",
-      "4. Click Help ▸ User guide for this guide."
+      "4. Click AI for Ask and the AI settings.",
+      "5. Click Help ▸ User guide for this guide."
      ],
      "name": "menu-bar"
     },
@@ -4419,7 +4476,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Close a dialog or go back in it (oldbrainfix://guide/desktop-app#close-a-dialog-or-go-back-in-it)",
-      "Leave the Settings, About or a Sync dialog, or go back one step.",
+      "A dialog is a box that opens over the app, such as the Settings or the page for pairing. Close it, or go back one step in it.",
       "Phone:",
       "1. Tap the back arrow at the top left.",
       "Desktop:",
@@ -4507,7 +4564,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Keep the app running in the tray (oldbrainfix://guide/desktop-app#the-tray-and-starting-at-login)",
-      "Keep alarms, the hotkey and sync working while the window is closed.",
+      "Keep alarms, the hotkey and sync working while the window is closed. The tray is the row of small icons near the computer's clock; Old Brain Fix keeps an icon there. Start at login starts the app when you log in to the computer.",
       "Phone:",
       "1. Use the desktop app for this; the phone has no tray.",
       "Desktop:",
@@ -4541,7 +4598,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Capture with the hotkey (oldbrainfix://guide/desktop-app#capture-with-the-hotkey)",
-      "Keep a thought from anywhere on the computer, without opening the window.",
+      "Keep a thought from anywhere on the computer, without opening the window. Old Brain Fix must be running for this; its window may stay closed. On the phone, the buttons 10 min, 30 min and 1 h save the thought. It waits in Unsorted, the place for Notes not filed yet. After that time the app reminds you to file it.",
       "Phone:",
       "1. Long-press the Old Brain Fix icon.",
       "2. Tap Text.",
@@ -4683,7 +4740,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Get Transcripts and Photo Texts on the computer (oldbrainfix://guide/desktop-app#get-transcripts-and-photo-texts-on-the-computer)",
-      "Let the computer write down what recordings say and what photos show.",
+      "Let the computer write down what recordings say and what photos show. For recordings the app needs a speech model: a file it downloads when you choose it.",
       "Phone:",
       "1. Tap Settings ▸ Capture on the Dashboard.",
       "2. Tap Speech model.",
@@ -4708,7 +4765,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Pair the computer with the phone (oldbrainfix://guide/desktop-app#pair-the-computer-with-the-phone)",
-      "Give the computer and the phone the same Notes.",
+      "Pair the computer with the phone, so that both hold the same Notes.",
       "Phone:",
       "1. Tap Profile, your picture at the top of the Dashboard.",
       "2. Tap Sync with another Device.",
@@ -4743,7 +4800,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Let an AI do one task on your Notes (oldbrainfix://guide/desktop-app#open-the-ai-port)",
-      "Let an AI model of your choice do one task on your Notes, then review its changes.",
+      "Let an AI model of your choice do one task on your Notes, then review its changes. You run the model in an AI client, a program of your own that talks to AI models. Claude Code and Claude Desktop are such programs. The AI port is the door Old Brain Fix opens for that program. How to pair the phone is in the box “Pair the computer with the phone”.",
       "Phone:",
       "1. Pair the phone with the computer.",
       "2. Run the AI Task in the desktop app.",
@@ -4786,8 +4843,8 @@ const guideJson = r'''
       "- Copy text puts the answer alone on the clipboard, as Markdown with its links.",
       "- Save as Markdown… saves the answer as a file named after the question.",
       "- Report answer opens your mail app with a mail to the developer. It holds the question, the answer, the provider, the model and the app's version, nothing else. A long answer is cut to fit, and the mail says so. Nothing is sent until you send the mail.",
-      "An answer without words offers neither Copy text nor Save as Markdown…, and a question not answered offers none of these. While Changes is On and you ask the model to change something, such as \"sort what's new\" into Areas and Topics, its changes wait as an AI Task. The panel says so, and Review shows them to accept or reject as a whole (see Let an AI do one task on your Notes).",
-      "The Changes badge stands left of the question field, beside the model's badge. It is On at first. One click switches it Off, and another On again; no list opens. While it is Off, the model is told that it only reads and gets no way to change a Note. A change it tries anyway is refused, and no AI Task opens. While a question is asked, the badge is greyed. The switch stays on this computer: it is not synced and is in no Backup.",
+      "An answer without words offers neither Copy text nor Save as Markdown…, and a question not answered offers none of these. While May change Notes is filled and you ask the model to change something, such as \"sort what's new\" into Areas and Topics, its changes wait under the answer, with Accept, Reject and Inspect (see Let an AI work on your Notes).",
+      "Above the question field stand Read only and May change Notes; the one in force is filled. At first that is May change Notes. With Read only, the model is told that it only reads and gets no way to change a Note. A change it tries anyway is refused, and no AI Task opens. While a question is asked, both are greyed. Your choice stays on this computer: it is not synced and is in no Backup.",
       "### What is sent, and what stays",
       "Only what the model finds and reads is sent to the provider:",
       "- the names of your Areas, Topics and tags;",
@@ -4813,7 +4870,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Ask about your Notes (oldbrainfix://guide/desktop-app#ask-about-your-notes)",
-      "Ask an AI model of your choice about your Notes, and get answers that link to them.",
+      "Ask an AI model of your choice about your Notes, and get answers that link to them. The provider is the AI service that answers, such as Anthropic. The API key is a password from that service; for Anthropic you get it in the Claude Console. The service bills you for use.",
       "Phone:",
       "1. Switch on Ask (experimental) in Settings ▸ Other features.",
       "2. Tap Ask on the Dashboard or on its widget.",
@@ -4846,7 +4903,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Pick the model for a question (oldbrainfix://guide/desktop-app#pick-the-model-for-a-question)",
-      "Pick a model from the list of your provider; Ask uses it until you pick another.",
+      "Pick a model from the list of your provider, the AI service you entered for Ask. Where you enter it is in the box “Ask about your Notes”. Ask uses that model until you pick another.",
       "Phone:",
       "1. Tap Ask on the Dashboard.",
       "2. Tap the model's badge above the question field.",
@@ -4876,7 +4933,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Keep several chats with Ask (oldbrainfix://guide/desktop-app#keep-several-chats-with-ask)",
-      "Start a new chat, and open an earlier one again.",
+      "Ask answers questions about your Notes; see “Ask about your Notes”. Start a new chat with it, and open an earlier one again.",
       "Phone:",
       "1. Tap Ask on the Dashboard.",
       "2. Tap New chat in the bar.",
@@ -4906,7 +4963,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Sync from away from home (oldbrainfix://guide/desktop-app#sync-from-away-from-home)",
-      "Reach your computer from the phone through a VPN, and sync on the road.",
+      "Reach your computer from the phone through a VPN, and sync on the road. Tailscale is such a VPN app; it gives the computer a name such as desk.tail1234.ts.net.",
       "Phone:",
       "1. Switch on Ask (experimental) in Settings ▸ Other features.",
       "2. Install Tailscale on the phone and sign in.",
@@ -4948,7 +5005,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Take your Notes to another app (oldbrainfix://guide/desktop-app#take-your-notes-to-another-app)",
-      "Write every Note as a Markdown file for another app, and bring them back later.",
+      "Write every Note as a Markdown file for another app, and bring them back later. Only the desktop app writes these files. Sync the phone with the computer first; see “Pair the computer with the phone”.",
       "Phone:",
       "1. Sync the phone with the computer.",
       "2. Export the vault in the desktop app.",
@@ -5000,6 +5057,29 @@ const guideJson = r'''
      "name": "look"
     },
     {
+     "box": "show-large-symbols-on-every-button",
+     "deep": [
+      "Pictograms is for everyone who finds a button faster by its picture than by its words. It is off at first. Switched on, every button, every menu entry and every tab shows a large symbol with its text small under it. Nothing is hidden, and every button does what it did before.",
+      "A symbol means the same everywhere in the app. The bin, for example, always stands for deleting or for the Trash, and the pencil for changing something.",
+      "Large symbols need more room. Where the bar at the top of a page has no room for all of them, the others are under ⋮. Lists of Notes, and choices such as the days of the week, look as before.",
+      "The switch is in Settings ▸ Look, on the phone under Fat fingers, on the desktop under Bigger text and icons. Each Device keeps its own choice, and a Backup brings it back. Both settings can be on together: the symbols and their text then grow once more.",
+      "### Example",
+      "Switch on Pictograms on the phone and tap ⋮ on the card of a Note. Where the menu had lines of words, it now shows large symbols: two sheets of paper with \"Copy text\" under them, a bin with \"Move to trash\" under it. Tap the two sheets to copy the Note's text."
+     ],
+     "lines": [
+      "## Show large symbols on every button (oldbrainfix://guide/desktop-app#show-large-symbols-on-every-button)",
+      "Pictograms are large symbols. Switch them on, and every button shows one, with its text small underneath.",
+      "Phone:",
+      "1. Open the Dashboard, the app's start page.",
+      "2. Tap Settings ▸ Look.",
+      "3. Switch on Pictograms.",
+      "Desktop:",
+      "1. Click Edit ▸ Settings… ▸ Look.",
+      "2. Tick Pictograms."
+     ],
+     "name": "pictograms"
+    },
+    {
      "box": "know-what-only-the-phone-has",
      "deep": [
       "These stay on the phone:",
@@ -5027,7 +5107,7 @@ const guideJson = r'''
     }
    ],
    "intro": [
-    "The desktop app runs on Linux, Windows and macOS. Once you pair it with your phone, both hold the same Notes, Areas and Routines. You work in one window with the mouse and the keyboard: the places on the left, their list beside them, and a Note opening in a dialog on top. A small capture popup and a command line keep a thought without the window.",
+    "The desktop app runs on Linux, Windows and macOS. Once you pair it with your phone, both hold the same Notes, Areas and Routines. You work in one window with the mouse and the keyboard: the places on the left, their list beside them, and a Note opening in a dialog on top. A small capture popup and a command line keep a thought without the window. Pairing is described below, in the box “Pair the computer with the phone”.",
     "Each box below shows the steps on the computer and, where the phone does the same, on the phone. Most settings belong to this computer alone. Two settings belong to you and follow you to all your own Devices: Simple or Advanced, and \"Move a Note to the Trash when its one-time Reminder is done\"."
    ],
    "page": "desktop-app",
@@ -5059,17 +5139,17 @@ const guideJson = r'''
      ],
      "lines": [
       "## Neu anfangen (oldbrainfix://guide/getting-started#neu-anfangen)",
-      "Beginne mit einer leeren App. Sie bietet die Startauswahl an, eine Liste fertiger Bereiche. Bereiche sind Gruppen für deine Notizen; du behältst, welche du willst.",
+      "Beginne mit einer leeren App. Sie bietet die Startauswahl an, eine Liste fertiger Bereiche. Bereiche sind Gruppen für deine Notizen; du behältst die, die du willst. Einfach zeigt das Wichtigste, Erweitert alles; du kannst das später ändern.",
       "Handy:",
-      "1. Tippe Neu bei Old Brain Fix.",
+      "1. Tippe auf dem ersten Bildschirm auf Neu bei Old Brain Fix.",
       "2. Wähle Einfach oder Erweitert.",
       "3. Nimm die Haken bei Bereichen und Themen weg, die du nicht brauchst.",
-      "4. Tippe Los geht's.",
+      "4. Tippe auf Los geht's.",
       "Desktop:",
-      "1. Klicke Neu bei Old Brain Fix.",
+      "1. Klicke auf dem ersten Bildschirm auf Neu bei Old Brain Fix.",
       "2. Wähle Einfach oder Erweitert.",
       "3. Nimm die Haken bei Bereichen und Themen weg, die du nicht brauchst.",
-      "4. Klicke Los geht's."
+      "4. Klicke auf Los geht's."
      ],
      "name": "start-new"
     },
@@ -5087,17 +5167,17 @@ const guideJson = r'''
       "Old Brain Fix läuft auf deinem Handy, und du installierst es auf deinem Laptop. Klicke auf dem Laptop Ein Gerät von mir hinzufügen. Die Seite zeigt einen QR-Code und eine PIN. Öffne auf dem Handy die Einstellungen, tippe Mit einem anderen Gerät synchronisieren, dann Code scannen, und richte die Kamera auf den Bildschirm des Laptops. Tippe Jetzt synchronisieren. Der Laptop fragt, ob er deinem Handy vertrauen soll; klicke Vertrauen. Nach dem Abgleich zeigt der Laptop dieselben Bereiche und Notizen wie das Handy, unter dem Profil des Handys."
      ],
      "lines": [
-      "## Dieses Gerät von einem anderen eigenen einrichten (oldbrainfix://guide/getting-started#ein-geraet-von-mir-hinzufuegen)",
-      "Verbinde dieses Handy oder diesen Computer mit einem anderen von dir, das deine Notizen schon hat. Dieses hier bekommt dann alle. Die App nennt jedes davon ein Gerät.",
+      "## Dieses Gerät mit einem deiner anderen Geräte einrichten (oldbrainfix://guide/getting-started#ein-geraet-von-mir-hinzufuegen)",
+      "Verbinde dieses Handy oder diesen Computer mit einem anderen von dir, das deine Notizen schon hat. Dieses hier bekommt dann alle. Die App nennt jedes davon ein Gerät. Das andere Gerät zeigt dafür einen Code. Am Handy steht er unter Einstellungen, dann Mit einem anderen Gerät synchronisieren. Am Computer steht er unter Synchronisieren ▸ Gerät koppeln.",
       "Handy:",
-      "1. Tippe Ein Gerät von mir hinzufügen.",
-      "2. Öffne auf dem anderen Gerät „Synchronisieren“ und lass seinen Code zeigen.",
-      "3. Tippe Code scannen, oder gib den Code unter Kopplungscode ein.",
-      "4. Tippe Jetzt synchronisieren.",
+      "1. Tippe auf Ein Gerät von mir hinzufügen.",
+      "2. Lass das andere Gerät seinen Code zeigen.",
+      "3. Tippe auf Code scannen, oder gib den Code unter Kopplungscode ein.",
+      "4. Tippe auf Jetzt synchronisieren.",
       "Desktop:",
-      "1. Klicke Ein Gerät von mir hinzufügen.",
+      "1. Klicke auf Ein Gerät von mir hinzufügen.",
       "2. Scanne oder tippe auf dem anderen Gerät den Code dieses Computers.",
-      "3. Klicke Vertrauen, wenn das andere Gerät anfragt."
+      "3. Klicke auf Vertrauen, wenn das andere Gerät anfragt."
      ],
      "name": "add-device"
     },
@@ -5118,18 +5198,18 @@ const guideJson = r'''
      ],
      "lines": [
       "## Alles aus einer Sicherung wiederherstellen (oldbrainfix://guide/getting-started#aus-einer-sicherung-wiederherstellen)",
-      "Hol deine Notizen und Einstellungen aus einer Sicherungsdatei zurück, auf ein Handy oder einen Computer, der noch nichts enthält.",
+      "Hol deine Notizen und Einstellungen aus einer Sicherungsdatei zurück, auf ein Handy oder einen Computer, der noch nichts enthält. Die Sicherungsdatei hat die App früher in den Ordner gelegt, den du für Sicherungen gewählt hast. Er liegt auf einem Gerät, auf einem USB-Stick oder in einer Cloud-App. Du brauchst die Passphrase, das lange Passwort deiner Sicherungen. Danach fragt das Handy noch einmal, welche Ordner es synchronisieren und in welche es sichern soll.",
       "Handy:",
-      "1. Tippe Aus einer Sicherung wiederherstellen.",
+      "1. Tippe auf Aus einer Sicherung wiederherstellen.",
       "2. Wähle die Sicherungsdatei.",
       "3. Gib die Passphrase ein, oder den Wiederherstellungsschlüssel vom Wiederherstellungsblatt.",
-      "4. Tippe Wiederherstellen.",
-      "5. Tippe Ordner wählen und wähle jeden Ordner noch einmal.",
+      "4. Tippe auf Wiederherstellen.",
+      "5. Tippe auf Ordner wählen und bestätige jeden Ordner, den das Handy zeigt.",
       "Desktop:",
-      "1. Klicke Aus einer Sicherung wiederherstellen.",
+      "1. Klicke auf Aus einer Sicherung wiederherstellen.",
       "2. Wähle die Sicherungsdatei im Dateidialog des Systems.",
       "3. Gib die Passphrase ein, oder den Wiederherstellungsschlüssel vom Wiederherstellungsblatt.",
-      "4. Klicke Wiederherstellen."
+      "4. Klicke auf Wiederherstellen."
      ],
      "name": "restore"
     },
@@ -5172,17 +5252,18 @@ const guideJson = r'''
      ],
      "lines": [
       "## Notizen aus einer anderen App importieren (oldbrainfix://guide/getting-started#notizen-aus-einer-anderen-app-importieren)",
-      "Mach aus einem Ordner mit Textdateien aus einer anderen Notiz-App Notizen. „Alles dazu, mit Beispielen“ nennt die Dateiarten, die gehen.",
+      "Hol die Textdateien eines Ordners aus einer anderen Notiz-App als Notizen in die App, etwa .txt-Dateien. „Alles dazu, mit Beispielen“ nennt alle Dateiarten, die gehen. Hast du den Ordner schon einmal importiert, holt Ergänzen nur das Fehlende; Neu importieren holt alles noch einmal.",
       "Handy:",
       "1. Tippe auf der Startseite Importe.",
-      "2. Tippe Ordner importieren.",
+      "2. Tippe auf Ordner importieren.",
       "3. Wähle den Ordner.",
-      "4. Tippe oben auf dem Bildschirm auf Import abgeschlossen.",
+      "4. Tippe auf Ergänzen oder Neu importieren, wenn die App fragt.",
+      "5. Tippe oben auf dem Bildschirm auf Import abgeschlossen.",
       "Desktop:",
-      "1. Klicke Datei ▸ Importieren ….",
-      "2. Klicke Ein Ordner … und wähle den Ordner.",
-      "3. Klicke Ergänzen oder Neu importieren, wenn die App fragt.",
-      "4. Klicke Bereich öffnen, sobald der Import fertig ist."
+      "1. Klicke auf Datei ▸ Importieren ….",
+      "2. Klicke auf Ein Ordner … und wähle den Ordner.",
+      "3. Klicke auf Ergänzen oder Neu importieren, wenn die App fragt.",
+      "4. Klicke auf Bereich öffnen, sobald der Import fertig ist."
      ],
      "name": "import-folder"
     },
@@ -5212,17 +5293,18 @@ const guideJson = r'''
      ],
      "lines": [
       "## Notizen aus Google Keep importieren (oldbrainfix://guide/getting-started#notizen-aus-google-keep-importieren)",
-      "Mach aus deinen Notizen in Google Keep (Google Notizen) Notizen. Du lädst sie dafür zuerst bei Google als eine Datei herunter.",
+      "Hol deine Notizen aus Google Keep (Google Notizen) in die App. Du lädst sie dafür zuerst als eine ZIP-Datei bei Google Takeout herunter, Googles Seite zum Herunterladen deiner Daten. Wähle dort alles ab, wähle nur Keep aus und erstelle den Export. Ergänzen holt nur die Notizen, die bei einem früheren Import gefehlt haben; Neu importieren holt alles noch einmal.",
       "Handy:",
       "1. Exportiere auf takeout.google.com nur Keep.",
-      "2. Tippe auf der Startseite Importe.",
-      "3. Tippe Aus Google Keep importieren.",
-      "4. Tippe ZIP-Datei oder Ordner und wähle den Export.",
+      "2. Tippe auf der Startseite auf Importe.",
+      "3. Tippe auf Aus Google Keep importieren.",
+      "4. Tippe auf ZIP-Datei oder Ordner und wähle den Export.",
+      "5. Tippe auf Ergänzen oder Neu importieren, wenn die App fragt.",
       "Desktop:",
       "1. Exportiere auf takeout.google.com nur Keep.",
-      "2. Klicke Datei ▸ Importieren …, dann Google Keep ….",
-      "3. Klicke ZIP-Datei oder Ordner und wähle den Export.",
-      "4. Klicke Ergänzen oder Neu importieren, wenn die App fragt."
+      "2. Klicke auf Datei ▸ Importieren …, dann Google Keep ….",
+      "3. Klicke auf ZIP-Datei oder Ordner und wähle den Export.",
+      "4. Klicke auf Ergänzen oder Neu importieren, wenn die App fragt."
      ],
      "name": "import-keep"
     },
@@ -5253,17 +5335,17 @@ const guideJson = r'''
      ],
      "lines": [
       "## E-Mails als Notizen behalten (oldbrainfix://guide/getting-started#mails-als-notizen-behalten)",
-      "Für dich, wenn du eine E-Mail bei deinen Notizen aufheben willst. Du brauchst eine zweite E-Mail-Adresse nur für die App. Leite die E-Mail dorthin weiter, und die App holt sie dort ab.",
+      "Für dich, wenn du E-Mails als Notizen aufheben willst. Du brauchst eine zweite E-Mail-Adresse nur für die App. Leite die E-Mail dorthin weiter, und die App holt sie dort ab. Den Server nennt dir dein E-Mail-Anbieter; Benutzername und Passwort gehören zu dieser zweiten Adresse.",
       "Handy:",
-      "1. Leite die Mails, die du behalten willst, an dein Postfach weiter.",
-      "2. Tippe auf der Startseite Importe, dann Mail.",
+      "1. Leite die Mails, die du behalten willst, an diese zweite Adresse weiter.",
+      "2. Tippe auf der Startseite auf Importe, dann Mail.",
       "3. Fülle Server, Benutzername und Passwort aus.",
-      "4. Tippe Speichern, dann Jetzt abholen.",
+      "4. Tippe auf Speichern, dann Jetzt abholen.",
       "Desktop:",
-      "1. Leite die Mails, die du behalten willst, an dein Postfach weiter.",
-      "2. Klicke Datei ▸ Importieren …, dann Mail.",
+      "1. Leite die Mails, die du behalten willst, an diese zweite Adresse weiter.",
+      "2. Klicke auf Datei ▸ Importieren …, dann Mail.",
       "3. Fülle Server, Benutzername und Passwort aus.",
-      "4. Klicke Speichern, dann Jetzt abholen."
+      "4. Klicke auf Speichern, dann Jetzt abholen."
      ],
      "name": "import-mail"
     },
@@ -5290,15 +5372,15 @@ const guideJson = r'''
      ],
      "lines": [
       "## Alarme und Sprachnotizen einrichten (oldbrainfix://guide/getting-started#alarme-und-sprachnotizen-einrichten)",
-      "Für dich, wenn die App dich erinnern soll oder du Notizen sprechen willst, statt sie zu tippen. Gib ihr, was sie braucht, um pünktlich zu klingeln und mitzuschreiben.",
+      "Für dich, wenn die App dich erinnern soll oder du Notizen sprechen willst, statt sie zu tippen. Erlaube ihr, was sie braucht, damit sie pünktlich klingelt und mitschreibt. Das Sprachmodell wandelt Gesprochenes direkt auf dem Gerät in Text um. Am Handy lädt es einmal 148 MB herunter. Mit Jetzt nicht überspringst du das; später holst du es in den Einstellungen unter Sprachmodell. Danach fragt das Handy dreimal: nach Benachrichtigungen, nach Alarmen genau auf die Minute und nach Alarmen, die den Bildschirm füllen.",
       "Handy:",
-      "1. Tippe Herunterladen für das Sprachmodell, oder Jetzt nicht.",
-      "2. Tippe Erlauben für jedes Recht, das die Alarme brauchen.",
-      "3. Tippe Weiter, beim letzten Fertig.",
+      "1. Tippe auf Herunterladen für das Sprachmodell, oder Jetzt nicht.",
+      "2. Tippe bei jedem der drei Schritte auf Erlauben.",
+      "3. Tippe auf Weiter, beim letzten Fertig.",
       "Desktop:",
-      "1. Klicke Bearbeiten ▸ Einstellungen …, dann Aussehen.",
-      "2. Lass Benachrichtigungen auf diesem Computer angehakt.",
-      "3. Lass Beim Anmelden starten angehakt.",
+      "1. Klicke auf Bearbeiten ▸ Einstellungen …, dann Aussehen.",
+      "2. Lass Benachrichtigungen auf diesem Computer eingeschaltet.",
+      "3. Lass Beim Anmelden starten eingeschaltet.",
       "4. Geh zurück und lade unter Erfassen ein Sprachmodell herunter."
      ],
      "name": "set-up"
@@ -5322,15 +5404,15 @@ const guideJson = r'''
      ],
      "lines": [
       "## Von der Startseite aus zurechtfinden (oldbrainfix://guide/getting-started#von-der-startseite-aus-zurechtfinden)",
-      "Die Startseite siehst du, wenn du die App öffnest. Jeder ihrer Knöpfe führt zu einem Teil der App, etwa Personen oder Einstellungen.",
+      "Die Startseite siehst du, wenn du die App öffnest. Jeder ihrer Knöpfe führt zu einem Teil der App, etwa Personen oder Einstellungen. Bereiche sind die Gruppen, in die du deine Notizen sortierst.",
       "Handy:",
       "1. Öffne die App: Die Startseite erscheint zuerst.",
-      "2. Tippe auf einen Knopf, etwa Agenda oder Einstellungen.",
-      "3. Wische nach links zur Agenda, noch einmal zur Bereichsliste.",
+      "2. Tippe auf einen Knopf, etwa auf Agenda oder Einstellungen.",
+      "3. Wische nach links zur Agenda, dann noch einmal zu deinen Bereichen.",
       "Desktop:",
       "1. Öffne die App: Die Startseite erscheint zuerst.",
-      "2. Klicke auf einen Knopf, etwa Agenda oder Einstellungen.",
-      "3. Klicke in der Seitenleiste auf Startseite, um zurückzukommen."
+      "2. Klicke auf einen Knopf, etwa auf Agenda oder Einstellungen.",
+      "3. Klicke links in der Liste auf Startseite, um zurückzukommen."
      ],
      "name": "dashboard"
     },
@@ -5346,15 +5428,17 @@ const guideJson = r'''
      ],
      "lines": [
       "## Eine Person finden (oldbrainfix://guide/getting-started#eine-person-finden)",
-      "Für dich, wenn du Leute in der App speichern willst. Die App nennt jeden davon eine Person; das ist wie ein Kontakt im Handy. Suche und lege sie auf einer Seite an; auch Kontakte, die du schon woanders hast, kannst du übernehmen.",
+      "Für dich, wenn du Leute in der App speichern willst. Die App nennt jeden davon eine Person; das ist wie ein Kontakt im Handy. Suche und lege sie auf einer Seite an. Kontakte, die du schon woanders hast, kannst du übernehmen, am Computer als vCard-Datei aus deiner Kontakte-App.",
       "Handy:",
       "1. Tippe auf der Startseite auf Personen.",
-      "2. Tippe einen Namen in die Suche, oder tippe auf Alle.",
+      "2. Tippe einen Namen ins Suchfeld, oder tippe auf Alle.",
       "3. Tippe auf eine Karte, um die Person zu öffnen.",
+      "4. Tippe auf Neue Person zum Anlegen, Kontakte importieren für Handykontakte.",
       "Desktop:",
       "1. Klicke auf der Startseite auf Personen.",
-      "2. Tippe einen Namen in die Suche, oder klicke auf Alle.",
-      "3. Klicke auf eine Karte, um die Person zu öffnen."
+      "2. Tippe einen Namen ins Suchfeld, oder klicke auf Alle.",
+      "3. Klicke auf eine Karte, um die Person zu öffnen.",
+      "4. Klicke auf Neue Person zum Anlegen, oder Eine vCard-Datei importieren."
      ],
      "name": "find-people"
     },
@@ -5371,18 +5455,18 @@ const guideJson = r'''
      ],
      "lines": [
       "## Zwei Personen vereinen (oldbrainfix://guide/getting-started#zwei-personen-vereinen)",
-      "Steht derselbe Mensch zweimal in der App, mach aus den beiden eine Person. Du wählst, welche Angaben bleiben.",
+      "Steht derselbe Mensch zweimal in der App, mach aus den beiden eine Person. Die Seite zeigt ihre Angaben nebeneinander. Bei Unterschieden behält Links die Angabe der Person, deren Name im Alphabet zuerst kommt, und Rechts die der anderen. Beim Namen und bei der Beschreibung bleiben mit Beide beide Angaben erhalten. Gleich danach nimmt Rückgängig am Handy oder Strg+Z am Computer das zurück.",
       "Handy:",
       "1. Tippe auf der Startseite auf Personen, dann auf Auswählen.",
       "2. Hake die zwei Personen an, die eine sind.",
       "3. Tippe auf Zwei Personen vereinen.",
-      "4. Wähle Links, Rechts oder Beide, wo sie abweichen.",
+      "4. Wähle Links, Rechts oder Beide, wo sie sich unterscheiden.",
       "5. Tippe auf Vereinen.",
       "Desktop:",
       "1. Klicke auf der Startseite auf Personen.",
       "2. Klicke eine Person an, dann die andere mit Strg+Klick.",
       "3. Klicke auf Zwei Personen vereinen.",
-      "4. Wähle Links, Rechts oder Beide, wo sie abweichen.",
+      "4. Wähle Links, Rechts oder Beide, wo sie sich unterscheiden.",
       "5. Klicke auf Vereinen."
      ],
      "name": "join-people"
@@ -5453,17 +5537,17 @@ const guideJson = r'''
      ],
      "lines": [
       "## Einen Gedanken erfassen (oldbrainfix://guide/capture-and-sort#einen-gedanken-erfassen)",
-      "Schreibe, sprich oder fotografiere einen Gedanken, bevor er dir entwischt.",
+      "Schreibe, sprich oder fotografiere einen Gedanken, bevor er dir entwischt. Die Zeit, die du am Ende antippst, bestimmt, wann eine Benachrichtigung dich daran erinnert, die Notiz einzusortieren. Einsortieren heißt, die Notiz in einen Bereich zu legen, eine Gruppe von Notizen wie Haushalt.",
       "Handy:",
       "1. Öffne die Startseite.",
-      "2. Tippe Text, Sprache, Foto, Galerie, Einfügen oder Datei.",
+      "2. Tippe auf Text, Sprache, Foto, Galerie, Einfügen oder Datei.",
       "3. Tippe, sprich oder mach das Foto.",
-      "4. Tippe nach dem Sprechen Beenden.",
-      "5. Tippe 10 Min., 30 Min. oder 1 Std.",
+      "4. Tippe nach dem Sprechen auf Beenden.",
+      "5. Tippe auf 10 Min., 30 Min. oder 1 Std.",
       "Desktop:",
-      "1. Drücke Strg+N oder klicke Text auf der Startseite.",
+      "1. Drücke Strg+N oder klicke auf Text auf der Startseite.",
       "2. Tippe, was dir durch den Kopf geht.",
-      "3. Klicke 10 Min., 30 Min. oder 1 Std."
+      "3. Klicke auf 10 Min., 30 Min. oder 1 Std."
      ],
      "name": "capture"
     },
@@ -5493,16 +5577,16 @@ const guideJson = r'''
      ],
      "lines": [
       "## Eine Notiz gleich beim Erfassen einsortieren (oldbrainfix://guide/capture-and-sort#beim-erfassen-einsortieren)",
-      "Lege die Notiz in ihren Bereich oder richte sie ein, bevor du sie verlässt.",
+      "Lege eine neue Notiz gleich in ihren Bereich, dann musst du sie später nicht einsortieren. Im Editor öffnen zeigt die Notiz mit all ihren Einstellungen. Dort steht unter Diese Notiz ein kleiner Knopf, der zeigt, wo die Notiz liegt: die Plakette des Orts. Bei einer neuen Notiz steht darauf Unsortiert.",
       "Handy:",
-      "1. Tippe Text auf der Startseite und schreibe.",
-      "2. Tippe Im Editor öffnen.",
-      "3. Tippe Diese Notiz ▸ die Plakette des Orts, dann einen Bereich.",
-      "4. Tippe Zurück.",
+      "1. Tippe auf der Startseite auf Text und schreibe.",
+      "2. Tippe auf Im Editor öffnen.",
+      "3. Tippe unter Diese Notiz auf die Plakette des Orts, dann einen Bereich.",
+      "4. Tippe auf Zurück.",
       "Desktop:",
       "1. Drücke Strg+N und schreibe.",
-      "2. Klicke Im Editor öffnen.",
-      "3. Klicke Diese Notiz ▸ die Plakette des Orts, dann einen Bereich.",
+      "2. Klicke auf Im Editor öffnen.",
+      "3. Klicke unter Diese Notiz auf die Plakette des Orts, dann einen Bereich.",
       "4. Drücke Esc."
      ],
      "name": "sort-while-capturing"
@@ -5546,13 +5630,13 @@ const guideJson = r'''
      ],
      "lines": [
       "## Erfassen, ohne die App zu öffnen (oldbrainfix://guide/capture-and-sort#das-tastenkuerzel-und-das-erfassen-fenster)",
-      "Beginne eine Notiz vom Startbildschirm des Handys oder von überall am Computer.",
+      "Beginne eine Notiz auf dem Startbildschirm des Handys oder an jeder Stelle am Computer. Am Handy bestimmst du am Ende, wann die App dich daran erinnert, die Notiz einzusortieren. Einsortieren heißt, sie in einen Bereich zu legen, eine Gruppe von Notizen.",
       "Handy:",
-      "1. Halte das Symbol von Old Brain Fix gedrückt.",
-      "2. Tippe Sprache, Text oder Foto.",
+      "1. Halte auf dem Startbildschirm das Symbol von Old Brain Fix gedrückt.",
+      "2. Tippe auf Sprache, Text oder Foto.",
       "3. Tippe, sprich oder mach das Foto.",
-      "4. Tippe nach dem Sprechen Beenden.",
-      "5. Tippe 10 Min., 30 Min. oder 1 Std.",
+      "4. Tippe nach dem Sprechen auf Beenden.",
+      "5. Tippe auf 10 Min., 30 Min. oder 1 Std.",
       "Desktop:",
       "1. Drücke Strg+Alt+N, gleich welches Fenster offen ist.",
       "2. Schreibe, was dir durch den Kopf geht.",
@@ -5598,8 +5682,6 @@ const guideJson = r'''
       "### Die nächste unsortierte Notiz kommt von selbst",
       "Eine Notiz, die aus „Unsortiert“ geöffnet wurde, am Handy auch aus „Warten aufs Einsortieren“, geht weiter, sobald sie einsortiert ist. Einsortiert heißt: abgelegt, zusammengeführt, zu einer Notiz hinzugefügt, zur Checkliste, Einkaufsliste oder Strichliste gemacht oder mit einer Routine, Erinnerung, einem Frosch oder einer Einheit versehen. Der Notiz-Editor oder der Notiz-Dialog zeigt dann die nächste unsortierte Notiz. Ist keine mehr übrig, erscheint die Agenda.",
       "Sortierst du aus der Liste selbst ein, bleibt die Liste; der Desktop wählt ihre erste Karte aus. Eine Notiz, die aus einem Bereich, der Suche oder der Agenda geöffnet wurde, bleibt offen. Eine Notiz, die in den Papierkorb geht, führt nicht zur nächsten. Am Desktop holt Strg+Z eine einsortierte Notiz nach „Unsortiert“ zurück und zeigt sie dort wieder.",
-      "### Farben und Symbole von Bereichen und Themen",
-      "Ein Bereich hat eine Farbe und ein Symbol. Ein Thema hat nur ein Symbol, in der Farbe seines Bereichs. Auf dem Handy wählen Farbe und Symbol im ⋮ eines Bereichs und Symbol im ⋮ eines Themas sie aus, am Desktop Name, Farbe und Symbol … und Name und Symbol …. Rund 60 Symbole stehen in Gruppen, etwa Zuhause, Arbeit, Gesundheit und Hobbys, dazu 18 Farben. Jede Farbe wird im hellen Aussehen etwas dunkler oder im dunklen etwas heller gezeichnet, wo sie sonst nicht genug hervorträte. Ein Thema mit Symbol zeigt es vor seinem Namen in der Bereichsliste, in Ablegen in … und in der Seitenleiste.",
       "### Den Papierkorb leeren",
       "Der Papierkorb löscht, was in ihm liegt, nach 30 Tagen endgültig. Papierkorb jetzt leeren tut es sofort: am Handy in der Leiste des Papierkorbs, am Desktop neben seinem Suchfeld. Es fragt einmal, etwa „128 Notizen und 4 Routinen endgültig löschen? Sie lassen sich nicht zurückholen.“. Endgültig löschen entfernt sie mit ihren Fotos, Aufnahmen und Dateien auf diesem Gerät; Abbrechen behält sie.",
       "- Notizen eines geteilten Bereichs, die du nicht ändern darfst, bleiben im Papierkorb, ebenso Frösche.",
@@ -5612,17 +5694,17 @@ const guideJson = r'''
      ],
      "lines": [
       "## Deine unsortierten Notizen einsortieren (oldbrainfix://guide/capture-and-sort#unsortiertes-einsortieren)",
-      "Lege die Notizen ab, die du ohne Einsortieren erfasst hast, auch mehrere auf einmal.",
+      "Lege die Notizen ab, die du ohne Einsortieren erfasst hast, auch mehrere auf einmal. Der Stupser ist die Benachrichtigung, die dich an sie erinnert, etwa „3 Notizen sind unsortiert“.",
       "Handy:",
-      "1. Tippe den Stupser oder x unsortiert auf der Agenda.",
-      "2. Tippe Auswählen und hake die Notizen an.",
-      "3. Tippe den Ordner, Ablegen in …, in der Leiste.",
+      "1. Tippe auf den Stupser oder oben auf der Agenda auf x unsortiert.",
+      "2. Tippe auf Auswählen und hake die Notizen an.",
+      "3. Tippe in der Leiste auf den Ordner, Ablegen in ….",
       "4. Öffne den Bereich mit dem Pfeil daneben.",
-      "5. Tippe den Bereich oder ein Thema darin.",
+      "5. Tippe auf den Bereich oder auf ein Thema darin.",
       "Desktop:",
-      "1. Klicke den Stupser oder Unsortiert in der Seitenleiste.",
-      "2. Strg-klicke die Karten der Notizen.",
-      "3. Klicke Ablegen in … in der Leiste über den Karten.",
+      "1. Klicke auf den Stupser oder auf Unsortiert in der Seitenleiste.",
+      "2. Klicke mit gedrückter Strg-Taste auf die Karten der Notizen.",
+      "3. Klicke in der Leiste über den Karten auf Ablegen in ….",
       "4. Wähle den Bereich oder das Thema."
      ],
      "name": "sort-later"
@@ -5650,19 +5732,46 @@ const guideJson = r'''
      ],
      "lines": [
       "## Das Meistgebrauchte griffbereit halten (oldbrainfix://guide/capture-and-sort#das-meistgebrauchte-sofort-finden)",
-      "Markiere Bereiche, Themen und Notizen mit einem Stern und finde sie auf der Startseite.",
+      "Markiere Bereiche, Themen und Notizen mit einem Stern und finde sie auf der Startseite. Am Handy geht dasselbe über das ⋮ eines Bereichs oder Themas. Mit Aus Favoriten entfernen an derselben Stelle nimmst du den Stern wieder weg.",
       "Handy:",
-      "1. Tippe ⋮ auf einer Karte, dann Diese Notiz.",
-      "2. Tippe Zu Favoriten hinzufügen.",
+      "1. Tippe auf einer Karte auf ⋮, dann auf Diese Notiz.",
+      "2. Tippe auf Zu Favoriten hinzufügen.",
       "3. Geh zurück zur Startseite.",
       "4. Scrolle hinunter zu Favoriten unter Schnell.",
       "Desktop:",
-      "1. Rechtsklicke eine Karte, einen Bereich oder ein Thema.",
-      "2. Klicke Zu Favoriten hinzufügen.",
-      "3. Klicke Startseite oben in der Seitenleiste.",
+      "1. Rechtsklicke auf eine Karte, einen Bereich oder ein Thema.",
+      "2. Klicke auf Zu Favoriten hinzufügen.",
+      "3. Klicke oben in der Seitenleiste auf Startseite.",
       "4. Scrolle hinunter zu Favoriten unter Schnell."
      ],
      "name": "favourites"
+    },
+    {
+     "box": "einem-bereich-oder-thema-ein-symbol-geben",
+     "deep": [
+      "Ein Bereich hat eine Farbe und ein Symbol. Ein Thema hat nur ein Symbol, in der Farbe seines Bereichs. Auf dem Handy wählen Farbe und Symbol im ⋮ eines Bereichs und Symbol im ⋮ eines Themas sie aus, am Desktop Name, Farbe und Symbol … und Name und Symbol ….",
+      "Rund 200 Symbole stehen in Gruppen, etwa Zuhause, Tiere, Reisen und Hobbys, dazu 36 Farben. Halte ein Symbol oder eine Farbe auf dem Handy gedrückt oder zeige am Desktop darauf, um den Namen zu lesen. Jede Farbe wird im hellen Aussehen etwas dunkler oder im dunklen etwas heller gezeichnet, wo sie sonst nicht genug hervorträte.",
+      "Das Feld Eigenes Emoji über den Symbolen nimmt stattdessen ein einzelnes Emoji. Es behält seine eigenen Farben, die Farbe des Bereichs zeigt sich darin also nicht. Zwei Emojis oder ein Wort nimmt das Feld nicht an, und das Symbol bleibt, wie es war. Leere das Feld, um das Emoji wieder zu entfernen.",
+      "Ein Thema mit Symbol zeigt es vor seinem Namen in der Bereichsliste, in Ablegen in … und in der Seitenleiste.",
+      "### Technische Details",
+      "Ein Emoji wird als Text gespeichert und wie ein Name abgeglichen. Ein Gerät mit einer Version vor 1.3.3 zeigt dort kein Symbol und behält das Emoji."
+     ],
+     "lines": [
+      "## Einem Bereich oder Thema ein Symbol geben (oldbrainfix://guide/capture-and-sort#einem-bereich-oder-thema-ein-symbol-geben)",
+      "Das Symbol ist das kleine Bild neben dem Namen eines Bereichs oder Themas. Nimm ein beliebiges Emoji, etwa 🏡, oder wähle eines von rund 200 Symbolen.",
+      "Handy:",
+      "1. Tippe auf der Startseite auf Bereiche.",
+      "2. Tippe beim Bereich auf die drei Punkte ⋮, dann Farbe und Symbol.",
+      "3. Bei einem Thema tippe auf sein ⋮, dann auf Symbol.",
+      "4. Tippe dein Emoji ins Feld Eigenes Emoji oder wähle ein Symbol.",
+      "Desktop:",
+      "1. Öffne mit der rechten Maustaste das Menü eines Bereichs oder Themas.",
+      "2. Klicke bei einem Bereich auf Name, Farbe und Symbol ….",
+      "3. Klicke bei einem Thema auf Name und Symbol ….",
+      "4. Füge dein Emoji ins Feld Eigenes Emoji ein oder wähle ein Symbol.",
+      "5. Klicke auf Speichern."
+     ],
+     "name": "own-icon"
     },
     {
      "box": "deine-notizen-aufraeumen",
@@ -5699,16 +5808,16 @@ const guideJson = r'''
      ],
      "lines": [
       "## Deine Notizen aufräumen (oldbrainfix://guide/capture-and-sort#deine-notizen-aufraeumen)",
-      "Lass das Aufräumen doppelte, veraltete und leere Notizen finden, und räume sie an einer Stelle auf.",
+      "Das Aufräumen findet doppelte, veraltete und leere Notizen, und du erledigst sie an einer Stelle. Es zeigt seine Funde in Gruppen, und jede Gruppe sagt, was Erledigen bei ihr tut. Meist führt es Notizen zu einer zusammen oder legt sie in den Papierkorb, aus dem du sie zurückholen kannst. Später blendet die Gruppe aus, bis du das Aufräumen wieder öffnest.",
       "Handy:",
-      "1. Tippe Aufräumen auf der Startseite.",
+      "1. Tippe auf der Startseite auf Aufräumen.",
       "2. Gib deinen Fingerabdruck oder deine PIN, wenn es fragt.",
-      "3. Tippe oben an, wonach es suchen soll.",
-      "4. Tippe Erledigen oder Später bei jeder Gruppe.",
+      "3. Hake oben an, wonach es suchen soll.",
+      "4. Tippe bei jeder Gruppe auf Erledigen oder Später.",
       "Desktop:",
-      "1. Klicke Aufräumen auf der Startseite.",
-      "2. Klicke oben an, wonach es suchen soll.",
-      "3. Klicke Erledigen oder Später bei jeder Gruppe."
+      "1. Klicke auf der Startseite auf Aufräumen.",
+      "2. Hake oben an, wonach es suchen soll.",
+      "3. Klicke bei jeder Gruppe auf Erledigen oder Später."
      ],
      "name": "grooming"
     },
@@ -5727,17 +5836,17 @@ const guideJson = r'''
      ],
      "lines": [
       "## Leere Bereiche und Themen löschen (oldbrainfix://guide/capture-and-sort#leere-bereiche-und-themen-loeschen)",
-      "Lass das Aufräumen die Bereiche und Themen löschen, in denen keine Notizen liegen.",
+      "Mit dem Aufräumen löschst du die Bereiche und Themen, in denen keine Notizen liegen. Ein Bereich gilt als leer, wenn auch in seinen Themen keine Notizen liegen. Zuerst sind alle angehakt. Erledigen fragt erst nach, dann entfernt Löschen alle angehakten. Das lässt sich nicht rückgängig machen.",
       "Handy:",
-      "1. Tippe Aufräumen auf der Startseite.",
-      "2. Tippe oben Leere Bereiche.",
-      "3. Nimm den Haken bei jedem Bereich oder Thema weg, das bleiben soll.",
-      "4. Tippe Erledigen, dann Löschen.",
+      "1. Tippe auf der Startseite auf Aufräumen.",
+      "2. Tippe oben auf Leere Bereiche.",
+      "3. Nimm bei allem, was bleiben soll, den Haken weg.",
+      "4. Tippe auf Erledigen, dann auf Löschen.",
       "Desktop:",
-      "1. Klicke Aufräumen auf der Startseite.",
-      "2. Klicke oben Leere Bereiche.",
-      "3. Nimm den Haken bei jedem Bereich oder Thema weg, das bleiben soll.",
-      "4. Klicke Erledigen, dann Löschen."
+      "1. Klicke auf der Startseite auf Aufräumen.",
+      "2. Klicke oben auf Leere Bereiche.",
+      "3. Nimm bei allem, was bleiben soll, den Haken weg.",
+      "4. Klicke auf Erledigen, dann auf Löschen."
      ],
      "name": "empty-places"
     },
@@ -5758,18 +5867,18 @@ const guideJson = r'''
      ],
      "lines": [
       "## Eine doppelte Person vereinen (oldbrainfix://guide/capture-and-sort#doppelte-personen-vereinen)",
-      "Lass das Aufräumen zwei Personen finden, die derselbe Mensch sind, und vereine sie.",
+      "Beim Aufräumen findet die App zwei Personen, die derselbe Mensch sind, und du vereinst sie. Sie zeigt die beiden zusammen als Gruppe, und Erledigen öffnet ihre Angaben nebeneinander. Bei Unterschieden behältst du mit Links die linke Angabe, mit Rechts die rechte. Beide gibt es nur bei Name und Beschreibung; dann bleiben beide Angaben erhalten. Die zweite Person landet im Papierkorb. Am Handy erscheint danach zehn Sekunden lang der Knopf Rückgängig; damit holst du sie zurück. Am Computer drückst du dafür Strg+Z.",
       "Handy:",
-      "1. Tippe Aufräumen auf der Startseite.",
-      "2. Tippe oben Dieselbe Person.",
-      "3. Tippe Erledigen bei einer Gruppe.",
-      "4. Wähle Links, Rechts oder Beide, wo sie abweichen.",
+      "1. Tippe auf der Startseite auf Aufräumen.",
+      "2. Tippe oben auf Dieselbe Person.",
+      "3. Tippe bei einer Gruppe auf Erledigen.",
+      "4. Wähle bei jedem Unterschied Links, Rechts oder Beide.",
       "5. Tippe auf Vereinen.",
       "Desktop:",
-      "1. Klicke Aufräumen auf der Startseite.",
-      "2. Klicke oben Dieselbe Person.",
-      "3. Klicke Erledigen bei einer Gruppe.",
-      "4. Wähle Links, Rechts oder Beide, wo sie abweichen.",
+      "1. Klicke auf der Startseite auf Aufräumen.",
+      "2. Klicke oben auf Dieselbe Person.",
+      "3. Klicke bei einer Gruppe auf Erledigen.",
+      "4. Wähle bei jedem Unterschied Links, Rechts oder Beide.",
       "5. Klicke auf Vereinen."
      ],
      "name": "same-person"
@@ -5839,16 +5948,16 @@ const guideJson = r'''
      ],
      "lines": [
       "## Eine Notiz ändern (oldbrainfix://guide/capture-and-sort#der-notiz-editor)",
-      "Ändere den Text einer Notiz und ihre Einstellungen, etwa ihren Bereich oder ihre Wichtigkeit.",
+      "Ändere den Text einer Notiz und ihre Einstellungen, etwa ihren Bereich oder ihre Wichtigkeit. Die Notiz öffnet sich zum Bearbeiten. Eine Karte ist eine Notiz, wie sie in der Liste steht. Unter Diese Notiz steht bei jeder Einstellung eine Plakette, ein kleiner Knopf, der ihren Wert zeigt. Zurück am Handy oder Esc am Computer speichert die Änderungen. Willst du sie nicht, wähle vorher Alle Änderungen zurücknehmen. Den älteren Text findest du später im Verlauf der Notiz; siehe „Sehen, was sich an einer Notiz geändert hat“.",
       "Handy:",
-      "1. Drücke lange auf die Karte der Notiz.",
+      "1. Drücke in einer Liste lange auf die Karte der Notiz.",
       "2. Ändere den Text.",
-      "3. Tippe Diese Notiz ▸ eine Plakette, um sie zu ändern.",
-      "4. Tippe Zurück.",
+      "3. Tippe unter Diese Notiz auf eine Plakette und wähle den neuen Wert.",
+      "4. Tippe auf Zurück.",
       "Desktop:",
-      "1. Doppelklicke die Karte der Notiz.",
+      "1. Doppelklicke in einer Liste auf die Karte der Notiz.",
       "2. Ändere den Text.",
-      "3. Klicke Diese Notiz ▸ eine Plakette, um sie zu ändern.",
+      "3. Klicke unter Diese Notiz auf eine Plakette und wähle den neuen Wert.",
       "4. Drücke Esc."
      ],
      "name": "edit"
@@ -5865,21 +5974,24 @@ const guideJson = r'''
       "- Fotos und Aufnahmen, hinzugefügt und entfernt.",
       "Jede Änderung sagt, wer sie wann gemacht hat, in einem geteilten Bereich mit dem Profilnamen der Person. Ein Bereich oder Thema in einem gesperrten Bereich, der nicht geöffnet ist, heißt dort „Ein gesperrter Bereich“.",
       "Diese Version verwenden unter einem älteren Text der Notiz oder einer Ergänzung, die du bearbeiten darfst, holt diesen Text als neue Änderung zurück. Nichts wird gelöscht, und der Verlauf behält jede Version, sodass du auch wieder zurückgehen kannst.",
+      "Nebeneinander unter einem älteren Text zeigt ihn links und den jetzigen Text rechts, beide ganz. Gleiche Zeilen stehen auf gleicher Höhe; was sich geändert hat, ist links rot und rechts grün. Am Handy ist das eine eigene Seite im Querformat, und Zurück schließt sie. Am Desktop öffnet es sich an Ort und Stelle, und Untereinander schließt es wieder. Derselbe Knopf steht bei einem Konflikt um einen Text, unter Ansehen in „Fragen“ und am Desktop, wo du eine KI-Aufgabe prüfst.",
       "Am Desktop öffnet Verlauf im ⋮ oben im Notiz-Dialog dieselbe Liste, als Dialog für die Notiz, die in ihm offen ist.",
       "### Beispiel",
       "Gestern stand in der Notiz „Therme“ Wartung im Mai fällig. Heute hast du es in Wartung erledigt geändert und merkst, dass das falsch war. Drücke lange auf die Karte und tippe Verlauf. Die neueste Änderung zeigt den Text vorher und nachher. Tippe unter dem älteren Text Diese Version verwenden. In der Notiz steht wieder Wartung im Mai fällig, und der Verlauf nennt das als neue Änderung, mit beiden früheren Fassungen weiterhin darin."
      ],
      "lines": [
       "## Sehen, was sich an einer Notiz geändert hat (oldbrainfix://guide/capture-and-sort#sehen-was-sich-an-einer-notiz-geaendert-hat)",
-      "Sieh jede Änderung an einer Notiz und hol einen älteren Text zurück.",
+      "Sieh dir jede Änderung an einer Notiz an und hol einen älteren Text zurück. Nichts geht verloren: Auch der jetzige Text bleibt im Verlauf, wenn du einen älteren zurückholst. Nebeneinander zeigt einen älteren Text neben dem jetzigen, die geänderten Wörter sind markiert. Nebeneinander gibt es auch bei einem Konflikt und bei Änderungen, die eine KI im Chat „Fragen“ gemacht hat.",
       "Handy:",
-      "1. Drücke lange auf die Karte der Notiz.",
-      "2. Tippe Verlauf, die Uhr mit Pfeil.",
-      "3. Tippe Diese Version verwenden unter einem älteren Text.",
+      "1. Drücke in einer Liste lange auf die Karte der Notiz.",
+      "2. Tippe auf Verlauf, die Uhr mit Pfeil.",
+      "3. Tippe unter einem älteren Text auf Nebeneinander, um ihn zu vergleichen.",
+      "4. Hol ihn mit Diese Version verwenden zurück.",
       "Desktop:",
-      "1. Doppelklicke die Karte der Notiz.",
-      "2. Klicke ⋮ ▸ Verlauf oben im Notiz-Dialog.",
-      "3. Klicke Diese Version verwenden unter einem älteren Text."
+      "1. Doppelklicke in einer Liste auf die Karte der Notiz.",
+      "2. Klicke oben im Notiz-Dialog auf ⋮ ▸ Verlauf.",
+      "3. Klicke unter einem älteren Text auf Nebeneinander, um ihn zu vergleichen.",
+      "4. Hol ihn mit Diese Version verwenden zurück."
      ],
      "name": "history"
     }
@@ -5927,19 +6039,19 @@ const guideJson = r'''
      ],
      "lines": [
       "## Eine Routine oder Erinnerung einrichten (oldbrainfix://guide/routines-and-agenda#eine-routine-oder-erinnerung-einrichten)",
-      "Lass dich an etwas erinnern, einmal oder immer wieder.",
+      "Lass dich an etwas erinnern, einmal oder immer wieder. Einmal macht eine Erinnerung. Für eine Routine wählst du, wie sie sich wiederholt. Alle … wiederholt sie nach einer Zahl von Tagen, Wochen, Monaten oder Jahren. Wochentage wiederholt sie an den Wochentagen, die du wählst. Monatlich wiederholt sie an einem Tag im Monat.",
       "Handy:",
-      "1. Tippe auf der Agenda + ▸ Neue Erinnerung oder Neue Routine.",
+      "1. Tippe in der Agenda auf +, dann Neue Erinnerung oder Neue Routine.",
       "2. Tippe ein, was zu tun ist.",
-      "3. Tippe Einmal für eine Erinnerung, oder wähle, wie oft.",
-      "4. Tippe einen Knopf wie Morgen oder Uhrzeit hinzufügen.",
-      "5. Tippe Speichern.",
+      "3. Tippe auf Einmal für eine Erinnerung, oder wähle, wie oft.",
+      "4. Tippe auf Morgen oder Uhrzeit hinzufügen.",
+      "5. Tippe auf Speichern.",
       "Desktop:",
-      "1. Klicke auf der Agenda Neue Erinnerung oder Neue Routine.",
+      "1. Klicke in der Agenda auf Neue Erinnerung oder Neue Routine.",
       "2. Tippe ein, was zu tun ist.",
-      "3. Klicke Einmal für eine Erinnerung, oder wähle, wie oft.",
-      "4. Klicke einen Knopf wie Morgen oder Uhrzeit hinzufügen.",
-      "5. Klicke Speichern."
+      "3. Klicke auf Einmal für eine Erinnerung, oder wähle, wie oft.",
+      "4. Klicke auf Morgen oder Uhrzeit hinzufügen.",
+      "5. Klicke auf Speichern."
      ],
      "name": "set-up"
     },
@@ -5979,19 +6091,19 @@ const guideJson = r'''
      ],
      "lines": [
       "## Festlegen, wann sie vorkommt (oldbrainfix://guide/routines-and-agenda#festlegen-wann-sie-vorkommt)",
-      "Wiederhole sie an gewählten Wochentagen, alle paar Tage oder Wochen, oder einmal im Monat.",
+      "Eine Routine kommt an den Wochentagen wieder, die du wählst, alle paar Tage oder Wochen oder einmal im Monat. Alle … wiederholt sie nach einer Zahl von Tagen, Wochen, Monaten oder Jahren; die Zahl stellst du mit − und + ein. Monatlich gibt es für einen Tag im Monat oder einen Wochentag, etwa den letzten Freitag. Endet bietet Nie, An einem Tag und Nach einer bestimmten Anzahl. Die Schritte unten zeigen das für Wochentage.",
       "Handy:",
-      "1. Tippe auf der Agenda ⋮ an der Routine ▸ Plan bearbeiten.",
-      "2. Tippe Wochentage.",
-      "3. Tippe jeden Tag an, an dem sie vorkommen soll.",
+      "1. Tippe in der Agenda bei der Routine auf ⋮, dann Plan bearbeiten.",
+      "2. Tippe auf Wochentage.",
+      "3. Tippe die Wochentage an, an denen sie kommen soll.",
       "4. Wähle unter Endet, wann sie aufhört.",
-      "5. Tippe Speichern.",
+      "5. Tippe auf Speichern.",
       "Desktop:",
-      "1. Klicke auf der Agenda ⋮ an der Routine ▸ Plan bearbeiten.",
-      "2. Klicke Wochentage.",
-      "3. Klicke jeden Tag an, an dem sie vorkommen soll.",
+      "1. Klicke in der Agenda bei der Routine auf ⋮, dann Plan bearbeiten.",
+      "2. Klicke auf Wochentage.",
+      "3. Klicke die Wochentage an, an denen sie kommen soll.",
       "4. Wähle unter Endet, wann sie aufhört.",
-      "5. Klicke Speichern."
+      "5. Klicke auf Speichern."
      ],
      "name": "schedule"
     },
@@ -6026,18 +6138,18 @@ const guideJson = r'''
      ],
      "lines": [
       "## Erneut erinnert werden, bis es erledigt ist (oldbrainfix://guide/routines-and-agenda#erneut-erinnert-werden-bis-es-erledigt-ist)",
-      "Lass einen unbeachteten Alarm wieder klingeln und nach einer Weile eindringlicher werden.",
+      "Ein Alarm, den du nicht beachtest, klingelt wieder und wird nach einer Weile eindringlicher. Erneut erinnern legt fest, nach wie vielen Minuten er wieder klingelt, von 5 bis 60. Mit dem letzten Schalter wird ein Alarm, den du dreimal nicht beachtest, zum Alarm mit Ton über den ganzen Bildschirm. Am Computer wird er zur dringenden Benachrichtigung mit Ton. Am Handy siehst du beides nur, wenn Erweitert eingeschaltet ist. Einfach zeigt das Wichtigste, Erweitert alles. Das stellst du auf der Startseite unter Einstellungen, dann Komplexität ein.",
       "Handy:",
-      "1. Tippe auf der Agenda ⋮ an der Routine ▸ Plan bearbeiten.",
-      "2. Tippe Klingeln.",
-      "3. Wähle unter Erneut erinnern, wie oft es wieder klingelt.",
+      "1. Tippe in der Agenda bei der Routine auf ⋮, dann Plan bearbeiten.",
+      "2. Tippe auf Klingeln.",
+      "3. Wähle unter Erneut erinnern, nach wie vielen Minuten es wieder klingelt.",
       "4. Schalte Zum Vollbild-Alarm eskalieren ein.",
-      "5. Tippe Speichern.",
+      "5. Tippe auf Speichern.",
       "Desktop:",
-      "1. Klicke auf der Agenda ⋮ an der Routine ▸ Plan bearbeiten.",
-      "2. Wähle unter Erneut erinnern, wie oft es wieder klingelt.",
+      "1. Klicke in der Agenda bei der Routine auf ⋮, dann Plan bearbeiten.",
+      "2. Wähle unter Erneut erinnern, nach wie vielen Minuten es wieder klingelt.",
       "3. Hake Zum dringenden Alarm mit Ton eskalieren an.",
-      "4. Klicke Speichern."
+      "4. Klicke auf Speichern."
      ],
      "name": "re-nag"
     },
@@ -6057,18 +6169,18 @@ const guideJson = r'''
      ],
      "lines": [
       "## Den Ton wählen, mit dem es klingelt (oldbrainfix://guide/routines-and-agenda#den-ton-waehlen-mit-dem-es-klingelt)",
-      "Gib einer Routine oder Erinnerung einen eigenen Ton, gleich auf jedem Gerät.",
+      "Gib einer Routine oder Erinnerung einen eigenen Ton. Er klingt auf jedem deiner Geräte gleich.",
       "Handy:",
-      "1. Tippe auf der Agenda ⋮ an der Routine ▸ Plan bearbeiten.",
-      "2. Tippe Klingeln.",
+      "1. Tippe in der Agenda bei der Routine auf ⋮, dann Plan bearbeiten.",
+      "2. Tippe auf Klingeln.",
       "3. Wähle einen Ton, etwa Glocke.",
-      "4. Tippe Anhören, um ihn zu hören.",
-      "5. Tippe Speichern.",
+      "4. Tippe auf Anhören, um ihn zu hören.",
+      "5. Tippe auf Speichern.",
       "Desktop:",
-      "1. Klicke auf der Agenda ⋮ an der Routine ▸ Plan bearbeiten.",
+      "1. Klicke in der Agenda bei der Routine auf ⋮, dann Plan bearbeiten.",
       "2. Wähle unter Klingeln einen Ton, etwa Glocke.",
-      "3. Klicke Anhören, um ihn zu hören.",
-      "4. Klicke Speichern."
+      "3. Klicke auf Anhören, um ihn zu hören.",
+      "4. Klicke auf Speichern."
      ],
      "name": "ring"
     },
@@ -6097,16 +6209,16 @@ const guideJson = r'''
       "## Mit einem eigenen Ton klingeln (oldbrainfix://guide/routines-and-agenda#mit-einem-eigenen-ton-klingeln)",
       "Lass eine Routine mit einer Tondatei oder einer eigenen Aufnahme klingeln.",
       "Handy:",
-      "1. Tippe auf der Agenda ⋮ an der Routine ▸ Plan bearbeiten.",
-      "2. Tippe Klingeln.",
-      "3. Tippe Datei wählen … oder Aufnehmen.",
-      "4. Tippe Anhören, um ihn zu hören.",
-      "5. Tippe Speichern.",
+      "1. Tippe in der Agenda bei der Routine auf ⋮, dann Plan bearbeiten.",
+      "2. Tippe auf Klingeln.",
+      "3. Tippe auf Datei wählen … oder Aufnehmen.",
+      "4. Tippe auf Anhören, um ihn zu hören.",
+      "5. Tippe auf Speichern.",
       "Desktop:",
-      "1. Klicke auf der Agenda ⋮ an der Routine ▸ Plan bearbeiten.",
-      "2. Klicke unter Klingeln Datei wählen … oder Aufnehmen.",
-      "3. Klicke Anhören, um ihn zu hören.",
-      "4. Klicke Speichern."
+      "1. Klicke in der Agenda bei der Routine auf ⋮, dann Plan bearbeiten.",
+      "2. Klicke unter Klingeln auf Datei wählen … oder Aufnehmen.",
+      "3. Klicke auf Anhören, um ihn zu hören.",
+      "4. Klicke auf Speichern."
      ],
      "name": "own-sound"
     },
@@ -6154,13 +6266,13 @@ const guideJson = r'''
      ],
      "lines": [
       "## Abhaken, wenn es klingelt (oldbrainfix://guide/routines-and-agenda#abhaken-wenn-es-klingelt)",
-      "Hake eine Routine oder Erinnerung ab, wenn ihr Alarm kommt.",
+      "Hake eine Routine oder Erinnerung ab, wenn ihr Alarm kommt. Tippst du auf die Benachrichtigung, öffnet sich die Agenda und markiert die Reihe, die geklingelt hat. Jede Reihe der Agenda hat ein Kästchen zum Abhaken.",
       "Handy:",
-      "1. Tippe die Benachrichtigung an.",
-      "2. Tippe das Kästchen der markierten Reihe.",
+      "1. Tippe auf die Benachrichtigung.",
+      "2. Tippe auf das Kästchen in der markierten Reihe.",
       "Desktop:",
-      "1. Doppelklicke die Karte der Notiz.",
-      "2. Klicke oben Erledigt."
+      "1. Doppelklicke auf die Karte der Notiz.",
+      "2. Klicke oben auf Erledigt."
      ],
      "name": "check-off"
     },
@@ -6179,12 +6291,12 @@ const guideJson = r'''
      ],
      "lines": [
       "## Für Stunden verschieben (oldbrainfix://guide/routines-and-agenda#fuer-stunden-verschieben)",
-      "Lass Später Stunden warten, wenn du eine Routine erst später am Tag erledigst.",
+      "Verschiebe einen Alarm mit Später um Stunden, wenn du eine Routine erst später am Tag erledigst. Später stellt einen Alarm still und klingelt nach der Zeit wieder, die du antippst. Zuerst sind das 10 Min., 30 Min. und 1 Std. Faul bietet 1, 2 und 3 Stunden, Depression 2, 4 und 8 Stunden.",
       "Handy:",
       "1. Tippe auf der Startseite auf Einstellungen ▸ Agenda und Alarme.",
       "2. Tippe unter Später-Zeiten auf Faul oder Depression.",
       "Desktop:",
-      "1. Klicke Bearbeiten ▸ Einstellungen …, dann Agenda und Alarme.",
+      "1. Klicke auf Bearbeiten ▸ Einstellungen …, dann Agenda und Alarme.",
       "2. Klicke unter Später-Zeiten auf Faul oder Depression."
      ],
      "name": "snooze-longer"
@@ -6200,19 +6312,19 @@ const guideJson = r'''
      ],
      "lines": [
       "## Eine Routine pausieren (oldbrainfix://guide/routines-and-agenda#eine-routine-pausieren)",
-      "Halte eine Routine still, solange du weg bist, bis zu einem Tag oder bis du sie fortsetzt.",
+      "Pausiere eine Routine, solange du weg bist, bis zu einem Tag oder bis du sie fortsetzt. Eine pausierte Routine klingelt nicht und steht nicht in der Agenda. Du findest sie unter Alle Routinen und Erinnerungen; Fortsetzen lässt sie dort sofort wieder laufen.",
       "Handy:",
-      "1. Tippe auf der Agenda ⋮ an der Routine ▸ Plan bearbeiten.",
-      "2. Tippe Pausieren….",
+      "1. Tippe in der Agenda bei der Routine auf ⋮, dann Plan bearbeiten.",
+      "2. Tippe auf Pausieren….",
       "3. Schalte An einem Tag von selbst wieder anfangen? ein.",
       "4. Wähle den ersten Tag, an dem sie wieder läuft.",
-      "5. Tippe OK. Ohne Tag wartet sie auf Fortsetzen.",
+      "5. Tippe auf OK. Ohne Tag wartet sie auf Fortsetzen.",
       "Desktop:",
-      "1. Klicke auf der Agenda ⋮ an der Routine ▸ Plan bearbeiten.",
-      "2. Klicke Pausieren….",
+      "1. Klicke in der Agenda bei der Routine auf ⋮, dann Plan bearbeiten.",
+      "2. Klicke auf Pausieren….",
       "3. Hake An einem Tag von selbst wieder anfangen? an.",
-      "4. Klicke den ersten Tag, an dem sie wieder läuft.",
-      "5. Klicke OK. Ohne Tag wartet sie auf Fortsetzen."
+      "4. Klicke auf den ersten Tag, an dem sie wieder läuft.",
+      "5. Klicke auf OK. Ohne Tag wartet sie auf Fortsetzen."
      ],
      "name": "pause"
     },
@@ -6228,15 +6340,15 @@ const guideJson = r'''
      ],
      "lines": [
       "## Sehen, was du verpasst hast (oldbrainfix://guide/routines-and-agenda#sehen-was-verpasst-ist)",
-      "Hole nach, was nicht rechtzeitig erledigt wurde.",
+      "Hole nach, was nicht rechtzeitig erledigt wurde. Hakst du ein Kästchen ab, zählt dieses Mal als erledigt. Gesehen leert nur die Liste Verpasst; was du nicht abhakst, zählt weiter als verpasst.",
       "Handy:",
-      "1. Schau auf Verpasst oben auf der Agenda.",
-      "2. Tippe das Kästchen von allem, was du doch getan hast.",
-      "3. Tippe Gesehen.",
+      "1. Schau auf Verpasst oben in der Agenda.",
+      "2. Tippe bei allem, was du doch getan hast, auf das Kästchen.",
+      "3. Tippe auf Gesehen.",
       "Desktop:",
-      "1. Schau auf Verpasst oben auf der Agenda.",
-      "2. Klicke das Kästchen von allem, was du doch getan hast.",
-      "3. Klicke Gesehen."
+      "1. Schau auf Verpasst oben in der Agenda.",
+      "2. Klicke bei allem, was du doch getan hast, auf das Kästchen.",
+      "3. Klicke auf Gesehen."
      ],
      "name": "missed"
     },
@@ -6255,13 +6367,13 @@ const guideJson = r'''
      ],
      "lines": [
       "## Sehen, wie oft es erledigt wurde (oldbrainfix://guide/routines-and-agenda#sehen-wie-oft-es-erledigt-wurde)",
-      "Sieh die Serie einer Routine, ihre Einhaltung und jede Fälligkeit.",
+      "Sieh dir die Serie einer Routine, ihre Einhaltung und jede Fälligkeit an.",
       "Handy:",
-      "1. Tippe auf der Agenda ⋮ an der Routine.",
-      "2. Tippe Verlauf, die Uhr mit dem Pfeil.",
+      "1. Tippe in der Agenda bei der Routine auf ⋮.",
+      "2. Tippe auf Verlauf, die Uhr mit dem Pfeil.",
       "Desktop:",
-      "1. Klicke auf der Agenda mit rechts auf die Routine.",
-      "2. Klicke Verlauf."
+      "1. Klicke in der Agenda mit der rechten Maustaste auf die Routine.",
+      "2. Klicke auf Verlauf."
      ],
      "name": "history"
     },
@@ -6323,16 +6435,16 @@ const guideJson = r'''
      ],
      "lines": [
       "## Sehen, was heute fällig ist (oldbrainfix://guide/routines-and-agenda#sehen-was-heute-faellig-ist)",
-      "Die Agenda zeigt heute und die sechs Tage danach, bereit zum Abhaken.",
+      "Die Agenda zeigt die Routinen und Erinnerungen, die heute und in den sechs Tagen danach fällig sind. Jede steht dort als Reihe mit einem Kästchen zum Abhaken.",
       "Handy:",
       "1. Öffne Old Brain Fix.",
-      "2. Tippe das Kästchen neben dem, was du getan hast.",
-      "3. Tippe eine Reihe an, um sie zu ändern.",
+      "2. Tippe auf das Kästchen neben dem, was du getan hast.",
+      "3. Tippe auf eine Reihe, um sie zu ändern.",
       "4. Wische nach links zu deinen Bereichen.",
       "Desktop:",
-      "1. Klicke Agenda in der Seitenleiste.",
-      "2. Klicke das Kästchen neben dem, was du getan hast.",
-      "3. Klicke den Text einer Reihe, um ihre Notiz zu öffnen."
+      "1. Klicke auf Agenda in der Seitenleiste.",
+      "2. Klicke auf das Kästchen neben dem, was du getan hast.",
+      "3. Klicke auf den Text einer Reihe, um ihre Notiz zu öffnen."
      ],
      "name": "agenda"
     },
@@ -6347,7 +6459,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Die Tage der Agenda einklappen (oldbrainfix://guide/routines-and-agenda#fold-days)",
-      "Klappe einen Tag ein, um Platz zu sparen, oder klappe ihn auf, um seine Reihen zu sehen.",
+      "Klappe einen Tag ein, um Platz zu sparen, oder klappe ihn auf, um zu sehen, was ansteht.",
       "Handy:",
       "1. Tippe die Überschrift eines Tages an, etwa Morgen, um ihn einzuklappen.",
       "2. Tippe die Überschrift noch einmal an, um ihn aufzuklappen.",
@@ -6369,17 +6481,17 @@ const guideJson = r'''
      ],
      "lines": [
       "## Etwas an einem Tag im Monat planen (oldbrainfix://guide/routines-and-agenda#zu-einem-tag-im-monat-gehen-und-dort-planen)",
-      "Sieh, an welchen Tagen schon etwas liegt, und lege an einem davon eine Erinnerung an.",
+      "Sieh, an welchen Tagen schon etwas ansteht, und lege an einem davon eine Erinnerung an.",
       "Handy:",
-      "1. Tippe auf der Agenda Monatskalender.",
-      "2. Tippe einen Tag an, um zu sehen, was an ihm liegt.",
-      "3. Tippe + neben dem Tag.",
-      "4. Schreibe, was ansteht, und tippe Speichern.",
+      "1. Tippe in der Agenda auf Monatskalender.",
+      "2. Tippe einen Tag an, um zu sehen, was dann ansteht.",
+      "3. Tippe auf + neben dem Tag.",
+      "4. Schreibe, was ansteht, und tippe auf Speichern.",
       "Desktop:",
-      "1. Klicke Monatskalender in der Seitenleiste.",
-      "2. Klicke einen Tag an, um zu sehen, was an ihm liegt.",
-      "3. Klicke + neben dem Tag.",
-      "4. Schreibe, was ansteht, und klicke Speichern."
+      "1. Klicke auf Monatskalender in der Seitenleiste.",
+      "2. Klicke einen Tag an, um zu sehen, was dann ansteht.",
+      "3. Klicke auf + neben dem Tag.",
+      "4. Schreibe, was ansteht, und klicke auf Speichern."
      ],
      "name": "month"
     },
@@ -6404,11 +6516,11 @@ const guideJson = r'''
       "## Alle Routinen und Erinnerungen sehen (oldbrainfix://guide/routines-and-agenda#alle-routinen-und-erinnerungen-sehen)",
       "Finde jede Routine und Erinnerung, auch die, die erst nach dieser Woche fällig sind.",
       "Handy:",
-      "1. Tippe auf der Agenda Alle Routinen und Erinnerungen.",
-      "2. Tippe eine an, um sie zu öffnen.",
+      "1. Tippe in der Agenda auf Alle Routinen und Erinnerungen.",
+      "2. Tippe auf eine davon, um sie zu öffnen.",
       "Desktop:",
-      "1. Klicke auf der Agenda Alle Routinen und Erinnerungen.",
-      "2. Klicke eine an, um sie zu öffnen."
+      "1. Klicke in der Agenda auf Alle Routinen und Erinnerungen.",
+      "2. Klicke auf eine davon, um sie zu öffnen."
      ],
      "name": "all-routines"
     },
@@ -6440,18 +6552,18 @@ const guideJson = r'''
      ],
      "lines": [
       "## Deinen Kalender nutzen (oldbrainfix://guide/routines-and-agenda#deinen-kalender-nutzen)",
-      "Sieh deine Termine in der Agenda und deine Routinen in deinem Kalender.",
+      "Sieh die Termine aus dem Kalender deines Handys in der Agenda und deine Routinen in diesem Kalender. Spätere Änderungen übernimmt die App von selbst in den Kalender. Kalender ist ein Knopf auf der Seite Monatskalender. Der Computer schreibt stattdessen eine Kalenderdatei, die die meisten Kalender-Apps einlesen können; exportiere sie nach Änderungen neu.",
       "Handy:",
-      "1. Tippe auf der Agenda Monatskalender ▸ Kalender.",
-      "2. Schalte Termine meines Kalenders in der Agenda zeigen ein.",
+      "1. Tippe in der Agenda auf Monatskalender, dann auf Kalender.",
+      "2. Tippe auf den Schalter Termine meines Kalenders in der Agenda zeigen.",
       "3. Hake die Kalender an, die erscheinen sollen.",
-      "4. Schalte Routinen und Erinnerungen in einen Kalender schreiben ein.",
+      "4. Tippe auf den Schalter Routinen und Erinnerungen in einen Kalender schreiben.",
       "5. Wähle den Kalender, in den geschrieben wird.",
       "Desktop:",
-      "1. Klicke auf der Agenda Alle Routinen und Erinnerungen.",
-      "2. Klicke Exportieren.",
+      "1. Klicke in der Agenda auf Alle Routinen und Erinnerungen.",
+      "2. Klicke auf Exportieren.",
       "3. Wähle, wo die Kalenderdatei gespeichert wird.",
-      "4. Importiere die Datei in deine Kalender-App."
+      "4. Lies die Datei in deiner Kalender-App ein."
      ],
      "name": "calendar"
     }
@@ -6491,18 +6603,18 @@ const guideJson = r'''
      ],
      "lines": [
       "## Eine Liste, Strichliste, Einheit oder einen Frosch anlegen (oldbrainfix://guide/lists-tallies-sessions-frogs#eine-liste-strichliste-einheit-oder-einen-frosch-anlegen)",
-      "Lege etwas Neues gleich in dem Bereich oder Thema an, in das es gehört.",
+      "Lege etwas Neues gleich in dem Bereich oder Thema an, in das es gehört. Auf einer Checkliste hakst du Punkte ab, auf einer Einkaufsliste kommen die Dinge wieder. Eine Strichliste zählt, was du tust. Eine Einheit wählt jedes Mal ein paar deiner Strichlisten für dich aus. Ein Frosch ist eine aufgeschobene Aufgabe.",
       "Handy:",
-      "1. Tippe auf der Startseite Bereiche, dann einen Bereich.",
-      "2. Tippe +.",
-      "3. Tippe Checkliste oder was du sonst anlegen willst.",
-      "4. Tippe ihren Namen ein, dann tippe Anlegen.",
+      "1. Tippe auf der Startseite auf Bereiche, dann auf einen Bereich.",
+      "2. Tippe auf +.",
+      "3. Tippe auf Checkliste oder was du sonst anlegen willst.",
+      "4. Gib ihren Namen ein, dann tippe auf Anlegen.",
       "5. Tippe die Zeilen ein.",
       "Desktop:",
-      "1. Klicke links einen Bereich.",
-      "2. Klicke + Neue Notiz unter dem Namen des Bereichs.",
-      "3. Klicke Checkliste oder was du sonst anlegen willst.",
-      "4. Tippe ihren Namen ein, dann klicke Anlegen.",
+      "1. Klicke links auf einen Bereich.",
+      "2. Klicke auf + Neue Notiz unter dem Namen des Bereichs.",
+      "3. Klicke auf Checkliste oder was du sonst anlegen willst.",
+      "4. Gib ihren Namen ein, dann klicke auf Anlegen.",
       "5. Tippe die Zeilen ein."
      ],
      "name": "make"
@@ -6528,13 +6640,13 @@ const guideJson = r'''
       "## Karten kurz oder ganz zeigen (oldbrainfix://guide/lists-tallies-sessions-frogs#karten-kurz-oder-ganz-zeigen)",
       "Sieh eine ganze Liste von Notizen auf einen Blick oder jede Notiz vollständig.",
       "Handy:",
-      "1. Tippe auf der Startseite Bereiche, dann einen Bereich.",
-      "2. Tippe Kompaktansichten zeigen in der Leiste.",
-      "3. Tippe eine Karte, um nur diese Karte zu wechseln.",
+      "1. Tippe auf der Startseite auf Bereiche, dann auf einen Bereich.",
+      "2. Tippe auf Kompaktansichten zeigen in der Leiste.",
+      "3. Tippe auf eine Karte, um nur diese Karte zu wechseln.",
       "Desktop:",
-      "1. Klicke links einen Bereich.",
-      "2. Klicke Ansicht ▸ Kompaktansichten.",
-      "3. Klicke den Ansichtsknopf einer Karte, um nur diese zu wechseln."
+      "1. Klicke links auf einen Bereich.",
+      "2. Klicke auf Ansicht ▸ Kompaktansichten.",
+      "3. Klicke auf den Ansichtsknopf einer Karte, um nur diese zu wechseln."
      ],
      "name": "views"
     },
@@ -6580,15 +6692,15 @@ const guideJson = r'''
      ],
      "lines": [
       "## Ändern, welche Art Notiz es ist (oldbrainfix://guide/lists-tallies-sessions-frogs#die-art-einer-notiz-aendern)",
-      "Mach aus einer Notiz eine andere Art, etwa eine Liste oder eine Person, oder wieder einfachen Text.",
+      "Mach aus einer Notiz eine andere Art, etwa eine Liste oder eine Person, oder wieder einfachen Text. Der Text bleibt erhalten, und die erste Zeile wird zum Namen der Notiz.",
       "Handy:",
       "1. Drücke lange auf die Karte der Notiz.",
-      "2. Tippe Diese Notiz ▸ Art.",
-      "3. Tippe die Art, die sie sein soll.",
+      "2. Tippe auf Diese Notiz ▸ Art.",
+      "3. Tippe auf die Art, die sie sein soll.",
       "Desktop:",
-      "1. Doppelklicke die Karte der Notiz.",
-      "2. Klicke Diese Notiz ▸ Art.",
-      "3. Klicke die Art, die sie sein soll."
+      "1. Doppelklicke auf die Karte der Notiz.",
+      "2. Klicke auf Diese Notiz ▸ Art.",
+      "3. Klicke auf die Art, die sie sein soll."
      ],
      "name": "kind"
     },
@@ -6642,15 +6754,15 @@ const guideJson = r'''
       "## Eine Liste abhaken und wieder benutzen (oldbrainfix://guide/lists-tallies-sessions-frogs#eine-checkliste-fuehren)",
       "Führe eine Checkliste, etwa eine Packliste, und leere sie fürs nächste Mal.",
       "Handy:",
-      "1. Tippe ⋮ einer Karte ▸ Diese Notiz ▸ Zur Checkliste machen.",
+      "1. Tippe auf ⋮ einer Karte ▸ Diese Notiz ▸ Zur Checkliste machen.",
       "2. Drücke lange auf die Karte, um Zeilen zu tippen oder zu ändern.",
-      "3. Tippe das Kästchen einer Zeile, um sie abzuhaken.",
-      "4. Tippe Alle Haken entfernen, um die Liste wieder zu benutzen.",
+      "3. Tippe auf das Kästchen einer Zeile, um sie abzuhaken.",
+      "4. Tippe auf Alle Haken entfernen, um die Liste wieder zu benutzen.",
       "Desktop:",
-      "1. Klicke ⋮ einer Karte ▸ Diese Notiz ▸ Art ▸ Zur Checkliste machen.",
-      "2. Doppelklicke die Karte, um Zeilen zu tippen oder zu ändern.",
-      "3. Klicke das Kästchen einer Zeile, um sie abzuhaken.",
-      "4. Klicke Alle Haken entfernen, um die Liste wieder zu benutzen."
+      "1. Klicke auf ⋮ einer Karte ▸ Diese Notiz ▸ Art ▸ Zur Checkliste machen.",
+      "2. Doppelklicke auf die Karte, um Zeilen zu tippen oder zu ändern.",
+      "3. Klicke auf das Kästchen einer Zeile, um sie abzuhaken.",
+      "4. Klicke auf Alle Haken entfernen, um die Liste wieder zu benutzen."
      ],
      "name": "checklist"
     },
@@ -6678,15 +6790,15 @@ const guideJson = r'''
      ],
      "lines": [
       "## Eine Liste auf der Agenda von heute zeigen (oldbrainfix://guide/lists-tallies-sessions-frogs#eine-liste-auf-der-agenda-zeigen)",
-      "Wähle, ob und wie eine Liste auf der Agenda von heute erscheint.",
+      "Lege fest, ob und wie eine Liste auf der Agenda von heute erscheint. Mit Aus erscheint sie nicht. Mit Eine Reihe mit der Zahl der offenen Zeilen steht die ganze Liste in einer Reihe. Mit Jede offene Zeile in einer eigenen Reihe bekommt jede Zeile, die du noch nicht abgehakt hast, ihre eigene Reihe.",
       "Handy:",
       "1. Drücke lange auf die Karte der Liste.",
-      "2. Tippe Diese Notiz ▸ Auf der Agenda zeigen.",
-      "3. Tippe eine der drei Möglichkeiten.",
+      "2. Tippe auf Diese Notiz ▸ Auf der Agenda zeigen.",
+      "3. Tippe auf eine der drei Möglichkeiten.",
       "Desktop:",
-      "1. Doppelklicke die Karte der Liste.",
-      "2. Klicke Diese Notiz ▸ Auf der Agenda zeigen.",
-      "3. Klicke eine der drei Möglichkeiten."
+      "1. Doppelklicke auf die Karte der Liste.",
+      "2. Klicke auf Diese Notiz ▸ Auf der Agenda zeigen.",
+      "3. Klicke auf eine der drei Möglichkeiten."
      ],
      "name": "list-on-agenda"
     },
@@ -6725,17 +6837,17 @@ const guideJson = r'''
      ],
      "lines": [
       "## Eine Einkaufsliste führen, die sich selbst auffüllt (oldbrainfix://guide/lists-tallies-sessions-frogs#eine-einkaufsliste-fuehren)",
-      "Hake ab, was du gekauft hast, und es kommt wieder, wenn du es wieder brauchst.",
+      "Hake ab, was du gekauft hast, und es kommt wieder, wenn du es wieder brauchst. Jede Zeile hat an ihrem Ende eine Plakette, ein kleines Schild mit ihrer Wiederkehr.",
       "Handy:",
-      "1. Tippe ⋮ einer Karte ▸ Diese Notiz ▸ Zur Einkaufsliste machen.",
-      "2. Tippe das Kästchen einer Zeile, sobald du es gekauft hast.",
-      "3. Drücke lange auf die Karte, dann tippe die Plakette Wiederkehr einer Zeile.",
-      "4. Tippe Nach und wähle, wie lange.",
+      "1. Tippe auf ⋮ einer Karte ▸ Diese Notiz ▸ Zur Einkaufsliste machen.",
+      "2. Tippe auf das Kästchen einer Zeile, sobald du es gekauft hast.",
+      "3. Drücke lange auf die Karte, dann tippe bei einer Zeile auf Wiederkehr.",
+      "4. Tippe auf Nach und wähle, wie lange.",
       "Desktop:",
-      "1. Klicke ⋮ einer Karte ▸ Diese Notiz ▸ Art ▸ Zur Einkaufsliste machen.",
-      "2. Klicke das Kästchen einer Zeile, sobald du es gekauft hast.",
-      "3. Doppelklicke die Karte, dann klicke die Plakette Wiederkehr einer Zeile.",
-      "4. Klicke Nach und wähle, wie lange."
+      "1. Klicke auf ⋮ einer Karte ▸ Diese Notiz ▸ Art ▸ Zur Einkaufsliste machen.",
+      "2. Klicke auf das Kästchen einer Zeile, sobald du es gekauft hast.",
+      "3. Doppelklicke auf die Karte, dann klicke bei einer Zeile auf Wiederkehr.",
+      "4. Klicke auf Nach und wähle, wie lange."
      ],
      "name": "shopping-list"
     },
@@ -6788,19 +6900,19 @@ const guideJson = r'''
      ],
      "lines": [
       "## Zählen, was du tust (oldbrainfix://guide/lists-tallies-sessions-frogs#mit-einer-strichliste-zaehlen-was-du-tust)",
-      "Richte eine Strichliste ein, die festhält, wie viel du getan hast, etwa Liegestütze oder gelesene Seiten.",
+      "Richte eine Strichliste ein, die festhält, wie viel du getan hast, etwa Liegestütze oder gelesene Seiten. Ein Feld ist eine Sache, die du zählst. Zu jedem Feld gehören Plaketten, kleine Schilder zum Antippen. Eine setzt die Maßeinheit, etwa min oder km, eine andere ein Ziel, das du erreichen willst.",
       "Handy:",
-      "1. Tippe + in einem Bereich, dann Strichliste.",
+      "1. Tippe auf + in einem Bereich, dann Strichliste.",
       "2. Tippe ihren Namen und den Namen eines Felds ein.",
-      "3. Tippe die Plaketten des Felds für Maßeinheit und Ziel.",
-      "4. Tippe Feld hinzufügen für ein weiteres.",
-      "5. Tippe Speichern.",
+      "3. Tippe im Feld auf die Plaketten für Maßeinheit und Ziel.",
+      "4. Tippe auf Feld hinzufügen für ein weiteres Feld.",
+      "5. Tippe auf Speichern.",
       "Desktop:",
-      "1. Klicke + neben dem Namen eines Bereichs, dann Strichliste.",
+      "1. Klicke auf + neben dem Namen eines Bereichs, dann Strichliste.",
       "2. Tippe ihren Namen und den Namen eines Felds ein.",
-      "3. Klicke die Plaketten des Felds für Maßeinheit und Ziel.",
-      "4. Klicke Feld hinzufügen für ein weiteres.",
-      "5. Klicke Speichern."
+      "3. Klicke im Feld auf die Plaketten für Maßeinheit und Ziel.",
+      "4. Klicke auf Feld hinzufügen für ein weiteres Feld.",
+      "5. Klicke auf Speichern."
      ],
      "name": "tally"
     },
@@ -6839,17 +6951,17 @@ const guideJson = r'''
      ],
      "lines": [
       "## Festhalten, was du getan hast (oldbrainfix://guide/lists-tallies-sessions-frogs#in-einer-strichliste-festhalten-was-du-getan-hast)",
-      "Füge einer Strichliste einen Eintrag hinzu und sieh ihn in ihrem Diagramm.",
+      "Trag in eine Strichliste einen Eintrag ein und schau ihn dir danach in ihrem Diagramm an. Mit einem weiteren Satz füllst du dieselben Felder noch einmal aus, etwa für drei Runden zu je 20 Liegestützen. Ein Kästchen ist ein Feld, das du nur abhakst.",
       "Handy:",
-      "1. Tippe Eintrag hinzufügen auf der Karte der Strichliste.",
+      "1. Tippe auf Eintrag hinzufügen auf der Karte der Strichliste.",
       "2. Tippe die Werte ein und hake die Kästchen ab.",
-      "3. Tippe Satz hinzufügen für jeden weiteren Satz.",
-      "4. Tippe Speichern.",
+      "3. Tippe auf Satz hinzufügen für jeden weiteren Satz.",
+      "4. Tippe auf Speichern.",
       "Desktop:",
-      "1. Klicke Eintrag hinzufügen auf der Karte der Strichliste.",
+      "1. Klicke auf Eintrag hinzufügen auf der Karte der Strichliste.",
       "2. Tippe die Werte ein und hake die Kästchen ab.",
-      "3. Klicke Satz hinzufügen für jeden weiteren Satz.",
-      "4. Klicke Speichern."
+      "3. Klicke auf Satz hinzufügen für jeden weiteren Satz.",
+      "4. Klicke auf Speichern."
      ],
      "name": "tally-entry"
     },
@@ -6895,19 +7007,19 @@ const guideJson = r'''
      ],
      "lines": [
       "## Eine Einheit auswählen lassen, was du jedes Mal tust (oldbrainfix://guide/lists-tallies-sessions-frogs#eine-einheit-strichlisten-auswaehlen-lassen)",
-      "Lass eine Einheit jedes Mal ein paar Strichlisten auswählen, etwa Übungen oder Räume zum Putzen.",
+      "Lass eine Einheit jedes Mal ein paar Strichlisten auswählen, etwa Übungen oder Räume zum Putzen. Eine Strichliste zählt eine Sache, die du tust. Im Vorrat stehen die Strichlisten, aus denen die Einheit auswählen darf. Auf ihren Plaketten, kleinen Schildern zum Antippen, stellst du ein, wie viele sie auswählt, in welcher Reihenfolge und wann. Zufällig wählt nach Zufall, Reihum nimmt sie der Reihe nach, und Am seltensten nimmt die mit den wenigsten Einträgen zuerst.",
       "Handy:",
-      "1. Tippe + in einem Bereich, dann Einheit.",
+      "1. Tippe auf + in einem Bereich, dann Einheit.",
       "2. Tippe ihren Namen ein.",
-      "3. Hake die Strichlisten ihres Vorrats an.",
-      "4. Tippe die Plaketten für wie viele, wie und wann.",
-      "5. Tippe Speichern.",
+      "3. Hake im Vorrat die Strichlisten an, die sie auswählen darf.",
+      "4. Tippe auf die Plaketten, etwa Wählt 1 Strichliste, Reihum und Jeden Tag.",
+      "5. Tippe auf Speichern.",
       "Desktop:",
-      "1. Klicke + neben dem Namen eines Bereichs, dann Einheit.",
+      "1. Klicke auf + neben dem Namen eines Bereichs, dann Einheit.",
       "2. Tippe ihren Namen ein.",
-      "3. Hake die Strichlisten ihres Vorrats an.",
-      "4. Stelle ein, wie viele sie auswählt, wie und wann.",
-      "5. Klicke Speichern."
+      "3. Hake im Vorrat die Strichlisten an, die sie auswählen darf.",
+      "4. Stelle ein, wie viele sie auswählt, in welcher Reihenfolge und wann.",
+      "5. Klicke auf Speichern."
      ],
      "name": "session"
     },
@@ -6933,17 +7045,17 @@ const guideJson = r'''
      ],
      "lines": [
       "## Jeden Tag eine aufgeschobene Aufgabe erledigen (oldbrainfix://guide/lists-tallies-sessions-frogs#einen-frosch-essen)",
-      "Mach aus einer aufgeschobenen Aufgabe einen Frosch, und iss einen Frosch am Tag.",
+      "Mach aus einer aufgeschobenen Aufgabe einen Frosch, und iss einen Frosch am Tag. Die Agenda bietet dir am Tag zwei offene Frösche an, und einer genügt. Der andere bleibt für einen anderen Tag offen.",
       "Handy:",
-      "1. Tippe den Wecker auf der Karte einer Notiz, dann Frosch.",
-      "2. Hake in der Agenda einen Frosch unter Iss einen Frosch ab.",
-      "3. Tippe Einen anderen, um einen Frosch zu tauschen.",
-      "4. Tippe auf der Startseite Frösche, um alle zu sehen.",
+      "1. Tippe auf den Wecker auf der Karte einer Notiz, dann Frosch.",
+      "2. Hake in der Agenda unter Iss einen Frosch einen Frosch ab.",
+      "3. Tippe auf Einen anderen, um einen Frosch zu tauschen.",
+      "4. Tippe auf der Startseite auf Frösche, um alle zu sehen.",
       "Desktop:",
-      "1. Doppelklicke die Karte der Notiz.",
-      "2. Klicke die Plakette Frosch unter Diese Notiz.",
-      "3. Hake in der Agenda einen Frosch unter Iss einen Frosch ab.",
-      "4. Klicke links Frösche, um alle zu sehen."
+      "1. Doppelklicke auf die Karte der Notiz.",
+      "2. Klicke auf die Plakette Frosch unter Diese Notiz.",
+      "3. Hake in der Agenda unter Iss einen Frosch einen Frosch ab.",
+      "4. Klicke links auf Frösche, um alle zu sehen."
      ],
      "name": "frog"
     },
@@ -6969,16 +7081,16 @@ const guideJson = r'''
      ],
      "lines": [
       "## Dein Geld im Blick behalten (oldbrainfix://guide/lists-tallies-sessions-frogs#dein-geld-im-blick-behalten)",
-      "Sieh das Geld dieses Monats und all deine Konten auf einer Seite.",
+      "Sieh dir das Geld dieses Monats und alle deine Konten auf einer Seite an. Rein ist das Geld, das hereinkam, Raus, was du ausgegeben hast. Übrig ist, was von Rein nach Raus bleibt.",
       "Handy:",
       "1. Tippe auf der Startseite auf Finanzen.",
-      "2. Lies Dieser Monat: Rein, Raus und Übrig.",
-      "3. Tippe ein Konto an, um seine Buchungen zu sehen.",
+      "2. Lies unter Dieser Monat: Rein, Raus und Übrig.",
+      "3. Tippe auf ein Konto, um seine Buchungen zu sehen.",
       "4. Durchsuche seine Buchungen nach Zahlungspartner, Betrag oder Kategorie.",
       "Desktop:",
       "1. Klicke auf der Startseite auf Finanzen.",
-      "2. Lies Dieser Monat: Rein, Raus und Übrig.",
-      "3. Klicke ein Konto an, um seine Buchungen zu sehen.",
+      "2. Lies unter Dieser Monat: Rein, Raus und Übrig.",
+      "3. Klicke auf ein Konto, um seine Buchungen zu sehen.",
       "4. Durchsuche seine Buchungen nach Zahlungspartner, Betrag oder Kategorie."
      ],
      "name": "finances"
@@ -6995,7 +7107,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Das Bankkonto einer Person behalten (oldbrainfix://guide/lists-tallies-sessions-frogs#das-bankkonto-einer-person-behalten)",
-      "Behalte die IBAN von jemandem, dem du Geld schickst, bei seiner Person, und finde sie über die Suche wieder.",
+      "Speichere bei einer Person ihr Bankkonto, etwa bei jemandem, dem du Geld schickst. Die Suche findet die Person dann auch über die IBAN.",
       "Handy:",
       "1. Öffne die Person und tippe auf Bankkonto hinzufügen….",
       "2. Gib die IBAN ein, dazu BIC und Bank, wenn du sie hast.",
@@ -7020,15 +7132,15 @@ const guideJson = r'''
      ],
      "lines": [
       "## Eine Zahlungskarte behalten (oldbrainfix://guide/lists-tallies-sessions-frogs#eine-zahlungskarte-behalten)",
-      "Behalte deine Karte in einem Konto und fülle sie ein, ohne sie abzutippen.",
+      "Behalte deine Karte in der App und fülle sie ein, ohne sie abzutippen. Karte hinzufügen… speichert die Karte als Konto in der App. Die Nummer zeigt nur ihre letzten vier Ziffern und die Prüfnummer bleibt verborgen, bis du darauf tippst. Die Karte bleibt auf deinen eigenen Geräten, denn die App hat keinen Server. Sie ist in deinen Sicherungen enthalten und wird beim Abgleich auf deine anderen Geräte übertragen. Geht das Handy verloren, bleibt die Karte darauf. Mit eingeschalteter App-Sperre kommt ein Fremder nicht in die App. Ohne sie kann jeder, der das Handy entsperrt, die App und die Karte öffnen. Auf einem Android-Handy schlägt das Zahlformular die Karte dann von selbst vor; auf dem iPhone kopierst du jedes Feld.",
       "Handy:",
       "1. Tippe auf der Startseite auf Finanzen ▸ Karte hinzufügen….",
       "2. Gib Nummer, Monat, Namen und Prüfnummer der Karte ein.",
-      "3. Wähle die Karte in einem Zahlformular aus dem Autofill.",
+      "3. Wähle die Karte aus den Vorschlägen, die im Zahlformular erscheinen.",
       "Desktop:",
       "1. Klicke auf der Startseite auf Finanzen ▸ Karte hinzufügen….",
       "2. Gib Nummer, Monat, Namen und Prüfnummer der Karte ein.",
-      "3. Klicke einen Kopierknopf und füge ins Zahlformular ein."
+      "3. Klicke auf einen Kopierknopf und füge ins Zahlformular ein."
      ],
      "name": "cards"
     },
@@ -7050,16 +7162,16 @@ const guideJson = r'''
      ],
      "lines": [
       "## Deine Ausgaben in Kategorien sortieren (oldbrainfix://guide/lists-tallies-sessions-frogs#geld-in-kategorien-sortieren)",
-      "Halte deine eigenen Kategorien, und lass jeden Zahlungspartner seine Kategorie selbst ausfüllen.",
+      "Führe deine eigenen Kategorien. Ein Zahlungspartner ist, wem du zahlst oder wer dir zahlt. Speichere einmal eine Buchung mit Zahlungspartner und Kategorie. Die nächste Buchung dieses Zahlungspartners bekommt die Kategorie von selbst. Eine entfernte Kategorie bleibt an ihren Buchungen stehen.",
       "Handy:",
       "1. Tippe auf der Startseite auf Finanzen ▸ Kategorien.",
       "2. Benenne eine Kategorie um oder entferne sie.",
-      "3. Tippe Kategorie hinzufügen für eine eigene.",
+      "3. Tippe auf Kategorie hinzufügen für eine eigene.",
       "4. Speichere eine Buchung mit Zahlungspartner und Kategorie.",
       "Desktop:",
       "1. Klicke auf der Startseite auf Finanzen ▸ Kategorien.",
       "2. Benenne eine Kategorie um oder entferne sie.",
-      "3. Klicke Kategorie hinzufügen für eine eigene.",
+      "3. Klicke auf Kategorie hinzufügen für eine eigene.",
       "4. Speichere eine Buchung mit Zahlungspartner und Kategorie."
      ],
      "name": "categories"
@@ -7105,25 +7217,25 @@ const guideJson = r'''
      ],
      "lines": [
       "## Einen Kontoauszug importieren (oldbrainfix://guide/lists-tallies-sessions-frogs#einen-kontoauszug-importieren)",
-      "Hol die Buchungen deiner Bank in ein Konto, statt sie abzutippen.",
+      "Hol die Buchungen deiner Bank in ein Konto der App, statt sie abzutippen. Lege das Konto vorher mit Neues Konto auf der Seite Finanzen an. CAMT und CSV sind Dateiformate, in denen Banken Kontoauszüge anbieten. Eine Buchung, die schon da ist, wird übersprungen; lädst du dieselbe Datei noch einmal, kommt also nichts doppelt hinzu.",
       "Handy:",
-      "1. Speichere den Kontoauszug deiner Bank als CAMT- oder CSV-Datei.",
-      "2. Öffne das Konto und tippe Kontoauszug importieren.",
+      "1. Lade den Kontoauszug im Online-Banking deiner Bank als CAMT- oder CSV-Datei herunter.",
+      "2. Öffne das Konto und tippe auf Kontoauszug importieren.",
       "3. Wähle die Datei.",
-      "4. Wähle bei einer CSV-Datei die Spalten und tippe Importieren.",
+      "4. Wähle bei CSV die Spalten Datum und Betrag, dann tippe auf Importieren.",
       "Desktop:",
-      "1. Speichere den Kontoauszug deiner Bank als CAMT- oder CSV-Datei.",
-      "2. Öffne das Konto und klicke Kontoauszug importieren.",
+      "1. Lade den Kontoauszug im Online-Banking deiner Bank als CAMT- oder CSV-Datei herunter.",
+      "2. Öffne das Konto und klicke auf Kontoauszug importieren.",
       "3. Wähle die Datei.",
-      "4. Wähle bei einer CSV-Datei die Spalten und klicke Importieren."
+      "4. Wähle bei CSV die Spalten Datum und Betrag, dann klicke auf Importieren."
      ],
      "name": "import-statement"
     }
    ],
    "intro": [
-    "Eine Notiz kann mehr sein als Text. Sie kann eine Checkliste sein, die du abhakst, eine Einkaufsliste, deren Dinge wiederkommen, oder eine Strichliste, die zählt, was du tust. Eine Einheit wählt jedes Mal ein paar Strichlisten für dich aus, und ein Frosch ist eine aufgeschobene Aufgabe, die du endlich erledigst. Eine Notiz kann auch eine Person werden, mit dem, was du über jemanden weißt. Die letzten drei Kästen behalten dein Geld in einem Konto im Blick.",
-    "Die meisten Kästen beginnen auf der Startseite der App oder in einem Bereich oder Thema, in dem deine Notizen liegen. Listen und Frösche können auf der Agenda erscheinen, der Liste dessen, was heute dran ist.",
-    "Jeder Kasten zeigt die Schritte auf dem Handy und in der Desktop-App. Die Desktop-App arbeitet genauso, mit Maus und Tastatur, und einiges steht an anderer Stelle. + Neue Notiz oben an einer Liste öffnet ein Menü mit dem, was es anlegt. Eine Notiz öffnet im Notiz-Dialog über dem Fenster, in dem du ihre Zeilen wie auf dem Handy tippst. Auf der Agenda zeigen sind drei Optionsfelder im Menü der Karte einer Liste, und Frösche steht links. Das Kompendium sagt zu jedem Kasten, wo der Desktop anders ist."
+    "Eine Notiz kann mehr sein als Text. Sie kann eine Checkliste sein, die du abhakst, eine Einkaufsliste, deren Dinge wiederkommen, oder eine Strichliste, die zählt, was du tust. Eine Einheit wählt jedes Mal ein paar Strichlisten für dich aus, und ein Frosch ist eine aufgeschobene Aufgabe, die du endlich erledigst. Eine Notiz kann auch eine Person werden, mit dem, was du über jemanden weißt. Die letzten drei Anleitungen dieser Seite behalten dein Geld in einem Konto im Blick.",
+    "Die meisten Anleitungen beginnen auf der Startseite der App oder in einem Bereich oder Thema, in dem deine Notizen liegen. Listen und Frösche können auf der Agenda erscheinen, der Liste dessen, was heute dran ist.",
+    "Jede Anleitung dieser Seite zeigt die Schritte auf dem Handy und in der Desktop-App. Die Desktop-App arbeitet genauso, mit Maus und Tastatur, und einiges steht an anderer Stelle. + Neue Notiz oben an einer Liste öffnet ein Menü mit dem, was es anlegt. Eine Notiz öffnet im Notiz-Dialog über dem Fenster, in dem du ihre Zeilen wie auf dem Handy tippst. Die drei Möglichkeiten von Auf der Agenda zeigen stehen im Menü der Karte einer Liste, und Frösche steht links. Das Kompendium, das ausführliche Handbuch, sagt zu jeder Anleitung, wo der Desktop anders ist."
    ],
    "page": "lists-tallies-sessions-frogs",
    "title": "Listen, Strichlisten, Einheiten und Frösche"
@@ -7232,17 +7344,17 @@ const guideJson = r'''
      ],
      "lines": [
       "## Den Text einer Notiz formatieren (oldbrainfix://guide/formatted-text-transcripts-photo-texts#den-text-einer-notiz-formatieren)",
-      "Mach Wörter fett, kursiv oder zur Überschrift, oder mach eine Liste, ein Zitat, einen Link oder Code.",
+      "Mach Wörter fett, kursiv oder zur Überschrift, oder mach eine Liste, ein Zitat, einen Link oder Code. Am Handy ist die Formatleiste die Reihe von Knöpfen auf der Tastatur. Wenn du zurückgehst, ist der Text gespeichert.",
       "Handy:",
       "1. Drücke lange auf die Karte der Notiz.",
       "2. Wähle die Wörter aus, die du formatieren willst.",
-      "3. Tippe Fett oder eine andere Taste der Formatleiste.",
-      "4. Tippe Zurück.",
+      "3. Tippe auf Fett oder eine andere Taste der Formatleiste.",
+      "4. Tippe auf Zurück.",
       "Desktop:",
       "1. Doppelklicke die Karte der Notiz.",
       "2. Klicke in den Text.",
       "3. Wähle die Wörter aus, die du formatieren willst.",
-      "4. Klicke Fett oder eine andere Taste über dem Text.",
+      "4. Klicke auf Fett oder eine andere Taste über dem Text.",
       "5. Klicke neben den Text."
      ],
      "name": "format"
@@ -7278,17 +7390,17 @@ const guideJson = r'''
      ],
      "lines": [
       "## Ein Skript als Code behalten (oldbrainfix://guide/formatted-text-transcripts-photo-texts#ein-skript-als-code-behalten)",
-      "Zeige den ganzen Text einer Notiz genau so, wie du ihn geschrieben hast, etwa ein Skript.",
+      "Zeige den ganzen Text einer Notiz genau so, wie du ihn geschrieben hast, etwa ein Skript. Code zeigt ihn in einer Schrift mit fester Breite, ohne Fett, Kursiv oder Überschriften. Wählst du eine Sprache, etwa Python, JavaScript oder SQL, werden ihre Wörter farbig. Nur das Aussehen ändert sich; der Text bleibt, wie du ihn getippt hast.",
       "Handy:",
       "1. Drücke lange auf die Karte der Notiz.",
-      "2. Tippe Diese Notiz ▸ Textformat.",
-      "3. Tippe Code.",
-      "4. Wähle seine Sprache unter Sprache.",
+      "2. Tippe auf Diese Notiz ▸ Textformat.",
+      "3. Tippe auf Code.",
+      "4. Wähle unter Sprache die Sprache des Skripts.",
       "Desktop:",
       "1. Doppelklicke die Karte der Notiz.",
-      "2. Klicke Diese Notiz ▸ Textformat.",
-      "3. Klicke Code.",
-      "4. Wähle seine Sprache unter Sprache."
+      "2. Klicke auf Diese Notiz ▸ Textformat.",
+      "3. Klicke auf Code.",
+      "4. Wähle unter Sprache die Sprache des Skripts."
      ],
      "name": "code"
     },
@@ -7324,7 +7436,7 @@ const guideJson = r'''
       "- Auf dem Handy bewegt sich eine Tabelle, die breiter als das Feld ist, seitwärts, wenn du über sie ziehst, und die Zeile über der Tastatur ist verborgen, während du eine Zelle bearbeitest.",
       "### Eine Tabelle lesen",
       "Auf einer Karte und wo du die Notiz nur lesen darfst, erscheint eine Tabelle als Raster in der Größe des Texts. Ihre Kopfreihe ist fett, und eine lange Zelle bricht auf mehrere Zeilen um. Die Kopfreihe bleibt sichtbar, während die Reihen rollen. Eine Karte zeigt die ersten 10 Reihen unter der Kopfreihe; ein Knopf wie Alle 200 zeigen darunter zeigt an Ort und Stelle den Rest.",
-      "Eine Tabelle, die breiter als ihr Platz ist, bewegt sich darin seitwärts, und die erste Spalte bleibt stehen, solange sie Überschriften enthält. Auf dem Handy ziehst du über ihre Zellen oder nimmst Tabelle seitlich verschieben darüber. Am Desktop nimmst du den Balken darunter oder Umschalt und das Mausrad.",
+      "Eine Tabelle, die breiter als ihr Platz ist, bewegt sich darin seitwärts, und die erste Spalte bleibt stehen, solange sie Überschriften enthält. Auf dem Handy ziehst du über ihre Zellen oder nimmst Tabelle seitlich verschieben darüber. Mehr davon auf einmal siehst du mit Quer drehen oben in der Leiste des Notiz-Editors; der Knopf steht dort, solange die Notiz eine Tabelle oder Code enthält. Am Desktop nimmst du den Balken darunter oder Umschalt und das Mausrad.",
       "Ein Tippen oder Klick auf eine Tabelle öffnet sie im Vollbild, um sie von der Karte aus zu bearbeiten oder nur zu lesen. Die Kopfreihe bleibt sichtbar, während die Reihen rollen, und ebenso die erste Spalte, solange sie Überschriften enthält. Am Desktop verlassen Alt+Links, die Zurück-Taste der Maus, Esc oder der Pfeil oben das Vollbild.",
       "Kopieren oben legt die Tabelle in die Zwischenablage. Eine App, die formatierten Text nimmt, etwa eine Mail oder ein Dokument, fügt sie als Tabelle ein; jede andere fügt ihre Markdown-Zeilen ein, die in einer Notiz wieder dieselbe Tabelle ergeben. Jedes Statuskästchen geht so mit, wie es sich zeigt, abgehakt oder nicht. Auf dem Handy bietet ⋮ an der oberen rechten Ecke einer Tabelle auf einer Karte, in einem Text, der gelesen wird, und im Vollbild dasselbe Kopieren. Am Desktop bietet ⋮ neben der oberen rechten Ecke einer Tabelle es auf einer Karte, in einem Abschnitt, in der Leseansicht, im Markdown-Betrachter und im Vollbild. Ein Tippen oder Klick auf ⋮ öffnet weder die Tabelle noch die Notiz.",
       "### Einige Zellen kopieren",
@@ -7338,19 +7450,19 @@ const guideJson = r'''
      ],
      "lines": [
       "## Eine Tabelle in eine Notiz setzen (oldbrainfix://guide/formatted-text-transcripts-photo-texts#eine-tabelle-in-eine-notiz-setzen)",
-      "Halte Reihen und Spalten, etwa Zählerstände, im Text einer Notiz fest.",
+      "Mit einer Tabelle hältst du Reihen und Spalten, etwa Zählerstände, in einer Notiz fest. Am Handy ist die Formatleiste die Reihe von Knöpfen auf der Tastatur. Ist eine Tabelle zu breit für den Bildschirm, tippe oben auf Quer drehen. Mit diesem Knopf drehst du die App ins Querformat und siehst mehr Spalten.",
       "Handy:",
       "1. Drücke lange auf die Karte der Notiz.",
       "2. Tippe dorthin, wo die Tabelle hin soll.",
-      "3. Tippe Tabelle in der Formatleiste.",
-      "4. Schreibe in jede Zelle, und drücke ↵ für die Zelle darunter.",
-      "5. Tippe Speichern.",
+      "3. Tippe auf Tabelle in der Formatleiste.",
+      "4. Schreibe in jede Zelle; mit ↵ kommst du in die Zelle darunter.",
+      "5. Tippe auf Speichern.",
       "Desktop:",
       "1. Doppelklicke die Karte der Notiz.",
       "2. Klicke dorthin, wo die Tabelle hin soll.",
-      "3. Klicke Tabelle über dem Text.",
+      "3. Klicke auf Tabelle über dem Text.",
       "4. Schreibe in jede Zelle, und drücke Tab für die nächste.",
-      "5. Klicke Speichern."
+      "5. Klicke auf Speichern."
      ],
      "name": "table"
     },
@@ -7389,19 +7501,19 @@ const guideJson = r'''
      ],
      "lines": [
       "## Ein Statuskästchen im Text abhaken (oldbrainfix://guide/formatted-text-transcripts-photo-texts#ein-statuskaestchen-im-text-abhaken)",
-      "Markiere einen Punkt in einem Text als erledigt oder gescheitert, etwa „✅ v2 unterstützt“.",
+      "Markiere einen Punkt in einem Text als erledigt oder gescheitert, etwa „✅ v2 unterstützt“. Ein Statuskästchen zeigt offen ☐, erledigt ✅ oder gescheitert ❌. Der Verlauf zeigt jede Änderung, wer sie gemacht hat und wann. Am Handy ist die Formatleiste die Reihe von Knöpfen auf der Tastatur.",
       "Handy:",
       "1. Tippe ☐ in den Text, oder tippe ☐ in der Formatleiste.",
-      "2. Tippe Zurück.",
-      "3. Tippe das ☐ auf der Karte der Notiz.",
-      "4. Tippe Abhaken, Als gescheitert markieren oder Wieder öffnen.",
-      "5. Tippe das Statuskästchen noch einmal, dann Verlauf.",
+      "2. Tippe auf Zurück.",
+      "3. Tippe auf das ☐ auf der Karte der Notiz.",
+      "4. Tippe auf Abhaken, Als gescheitert markieren oder Wieder öffnen.",
+      "5. Tippe noch einmal auf das Statuskästchen, dann auf Verlauf.",
       "Desktop:",
       "1. Tippe ☐ in den Text, oder klicke ☐ über dem Text.",
       "2. Klicke neben den Text.",
-      "3. Klicke das ☐ auf der Karte der Notiz.",
-      "4. Klicke Abhaken, Als gescheitert markieren oder Wieder öffnen.",
-      "5. Klicke das Statuskästchen noch einmal, dann Verlauf."
+      "3. Klicke auf das ☐ auf der Karte der Notiz.",
+      "4. Klicke auf Abhaken, Als gescheitert markieren oder Wieder öffnen.",
+      "5. Klicke noch einmal auf das Statuskästchen, dann auf Verlauf."
      ],
      "name": "box"
     },
@@ -7421,13 +7533,13 @@ const guideJson = r'''
      ],
      "lines": [
       "## Notizen an einem #Wort finden (oldbrainfix://guide/formatted-text-transcripts-photo-texts#notizen-an-einem-wort-finden)",
-      "Markiere Notizen mit einem Wort wie #Garten und finde sie alle wieder.",
+      "Markiere Notizen mit einem Wort wie #Garten und finde sie alle wieder. Tippst du auf das #Wort, sucht die App alle Notizen, in denen es steht.",
       "Handy:",
-      "1. Tippe # und ein Wort in den Text einer Notiz, etwa #Garten.",
-      "2. Tippe das #Wort auf einer Karte.",
+      "1. Schreibe # und ein Wort in den Text einer Notiz, etwa #Garten.",
+      "2. Tippe auf das #Wort auf einer Karte.",
       "Desktop:",
-      "1. Tippe # und ein Wort in den Text einer Notiz, etwa #Garten.",
-      "2. Klicke das #Wort auf einer Karte."
+      "1. Schreibe # und ein Wort in den Text einer Notiz, etwa #Garten.",
+      "2. Klicke auf das #Wort auf einer Karte."
      ],
      "name": "tag"
     },
@@ -7451,17 +7563,17 @@ const guideJson = r'''
      ],
      "lines": [
       "## Deine #Wörter durchstöbern (oldbrainfix://guide/formatted-text-transcripts-photo-texts#deine-woerter-durchstoebern)",
-      "Sieh alle #Wörter deiner Notizen nach ihren Ebenen, etwa #leben/gesundheit unter #leben.",
+      "Ein #Wort ist ein Wort mit # davor, das du in eine Notiz getippt hast. Ein / darin stellt ein #Wort unter ein anderes, etwa #leben/gesundheit unter #leben. Sieh dir alle deine #Wörter als solchen Baum an.",
       "Handy:",
       "1. Tippe auf der Startseite Bereiche.",
-      "2. Tippe Alle #Wörter …, den ersten Knopf unter der Suche.",
-      "3. Tippe den Pfeil neben einem #Wort, um die #Wörter darunter zu sehen.",
-      "4. Tippe ein #Wort, um danach zu suchen.",
+      "2. Tippe auf Alle #Wörter …, den ersten Knopf unter der Suche.",
+      "3. Tippe auf den Pfeil neben einem #Wort für die #Wörter darunter.",
+      "4. Tippe auf ein #Wort, um danach zu suchen.",
       "Desktop:",
-      "1. Klicke Alle Notizen in der Seitenleiste.",
-      "2. Klicke Alle #Wörter …, den letzten Knopf unter der Suche.",
-      "3. Klicke den Pfeil neben einem #Wort, um die #Wörter darunter zu sehen.",
-      "4. Klicke ein #Wort, um danach zu suchen."
+      "1. Klicke auf Alle Notizen in der Seitenleiste.",
+      "2. Klicke auf Alle #Wörter …, den letzten Knopf unter der Suche.",
+      "3. Klicke auf den Pfeil neben einem #Wort für die #Wörter darunter.",
+      "4. Klicke auf ein #Wort, um danach zu suchen."
      ],
      "name": "tag-tree"
     },
@@ -7501,15 +7613,15 @@ const guideJson = r'''
      ],
      "lines": [
       "## Die Worte einer Sprachaufnahme bekommen (oldbrainfix://guide/formatted-text-transcripts-photo-texts#die-worte-einer-sprachaufnahme-bekommen)",
-      "Lass die App aufschreiben, was eine Sprachaufnahme sagt, als ihr Transkript.",
+      "Lass die App mitschreiben, was in einer Sprachaufnahme gesagt wird; der Text heißt Transkript. Ein Sprachmodell wird beim Antippen einmal heruntergeladen; für Deutsch oder Englisch reicht das Modell Basis. Danach bekommt jede Sprachnotiz ihr Transkript.",
       "Handy:",
       "1. Tippe auf der Startseite auf Einstellungen ▸ Erfassen.",
-      "2. Tippe Sprachmodell.",
-      "3. Tippe Basis, 148 MB.",
+      "2. Tippe auf Sprachmodell.",
+      "3. Tippe auf Basis, 148 MB.",
       "4. Nimm eine Sprachnotiz auf.",
       "Desktop:",
-      "1. Klicke Bearbeiten ▸ Einstellungen …, dann Erfassen.",
-      "2. Klicke Basis, 148 MB unter „Sprachmodell“.",
+      "1. Klicke auf Bearbeiten ▸ Einstellungen …, dann Erfassen.",
+      "2. Klicke auf Basis, 148 MB unter „Sprachmodell“.",
       "3. Nimm eine Sprachnotiz auf."
      ],
      "name": "transcript"
@@ -7533,17 +7645,17 @@ const guideJson = r'''
      ],
      "lines": [
       "## Den Text eines Fotos bekommen (oldbrainfix://guide/formatted-text-transcripts-photo-texts#den-text-eines-fotos-bekommen)",
-      "Lass die App den Text auf einem Foto lesen, etwa einem Kassenbon, als seinen Fototext.",
+      "Lass die App den Text auf einem Foto lesen, etwa einem Kassenbon, als seinen Fototext. Die Zeit, die du am Ende antippst, bestimmt, wann eine Benachrichtigung dich daran erinnert, die Notiz einzusortieren. Einsortieren heißt, sie in einen Bereich zu legen, eine Gruppe von Notizen.",
       "Handy:",
       "1. Öffne die Startseite.",
-      "2. Tippe Foto oder Galerie.",
+      "2. Tippe auf Foto oder Galerie.",
       "3. Mach oder wähle das Foto.",
-      "4. Tippe 10 Min., 30 Min. oder 1 Std.",
-      "5. Lies den Fototext im Text der Notiz auf ihrer Karte.",
+      "4. Tippe auf 10 Min., 30 Min. oder 1 Std.",
+      "5. Lies den Fototext auf der Karte der Notiz.",
       "Desktop:",
-      "1. Drücke Strg+N oder klicke Datei ▸ Neue Notiz.",
+      "1. Drücke Strg+N oder klicke auf Datei ▸ Neue Notiz.",
       "2. Drücke Strg+V oder ziehe das Foto auf das Fenster.",
-      "3. Klicke 10 Min., 30 Min. oder 1 Std.",
+      "3. Klicke auf 10 Min., 30 Min. oder 1 Std.",
       "4. Doppelklicke die Karte der Notiz.",
       "5. Lies den Fototext am Ende des Textes der Notiz."
      ],
@@ -7559,7 +7671,7 @@ const guideJson = r'''
       "- Datei anhängen … unter Hinzufügen auf der Leiste des Notiz-Editors.",
       "Eine Datei, die größer als 256 MB ist, wird nicht angehängt, und die App sagt es oben. Eine Notiz, die nur aus einer Datei gemacht wurde, zeigt die Datei als ihre Karte. Solange sie keinen Text hat, heißt sie nach der Datei, auch in Alarmen.",
       "### Eine Datei öffnen",
-      "Ein Tippen auf ein PDF zeigt es in der App, im Vollbild, wie ein Foto. Wische zur Seite, um seine Seiten umzublättern, und zieh zwei Finger auseinander, um es zu vergrößern. Eine vergrößerte Seite bewegt sich unter dem Finger und blättert erst wieder um, wenn sie ihre Größe zurückhat. „Seite 2 von 12“ oben sagt, welche Seite zu sehen ist. In anderer App öffnen in seinem ⋮ gibt es an die App des Handys für PDFs. Zurück schließt es. Ein PDF, das das Handy nicht zeigen kann, etwa eines mit Passwort, öffnet sich stattdessen mit der App des Handys für PDFs.",
+      "Ein Tippen auf ein PDF zeigt es in der App, im Vollbild, wie ein Foto. Wische zur Seite, um seine Seiten umzublättern, und zieh zwei Finger auseinander, um es zu vergrößern. Eine vergrößerte Seite bewegt sich unter dem Finger und blättert erst wieder um, wenn sie ihre Größe zurückhat. „Seite 2 von 12“ oben sagt, welche Seite zu sehen ist. Quer drehen oben in der Leiste legt eine breite Seite ins Querformat, egal wie du das Handy hältst; Aufrecht drehen holt sie zurück. In anderer App öffnen in seinem ⋮ gibt es an die App des Handys für PDFs. Zurück schließt es. Ein PDF, das das Handy nicht zeigen kann, etwa eines mit Passwort, öffnet sich stattdessen mit der App des Handys für PDFs.",
       "Ein Tippen auf jeden anderen Anhang, etwa eine Word- oder Excel-Datei, öffnet ihn mit der App des Handys für diese Art. Ein Anhang, der noch nicht auf das Handy synchronisiert ist oder den keine App öffnet, wird oben gemeldet. Eine Android-App (.apk) fragt zuerst „Trotzdem öffnen?“ und nennt, wer sie angehängt hat, wenn es eine andere Person war.",
       "### Der Text einer Datei",
       "Die App liest den Text aus einer Datei, wo ihr Format es erlaubt. Das ist der Anhangtext der Datei. Er kommt wie ein Transkript in den eigenen Text der Notiz, unter den Zeilen -----8<-------- und # Extracted text, und du bearbeitest ihn wie getippten Text. Unter dem Anhang steht nichts. Die Suche findet den Text in der Notiz, und sie findet auch den Namen der Datei.",
@@ -7588,17 +7700,17 @@ const guideJson = r'''
      ],
      "lines": [
       "## Eine Datei an eine Notiz hängen (oldbrainfix://guide/formatted-text-transcripts-photo-texts#eine-datei-an-eine-notiz-haengen)",
-      "Bewahre einen Brief, einen Vertrag oder jede andere Datei bei der Notiz auf, zu der sie gehört.",
+      "Bewahre einen Brief, einen Vertrag oder jede andere Datei bei der Notiz auf, zu der sie gehört. Die Datei kommt in eine neue Notiz. Die Zeit, die du am Ende antippst, bestimmt, wann eine Benachrichtigung dich daran erinnert, die Notiz einzusortieren. Einsortieren heißt, sie in einen Bereich zu legen, eine Gruppe von Notizen.",
       "Handy:",
       "1. Öffne die Startseite.",
-      "2. Tippe Datei.",
+      "2. Tippe auf Datei.",
       "3. Wähle eine oder mehrere Dateien.",
-      "4. Tippe 10 Min., 30 Min. oder 1 Std.",
-      "5. Tippe den Anhang auf seiner Karte, um ihn zu öffnen.",
+      "4. Tippe auf 10 Min., 30 Min. oder 1 Std.",
+      "5. Tippe auf die Datei auf ihrer Karte, um sie zu öffnen.",
       "Desktop:",
       "1. Zieh eine oder mehrere Dateien auf das Fenster.",
       "2. Drücke Strg+Enter.",
-      "3. Klicke die Datei auf ihrer Karte, um sie zu öffnen."
+      "3. Klicke auf die Datei auf ihrer Karte, um sie zu öffnen."
      ],
      "name": "attachment"
     },
@@ -7616,12 +7728,12 @@ const guideJson = r'''
       "## Einen Anhang aus seiner Notiz holen (oldbrainfix://guide/formatted-text-transcripts-photo-texts#einen-anhang-aus-seiner-notiz-holen)",
       "Gib einen Anhang an eine andere App weiter oder speichere eine Kopie davon.",
       "Handy:",
-      "1. Tippe ⋮ rechts neben dem Anhang.",
-      "2. Tippe Mit einer App teilen.",
+      "1. Tippe auf ⋮ rechts neben dem Anhang.",
+      "2. Tippe auf Mit einer App teilen.",
       "3. Wähle die App.",
       "Desktop:",
-      "1. Klicke ⋮ rechts neben der Datei.",
-      "2. Klicke Speichern unter….",
+      "1. Klicke auf ⋮ rechts neben der Datei.",
+      "2. Klicke auf Speichern unter….",
       "3. Wähle einen Ordner und speichere."
      ],
      "name": "attachment-menu"
@@ -7633,15 +7745,15 @@ const guideJson = r'''
      ],
      "lines": [
       "## Einen Anhang in eine andere Notiz verschieben (oldbrainfix://guide/formatted-text-transcripts-photo-texts#einen-anhang-in-eine-andere-notiz-verschieben)",
-      "Bring eine Datei dorthin, wo sie hingehört, etwa eine Rechnung, die mit einer Mail kam.",
+      "Bring eine Datei dorthin, wo sie hingehört, etwa eine Rechnung, die mit einer Mail kam. Die Datei verlässt ihre alte Notiz, und die App liest ihren Text in der neuen noch einmal. Was sie in der alten Notiz schon gelesen hat, bleibt dort stehen.",
       "Handy:",
-      "1. Tippe ⋮ rechts neben dem Anhang.",
-      "2. Tippe In andere Notiz verschieben ….",
-      "3. Tippe die Notiz, in die die Datei soll.",
+      "1. Tippe auf ⋮ rechts neben dem Anhang.",
+      "2. Tippe auf In andere Notiz verschieben ….",
+      "3. Tippe auf die Notiz, in die die Datei gehört.",
       "Desktop:",
-      "1. Klicke ⋮ rechts neben der Datei.",
-      "2. Klicke In andere Notiz verschieben ….",
-      "3. Klicke die Notiz, in die die Datei soll."
+      "1. Klicke auf ⋮ rechts neben der Datei.",
+      "2. Klicke auf In andere Notiz verschieben ….",
+      "3. Klicke auf die Notiz, in die die Datei gehört."
      ],
      "name": "attachment-move"
     },
@@ -7655,15 +7767,15 @@ const guideJson = r'''
       "## Eine angehängte Kontakt- oder Kalenderdatei importieren (oldbrainfix://guide/formatted-text-transcripts-photo-texts#eine-angehaengte-kontakt-oder-kalenderdatei-importieren)",
       "Mach aus einer Visitenkarte eine Person oder aus einer Einladung eine Erinnerung.",
       "Handy:",
-      "1. Tippe ⋮ rechts neben dem Anhang.",
-      "2. Tippe Importieren ….",
+      "1. Tippe auf ⋮ rechts neben dem Anhang.",
+      "2. Tippe auf Importieren ….",
       "3. Prüfe, was importiert wird.",
-      "4. Tippe Importieren.",
+      "4. Tippe auf Importieren.",
       "Desktop:",
-      "1. Klicke ⋮ rechts neben der Datei.",
-      "2. Klicke Importieren ….",
+      "1. Klicke auf ⋮ rechts neben der Datei.",
+      "2. Klicke auf Importieren ….",
       "3. Prüfe, was importiert wird.",
-      "4. Klicke Importieren."
+      "4. Klicke auf Importieren."
      ],
      "name": "attachment-import"
     },
@@ -7686,13 +7798,13 @@ const guideJson = r'''
      ],
      "lines": [
       "## Eine Seite in eine Notiz drucken (oldbrainfix://guide/formatted-text-transcripts-photo-texts#eine-seite-in-eine-notiz-drucken)",
-      "Bewahre eine Seite aus einer App auf, die Teilen und Kopieren nicht erlaubt.",
+      "Speichere eine Seite aus einer App, die Teilen und Kopieren nicht erlaubt. Die Seite kommt als PDF in eine neue Notiz. Die Zeit, die du am Ende antippst, bestimmt, wann eine Benachrichtigung dich daran erinnert, die Notiz einzusortieren. Einsortieren heißt, sie in einen Bereich zu legen, eine Gruppe von Notizen.",
       "Handy:",
       "1. Tippe auf der Startseite auf Einstellungen ▸ Erfassen.",
-      "2. Tippe Druckeinstellungen öffnen und schalte Old Brain Fix ein.",
-      "3. Tippe Drucken in der anderen App.",
-      "4. Wähle Old Brain Fix als Drucker und tippe den Druckknopf.",
-      "5. Tippe 10 Min., 30 Min. oder 1 Std.",
+      "2. Tippe auf Druckeinstellungen öffnen und schalte Old Brain Fix ein.",
+      "3. Tippe auf Drucken in der anderen App.",
+      "4. Wähle Old Brain Fix als Drucker und tippe auf den Druckknopf.",
+      "5. Tippe auf 10 Min., 30 Min. oder 1 Std.",
       "Desktop:",
       "1. Drucke die Seite im anderen Programm als PDF.",
       "2. Zieh das PDF auf das Fenster von Old Brain Fix.",
@@ -7717,17 +7829,17 @@ const guideJson = r'''
      ],
      "lines": [
       "## Eine Aufnahme, ein Foto oder eine Datei erneut lesen oder entfernen (oldbrainfix://guide/formatted-text-transcripts-photo-texts#eine-aufnahme-ein-foto-oder-eine-datei-erneut-lesen-oder-entfernen)",
-      "Füge ihren Text noch einmal in die Notiz ein, oder entferne nur die Datei.",
+      "Lass die App eine Aufnahme, ein Foto oder eine Datei erneut lesen; der neue Text steht unter dem alten. Oder entferne die Datei: Sie wird auf all deinen Geräten gelöscht. Der Text, der schon in der Notiz steht, bleibt.",
       "Handy:",
       "1. Drücke lange auf die Karte der Notiz.",
-      "2. Tippe Erneut transkribieren oder Text erneut lesen.",
-      "3. Tippe stattdessen Aufnahme entfernen, Foto entfernen oder Anhang entfernen.",
-      "4. Tippe Entfernen.",
+      "2. Tippe auf Erneut transkribieren oder Text erneut lesen.",
+      "3. Tippe stattdessen auf Aufnahme entfernen, Foto entfernen oder Anhang entfernen.",
+      "4. Tippe auf Entfernen.",
       "Desktop:",
       "1. Doppelklicke die Karte der Notiz.",
-      "2. Klicke Erneut transkribieren oder Text erneut lesen.",
-      "3. Klicke stattdessen Aufnahme entfernen, Foto entfernen oder Anhang entfernen.",
-      "4. Klicke Entfernen."
+      "2. Klicke auf Erneut transkribieren oder Text erneut lesen.",
+      "3. Klicke stattdessen auf Aufnahme entfernen, Foto entfernen oder Anhang entfernen.",
+      "4. Klicke auf Entfernen."
      ],
      "name": "generated"
     },
@@ -7777,26 +7889,26 @@ const guideJson = r'''
      ],
      "lines": [
       "## Deine Notizen durchsuchen (oldbrainfix://guide/formatted-text-transcripts-photo-texts#deine-notizen-durchsuchen)",
-      "Finde Notizen an einem Wort in ihrem Text, ihren Transkripten, Fototexten und Listen.",
+      "Finde Notizen, in deren Text, Transkripten, Fototexten oder Listen ein Wort vorkommt. Ein Filter lässt nur manche Notizen übrig, etwa +art:zugang für Zugänge oder +bereich:Arbeit für einen Bereich. +wort:garten lässt die Notizen mit #garten übrig.",
       "Handy:",
-      "1. Tippe auf der Startseite Bereiche.",
+      "1. Tippe auf der Startseite auf Bereiche.",
       "2. Tippe ein Wort in Alle Notizen durchsuchen.",
-      "3. Tippe +art:zugang davor, um nur Zugänge zu finden.",
-      "4. Oder tippe + und tippe einen Filter in der Liste.",
-      "5. Tippe eine gefundene Stelle unter einer Karte.",
+      "3. Schreibe +art:zugang vor das Wort, um nur Zugänge zu finden.",
+      "4. Oder tippe + ein und wähle einen Filter aus der Liste.",
+      "5. Tippe auf eine gefundene Stelle unter einer Karte.",
       "Desktop:",
       "1. Drücke Strg+F.",
       "2. Tippe ein Wort.",
-      "3. Tippe +art:zugang davor, um nur Zugänge zu finden.",
+      "3. Schreibe +art:zugang vor das Wort, um nur Zugänge zu finden.",
       "4. Oder tippe + und wähle einen Filter mit Tab.",
-      "5. Klicke eine gefundene Stelle am Ende einer Karte."
+      "5. Klicke auf eine gefundene Stelle am Ende einer Karte."
      ],
      "name": "search"
     }
    ],
    "intro": [
     "Du kannst den Text einer Notiz formatieren, als Code behalten, Tabellen und Statuskästchen hineinsetzen und ihn mit einem #Wort markieren. Die App schreibt auf, was eine Sprachaufnahme sagt, als ihr Transkript, und liest den Text auf einem Foto, als seinen Fototext. Beides geschieht auf deinem Gerät, und die Suche findet deine Notizen auch daran.",
-    "Die Desktop-App macht dasselbe mit Maus und Tastatur. Doppelklicke die Karte einer Notiz, um sie im Notiz-Dialog zu öffnen. Die Formatleiste sitzt über dem Textfeld. In einer Tabelle gehen Tab und Umschalt+Tab zur nächsten und zur vorigen Zelle. Das Suchfeld sitzt über der Liste der Notizen. Jeder Kasten verlinkt auf seine Stelle im Kompendium, die auch sagt, wo der Desktop anders ist."
+    "Die Desktop-App macht dasselbe mit Maus und Tastatur. Doppelklicke die Karte einer Notiz, um sie im Notiz-Dialog zu öffnen. Die Formatleiste sitzt über dem Textfeld. In einer Tabelle gehen Tab und Umschalt+Tab zur nächsten und zur vorigen Zelle. Das Suchfeld sitzt über der Liste der Notizen. Jede Anleitung führt zu ihrer Stelle im Kompendium, dem ausführlichen Handbuch; dort steht auch, was am Desktop anders ist."
    ],
    "page": "formatted-text-transcripts-photo-texts",
    "title": "Formatierter Text, Transkripte und Fototexte"
@@ -7822,16 +7934,16 @@ const guideJson = r'''
      ],
      "lines": [
       "## Dich hinzufügen lassen (oldbrainfix://guide/sharing-and-sync#dich-hinzufuegen-lassen)",
-      "Gib einem anderen Menschen deine Profilkarte, damit du unter seinen Menschen erscheinst.",
+      "Gib einem anderen Menschen deine Profilkarte, damit er dich in seiner App unter seinen Menschen sieht. Die Karte enthält, wie du heißt, und dein Bild; deine Notizen gibt sie niemandem. Der andere braucht auch Old Brain Fix. Persönlich austauschen zeigt einen QR-Code, den das andere Handy scannt. Danach hat jeder von euch das Profil des anderen.",
       "Handy:",
-      "1. Tippe oben auf der Startseite auf Profil, dein Bild.",
-      "2. Tippe Mein Profil senden und wähle einen Messenger.",
-      "3. Oder tippe Persönlich austauschen, wenn der andere Mensch neben dir ist.",
+      "1. Tippe oben auf der Startseite auf dein Bild (Profil).",
+      "2. Tippe auf Mein Profil senden und wähle einen Messenger.",
+      "3. Oder tippe auf Persönlich austauschen, wenn der andere Mensch neben dir ist.",
       "Desktop:",
-      "1. Klicke Synchronisieren ▸ Profil.",
-      "2. Klicke Mein Profil senden und wähle, wo die Datei gespeichert wird.",
+      "1. Klicke auf Synchronisieren ▸ Profil.",
+      "2. Klicke auf Mein Profil senden und wähle, wo die Datei gespeichert wird.",
       "3. Schick die Datei über einen beliebigen Messenger oder per E-Mail.",
-      "4. Oder klicke Persönlich austauschen, wenn der andere Mensch neben dir ist."
+      "4. Oder klicke auf Persönlich austauschen, wenn der andere Mensch neben dir ist."
      ],
      "name": "send-profile"
     },
@@ -7856,15 +7968,15 @@ const guideJson = r'''
       "## Jemanden zu deinen Menschen hinzufügen (oldbrainfix://guide/sharing-and-sync#eine-person-hinzufuegen)",
       "Nimm das Profil eines anderen Menschen auf, damit du mit ihm teilen kannst.",
       "Handy:",
-      "1. Tippe oben auf der Startseite auf Profil, dein Bild.",
+      "1. Tippe oben auf der Startseite auf dein Bild (Profil).",
       "2. Bring beide Handys ins selbe WLAN.",
       "3. Tippe unter „Menschen“ auf Persönlich austauschen.",
-      "4. Tippe QR-Code der Person scannen oder lass deinen scannen.",
+      "4. Tippe auf QR-Code der Person scannen oder lass deinen scannen.",
       "Desktop:",
-      "1. Zieh die Profildatei des anderen Menschen auf das Fenster.",
-      "2. Klicke Deins zurückschicken und wähle, wo deine Datei gespeichert wird.",
+      "1. Zieh die Profildatei des anderen Menschen ins Fenster.",
+      "2. Klicke auf Deins zurückschicken und wähle, wo deine Datei gespeichert wird.",
       "3. Schick deine Datei über einen Messenger oder per E-Mail zurück.",
-      "4. Oder klicke Persönlich austauschen, wenn der andere Mensch neben dir ist.",
+      "4. Oder klicke auf Persönlich austauschen, wenn der andere Mensch neben dir ist.",
       "5. Füge den Text unter seinem QR-Code in Code der anderen Person ein."
      ],
      "name": "add-person"
@@ -7885,17 +7997,17 @@ const guideJson = r'''
      ],
      "lines": [
       "## Prüfen, ob jemand ist, wer er sagt (oldbrainfix://guide/sharing-and-sync#sichergehen-wer-eine-person-ist)",
-      "Vergleiche die Codes von Angesicht zu Angesicht, damit du weißt, von wem du Notizen und Bereiche nimmst.",
+      "Wie ein Profil heißt, kann jeder frei wählen. Jedes Profil hat einen kurzen Code aus acht Zeichen. Ein Profil, das jemanden nur nachahmt, hat einen anderen Code. Vergleicht die Codes, wenn ihr euch gegenübersteht; dann weißt du, von wem Notizen und Bereiche kommen. Weichen sie ab, tippe auf Codes weichen ab: Das Profil bleibt unbestätigt und ist vielleicht nicht dieser Mensch. Was ein unbestätigter Mensch dir schickt, kommt trotzdem an und trägt den Hinweis „Nicht bestätigt“.",
       "Handy:",
       "1. Tippe auf deiner Profilseite unter „Menschen“ auf den anderen Menschen.",
-      "2. Tippe Codes vergleichen.",
+      "2. Tippe auf Codes vergleichen.",
       "3. Bitte ihn, den Code auf seiner Profilseite vorzulesen.",
-      "4. Tippe Codes stimmen überein, wenn beide Codes gleich sind.",
+      "4. Tippe auf Codes stimmen überein, wenn beide Codes gleich sind.",
       "Desktop:",
-      "1. Klicke Synchronisieren ▸ Menschen, dann auf den anderen Menschen.",
-      "2. Klicke Codes vergleichen.",
+      "1. Klicke auf Synchronisieren ▸ Menschen, dann auf den anderen Menschen.",
+      "2. Klicke auf Codes vergleichen.",
       "3. Bitte ihn, den Code auf seiner Profilseite vorzulesen.",
-      "4. Klicke Codes stimmen überein, wenn beide Codes gleich sind."
+      "4. Klicke auf Codes stimmen überein, wenn beide Codes gleich sind."
      ],
      "name": "verify"
     },
@@ -7919,16 +8031,16 @@ const guideJson = r'''
       "## Einen Bereich mit jemandem neben dir teilen (oldbrainfix://guide/sharing-and-sync#einen-bereich-mit-jemandem-neben-dir-teilen)",
       "Gleiche einen Bereich mit einem anderen Menschen ab, solange beide Geräte im selben WLAN sind.",
       "Handy:",
-      "1. Tippe auf der Startseite Bereiche.",
-      "2. Tippe ⋮ neben dem Bereich, dann Mit Menschen teilen ….",
+      "1. Tippe auf der Startseite auf Bereiche.",
+      "2. Tippe auf ⋮ neben dem Bereich, dann Mit Menschen teilen ….",
       "3. Bitte ihn, „Synchronisieren“ zu öffnen und den Code seines Geräts zu zeigen.",
-      "4. Tippe Code scannen und scanne ihn.",
-      "5. Vergleiche den Code mit seiner Profilseite, dann tippe Teilen.",
+      "4. Tippe auf Code scannen und scanne ihn.",
+      "5. Vergleiche den Code mit seiner Profilseite, dann tippe auf Teilen.",
       "Desktop:",
       "1. Klicke mit rechts auf den Bereich links, dann Mit Menschen teilen ….",
-      "2. Klicke Code zeigen.",
+      "2. Klicke auf Code zeigen.",
       "3. Bitte ihn, den Code unter „Synchronisieren“ auf seinem Handy zu scannen.",
-      "4. Vergleiche den Code mit seiner Profilseite, dann klicke Teilen."
+      "4. Vergleiche den Code mit seiner Profilseite, dann klicke auf Teilen."
      ],
      "name": "share-in-person"
     },
@@ -7953,16 +8065,16 @@ const guideJson = r'''
      ],
      "lines": [
       "## Einen Bereich mit jemandem in der Ferne teilen (oldbrainfix://guide/sharing-and-sync#einen-bereich-mit-jemandem-in-der-ferne-teilen)",
-      "Schick jemandem unter deinen Menschen eine Angebotsdatei für einen Bereich.",
+      "Teile einen Bereich mit jemandem unter deinen Menschen, ohne ihn zu treffen. Er bekommt eine Angebotsdatei und entscheidet, ob er den Bereich annimmt. Beim ersten Mal fragt die App, wie eure Änderungen zueinander kommen. Über einen gemeinsamen Ordner kommen sie von selbst; als Dateien schickst du sie selbst.",
       "Handy:",
-      "1. Tippe ⋮ neben dem Bereich, dann Mit Menschen teilen ….",
-      "2. Tippe Teilen mit… und wähle den anderen Menschen.",
-      "3. Wähle, wie Änderungen zwischen euch reisen.",
+      "1. Tippe auf ⋮ neben dem Bereich, dann Mit Menschen teilen ….",
+      "2. Tippe auf Teilen mit… und wähle den anderen Menschen.",
+      "3. Wähle den gemeinsamen Ordner oder Dateien über einen Messenger.",
       "4. Wähle den Messenger, der das Angebot bringt.",
       "Desktop:",
       "1. Klicke mit rechts auf den Bereich links, dann Mit Menschen teilen ….",
-      "2. Klicke Teilen mit…, dann den anderen Menschen.",
-      "3. Wähle, wie Änderungen zwischen euch reisen.",
+      "2. Klicke auf Teilen mit…, dann den anderen Menschen.",
+      "3. Wähle den gemeinsamen Ordner oder Dateien über einen Messenger.",
       "4. Wähle, wo das Angebot gespeichert wird, dann schick die Datei."
      ],
      "name": "share-afar"
@@ -7982,16 +8094,16 @@ const guideJson = r'''
      ],
      "lines": [
       "## Ändern, was eine Person darf (oldbrainfix://guide/sharing-and-sync#aendern-was-eine-person-darf)",
-      "Mach jemanden in einem geteilten Bereich zum Verwalter oder zum Mitglied, oder entferne ihn.",
+      "Jeder in einem geteilten Bereich ist Verwalter oder Mitglied. Wer einen Bereich als Erster teilt, ist sein erster Verwalter. Ein Verwalter darf im Bereich alles und ändert die Rollen der anderen. Ein Mitglied fügt Notizen hinzu und ändert seine eigenen. Wer entfernt wurde, bekommt nichts mehr aus dem Bereich; was er schon hat, bleibt bei ihm. Seine Notizen bleiben für alle anderen im Bereich. Du kannst dich nicht selbst entfernen und deine eigene Rolle nicht ändern; das kann nur ein anderer Verwalter. Wenn nur ein Verwalter da ist, bleibt er Verwalter.",
       "Handy:",
-      "1. Tippe auf der Startseite Bereiche.",
-      "2. Tippe ⋮ neben dem geteilten Bereich, dann Menschen.",
-      "3. Tippe ⋮ neben dem anderen Menschen.",
-      "4. Tippe Zum Verwalter machen, Zum Mitglied machen oder Entfernen.",
+      "1. Tippe auf der Startseite auf Bereiche.",
+      "2. Tippe auf ⋮ neben dem geteilten Bereich, dann Menschen.",
+      "3. Tippe auf ⋮ neben dem anderen Menschen.",
+      "4. Tippe auf Zum Verwalter machen, Zum Mitglied machen oder Entfernen.",
       "Desktop:",
       "1. Klicke mit rechts auf den geteilten Bereich links.",
-      "2. Klicke Mit Menschen teilen ….",
-      "3. Klicke Zum Verwalter machen, Zum Mitglied machen oder Entfernen."
+      "2. Klicke auf Mit Menschen teilen ….",
+      "3. Klicke auf Zum Verwalter machen, Zum Mitglied machen oder Entfernen."
      ],
      "name": "roles"
     },
@@ -8017,14 +8129,14 @@ const guideJson = r'''
      ],
      "lines": [
       "## Eine Notiz an eine andere App geben (oldbrainfix://guide/sharing-and-sync#eine-notiz-an-eine-andere-app-geben)",
-      "Gib Text, Fotos, Aufnahmen und Anhänge einer Notiz an einen Messenger, eine E-Mail oder ein anderes Programm.",
+      "Gib die Kopie einer Notiz an eine andere App weiter, etwa an einen Messenger oder ein E-Mail-Programm. Der Empfänger braucht dafür kein Old Brain Fix. Auf dem Handy gehen Text, Fotos, Aufnahmen und angehängte Dateien mit. Am Desktop kopierst du den Text oder speicherst ihn als Datei. Als Markdown speichern … schreibt eine Textdatei; Fotos, Aufnahmen und angehängte Dateien liegen in einem Ordner daneben.",
       "Handy:",
-      "1. Tippe ⋮ auf der Karte der Notiz.",
-      "2. Tippe Teilen ▸ Mit einer App teilen.",
+      "1. Tippe auf ⋮ auf der Karte der Notiz.",
+      "2. Tippe auf Teilen ▸ Mit einer App teilen.",
       "3. Wähle die App.",
       "Desktop:",
       "1. Doppelklicke die Karte der Notiz.",
-      "2. Klicke Teilen ▸ Text kopieren oder Als Markdown speichern ….",
+      "2. Klicke auf Teilen ▸ Text kopieren oder Als Markdown speichern ….",
       "3. Füge den Text im anderen Programm ein, oder öffne dort die Datei."
      ],
      "name": "share-to-app"
@@ -8044,16 +8156,16 @@ const guideJson = r'''
      ],
      "lines": [
       "## Eine Notiz an jemanden mit Old Brain Fix senden (oldbrainfix://guide/sharing-and-sync#eine-notiz-an-eine-person-senden)",
-      "Sende eine Notiz mit ihren Routinen und Erinnerungen, und aktualisiere sie später.",
+      "Sende eine Notiz an jemanden, der auch Old Brain Fix hat. Ihr Text, ihre Routinen und ihre Erinnerungen gehen mit, Fotos und Aufnahmen nicht. Die Notiz bleibt deine: Sendest du sie später noch einmal, bekommt der andere den neuen Stand.",
       "Handy:",
-      "1. Tippe ⋮ auf der Karte der Notiz.",
-      "2. Tippe Teilen ▸ An eine Person senden.",
+      "1. Tippe auf ⋮ auf der Karte der Notiz.",
+      "2. Tippe auf Teilen ▸ An eine Person senden.",
       "3. Wähle, wer sie bekommt.",
-      "4. Tippe Senden und wähle den Messenger.",
+      "4. Tippe auf Senden und wähle den Messenger.",
       "Desktop:",
       "1. Doppelklicke die Karte der Notiz.",
-      "2. Klicke Teilen ▸ An eine Person senden.",
-      "3. Wähle, wer sie bekommt, dann klicke Senden.",
+      "2. Klicke auf Teilen ▸ An eine Person senden.",
+      "3. Wähle, wer sie bekommt, dann klicke auf Senden.",
       "4. Wähle, wo die Datei gespeichert wird, dann schick sie."
      ],
      "name": "send-note"
@@ -8077,15 +8189,15 @@ const guideJson = r'''
      ],
      "lines": [
       "## Eine Notiz annehmen, die dir jemand geschickt hat (oldbrainfix://guide/sharing-and-sync#eine-notiz-annehmen-die-dir-jemand-geschickt-hat)",
-      "Sieh, wer eine Notiz geschickt hat und was sie enthält, bevor die App sie behält.",
+      "Eine Notiz, die dir jemand geschickt hat, öffnet sich zuerst als Vorschau. Sie zeigt, wer sie geschickt hat und was darin steht. Annehmen nimmt sie zu deinen Notizen, und ihre Erinnerungen sind eingeschaltet. Ablehnen behält nichts davon.",
       "Handy:",
       "1. Tippe die Datei im Messenger an, um sie zu öffnen.",
       "2. Prüfe, wer sie geschickt hat und was sie enthält.",
-      "3. Tippe Annehmen oder Ablehnen.",
+      "3. Tippe auf Annehmen oder Ablehnen.",
       "Desktop:",
-      "1. Zieh die Datei auf das Fenster.",
+      "1. Zieh die Datei ins Fenster.",
       "2. Prüfe, wer sie geschickt hat und was sie enthält.",
-      "3. Klicke Annehmen oder Ablehnen."
+      "3. Klicke auf Annehmen oder Ablehnen."
      ],
      "name": "receive-note"
     },
@@ -8106,17 +8218,17 @@ const guideJson = r'''
      ],
      "lines": [
       "## Jemandem Kopien deiner Notizen geben (oldbrainfix://guide/sharing-and-sync#jemandem-kopien-deiner-notizen-geben)",
-      "Schick Kopien eines Bereichs, eines Themas oder einer Notiz, die der andere Mensch behält.",
+      "Schick Kopien eines Bereichs, eines Themas oder einer Notiz an jemanden, der auch Old Brain Fix hat. Die Kopien gehören dann ihm; deine späteren Änderungen kommen bei ihm nicht an. Alles, was angehakt ist, kommt in die Datei. Die Datei ist nicht verschlüsselt: Wer sie bekommt, kann sie lesen.",
       "Handy:",
-      "1. Tippe ⋮ neben einem Bereich oder Thema, oder auf einer Karte.",
-      "2. Tippe Als Paket exportieren…; auf einer Karte steht es unter Teilen.",
-      "3. Wähle ab, was bei dir bleiben soll.",
-      "4. Tippe Teilen… und wähle den Messenger.",
+      "1. Tippe auf ⋮ neben einem Bereich oder Thema, oder auf einer Karte.",
+      "2. Tippe auf Als Paket exportieren…; auf einer Karte steht es unter Teilen.",
+      "3. Entferne den Haken bei allem, was nicht mitgehen soll.",
+      "4. Tippe auf Teilen… und wähle den Messenger.",
       "Desktop:",
       "1. Klicke mit rechts auf einen Bereich, ein Thema oder eine Karte.",
-      "2. Klicke Als Paket exportieren…; auf einer Karte steht es unter Teilen.",
-      "3. Wähle ab, was bei dir bleiben soll.",
-      "4. Klicke Speichern …, dann schick die Datei über einen Messenger oder per E-Mail."
+      "2. Klicke auf Als Paket exportieren…; auf einer Karte steht es unter Teilen.",
+      "3. Entferne den Haken bei allem, was nicht mitgehen soll.",
+      "4. Klicke auf Speichern …, dann schick die Datei per Messenger oder E-Mail."
      ],
      "name": "send-pack"
     },
@@ -8132,15 +8244,15 @@ const guideJson = r'''
      ],
      "lines": [
       "## Kopien hinzufügen, die dir jemand geschickt hat (oldbrainfix://guide/sharing-and-sync#kopien-hinzufuegen-die-dir-jemand-geschickt-hat)",
-      "Wähle, was du aus einem Paket behältst; es kommt in neue, eigene Bereiche.",
+      "Ein Paket ist eine Datei mit Kopien, die dir jemand geschickt hat. Zum Öffnen brauchst du Old Brain Fix. Wähle, was du behältst. Hinzufügen legt die Kopien in neue Bereiche, nie in einen, den du schon hast. Die Kopien gehören dir und bleiben von den Notizen des Absenders getrennt.",
       "Handy:",
       "1. Tippe die Datei im Messenger an, um sie zu öffnen.",
-      "2. Wähle ab, was du nicht willst.",
-      "3. Tippe Hinzufügen.",
+      "2. Entferne den Haken bei allem, was du nicht willst.",
+      "3. Tippe auf Hinzufügen.",
       "Desktop:",
-      "1. Klicke Datei ▸ Öffnen ▸ Paket …, oder zieh die Datei auf das Fenster.",
-      "2. Wähle ab, was du nicht willst.",
-      "3. Klicke Hinzufügen."
+      "1. Klicke auf Datei ▸ Öffnen ▸ Paket …, oder zieh die Datei ins Fenster.",
+      "2. Entferne den Haken bei allem, was du nicht willst.",
+      "3. Klicke auf Hinzufügen."
      ],
      "name": "open-pack"
     },
@@ -8166,15 +8278,15 @@ const guideJson = r'''
      ],
      "lines": [
       "## Einträge aus einer anderen App übernehmen (oldbrainfix://guide/sharing-and-sync#eintraege-aus-einer-anderen-app-uebernehmen)",
-      "Mach Notizen aus den Einträgen, die eine andere App in eine AXT-Datei geschrieben hat.",
+      "Manche anderen Apps können ihre Einträge, etwa Termine, Aufgaben oder Kontakte, als AXT-Datei speichern. AXT ist ein offenes Dateiformat für den Austausch solcher Einträge. Was du annimmst, wird in Old Brain Fix zu Notizen. Aus einem Termin wird zum Beispiel eine Notiz, die dich zum Beginn des Termins erinnert. Auch eine Aufgabe wird eine Notiz, und ein Kontakt kommt zu deinen Menschen.",
       "Handy:",
       "1. Tippe die AXT-Datei im Messenger oder in der Dateiverwaltung an.",
-      "2. Hake ab, was du nicht willst.",
-      "3. Tippe Annehmen.",
+      "2. Entferne den Haken bei allem, was du nicht willst.",
+      "3. Tippe auf Annehmen.",
       "Desktop:",
-      "1. Klicke Datei ▸ Öffnen ▸ AXT-Datei …, oder zieh die Datei auf das Fenster.",
-      "2. Hake ab, was du nicht willst.",
-      "3. Klicke Annehmen."
+      "1. Klicke auf Datei ▸ Öffnen ▸ AXT-Datei …, oder zieh die Datei ins Fenster.",
+      "2. Entferne den Haken bei allem, was du nicht willst.",
+      "3. Klicke auf Annehmen."
      ],
      "name": "axt-accept"
     },
@@ -8190,17 +8302,17 @@ const guideJson = r'''
      ],
      "lines": [
       "## Einträge mit einer App im selben WLAN austauschen (oldbrainfix://guide/sharing-and-sync#eintraege-mit-einer-app-in-der-naehe-austauschen)",
-      "Übernimm Einträge von einer anderen App oder sende ihr Notizen, ohne Datei dazwischen.",
+      "Eine andere App, die das offene Austauschformat AXT unterstützt, kann ihre Einträge direkt an Old Brain Fix senden. Beide Apps müssen im selben WLAN sein. Old Brain Fix zeigt einen QR-Code, und die andere App scannt ihn. Umgekehrt schickst du Notizen mit An eine App in der Nähe senden… an die andere App. Das steht neben Als AXT-Datei exportieren….",
       "Handy:",
-      "1. Tippe auf der Startseite Importe.",
-      "2. Tippe Von einer App in der Nähe übernehmen.",
+      "1. Tippe auf der Startseite auf Importe.",
+      "2. Tippe auf Von einer App in der Nähe übernehmen.",
       "3. Scanne den Code mit der anderen App.",
-      "4. Tippe Annehmen, wenn nach der App gefragt wird.",
+      "4. Tippe auf Annehmen, wenn nach der App gefragt wird.",
       "Desktop:",
-      "1. Klicke Datei ▸ Importieren ….",
-      "2. Klicke Von einer App in der Nähe übernehmen.",
+      "1. Klicke auf Datei ▸ Importieren ….",
+      "2. Klicke auf Von einer App in der Nähe übernehmen.",
       "3. Scanne den Code mit der anderen App.",
-      "4. Klicke Annehmen, wenn nach der App gefragt wird."
+      "4. Klicke auf Annehmen, wenn nach der App gefragt wird."
      ],
      "name": "app-nearby"
     },
@@ -8210,7 +8322,7 @@ const guideJson = r'''
       "Koppeln macht zwei deiner eigenen Geräte einmal per Code miteinander bekannt. Von da an haben beide dieselben Notizen, Bereiche und Routinen. Die Einstellungen dieses Geräts bleiben darauf und werden nie abgeglichen. Die Einstellungen deiner Person, Einfach oder Erweitert und „Eine Notiz in den Papierkorb legen, wenn ihre einmalige Erinnerung erledigt ist“, sind auf all deinen eigenen Geräten gleich und erreichen niemand anderen.",
       "Den Code scannen, den Kopplungscode tippen oder den Code dieses Geräts zeigen.",
       "Auf der Profilseite öffnet unter „Deine Geräte“ Mit einem anderen Gerät synchronisieren die Seite „Synchronisieren“. Beide Geräte sind im selben WLAN. Eines zeigt seinen Code, das andere scannt oder tippt ihn, in beide Richtungen, auch von Handy zu Handy:",
-      "- Code dieses Geräts zeigen zeigt einen QR-Code mit dem Code zum Eintippen darunter, solange die Seite offen ist.",
+      "- Code dieses Geräts zeigen zeigt einen QR-Code mit dem Code zum Eintippen darunter, solange die Seite offen ist. Hast du eine PIN gesetzt, fragt das Handy zuerst danach, und die Seite schließt sich, wenn du erst nach der Zeit unter Wieder sperren nach in die App zurückkommst.",
       "- Auf dem anderen Gerät tippst du Code scannen, oder du gibst den Code unter Kopplungscode ein und tippst Jetzt synchronisieren.",
       "Das Gerät, das den Code zeigt, fragt „{name} beitreten lassen?“ und erklärt: „Es bekommt alles auf diesem Gerät und synchronisiert sich von da an mit ihm. Sag nur bei einem eigenen Gerät Ja.“ Beitreten lassen koppelt sie. Währenddessen sagt das Gerät, das gescannt hat, „Auf dem anderen Gerät bestätigen …“ und wartet, bis die Frage beantwortet oder der Code geschlossen ist. Hatten beide Geräte ein eigenes Profil, fragt die App „Welches Profil bist du?“. Das gewählte bleibt auf all deinen Geräten.",
       "„Gekoppelte Geräte im selben WLAN synchronisieren sich von selbst: etwa einmal pro Minute, während die App offen ist, und im Hintergrund jede Viertelstunde. Über mobile Daten synchronisiert nur der gemeinsame Ordner.“ Ein Gerät gleicht von selbst erst ab, wenn das Netz es gefunden hat; das Öffnen der App oder eine Änderung startet keinen Abgleich, sie wartet auf die nächste Minute. Unter „Gekoppelte Geräte“ listet „Synchronisieren“ jedes mit der Angabe, ob es gerade im Netz ist und wann es zuletzt abgeglichen hat, mit Jetzt synchronisieren und Vergessen. Ein Gerät, das im Netz gefunden werden kann, hat auch den Schalter Automatisch synchronisieren, zuerst an.",
@@ -8231,16 +8343,16 @@ const guideJson = r'''
      ],
      "lines": [
       "## Mit einem anderen deiner Geräte abgleichen (oldbrainfix://guide/sharing-and-sync#koppeln)",
-      "Kopple deine eigenen Geräte einmal. Von da an haben sie dieselben Notizen.",
+      "Kopple deine eigenen Geräte einmal, während beide im selben WLAN sind. Von da an haben sie dieselben Notizen, Bereiche und Routinen. Ein Gerät zeigt einen Code, das andere scannt ihn. Notizen, die vorher schon auf einem der Geräte waren, sind danach auf beiden.",
       "Handy:",
-      "1. Tippe oben auf der Startseite auf Profil, dein Bild.",
-      "2. Tippe Mit einem anderen Gerät synchronisieren.",
-      "3. Tippe Code scannen und scanne den Code des anderen Geräts.",
-      "4. Tippe auf dem anderen Gerät Beitreten lassen.",
+      "1. Tippe oben auf der Startseite auf dein Bild (Profil).",
+      "2. Tippe auf Mit einem anderen Gerät synchronisieren.",
+      "3. Tippe auf Code scannen und scanne den Code des anderen Geräts.",
+      "4. Tippe auf dem anderen Gerät auf Beitreten lassen.",
       "Desktop:",
-      "1. Klicke Synchronisieren ▸ Gerät koppeln.",
-      "2. Scanne den gezeigten Code unter „Synchronisieren“ auf dem Handy.",
-      "3. Klicke Vertrauen, wenn der Computer nach dem Handy fragt."
+      "1. Klicke auf Synchronisieren ▸ Gerät koppeln.",
+      "2. Scanne ihn am Handy unter Mit einem anderen Gerät synchronisieren.",
+      "3. Klicke auf Vertrauen, wenn der Computer nach dem Handy fragt."
      ],
      "name": "pairing"
     },
@@ -8260,13 +8372,13 @@ const guideJson = r'''
      ],
      "lines": [
       "## Eines deiner Geräte jetzt abgleichen (oldbrainfix://guide/sharing-and-sync#jetzt-synchronisieren)",
-      "Sieh, welches gekoppelte Gerät im Netz ist, und gleiche sofort mit ihm ab.",
+      "Sieh nach, welches deiner gekoppelten Geräte gerade erreichbar ist, und gleiche sofort mit ihm ab. Gekoppelt ist ein Gerät, das du einmal mit diesem verbunden hast; siehe „Mit einem anderen deiner Geräte abgleichen“. Wird ein Gerät nicht gefunden, ist dort die App zu, es ist aus oder nicht im WLAN.",
       "Handy:",
-      "1. Tippe oben auf der Startseite auf Profil, dein Bild.",
-      "2. Tippe Mit einem anderen Gerät synchronisieren.",
-      "3. Tippe unter „Gekoppelte Geräte“ beim Gerät Jetzt synchronisieren.",
+      "1. Tippe oben auf der Startseite auf dein Bild (Profil).",
+      "2. Tippe auf Mit einem anderen Gerät synchronisieren.",
+      "3. Tippe unter „Gekoppelte Geräte“ beim Gerät auf Jetzt synchronisieren.",
       "Desktop:",
-      "1. Klicke Synchronisieren ▸ Jetzt synchronisieren.",
+      "1. Klicke auf Synchronisieren ▸ Jetzt synchronisieren.",
       "2. Scrolle hinunter zu „Gekoppelte Geräte“.",
       "3. Klicke beim Gerät Jetzt synchronisieren."
      ],
@@ -8288,14 +8400,14 @@ const guideJson = r'''
      ],
      "lines": [
       "## Über einen geteilten Ordner abgleichen (oldbrainfix://guide/sharing-and-sync#ueber-einen-geteilten-ordner-abgleichen)",
-      "Gleiche deine Geräte ab, wo immer sie sind, über einen Ordner, den Syncthing oder Nextcloud trägt.",
+      "Gleiche deine eigenen Geräte ab, egal wo sie sind, über einen Ordner, den beide erreichen. Eine eigene App wie Syncthing oder Nextcloud muss diesen Ordner schon auf beiden Geräten gleich halten. Alles, was Old Brain Fix dort ablegt, ist verschlüsselt. Die Geräte müssen vorher gekoppelt sein; siehe „Mit einem anderen deiner Geräte abgleichen“. Wie du so einen Ordner einrichtest, steht auf der Seite Mit Familie und Freunden abgleichen.",
       "Handy:",
-      "1. Tippe oben auf der Startseite auf Profil, dein Bild.",
-      "2. Tippe Mit einem anderen Gerät synchronisieren.",
-      "3. Tippe Ordner wählen und wähle den geteilten Ordner.",
+      "1. Tippe oben auf der Startseite auf dein Bild (Profil).",
+      "2. Tippe auf Mit einem anderen Gerät synchronisieren.",
+      "3. Tippe auf Ordner wählen und wähle den geteilten Ordner.",
       "Desktop:",
-      "1. Klicke Synchronisieren ▸ Jetzt synchronisieren.",
-      "2. Klicke Ordner wählen und wähle den geteilten Ordner."
+      "1. Klicke auf Synchronisieren ▸ Jetzt synchronisieren.",
+      "2. Klicke auf Ordner wählen und wähle den geteilten Ordner."
      ],
      "name": "shared-folder"
     },
@@ -8313,16 +8425,16 @@ const guideJson = r'''
      ],
      "lines": [
       "## Mit einer Datei abgleichen (oldbrainfix://guide/sharing-and-sync#mit-einer-datei-abgleichen)",
-      "Bring das Neue als eine Datei zu einem anderen Gerät, über einen Messenger oder per E-Mail.",
+      "Ohne gemeinsames WLAN oder geteilten Ordner schickst du deine Änderungen als eine Datei an ein anderes Gerät. Die App nennt diese Datei ein Bündel. Sie ist verschlüsselt; nur ein Gerät, das mit diesem gekoppelt ist, kann sie lesen. Wie du koppelst, steht unter „Mit einem anderen deiner Geräte abgleichen“. Alles packt alle deine Notizen hinein, für ein Gerät, das noch nichts hat.",
       "Handy:",
-      "1. Tippe auf deiner Profilseite Mit einem anderen Gerät synchronisieren.",
+      "1. Tippe auf deiner Profilseite auf Mit einem anderen Gerät synchronisieren.",
       "2. Wähle unter Für das Gerät oder Alles.",
-      "3. Tippe Bündel senden und wähle den Messenger.",
-      "4. Tippe auf dem anderen Gerät Bündel importieren und wähle die Datei.",
+      "3. Tippe auf Bündel senden und wähle den Messenger.",
+      "4. Tippe auf dem anderen Gerät auf Bündel importieren und wähle die Datei.",
       "Desktop:",
-      "1. Klicke Synchronisieren ▸ Jetzt synchronisieren.",
+      "1. Klicke auf Synchronisieren ▸ Jetzt synchronisieren.",
       "2. Wähle unter Für das Gerät oder Alles.",
-      "3. Klicke Bündel speichern …, dann schick die Datei.",
+      "3. Klicke auf Bündel speichern …, dann schick die Datei.",
       "4. Importiere die Datei auf dem anderen Gerät."
      ],
      "name": "bundle"
@@ -8340,14 +8452,14 @@ const guideJson = r'''
      ],
      "lines": [
       "## Deine Änderungen an jemanden schicken, mit dem du teilst (oldbrainfix://guide/sharing-and-sync#deine-aenderungen-an-eine-person-schicken)",
-      "Bring jemanden auf den neuesten Stand, wenn deine Änderungen als Dateien zu ihm reisen.",
+      "Hast du beim Teilen eines Bereichs Dateien über einen Messenger gewählt, kommen deine Änderungen beim anderen nur als Dateien an. Bei ihm kommt nichts an, bis du es schickst. Änderungen an {name} schicken macht eine Datei mit allem Neuen. Der andere öffnet sie mit Old Brain Fix, dann sind die Änderungen bei ihm.",
       "Handy:",
       "1. Tippe den Änderungs-Stupser an, oder den Menschen unter „Menschen“.",
-      "2. Tippe Änderungen an {name} schicken.",
+      "2. Tippe auf Änderungen an {name} schicken.",
       "3. Wähle den Messenger.",
       "Desktop:",
       "1. Klicke die Benachrichtigung, oder Synchronisieren ▸ Menschen und den Menschen.",
-      "2. Klicke Änderungen an {name} schicken.",
+      "2. Klicke auf Änderungen an {name} schicken.",
       "3. Wähle, wo die Datei gespeichert wird, dann schick sie."
      ],
      "name": "send-changes"
@@ -8370,9 +8482,9 @@ const guideJson = r'''
      ],
      "lines": [
       "## Einen Konflikt lösen (oldbrainfix://guide/sharing-and-sync#einen-konflikt-loesen)",
-      "Wähle, welche Fassung bleibt, wenn zwei Geräte vor dem Abgleich dasselbe geändert haben.",
+      "Ein Konflikt entsteht, wenn zwei Geräte dasselbe geändert haben, bevor sie sich abgeglichen haben. Bis du entscheidest, zeigt jedes Gerät die neuere Fassung. Das eilt nicht: Beide Fassungen bleiben erhalten, bis du eine auswählst. Danach zeigen alle Geräte nur die Fassung, die du gewählt hast. Den Text, den du nicht gewählt hast, findest du im Verlauf der Notiz; dort kannst du ihn zurückholen. Wo du ihn findest, steht unter „Sehen, was sich an einer Notiz geändert hat“.",
       "Handy:",
-      "1. Tippe nach einem Abgleich die Meldung oben an.",
+      "1. Tippe nach einem Abgleich oben auf die Meldung.",
       "2. Tippe die Fassung an, die bleibt.",
       "Desktop:",
       "1. Klicke in der Meldung oben auf Prüfen.",
@@ -8385,8 +8497,10 @@ const guideJson = r'''
      "deep": [
       "Eine KI-Aufgabe ist ein Auftrag, den ein KI-Modell an deinen Notizen erledigt. Ihre Änderungen warten als ausstehende Änderungen, bis du sie prüfst. Nichts davon wird behalten, bevor du es annimmst.",
       "### Auf dem Handy",
-      "Fragen erledigt sie (siehe Zu deinen Notizen fragen), solange die Plakette der Änderungen über dem Fragefeld der Seite Fragen Ein zeigt. Ein Tipp schaltet sie ein oder aus. Sie gilt nur für dieses Handy und ist zuerst aus. Ausgeschaltet liest Fragen nur. Mit einem OpenAI-kompatiblen Anbieter sagt eine Zeile unter der Plakette, dass Änderungen einen Kontext von 16384 Token oder mehr brauchen: Starte Ollama mit OLLAMA_CONTEXT_LENGTH=16384.",
-      "Das Modell darf dann Notizen und Abschnitte ändern, wo Notizen abgelegt sind, Zusammenführungen, den Papierkorb, die Wichtigkeit, erfasste Angaben, Bereiche, Themen, Routinen und Erinnerungen, Zugänge und ihre Werte und Favoriten. Es legt dort keine Strichliste, keine Einheit, keine Liste und keinen Frosch an. Seine Änderungen warten als eine KI-Aufgabe und erscheinen sonst nirgends auf dem Handy: nicht in den Listen, den Alarmen oder beim automatischen Ausfüllen, auch nicht in dem, was es abgleicht oder sendet. Änderungen von Fragen warten auf deine Prüfung auf der Seite Fragen sagt das, und Prüfen listet sie, ein Passwort und ein Einmalcode verdeckt. Der Hinweis bleibt, solange Änderungen warten, auch nachdem du die Plakette wieder ausgeschaltet hast. Annehmen behält sie; Ablehnen verwirft sie.",
+      "Fragen erledigt sie (siehe Zu deinen Notizen fragen), solange über dem Fragefeld der Seite Fragen Darf Notizen ändern gefüllt ist. Zuerst ist die andere Auswahl daneben gefüllt, Nur lesen: Dann ändert Fragen nichts. Deine Auswahl gilt nur für dieses Handy. Mit einem OpenAI-kompatiblen Anbieter sagt eine Zeile darunter, dass Änderungen einen Kontext von 16384 Token oder mehr brauchen: Starte Ollama mit OLLAMA_CONTEXT_LENGTH=16384.",
+      "Das Modell darf dann Notizen und Abschnitte ändern, wo Notizen abgelegt sind, Zusammenführungen, den Papierkorb, die Wichtigkeit, erfasste Angaben, Bereiche, Themen, Routinen und Erinnerungen, Zugänge und ihre Werte und Favoriten. Es legt dort keine Strichliste, keine Einheit, keine Liste und keinen Frosch an. Seine Änderungen erscheinen sonst nirgends auf dem Handy, bevor du sie annimmst: nicht in den Listen, den Alarmen oder beim automatischen Ausfüllen, auch nicht in dem, was es abgleicht oder sendet.",
+      "Sie stehen unter der Antwort, die sie gemacht hat, auch am Desktop. Annehmen behält alles, was diese Antwort geändert hat; Ablehnen verwirft es. Ansehen klappt die Änderungen Zeile für Zeile auf: was wegfällt auf Rot, was dazukommt auf Grün, ein Passwort und ein Einmalcode verdeckt. Dort hat jede Änderung ihr eigenes Annehmen und Ablehnen. Eine lange Änderung zeigt ihre ersten Zeilen, bis du auf Alles zeigen tippst. Manche Änderungen gehören zusammen, etwa ein neues Thema und eine Notiz darin; eine Zeile unter den Knöpfen nennt dann, was mitgeht.",
+      "Änderungen warten, bis du entscheidest, auch wenn du Nur lesen wählst oder eine neue Unterhaltung beginnst. Eine Zeile über dem Fragefeld sagt, wenn weiter oben welche warten, und Zeigen führt dorthin. Die aus einer anderen Unterhaltung stehen am Ende, unter Weitere Änderungen von Fragen, die warten.",
       "### Auf dem Desktop",
       "KI ▸ KI-Einstellungen … hat KI-Port öffnen. Es öffnet einen Port, den ein Client nur mit seinem Token erreicht, und zeigt seine Adresse mit Wegen, das zu kopieren, was ein Client braucht: Client-Konfiguration kopieren für MCP-Clients, die sich über HTTP verbinden, Befehl für Claude Code kopieren und Konfiguration für Claude Desktop kopieren.",
       "Änderungen nach Art gruppiert; ein geänderter Text zeigt jede Zeile vorher und nachher.",
@@ -8404,18 +8518,19 @@ const guideJson = r'''
      ],
      "lines": [
       "## Eine KI an deinen Notizen arbeiten lassen (oldbrainfix://guide/sharing-and-sync#die-ki-aufgabe)",
-      "Lass ein KI-Modell deiner Wahl eine Aufgabe an deinen Notizen erledigen, etwa Tippfehler beheben.",
+      "Lass eine KI eine Aufgabe an deinen Notizen erledigen, etwa Tippfehler beheben. Was sie tun soll, schreibst du in „Fragen“, dem Chat mit der KI in der App. Die KI ist ein Dienst im Internet, den du dir aussuchst, etwa von der Firma Anthropic. Bei dem Dienst meldest du dich selbst an, und er kann Geld kosten. Du richtest ihn auf jedem Gerät einmal ein. Wie das geht, auch am Handy, steht unter „Zu deinen Notizen fragen“ auf der Seite Die Desktop-App. Die Änderungen erscheinen unter der Antwort, und nichts wird gespeichert, bevor du es annimmst. Am Computer kann auch ein anderes KI-Programm deine Notizen bearbeiten. Das steht auf derselben Seite unter „Eine KI eine Aufgabe an deinen Notizen erledigen lassen“.",
       "Handy:",
       "1. Tippe auf der Startseite auf Fragen.",
-      "2. Schalte die Plakette der Änderungen über dem Fragefeld ein.",
+      "2. Tippe über dem Fragefeld auf Darf Notizen ändern.",
       "3. Bitte um eine Änderung, etwa „Sortiere das Neue ein“.",
-      "4. Tippe Prüfen, dann Annehmen oder Ablehnen.",
+      "4. Tippe unter der Antwort auf Ansehen, um die Änderungen zu sehen.",
+      "5. Behalte sie mit Annehmen oder verwirf sie mit Ablehnen.",
       "Desktop:",
-      "1. Klicke KI ▸ KI-Einstellungen …, dann KI-Port öffnen.",
-      "2. Klicke Client-Konfiguration kopieren und füge sie im KI-Client ein.",
-      "3. Gib der KI ihre Aufgabe.",
-      "4. Klicke Fertig, prüfen.",
-      "5. Klicke Alle annehmen oder Alle ablehnen."
+      "1. Klicke auf KI ▸ Fragen ….",
+      "2. Klicke über dem Fragefeld auf Darf Notizen ändern.",
+      "3. Bitte um eine Änderung, etwa „Sortiere das Neue ein“.",
+      "4. Klicke unter der Antwort auf Ansehen, um die Änderungen zu sehen.",
+      "5. Behalte sie mit Annehmen oder verwirf sie mit Ablehnen."
      ],
      "name": "ai-task"
     }
@@ -8459,17 +8574,17 @@ const guideJson = r'''
      ],
      "lines": [
       "## Handy und Computer mit Syncthing abgleichen (oldbrainfix://guide/sync-with-family-and-friends#deine-eigenen-geraete-mit-syncthing-abgleichen)",
-      "Halte dein Handy und deinen Computer gleich, wo immer sie sind, ohne Cloud.",
+      "Halte Handy und Computer auf dem gleichen Stand, wo immer sie sind, ohne Cloud. Die kostenlose App Syncthing kopiert dazu einen Ordner zwischen beiden; auf Android heißt sie Syncthing-Fork.",
       "Handy:",
       "1. Installiere Syncthing-Fork aus F-Droid oder Google Play.",
       "2. Lege in Syncthing-Fork einen Ordner an und teile ihn mit deinem Computer.",
-      "3. Tippe oben auf der Startseite auf Profil, dein Bild.",
-      "4. Tippe Mit einem anderen Gerät synchronisieren.",
-      "5. Tippe Ordner wählen und wähle den Syncthing-Ordner.",
+      "3. Tippe in Old Brain Fix auf der Startseite auf dein Bild (Profil).",
+      "4. Tippe auf Mit einem anderen Gerät synchronisieren.",
+      "5. Tippe auf Ordner wählen und wähle den Syncthing-Ordner.",
       "Desktop:",
       "1. Installiere Syncthing und nimm den Ordner an, den dein Handy teilt.",
-      "2. Klicke Synchronisieren ▸ Jetzt synchronisieren.",
-      "3. Klicke Ordner wählen und wähle denselben Syncthing-Ordner."
+      "2. Klicke in Old Brain Fix auf Synchronisieren ▸ Jetzt synchronisieren.",
+      "3. Klicke auf Ordner wählen und wähle denselben Syncthing-Ordner."
      ],
      "name": "syncthing-own"
     },
@@ -8500,17 +8615,17 @@ const guideJson = r'''
      ],
      "lines": [
       "## Einen Bereich über Syncthing mit deiner Familie teilen (oldbrainfix://guide/sync-with-family-and-friends#einen-bereich-ueber-syncthing-mit-deiner-familie-teilen)",
-      "Teile einen Bereich mit jemandem in der Ferne, über einen Syncthing-Ordner, den ihr beide habt.",
+      "Teile einen Bereich, eine Gruppe deiner Notizen, mit jemandem, der weit weg wohnt. Die Notizen reisen durch einen Ordner, den die kostenlose App Syncthing zwischen euch abgleicht.",
       "Handy:",
       "1. Teile deinen Ordner in Syncthing mit dem anderen Gerät.",
-      "2. Tippe ⋮ neben dem Bereich, dann Mit Menschen teilen ….",
-      "3. Tippe Teilen mit… und wähle, mit wem du teilst.",
-      "4. Tippe Ein gemeinsamer Ordner, den ihr beide erreicht, dann Teilen.",
+      "2. Tippe auf ⋮ neben dem Bereich, dann Mit Menschen teilen ….",
+      "3. Tippe auf Teilen mit… und wähle, mit wem du teilst.",
+      "4. Tippe auf Ein gemeinsamer Ordner, den ihr beide erreicht, dann Teilen.",
       "5. Schick das Angebot; die andere Seite nimmt an und wählt denselben Ordner.",
       "Desktop:",
       "1. Teile deinen Ordner in Syncthing mit dem anderen Gerät.",
       "2. Klicke mit rechts auf den Bereich links, dann Mit Menschen teilen ….",
-      "3. Klicke Teilen mit… und wähle, mit wem du teilst.",
+      "3. Klicke auf Teilen mit… und wähle, mit wem du teilst.",
       "4. Wähle Ein gemeinsamer Ordner, den ihr beide erreicht, dann Teilen.",
       "5. Schick die Angebotsdatei; die andere Seite nimmt an und wählt denselben Ordner."
      ],
@@ -8537,17 +8652,17 @@ const guideJson = r'''
      ],
      "lines": [
       "## Über eine Cloud abgleichen, die ihr schon nutzt, mit Autosync (oldbrainfix://guide/sync-with-family-and-friends#eine-cloud-die-ihr-schon-teilt-mit-autosync-nutzen)",
-      "Leg den geteilten Ordner in eine Cloud, die deine Familie schon nutzt, etwa Google Drive oder Dropbox.",
+      "Gleiche über einen Ordner in einer Cloud ab, die deine Familie schon nutzt, etwa Google Drive oder Dropbox. Die Handy-App Autosync hält diesen Ordner auf dem Handy aktuell.",
       "Handy:",
       "1. Installiere Autosync aus Google Play.",
       "2. Verbinde in Autosync einen Ordner auf dem Handy mit einem Cloud-Ordner.",
-      "3. Tippe oben auf der Startseite auf Profil, dein Bild.",
-      "4. Tippe Mit einem anderen Gerät synchronisieren.",
-      "5. Tippe Ordner wählen und wähle den Handy-Ordner, den Autosync abgleicht.",
+      "3. Tippe in Old Brain Fix auf der Startseite auf dein Bild (Profil).",
+      "4. Tippe auf Mit einem anderen Gerät synchronisieren.",
+      "5. Tippe auf Ordner wählen und wähle den Handy-Ordner, den Autosync abgleicht.",
       "Desktop:",
-      "1. Installiere die Desktop-App der Cloud, etwa Dropbox oder Nextcloud.",
-      "2. Klicke Synchronisieren ▸ Jetzt synchronisieren.",
-      "3. Klicke Ordner wählen und wähle einen Ordner, den die Cloud-App abgleicht."
+      "1. Installiere die Desktop-App der Cloud, etwa Google Drive oder Dropbox.",
+      "2. Klicke in Old Brain Fix auf Synchronisieren ▸ Jetzt synchronisieren.",
+      "3. Klicke auf Ordner wählen und wähle einen Ordner, den die Cloud-App abgleicht."
      ],
      "name": "autosync"
     },
@@ -8567,18 +8682,18 @@ const guideJson = r'''
       "## Warum die Google-Drive-App auf dem Handy nicht reicht (oldbrainfix://guide/sync-with-family-and-friends#warum-die-google-drive-app-nicht-reicht)",
       "Die Handy-Apps von Google Drive, Dropbox und Nextcloud halten keinen Ordner in beiden Richtungen gleich.",
       "Handy:",
-      "1. Nutze Autosync oder Syncthing-Fork statt der eigenen App der Cloud.",
-      "2. Tippe Ordner wählen und wähle den Ordner, den diese App abgleicht.",
+      "1. Installiere aus Google Play Autosync, wenn du eine Cloud nutzt, sonst Syncthing-Fork.",
+      "2. Wähle in Old Brain Fix mit Ordner wählen den Ordner dieser App.",
       "Desktop:",
       "1. Installiere die Desktop-App der Cloud.",
-      "2. Klicke Synchronisieren ▸ Jetzt synchronisieren.",
-      "3. Klicke Ordner wählen und wähle einen Ordner in ihrem abgeglichenen Ordner."
+      "2. Klicke in Old Brain Fix auf Synchronisieren ▸ Jetzt synchronisieren.",
+      "3. Klicke auf Ordner wählen und wähle einen Unterordner des abgeglichenen Ordners."
      ],
      "name": "cloud-apps"
     }
    ],
    "intro": [
-    "Old Brain Fix hat keinen eigenen Abgleich über das Internet. Sind deine Geräte weit auseinander, gleichen sie über einen geteilten Ordner ab: einen Ordner, den eine andere App auf allen gleich hält. Syncthing tut das von Gerät zu Gerät, ohne Cloud. Autosync tut es über eine Cloud, die du schon nutzt, etwa Google Drive, Dropbox oder OneDrive. Über denselben Ordner kommt auch ein Geteilter Bereich zu deiner Familie. Alles, was Old Brain Fix in den Ordner schreibt, ist verschlüsselt.",
+    "Old Brain Fix hat keinen eigenen Abgleich über das Internet. Sind deine Geräte weit auseinander, gleichen sie über einen geteilten Ordner ab: einen Ordner, den eine andere App auf allen gleich hält. Die kostenlose App Syncthing tut das von Gerät zu Gerät, ohne Cloud. Die App Autosync tut es über eine Cloud, die du schon nutzt, etwa Google Drive, Dropbox oder OneDrive. Über denselben Ordner teilst du auch einen Bereich, eine Gruppe deiner Notizen, mit deiner Familie. Er heißt dann Geteilter Bereich: Ihr seht und ändert ihn gemeinsam. Alles, was Old Brain Fix in den Ordner schreibt, ist verschlüsselt.",
     "Auf dem iPhone hält iCloud Drive oder die Syncthing-App Möbius Sync den Ordner. Jeder Kasten unten zeigt die Schritte auf dem Handy und auf dem Desktop."
    ],
    "page": "sync-with-family-and-friends",
@@ -8615,15 +8730,15 @@ const guideJson = r'''
      ],
      "lines": [
       "## Deinen Familienkalender in der Agenda sehen (oldbrainfix://guide/calendar-apps#deinen-familienkalender-in-der-agenda-sehen)",
-      "Zeige die Termine deines Kalenders in FamilyWall neben deinen Routinen in der Agenda.",
+      "Zeige die Termine deines Kalenders in FamilyWall in der Agenda, der Seite mit allem, was ansteht.",
       "Handy:",
-      "1. Erzeuge in den Kalendereinstellungen von FamilyWall den iCal-Link und kopiere ihn.",
-      "2. Füge ihn am Computer in Google Kalender hinzu: Per URL.",
-      "3. Tippe in der Agenda Monatskalender ▸ Kalender.",
+      "1. Kopiere in den Kalendereinstellungen von FamilyWall den iCal-Link, die Webadresse des Kalenders.",
+      "2. Füge den Link am Computer in Google Kalender hinzu: Per URL.",
+      "3. Tippe in der Agenda auf Monatskalender ▸ Kalender.",
       "4. Schalte Termine meines Kalenders in der Agenda zeigen ein.",
       "5. Hake den Kalender von FamilyWall an.",
       "Desktop:",
-      "1. Nutze das Handy: Der Desktop zeigt keine Termine aus dem Kalender."
+      "1. Das geht nur am Handy; am Computer zeigt die App keine Kalendertermine."
      ],
      "name": "family-calendar-on-agenda"
     },
@@ -8655,23 +8770,23 @@ const guideJson = r'''
       "## Deine Routinen in den Familienkalender bringen (oldbrainfix://guide/calendar-apps#deine-routinen-in-den-familienkalender-bringen)",
       "Kopiere deine Routinen und Erinnerungen als Kalenderdatei in den Kalender von FamilyWall.",
       "Handy:",
-      "1. Tippe in der Agenda Alle Routinen und Erinnerungen.",
-      "2. Tippe Exportieren und speichere die Kalenderdatei.",
+      "1. Tippe in der Agenda auf Alle Routinen und Erinnerungen.",
+      "2. Tippe auf Exportieren und speichere die Kalenderdatei.",
       "3. Öffne familywall.com im Webbrowser und melde dich an.",
-      "4. Tippe Kalender, dann Ereignisse aus ICS importieren.",
+      "4. Tippe auf Kalender, dann Ereignisse aus ICS importieren; ICS heißt Kalenderdatei.",
       "5. Wähle die Kalenderdatei.",
       "Desktop:",
-      "1. Klicke in der Agenda Alle Routinen und Erinnerungen.",
-      "2. Klicke Exportieren und wähle, wo die Datei gespeichert wird.",
+      "1. Klicke in der Agenda auf Alle Routinen und Erinnerungen.",
+      "2. Klicke auf Exportieren und wähle, wo die Datei gespeichert wird.",
       "3. Öffne familywall.com im Webbrowser und melde dich an.",
-      "4. Klicke Kalender, dann Ereignisse aus ICS importieren.",
+      "4. Klicke auf Kalender, dann Ereignisse aus ICS importieren; ICS heißt Kalenderdatei.",
       "5. Wähle die Kalenderdatei."
      ],
      "name": "routines-into-family-calendar"
     }
    ],
    "intro": [
-    "Old Brain Fix hat keine direkte Verbindung zu Kalender-Apps wie FamilyWall. Es meldet sich bei keinem ihrer Konten an und spricht mit keinem ihrer Server. Es erreicht sie auf zwei Wegen: über den Kalender des Handys und über Kalenderdateien. Diese Seite nimmt FamilyWall als Beispiel. Eine andere Kalender-App, die einen iCal-Link bietet oder Kalenderdateien importiert, geht genauso.",
+    "Old Brain Fix hat keine direkte Verbindung zu Kalender-Apps wie FamilyWall. Es meldet sich bei keinem ihrer Konten an und spricht mit keinem ihrer Server. Es erreicht sie auf zwei Wegen: über den Kalender des Handys und über Kalenderdateien. Diese Seite nimmt FamilyWall als Beispiel. Eine andere Kalender-App funktioniert genauso, wenn sie einen iCal-Link anbietet oder Kalenderdateien importiert. Ein iCal-Link ist eine Webadresse, von der andere Kalender die Termine lesen.",
     "Die Desktop-App hat keine Kalenderseite und zeigt keine Termine aus dem Kalender. Sie speichert nur deine Routinen und Erinnerungen als Kalenderdatei."
    ],
    "page": "calendar-apps",
@@ -8717,17 +8832,17 @@ const guideJson = r'''
      ],
      "lines": [
       "## Sicherungen einrichten (oldbrainfix://guide/backups-locks-and-privacy#sicherungen-einrichten)",
-      "Wähle eine Passphrase und bewahre das Wiederherstellungsblatt auf, damit sich deine Sicherungen später öffnen lassen.",
+      "Wähle eine Passphrase, ein langes Passwort, das du dir ausdenkst, und bewahre das Wiederherstellungsblatt auf. Mit einem von beiden öffnest du später deine Sicherungen. Hast du beides nicht mehr, kann sie niemand öffnen.",
       "Handy:",
-      "1. Tippe oben auf der Startseite auf Profil, dein Bild.",
-      "2. Tippe Dieses Gerät sichern.",
-      "3. Tippe dieselbe Passphrase in beide Felder ein.",
-      "4. Tippe Sicherungen einrichten.",
-      "5. Tippe Drucken oder speichern und bewahre das Blatt sicher auf.",
+      "1. Tippe oben auf der Startseite auf dein Bild (Profil).",
+      "2. Tippe auf Dieses Gerät sichern.",
+      "3. Gib dieselbe Passphrase in beide Felder ein.",
+      "4. Tippe auf Sicherungen einrichten.",
+      "5. Tippe auf Drucken oder speichern und bewahre das Blatt sicher auf.",
       "Desktop:",
-      "1. Klicke Synchronisieren ▸ Sicherungen ….",
-      "2. Tippe dieselbe Passphrase in beide Felder ein.",
-      "3. Klicke Sicherungen einrichten.",
+      "1. Klicke auf Synchronisieren ▸ Sicherungen ….",
+      "2. Gib dieselbe Passphrase in beide Felder ein.",
+      "3. Klicke auf Sicherungen einrichten.",
       "4. Wähle, wo das Wiederherstellungsblatt gespeichert wird.",
       "5. Drucke das Blatt und bewahre es sicher auf."
      ],
@@ -8753,16 +8868,16 @@ const guideJson = r'''
      ],
      "lines": [
       "## Jede Woche sichern (oldbrainfix://guide/backups-locks-and-privacy#jede-woche-sichern)",
-      "Lass die App einmal pro Woche eine Sicherung in einen Ordner deiner Wahl schreiben.",
+      "Die App schreibt einmal pro Woche eine Sicherung in einen Ordner, den du aussuchst. Richte vorher die Sicherungen ein. Hast du die Passphrase vergessen, kannst du deine Sicherungen nur noch mit dem Wiederherstellungsblatt öffnen; siehe „Sicherungen einrichten“. Auf dem Handy geht das unter Dieses Gerät sichern, am Desktop unter Synchronisieren ▸ Sicherungen …. Dort wählst du eine Passphrase und bestätigst mit Sicherungen einrichten. Sie schützt jede Sicherung.",
       "Handy:",
-      "1. Tippe oben auf der Startseite auf Profil, dein Bild.",
-      "2. Tippe Dieses Gerät sichern.",
-      "3. Tippe Ordner wählen und wähle einen Ordner.",
+      "1. Tippe oben auf der Startseite auf dein Bild (Profil).",
+      "2. Tippe auf Dieses Gerät sichern.",
+      "3. Tippe auf Ordner wählen und wähle einen Ordner.",
       "4. Lass Jede Woche sichern eingeschaltet.",
       "Desktop:",
-      "1. Klicke Synchronisieren ▸ Sicherungen ….",
-      "2. Klicke Ordner wählen und wähle einen Ordner.",
-      "3. Lass Jede Woche sichern angehakt."
+      "1. Klicke auf Synchronisieren ▸ Sicherungen ….",
+      "2. Klicke auf Ordner wählen und wähle einen Ordner.",
+      "3. Lass Jede Woche sichern eingeschaltet."
      ],
      "name": "folder"
     },
@@ -8779,7 +8894,7 @@ const guideJson = r'''
       "Wurde die letzte Kopie für andere Kontakte gemacht als die jetzt benannten, sagt die Seite, dass die nächste Sicherung eine neue macht, und bietet Jetzt sichern an. Kopien gehen nur hinüber, wenn sich das Gerät des Kontakts mit einem deiner Geräte synchronisiert; zwei Desktops geben einander keine.",
       "Entfernen fragt einmal: „… als Nachlasskontakt entfernen?“ Sein Nachlassblatt öffnet dann keine Sicherung mehr, die danach entsteht, und sein Gerät wird aufgefordert, seine Kopie zu löschen. Ein Kontakt mit einem neuen Handy muss neu benannt werden und bekommt ein neues Blatt.",
       "### Beispiel",
-      "Du teilst den Bereich Haushalt mit Lena. Tippe Nachlasskontakte zeigen, dann Nachlasskontakt benennen, und tippe Lenas Handy. Ihr Nachlassblatt erscheint; tippe Drucken oder speichern, drucke es und gib es ihr. Ihr Eintrag sagt „Wartet auf die nächste Sicherung.“, und die Seite bietet Jetzt sichern an. Tippe darauf: Der Eintrag sagt nun „Wartet auf die nächste Synchronisierung“, bis sich ihr Handy das nächste Mal mit deinem synchronisiert. Dann sagt er „Kopie übergeben: die Sicherung vom“ und das Datum dieser Sicherung.",
+      "Du teilst den Bereich Haushalt mit Lena. Tippe Nachlasskontakte zeigen, dann Nachlasskontakt benennen, und tippe Lenas Handy. Hast du eine PIN gesetzt, fragt das Handy hier danach und noch einmal, bevor das Blatt hinausgeht. Ihr Nachlassblatt erscheint; tippe Drucken oder speichern, drucke es und gib es ihr. Ihr Eintrag sagt „Wartet auf die nächste Sicherung.“, und die Seite bietet Jetzt sichern an. Tippe darauf: Der Eintrag sagt nun „Wartet auf die nächste Synchronisierung“, bis sich ihr Handy das nächste Mal mit deinem synchronisiert. Dann sagt er „Kopie übergeben: die Sicherung vom“ und das Datum dieser Sicherung.",
       "### Technische Details",
       "- Der Nachlassschlüssel auf dem Blatt hat dieselbe Form wie der Wiederherstellungsschlüssel: 52 Zeichen Crockford-Base32 in Vierergruppen, mit einem QR-Code. Er ist ein eigener Schlüssel: Er öffnet keine deiner Sicherungen.",
       "- Zum Öffnen braucht es den Nachlassschlüssel und den geheimen Schlüssel des Geräts des Kontakts, der dieses Gerät nie verlässt. Passphrase und Wiederherstellungsschlüssel öffnen keine Nachlasskopie.",
@@ -8787,17 +8902,17 @@ const guideJson = r'''
      ],
      "lines": [
       "## Deine Notizen jemandem hinterlassen, dem du vertraust (oldbrainfix://guide/backups-locks-and-privacy#einen-nachlasskontakt-benennen)",
-      "Benenne das Gerät von jemandem, dem du vertraust, als deinen Nachlasskontakt. So lassen sich deine Sicherungen öffnen, wenn du nicht mehr da bist.",
+      "Trage das Gerät von jemandem, dem du vertraust, als deinen Nachlasskontakt ein. So lassen sich deine Sicherungen öffnen, wenn du nicht mehr da bist. Dafür braucht er die App auf seinem Gerät und dein Nachlassblatt, nicht deine Passphrase. Eintragen kannst du nur Geräte von Leuten, mit denen du einen Bereich teilst.",
       "Handy:",
-      "1. Tippe oben auf der Startseite auf Profil, dein Bild.",
-      "2. Tippe Dieses Gerät sichern.",
-      "3. Tippe Nachlasskontakte zeigen.",
-      "4. Tippe Nachlasskontakt benennen, dann das Gerät.",
-      "5. Tippe Drucken oder speichern und gib das Blatt weiter.",
+      "1. Tippe oben auf der Startseite auf dein Bild (Profil).",
+      "2. Tippe auf Dieses Gerät sichern.",
+      "3. Tippe auf Nachlasskontakte zeigen.",
+      "4. Tippe auf Nachlasskontakt benennen, dann das Gerät.",
+      "5. Tippe auf Drucken oder speichern und gib das Blatt weiter.",
       "Desktop:",
-      "1. Klicke Synchronisieren ▸ Sicherungen ….",
-      "2. Klicke Nachlasskontakt benennen ….",
-      "3. Wähle das Gerät und klicke Benennen.",
+      "1. Klicke auf Synchronisieren ▸ Sicherungen ….",
+      "2. Klicke auf Nachlasskontakt benennen ….",
+      "3. Wähle das Gerät und klicke auf Benennen.",
       "4. Speichere das Nachlassblatt, drucke es und gib es weiter."
      ],
      "name": "legacy"
@@ -8817,18 +8932,18 @@ const guideJson = r'''
      ],
      "lines": [
       "## Die Notizen öffnen, die dir jemand hinterlassen hat (oldbrainfix://guide/backups-locks-and-privacy#einen-nachlass-oeffnen)",
-      "Öffne die Sicherung von jemandem, der dich als Nachlasskontakt benannt hat.",
+      "Öffne die Sicherung von jemandem, der dich als Nachlasskontakt eingetragen hat. Du brauchst das Nachlassblatt, das du bekommen hast: Sein Schlüssel öffnet die Sicherung auf deinem Gerät.",
       "Handy:",
-      "1. Tippe oben auf der Startseite auf Profil, dein Bild.",
-      "2. Tippe Dieses Gerät sichern.",
-      "3. Tippe Nachlasskontakte zeigen.",
+      "1. Tippe oben auf der Startseite auf dein Bild (Profil).",
+      "2. Tippe auf Dieses Gerät sichern.",
+      "3. Tippe auf Nachlasskontakte zeigen.",
       "4. Tippe unter Nachlässe, die du verwahrst, auf Öffnen.",
-      "5. Tippe den Nachlassschlüssel ein, oder tippe Nachlassblatt scannen.",
+      "5. Gib den Nachlassschlüssel ein oder tippe auf Nachlassblatt scannen.",
       "Desktop:",
-      "1. Klicke Synchronisieren ▸ Sicherungen ….",
+      "1. Klicke auf Synchronisieren ▸ Sicherungen ….",
       "2. Klicke unter Nachlässe, die du verwahrst, auf Öffnen ….",
-      "3. Tippe den Schlüssel vom Nachlassblatt ein und klicke Öffnen.",
-      "4. Wähle einen Bereich und klicke „…“ in meine Notizen übernehmen."
+      "3. Gib den Schlüssel vom Nachlassblatt ein und klicke auf Öffnen.",
+      "4. Wähle einen Bereich und klicke auf „…“ in meine Notizen übernehmen."
      ],
      "name": "open-legacy"
     },
@@ -8845,16 +8960,37 @@ const guideJson = r'''
      ],
      "lines": [
       "## Die App mit einer PIN sperren (oldbrainfix://guide/backups-locks-and-privacy#die-app-mit-einer-pin-sperren)",
-      "Lass das Handy nach einer PIN fragen, bevor es deine Notizen zeigt.",
+      "Lass das Handy nach einer PIN fragen, bevor es deine Notizen zeigt. Wieder sperren nach legt fest, wie lange du die App verlassen darfst, bevor sie wieder sperrt. Die Desktop-App hat keine App-Sperre. Richte außerdem Sicherungen ein, wie ganz oben auf dieser Seite beschrieben. Damit kommst du auf diesem Handy wieder an deine Notizen, falls du die PIN vergisst.",
       "Handy:",
       "1. Tippe auf der Startseite auf Einstellungen ▸ Privatsphäre.",
       "2. Schalte die App-Sperre ein.",
-      "3. Tippe zweimal eine PIN mit 4 bis 12 Ziffern ein.",
+      "3. Gib zweimal eine PIN mit 4 bis 12 Ziffern ein.",
       "4. Wähle eine Zeit unter Wieder sperren nach.",
       "Desktop:",
       "1. Sperre den Bildschirm des Computers, wenn du ihn verlässt."
      ],
      "name": "app-lock"
+    },
+    {
+     "box": "pin-vergessen",
+     "deep": [
+      "PIN vergessen? steht überall, wo die App nach der PIN fragt. Dort gibst du die Passphrase deiner Sicherungen ein oder den Wiederherstellungsschlüssel vom Wiederherstellungsblatt, getippt oder gescannt. Das Handy prüft ihn selbst, ohne Sicherungsdatei. Dann wählst du eine neue PIN; deine Notizen bleiben, wie sie sind. Nur die neueste Passphrase und das neueste Wiederherstellungsblatt gelten. Solange keine Sicherungen eingerichtet sind, warnt dich die App, wenn du eine PIN wählst, und unter „App-Sperre“ in den Einstellungen. Ist eine PIN gesetzt, fragt das Handy nach ihr, bevor du Sicherungen einrichtest, das Wiederherstellungsblatt druckst oder teilst, jemanden als Nachlasskontakt benennst, das Nachlassblatt druckst oder teilst, mit einem Code synchronisierst oder eine Bündeldatei sendest. Was du hier eingetippt hast, ist weg, wenn du erst nach der Zeit unter Wieder sperren nach in die App zurückkommst."
+     ],
+     "lines": [
+      "## PIN vergessen: wieder in die App kommen (oldbrainfix://guide/backups-locks-and-privacy#pin-vergessen)",
+      "Wenn du Sicherungen eingerichtet hast, kannst du auf dem Handy eine neue PIN wählen. Dafür brauchst du die Passphrase der Sicherungen, das lange Passwort, das du beim Einrichten gewählt hast. Oder du nimmst das Wiederherstellungsblatt: die Seite, die du beim Einrichten gedruckt oder gespeichert hast. Darauf steht ein langer Code, der die Passphrase ersetzt. Deine Notizen bleiben, wie sie sind. Hast du Mit Fingerabdruck oder Displaysperre entsperren eingeschaltet, kommst du auch ohne Sicherungen noch hinein. Ohne beides kann niemand die PIN zurücksetzen, und die Notizen bleiben auf diesem Handy gesperrt. Wie du Sicherungen einrichtest, steht ganz oben auf dieser Seite.",
+      "Handy:",
+      "1. Tippe auf PIN vergessen?, wo die App nach der PIN fragt.",
+      "2. Gib die Passphrase ein oder tippe auf Wiederherstellungsblatt scannen.",
+      "3. Tippe auf Neue PIN wählen.",
+      "4. Gib die neue PIN zweimal ein und tippe auf Speichern.",
+      "Desktop:",
+      "1. Wenn Handy und Computer synchronisieren, haben sie dasselbe Wiederherstellungsblatt.",
+      "2. Klicke auf Synchronisieren ▸ Sicherungen ….",
+      "3. Klicke auf Wiederherstellungsblatt speichern … und öffne die gespeicherte Datei.",
+      "4. Nimm den Schlüssel daraus am Handy, wie unter Handy gezeigt."
+     ],
+     "name": "forgot-pin"
     },
     {
      "box": "einen-bereich-hinter-der-pin-verbergen",
@@ -8876,7 +9012,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Einen Bereich hinter der PIN verbergen (oldbrainfix://guide/backups-locks-and-privacy#einen-bereich-hinter-der-pin-verbergen)",
-      "Halte einen Bereich und seine Notizen auf dem Handy verborgen, bis du ihn entsperrst.",
+      "Halte einen Bereich und seine Notizen auf dem Handy verborgen, bis du ihn entsperrst. Hast du noch keine PIN, fragt die App danach. Maskiert zeigt bei seinen Alarmen nur die Uhrzeit, nicht den Inhalt; Vollständig zeigt sie wie sonst. Die Desktop-App hat keine Bereichssperren.",
       "Handy:",
       "1. Tippe auf der Startseite auf Einstellungen ▸ Privatsphäre.",
       "2. Tippe auf Bereichssperren.",
@@ -8937,19 +9073,19 @@ const guideJson = r'''
      ],
      "lines": [
       "## Ein Passwort aufbewahren (oldbrainfix://guide/backups-locks-and-privacy#ein-passwort-aufbewahren)",
-      "Bewahre ein Passwort mit Webadresse, Benutzername und Einmalcode auf. Das Passwort bleibt verdeckt, bis du es zeigst.",
+      "Bewahre ein Passwort mit Webadresse, Benutzername und Einmalcode auf. Der Einmalcode hat 6 oder 8 Ziffern. Viele Webseiten verlangen ihn nach dem Passwort. Die Webseite zeigt dafür einen QR-Code, wenn du das dort einschaltest. Das Passwort bleibt verdeckt, bis du es zeigst.",
       "Handy:",
       "1. Schreib eine Notiz mit user: und pass: am Zeilenanfang.",
       "2. Drücke lange auf die Karte der Notiz.",
-      "3. Tippe Diese Notiz ▸ Art ▸ Zugang.",
-      "4. Tippe für den Einmalcode QR-Code scannen oder Link einfügen.",
-      "5. Zum Kopieren tippe den Code oder Kopieren unter dem Passwort.",
+      "3. Tippe auf Diese Notiz ▸ Art ▸ Zugang.",
+      "4. Tippe für den Einmalcode auf QR-Code scannen oder Link einfügen.",
+      "5. Zum Kopieren tippe auf den Code oder auf Kopieren unter dem Passwort.",
       "Desktop:",
       "1. Schreib eine Notiz mit user: und pass: am Zeilenanfang.",
       "2. Doppelklicke die Karte der Notiz.",
-      "3. Klicke Diese Notiz ▸ Art ▸ Zugang.",
-      "4. Füge den otpauth://-Link ein oder tippe den Schlüssel, dann klicke Code speichern.",
-      "5. Zum Kopieren klicke Passwort kopieren oder den Code."
+      "3. Klicke auf Diese Notiz ▸ Art ▸ Zugang.",
+      "4. Füge den otpauth://-Link oder den Schlüssel ein, dann klicke auf Code speichern.",
+      "5. Zum Kopieren klicke auf Passwort kopieren oder den Code."
      ],
      "name": "passwords"
     },
@@ -8966,17 +9102,17 @@ const guideJson = r'''
      ],
      "lines": [
       "## Aus dem Text einer Notiz einen Zugang machen (oldbrainfix://guide/backups-locks-and-privacy#einen-zugang-aus-den-zeilen-einer-notiz-anlegen)",
-      "Wähle Webadresse, Benutzername und Passwort eines Zugangs aus dem Text einer Notiz.",
+      "Wähle Webadresse, Benutzername und Passwort eines Zugangs aus dem Text einer Notiz. Die Liste in jedem Feld zeigt, was in der Notiz steht. Es entsteht keine zweite Notiz: Die Notiz selbst wird zum Zugang. Was du gewählt hast, kommt in die passenden Felder; der übrige Text der Notiz bleibt.",
       "Handy:",
       "1. Drücke lange auf die Karte der Notiz.",
-      "2. Tippe Diese Notiz ▸ Zugang anlegen….",
-      "3. Tippe in ein Feld und wähle aus der Liste, oder tippe.",
-      "4. Tippe Anlegen.",
+      "2. Tippe auf Diese Notiz ▸ Zugang anlegen….",
+      "3. Tippe in ein Feld und wähle aus der Liste oder schreibe selbst.",
+      "4. Tippe auf Anlegen.",
       "Desktop:",
       "1. Doppelklicke die Karte der Notiz.",
-      "2. Klicke Diese Notiz ▸ Zugang anlegen….",
-      "3. Klicke ▾ neben einem Feld und wähle aus der Liste, oder tippe.",
-      "4. Klicke Anlegen."
+      "2. Klicke auf Diese Notiz ▸ Zugang anlegen….",
+      "3. Klicke neben einem Feld auf ▾ und wähle aus, oder schreibe selbst.",
+      "4. Klicke auf Anlegen."
      ],
      "name": "make-login"
     },
@@ -8998,12 +9134,12 @@ const guideJson = r'''
       "## Eine Notiz vor der KI verbergen (oldbrainfix://guide/backups-locks-and-privacy#eine-notiz-vor-der-ki-verbergen)",
       "Halte ein Tagebuch, Gesundheitsunterlagen oder den Brief eines Anwalts von jeder KI fern, die deine Notizen lesen darf.",
       "Handy:",
-      "1. Tippe ⋮ auf der Karte der Notiz.",
-      "2. Tippe Diese Notiz ▸ Vor KI verborgen.",
-      "3. Für einen ganzen Bereich tippe ⋮ neben ihm in der Bereichsliste.",
+      "1. Tippe auf ⋮ auf der Karte der Notiz.",
+      "2. Tippe auf Diese Notiz ▸ Vor KI verborgen.",
+      "3. Für einen ganzen Bereich tippe auf ⋮ neben ihm in der Bereichsliste.",
       "Desktop:",
       "1. Klicke mit rechts auf die Karte der Notiz.",
-      "2. Klicke Diese Notiz ▸ Vor KI verborgen.",
+      "2. Klicke auf Diese Notiz ▸ Vor KI verborgen.",
       "3. Für einen ganzen Bereich klicke ihn in der Seitenleiste mit rechts an."
      ],
      "name": "hidden-from-ai"
@@ -9024,16 +9160,16 @@ const guideJson = r'''
      ],
      "lines": [
       "## Eine Person blockieren (oldbrainfix://guide/backups-locks-and-privacy#eine-person-blockieren)",
-      "Halte alles, was jemand schreibt, von deinen Geräten fern.",
+      "Sorge dafür, dass nichts mehr von jemandem auf deine Geräte kommt. Die Blockierung gilt auf allen deinen Geräten. Was schon geschrieben wurde, wird dort gelöscht; der andere erfährt davon nichts. Blockierung aufheben im Profil macht das rückgängig.",
       "Handy:",
-      "1. Tippe oben auf der Startseite auf Profil, dein Bild.",
+      "1. Tippe oben auf der Startseite auf dein Bild (Profil).",
       "2. Tippe unter Menschen auf das Profil.",
-      "3. Tippe in der Leiste auf Blockieren.",
+      "3. Tippe in der Leiste oben auf Blockieren.",
       "4. Tippe im Dialog auf Blockieren.",
       "Desktop:",
-      "1. Klicke Synchronisieren ▸ Menschen, dann das Profil.",
-      "2. Klicke Blockieren am Ende des Profils.",
-      "3. Klicke im Dialog Blockieren."
+      "1. Klicke auf Synchronisieren ▸ Menschen, dann das Profil.",
+      "2. Klicke auf Blockieren am Ende des Profils.",
+      "3. Klicke im Dialog auf Blockieren."
      ],
      "name": "block"
     },
@@ -9050,16 +9186,16 @@ const guideJson = r'''
      ],
      "lines": [
       "## Nachsehen, was die App wo aufbewahrt (oldbrainfix://guide/backups-locks-and-privacy#nachsehen-was-die-app-wo-aufbewahrt)",
-      "Finde heraus, welche Geräte deine Notizen und Einstellungen haben und was sie verlässt.",
+      "Finde heraus, auf welchen Geräten deine Notizen und Einstellungen liegen und was davon nach außen geht. Synchronisieren heißt: auf deine anderen Geräte kopieren. Die App hat keinen Server, und du meldest dich nirgends an.",
       "Handy:",
       "1. Tippe auf der Startseite auf Einstellungen.",
       "2. Lies unter dem Suchfeld, was synchronisiert wird.",
-      "3. Tippe den Pfeil zurück, dann Über Old Brain Fix.",
-      "4. Tippe Datenschutzerklärung.",
+      "3. Tippe auf den Zurück-Pfeil, dann auf Über Old Brain Fix.",
+      "4. Tippe auf Datenschutzerklärung.",
       "Desktop:",
-      "1. Klicke Bearbeiten ▸ Einstellungen … und lies, was unter dem Suchfeld steht.",
-      "2. Klicke Hilfe ▸ Über Old Brain Fix.",
-      "3. Klicke Datenschutzerklärung."
+      "1. Klicke auf Bearbeiten ▸ Einstellungen … und lies, was unter dem Suchfeld steht.",
+      "2. Klicke auf Hilfe ▸ Über Old Brain Fix.",
+      "3. Klicke auf Datenschutzerklärung."
      ],
      "name": "privacy"
     },
@@ -9083,23 +9219,23 @@ const guideJson = r'''
      ],
      "lines": [
       "## Feedback senden (oldbrainfix://guide/backups-locks-and-privacy#feedback-senden)",
-      "Sag dem Entwickler, was passiert ist oder was besser sein könnte. Du siehst alles, bevor es gesendet wird.",
+      "Sag dem Entwickler, was passiert ist oder was besser sein könnte. Du siehst alles, bevor es gesendet wird. Gesendet wird erst, wenn du es im Mailprogramm oder in der anderen App selbst abschickst. Angehakt sind schon App-Version, System und Gerät. Angehakt ist außerdem, woher du die App hast, etwa aus Google Play. Jeden Haken kannst du wieder entfernen. Mail öffnet dein Mailprogramm mit dem Text an den Entwickler. Auf dem Handy gibt Teilen … den Text an eine andere App weiter, die du wählst.",
       "Handy:",
       "1. Tippe auf der Startseite auf Einstellungen ▸ Hilfe.",
       "2. Tippe auf Feedback senden.",
-      "3. Schreib, was passiert ist, und hake an, was mitgeht.",
-      "4. Lies die Vorschau, dann tippe Mail oder Teilen ….",
+      "3. Schreib, was passiert ist, und setze Häkchen bei allem, was mitgeschickt wird.",
+      "4. Lies die Vorschau, dann tippe auf Mail oder Teilen ….",
       "Desktop:",
-      "1. Klicke Bearbeiten ▸ Einstellungen …, dann Hilfe.",
-      "2. Klicke Feedback senden.",
-      "3. Schreib, was passiert ist, und hake an, was mitgeht.",
-      "4. Lies die Vorschau, dann klicke Mail oder Als Datei speichern …."
+      "1. Klicke auf Bearbeiten ▸ Einstellungen …, dann Hilfe.",
+      "2. Klicke auf Feedback senden.",
+      "3. Schreib, was passiert ist, und setze Häkchen bei allem, was mitgeschickt wird.",
+      "4. Lies die Vorschau, dann klicke auf Mail oder Als Datei speichern …."
      ],
      "name": "feedback"
     }
    ],
    "intro": [
-    "Eine Sicherung ist eine verschlüsselte Datei mit allem, was auf einem deiner Geräte ist. Deine Passphrase öffnet sie, und ebenso der Wiederherstellungsschlüssel auf dem Wiederherstellungsblatt. Auf dem Handy halten die App-Sperre und die Bereichssperren andere von deinen Notizen fern. Diese Seite zeigt auch, wie du Passwörter aufbewahrst, Notizen vor der KI verbirgst, jemanden blockierst und Feedback sendest.",
+    "Eine Sicherung ist eine verschlüsselte Datei mit allem, was auf einem deiner Geräte ist. Deine Passphrase, ein langes Passwort, öffnet sie, und ebenso der Wiederherstellungsschlüssel auf dem Wiederherstellungsblatt. Auf dem Handy halten die App-Sperre und die Bereichssperren andere von deinen Notizen fern. Diese Seite zeigt auch, wie du Passwörter aufbewahrst, Notizen vor der KI verbirgst, jemanden blockierst und Feedback sendest.",
     "Auf dem Desktop liegen alle Sicherungen in einem Dialog: Synchronisieren ▸ Sicherungen …. Der Desktop sperrt weder die App noch einen Bereich. Um jemanden zu blockieren, öffne sein Profil: Blockieren steht an dessen Ende."
    ],
    "page": "backups-locks-and-privacy",
@@ -9125,7 +9261,7 @@ const guideJson = r'''
      ],
      "lines": [
       "## Die Desktop-App installieren (oldbrainfix://guide/desktop-app#die-desktop-app-installieren)",
-      "Bring Old Brain Fix auf einen Computer und starte es zum ersten Mal.",
+      "Installiere Old Brain Fix auf einem Computer und starte es zum ersten Mal. Beim ersten Start fragt die App, wie sie auf diesem Gerät anfangen soll. Neu bei Old Brain Fix beginnt ohne Notizen. Ein Gerät von mir hinzufügen holt alles von einem anderen deiner Geräte herüber. Dafür koppelst du die beiden Geräte; siehe „Den Computer mit dem Handy koppeln“. Aus einer Sicherung wiederherstellen holt alles aus einer Sicherung zurück. Am Computer gibt es außerdem Aus einem Markdown-Ordner neu aufbauen, für Notizen, die als Ordner voller Dateien vorliegen.",
       "Handy:",
       "1. Installiere Old Brain Fix, wie die Seite Installieren sagt.",
       "2. Öffne die App.",
@@ -9133,7 +9269,7 @@ const guideJson = r'''
       "Desktop:",
       "1. Installiere die App, wie die Seite Installieren sagt.",
       "2. Starte Old Brain Fix.",
-      "3. Wähle beim ersten Start eine der Möglichkeiten."
+      "3. Wähle beim ersten Start eine der vier Möglichkeiten."
      ],
      "name": "install"
     },
@@ -9194,18 +9330,18 @@ const guideJson = r'''
      ],
      "lines": [
       "## Sich im Fenster zurechtfinden (oldbrainfix://guide/desktop-app#sich-im-fenster-zurechtfinden)",
-      "Zeig die Notizen eines Orts, und leg dort etwas an.",
+      "Zeig die Notizen eines Orts, und leg dort etwas an. Ein Ort ist zum Beispiel ein Bereich oder ein Thema; alle Orte stehen links im Fenster.",
       "Handy:",
       "1. Tippe auf der Startseite auf Bereiche.",
-      "2. Tippe einen Bereich, dann ein Thema.",
-      "3. Wische nach rechts, um eine Ebene zurückzugehen.",
-      "4. Tippe +, um hier etwas anzulegen.",
+      "2. Tippe auf einen Bereich, dann auf ein Thema.",
+      "3. Wische nach rechts, um einen Schritt zurückzugehen.",
+      "4. Tippe auf +, um hier etwas anzulegen.",
       "Desktop:",
-      "1. Klicke links in der Seitenleiste einen Ort.",
-      "2. Klicke eine Ebene des Pfads über der Liste.",
-      "3. Klicke den Pfeil zurück, um den Ort davor zu sehen.",
-      "4. Klicke mit rechts auf einen Bereich oder ein Thema für sein Menü.",
-      "5. Klicke + Neue Notiz neben Notizen zeigen von…."
+      "1. Klicke links in der Seitenleiste auf einen Ort.",
+      "2. Klicke über der Liste auf einen Teil des Pfads.",
+      "3. Klicke auf den Zurück-Pfeil, um den Ort davor zu sehen.",
+      "4. Öffne mit der rechten Maustaste das Menü eines Bereichs oder Themas.",
+      "5. Klicke auf + Neue Notiz neben Notizen zeigen von…."
      ],
      "name": "window"
     },
@@ -9244,15 +9380,15 @@ const guideJson = r'''
       "## Notizen mit der Maus auswählen, ablegen und öffnen (oldbrainfix://guide/desktop-app#notizen-mit-der-maus-auswaehlen-ablegen-und-oeffnen)",
       "Wähle eine oder mehrere Karten einer Liste, leg sie an einem Ort ab, oder öffne eine.",
       "Handy:",
-      "1. Tippe eine Karte, um ihre Ansicht zu wechseln.",
-      "2. Tippe auf einer Karte ⋮ ▸ Diese Notiz ▸ Ablegen in ….",
+      "1. Tippe auf eine Karte, um ihre Ansicht zu wechseln.",
+      "2. Tippe bei einer Karte auf ⋮ ▸ Diese Notiz ▸ Ablegen in ….",
       "3. Halte eine Karte gedrückt, um sie zu öffnen.",
       "Desktop:",
-      "1. Klicke eine Karte, um sie auszuwählen.",
+      "1. Klicke auf eine Karte, um sie auszuwählen.",
       "2. Strg-klicke weitere Karten, oder Umschalt-klicke die letzte Karte einer Reihe.",
-      "3. Klicke Ablegen in … in der Leiste über den Karten.",
-      "4. Klicke den Winkel einer Karte, um ihre Ansicht zu wechseln.",
-      "5. Doppelklicke eine Karte, um sie zu öffnen."
+      "3. Klicke auf Ablegen in … in der Leiste über den Karten.",
+      "4. Wechsle die Ansicht einer Karte mit dem Winkel oben rechts.",
+      "5. Klicke doppelt auf eine Karte, um sie zu öffnen."
      ],
      "name": "cards"
     },
@@ -9314,17 +9450,17 @@ const guideJson = r'''
      ],
      "lines": [
       "## Im Notiz-Dialog arbeiten (oldbrainfix://guide/desktop-app#im-notiz-dialog-arbeiten)",
-      "Lies und ändere eine Notiz in einem Dialog über der Liste.",
+      "Lies und ändere eine Notiz in einem Dialog über der Liste. Eine Karte ist eine Notiz, wie sie in der Liste steht. Die Plaketten unter Diese Notiz sind kleine Schilder. Eins zeigt die Art der Notiz, eins den Ort, an dem sie liegt, eins ihre Wichtigkeit. Der Ort ist ein Bereich, ein Thema oder Unsortiert, wenn die Notiz noch nicht einsortiert ist. Tippe oder klicke auf eine Plakette, um ihre Einstellung zu ändern.",
       "Handy:",
       "1. Halte eine Karte gedrückt, um sie zu öffnen.",
       "2. Tippe in den Text.",
-      "3. Tippe Diese Notiz ▸ eine Plakette, um diese Einstellung zu ändern.",
-      "4. Tippe den Pfeil zurück, um die Notiz zu schließen.",
+      "3. Tippe auf Diese Notiz, dann auf eine Plakette, um sie zu ändern.",
+      "4. Tippe auf den Zurück-Pfeil, um die Notiz zu schließen.",
       "Desktop:",
-      "1. Doppelklicke eine Karte, oder klicke ihren Stift.",
+      "1. Klicke doppelt auf eine Karte oder auf ihren Stift.",
       "2. Tippe in den Text.",
-      "3. Klicke Diese Notiz ▸ eine Plakette, um diese Einstellung zu ändern.",
-      "4. Klicke das Kreuz, oder drücke Esc, um den Dialog zu schließen."
+      "3. Klicke auf Diese Notiz, dann auf eine Plakette, um sie zu ändern.",
+      "4. Klicke auf das Kreuz, oder drücke Esc, um den Dialog zu schließen."
      ],
      "name": "note-dialog"
     },
@@ -9352,14 +9488,14 @@ const guideJson = r'''
      ],
      "lines": [
       "## Eine Notiz neben der Liste offen halten (oldbrainfix://guide/desktop-app#eine-notiz-neben-der-liste-offen-halten)",
-      "Öffne eine Notiz in einem eigenen Fenster, etwa ein Rezept neben einer Einkaufsliste.",
+      "Öffne eine Notiz in einem eigenen Fenster, etwa ein Rezept neben einer Einkaufsliste. Eine Karte ist eine Notiz, wie sie in der Liste steht.",
       "Handy:",
-      "1. Nutze die Desktop-App; das Handy zeigt eine Notiz zur Zeit.",
+      "1. Nimm dafür die Desktop-App; am Handy siehst du immer nur eine Notiz.",
       "Desktop:",
-      "1. Klicke mit rechts auf eine Karte.",
-      "2. Klicke In eigenem Fenster öffnen.",
+      "1. Klicke mit der rechten Maustaste auf eine Karte.",
+      "2. Klicke auf In eigenem Fenster öffnen.",
       "3. Hake Im Vordergrund halten an, damit es über anderen Fenstern bleibt.",
-      "4. Klicke Leseansicht, oder drücke F9, um sie zu lesen.",
+      "4. Klicke auf Leseansicht, oder drücke F9, um sie zu lesen.",
       "5. Schließe das Fenster, wenn du fertig bist."
      ],
      "name": "note-window"
@@ -9412,15 +9548,16 @@ const guideJson = r'''
      ],
      "lines": [
       "## Die Menüleiste benutzen (oldbrainfix://guide/desktop-app#die-menueleiste-benutzen)",
-      "Erreiche die Einstellungen, den Abgleich, die Sicherungen, die KI und diese Anleitung.",
+      "Die Menüleiste steht oben im Fenster. Über sie erreichst du die Einstellungen, die Sicherungen, die KI und diese Anleitung. Im Menü Synchronisieren findest du den Abgleich: er bringt deine Notizen auf deine anderen Geräte.",
       "Handy:",
-      "1. Tippe oben auf der Startseite auf Profil, dein Bild.",
-      "2. Tippe Dieses Gerät sichern, Mit einem anderen Gerät synchronisieren oder Einstellungen.",
+      "1. Tippe oben auf der Startseite auf dein Bild (Profil).",
+      "2. Tippe auf Dieses Gerät sichern, Mit einem anderen Gerät synchronisieren oder Einstellungen.",
       "Desktop:",
-      "1. Klicke Bearbeiten ▸ Einstellungen … für die Einstellungen dieses Computers.",
-      "2. Klicke Synchronisieren für Abgleich, Koppeln, Menschen, Profil und Sicherungen.",
-      "3. Klicke Datei für eine neue Notiz, einen Import oder Beenden.",
-      "4. Klicke Hilfe ▸ Anleitung für diese Anleitung."
+      "1. Öffne die Einstellungen dieses Computers mit Bearbeiten ▸ Einstellungen ….",
+      "2. Öffne das Menü Synchronisieren: dort stehen Abgleich, Koppeln, Menschen, Profil und Sicherungen.",
+      "3. Klicke auf Datei für eine neue Notiz, einen Import oder Beenden.",
+      "4. Klicke auf KI für Fragen und die KI-Einstellungen.",
+      "5. Klicke auf Hilfe ▸ Anleitung für diese Anleitung."
      ],
      "name": "menu-bar"
     },
@@ -9443,12 +9580,12 @@ const guideJson = r'''
      ],
      "lines": [
       "## Einen Dialog schließen oder darin zurückgehen (oldbrainfix://guide/desktop-app#einen-dialog-schliessen-oder-darin-zurueckgehen)",
-      "Verlass die Einstellungen, „Über Old Brain Fix“ oder einen Dialog des Abgleichs, oder geh einen Schritt zurück.",
+      "Ein Dialog ist ein Kasten, der sich über der App öffnet, etwa die Einstellungen oder das Koppeln. Schließe ihn, oder geh darin einen Schritt zurück.",
       "Handy:",
-      "1. Tippe den Pfeil zurück oben links.",
+      "1. Tippe oben links auf den Zurück-Pfeil.",
       "Desktop:",
-      "1. Klicke den Pfeil oben links, um zurückzugehen.",
-      "2. Klicke das Kreuz oben rechts, oder drücke Esc.",
+      "1. Klicke oben links auf den Pfeil, um zurückzugehen.",
+      "2. Klicke oben rechts auf das Kreuz, oder drücke Esc.",
       "3. Klicke neben den Dialog, um ihn zu schließen."
      ],
      "name": "dialogs"
@@ -9502,14 +9639,14 @@ const guideJson = r'''
       "## Tasten statt Wischen benutzen (oldbrainfix://guide/desktop-app#tasten-statt-wischen-benutzen)",
       "Geh zurück und vorwärts, und erreiche mit der Tastatur, was du brauchst.",
       "Handy:",
-      "1. Wische nach rechts, um eine Ebene zurückzugehen.",
+      "1. Wische nach rechts, um einen Schritt zurückzugehen.",
       "2. Wische auf der Agenda nach links für die Bereiche.",
       "Desktop:",
       "1. Drücke Alt+Links oder die Zurück-Taste der Maus, um zurückzugehen.",
       "2. Drücke Strg+N für eine neue Notiz.",
       "3. Drücke Strg+F, um zu suchen.",
       "4. Drücke Strg+Enter, um Getipptes zu speichern.",
-      "5. Drücke Esc, um zu schließen, was obenauf liegt."
+      "5. Drücke Esc, um zu schließen, was du zuletzt geöffnet hast."
      ],
      "name": "keys"
     },
@@ -9531,15 +9668,15 @@ const guideJson = r'''
      ],
      "lines": [
       "## Die App im Infobereich weiterlaufen lassen (oldbrainfix://guide/desktop-app#der-infobereich-und-der-start-beim-anmelden)",
-      "Behalte Alarme, Tastenkürzel und Abgleich, während das Fenster geschlossen ist.",
+      "Alarme, Tastenkürzel und der Abgleich mit deinen anderen Geräten laufen weiter, auch wenn das Fenster geschlossen ist. Der Infobereich ist die Reihe kleiner Symbole bei der Uhr des Computers. Dort ist auch das Symbol von Old Brain Fix. Beim Anmelden starten startet die App, wenn du dich am Computer anmeldest.",
       "Handy:",
       "1. Nimm dafür die Desktop-App; das Handy hat keinen Infobereich.",
       "Desktop:",
       "1. Schließ das Fenster.",
-      "2. Klicke das Symbol im Infobereich, um das Fenster wieder zu öffnen.",
-      "3. Klicke mit rechts auf das Symbol für sein Menü.",
-      "4. Klicke dort Beenden, um die App zu beenden.",
-      "5. Lass Beim Anmelden starten in Einstellungen ▸ Aussehen angehakt."
+      "2. Klicke auf das Symbol im Infobereich, um das Fenster wieder zu öffnen.",
+      "3. Klicke mit der rechten Maustaste auf das Symbol.",
+      "4. Klicke im Menü auf Beenden, um die App zu beenden.",
+      "5. Lass Beim Anmelden starten in Einstellungen ▸ Aussehen eingeschaltet."
      ],
      "name": "tray"
     },
@@ -9565,12 +9702,12 @@ const guideJson = r'''
      ],
      "lines": [
       "## Mit dem Tastenkürzel erfassen (oldbrainfix://guide/desktop-app#mit-dem-tastenkuerzel-erfassen)",
-      "Halte einen Gedanken von überall am Computer fest, ohne das Fenster zu öffnen.",
+      "Halte einen Gedanken fest, egal wo du am Computer gerade bist, ohne das Fenster zu öffnen. Dafür muss Old Brain Fix laufen; es reicht, wenn es im Infobereich läuft. Am Handy speichern die Knöpfe 10 Min., 30 Min. und 1 Std. den Gedanken. Er wartet in Unsortiert, dem Ort für Notizen, die noch nicht einsortiert sind. Die App erinnert dich nach dieser Zeit ans Einsortieren.",
       "Handy:",
       "1. Halte das Symbol von Old Brain Fix gedrückt.",
-      "2. Tippe Text.",
+      "2. Tippe auf Text.",
       "3. Schreibe, was dir durch den Kopf geht.",
-      "4. Tippe 10 Min., 30 Min. oder 1 Std.",
+      "4. Tippe auf 10 Min., 30 Min. oder 1 Std.",
       "Desktop:",
       "1. Drücke irgendwo Strg+Alt+N.",
       "2. Schreibe, was dir durch den Kopf geht.",
@@ -9617,7 +9754,7 @@ const guideJson = r'''
       "1. Nimm dafür die Desktop-App; das Handy hat keine Befehlszeile.",
       "Desktop:",
       "1. Öffne ein Terminal.",
-      "2. Tippe oldbrainfix capture Milch kaufen und drücke Enter.",
+      "2. Gib oldbrainfix capture Milch kaufen ein und drücke Enter.",
       "3. Finde „Milch kaufen“ unter Unsortiert."
      ],
      "name": "command-line"
@@ -9652,9 +9789,9 @@ const guideJson = r'''
       "Mach eine Notiz aus jeder Datei, häng eine Datei an eine Notiz, oder öffne eine Datei der App.",
       "Handy:",
       "1. Teile ein Bild oder eine Tondatei mit Old Brain Fix.",
-      "2. Tippe stattdessen auf der Startseite Galerie.",
+      "2. Tippe stattdessen auf der Startseite auf Galerie.",
       "3. Schreibe, was dazugehört.",
-      "4. Tippe 10 Min., 30 Min. oder 1 Std.",
+      "4. Tippe auf 10 Min., 30 Min. oder 1 Std.",
       "Desktop:",
       "1. Zieh eine oder mehrere Dateien auf das Fenster.",
       "2. Schreibe, was dazugehört.",
@@ -9684,12 +9821,12 @@ const guideJson = r'''
       "## Alarme als Benachrichtigungen bekommen (oldbrainfix://guide/desktop-app#alarme-als-benachrichtigungen-bekommen)",
       "Lass Routinen, Erinnerungen und Stupser am Computer erscheinen.",
       "Handy:",
-      "1. Tippe Erlauben für jedes Recht, das die Alarme brauchen.",
-      "2. Tippe im Alarm Erledigt oder eine Zeit für später.",
+      "1. Tippe auf Erlauben für jedes Recht, das die Alarme brauchen.",
+      "2. Tippe im Alarm auf Erledigt oder eine Zeit für später.",
       "Desktop:",
       "1. Lass Old Brain Fix laufen, auch im Infobereich.",
-      "2. Lass Benachrichtigungen auf diesem Computer in Einstellungen ▸ Aussehen angehakt.",
-      "3. Klicke bei einem Alarm Erledigt, 10 Min., 30 Min. oder 1 Std."
+      "2. Lass Benachrichtigungen auf diesem Computer in Einstellungen ▸ Aussehen eingeschaltet.",
+      "3. Klicke im Alarm auf Erledigt, 10 Min., 30 Min. oder 1 Std."
      ],
      "name": "notifications"
     },
@@ -9707,14 +9844,14 @@ const guideJson = r'''
      ],
      "lines": [
       "## Transkripte und Fototexte am Computer bekommen (oldbrainfix://guide/desktop-app#transkripte-und-fototexte-am-computer-bekommen)",
-      "Lass den Computer aufschreiben, was Aufnahmen sagen und Fotos zeigen.",
+      "Lass den Computer aufschreiben, was in Aufnahmen gesagt wird und was Fotos zeigen. Für Aufnahmen braucht die App ein Sprachmodell: eine Datei, die sie herunterlädt, wenn du es wählst.",
       "Handy:",
       "1. Tippe auf der Startseite auf Einstellungen ▸ Erfassen.",
-      "2. Tippe Sprachmodell.",
-      "3. Tippe Basis, 148 MB.",
+      "2. Tippe auf Sprachmodell.",
+      "3. Tippe auf Basis, 148 MB.",
       "Desktop:",
-      "1. Klicke Bearbeiten ▸ Einstellungen …, dann Erfassen.",
-      "2. Klicke Basis, 148 MB unter „Sprachmodell“."
+      "1. Klicke auf Bearbeiten ▸ Einstellungen …, dann Erfassen.",
+      "2. Klicke auf Basis, 148 MB unter „Sprachmodell“."
      ],
      "name": "speech"
     },
@@ -9732,15 +9869,15 @@ const guideJson = r'''
      ],
      "lines": [
       "## Den Computer mit dem Handy koppeln (oldbrainfix://guide/desktop-app#den-computer-mit-dem-handy-koppeln)",
-      "Gib dem Computer und dem Handy dieselben Notizen.",
+      "Kopple den Computer mit dem Handy, damit beide dieselben Notizen haben.",
       "Handy:",
-      "1. Tippe oben auf der Startseite auf Profil, dein Bild.",
-      "2. Tippe Mit einem anderen Gerät synchronisieren.",
-      "3. Tippe Code scannen und scanne den Code am Computer.",
+      "1. Tippe oben auf der Startseite auf dein Bild (Profil).",
+      "2. Tippe auf Mit einem anderen Gerät synchronisieren.",
+      "3. Tippe auf Code scannen und scanne den Code am Computer.",
       "Desktop:",
-      "1. Klicke Synchronisieren ▸ Gerät koppeln.",
-      "2. Scanne den gezeigten Code mit der Seite Synchronisieren des Handys.",
-      "3. Klicke Vertrauen, wenn der Computer nach dem Handy fragt."
+      "1. Klicke auf Synchronisieren ▸ Gerät koppeln.",
+      "2. Scanne mit dem Handy den Code, den der Computer zeigt.",
+      "3. Klicke auf Vertrauen, wenn der Computer nach dem Handy fragt."
      ],
      "name": "sync"
     },
@@ -9767,17 +9904,17 @@ const guideJson = r'''
      ],
      "lines": [
       "## Eine KI eine Aufgabe an deinen Notizen erledigen lassen (oldbrainfix://guide/desktop-app#den-ki-port-oeffnen)",
-      "Lass ein KI-Modell deiner Wahl eine Aufgabe an deinen Notizen erledigen, und prüfe dann seine Änderungen.",
+      "Lass ein KI-Modell deiner Wahl eine Aufgabe an deinen Notizen erledigen, und prüfe dann seine Änderungen. Das Modell läuft in einem KI-Client, einem eigenen Programm von dir, das mit KI-Modellen spricht. Claude Code und Claude Desktop sind solche Programme. Der KI-Port ist die Tür, die Old Brain Fix diesem Programm öffnet. Wie du das Handy koppelst, steht im Kasten „Den Computer mit dem Handy koppeln“.",
       "Handy:",
       "1. Kopple das Handy mit dem Computer.",
       "2. Führe die KI-Aufgabe in der Desktop-App aus.",
-      "3. Gleiche das Handy ab, sobald die Prüfung fertig ist.",
+      "3. Gleiche danach das Handy mit dem Computer ab.",
       "Desktop:",
-      "1. Klicke KI ▸ KI-Einstellungen …, dann KI-Port öffnen.",
-      "2. Klicke Client-Konfiguration kopieren und füge sie im KI-Client ein.",
+      "1. Klicke auf KI ▸ KI-Einstellungen …, dann KI-Port öffnen.",
+      "2. Klicke auf Client-Konfiguration kopieren und füge sie im KI-Client ein.",
       "3. Gib der KI im Client ihre Aufgabe.",
-      "4. Klicke Fertig, prüfen.",
-      "5. Klicke Alle annehmen oder Alle ablehnen."
+      "4. Klicke auf Fertig, prüfen.",
+      "5. Klicke auf Alle annehmen oder Alle ablehnen."
      ],
      "name": "ai-port"
     },
@@ -9810,8 +9947,8 @@ const guideJson = r'''
       "- Text kopieren legt die Antwort allein in die Zwischenablage, als Markdown mit ihren Links.",
       "- Als Markdown speichern … speichert die Antwort als Datei, benannt nach der Frage.",
       "- Antwort melden öffnet deine Mail-App mit einer Mail an den Entwickler. Sie enthält die Frage, die Antwort, den Anbieter, das Modell und die Version der App, sonst nichts. Eine lange Antwort wird gekürzt, und die Mail sagt das. Gesendet wird erst, wenn du die Mail sendest.",
-      "Eine Antwort ohne Worte bietet weder Text kopieren noch Als Markdown speichern …, und eine Frage ohne Antwort keines davon. Steht Änderungen auf Ein und bittest du das Modell, etwas zu ändern, etwa „sortier das Neue“ in Bereiche und Themen, warten seine Änderungen als KI-Aufgabe. Die Ansicht sagt es, und Prüfen zeigt sie, um sie als Ganzes anzunehmen oder abzulehnen (siehe Eine KI eine Aufgabe an deinen Notizen erledigen lassen).",
-      "Die Plakette Änderungen steht links neben dem Fragefeld, neben der Plakette des Modells. Anfangs steht sie auf Ein. Ein Klick schaltet sie auf Aus, ein weiterer wieder auf Ein; dabei öffnet sich keine Liste. Solange sie auf Aus steht, erfährt das Modell, dass es nur liest, und bekommt keinen Weg, eine Notiz zu ändern. Versucht es trotzdem eine Änderung, wird sie abgelehnt, und keine KI-Aufgabe öffnet sich. Während eine Frage läuft, ist die Plakette ausgegraut. Die Einstellung bleibt auf diesem Computer: Sie wird nicht abgeglichen und ist in keiner Sicherung.",
+      "Eine Antwort ohne Worte bietet weder Text kopieren noch Als Markdown speichern …, und eine Frage ohne Antwort keines davon. Ist Darf Notizen ändern gefüllt und bittest du das Modell, etwas zu ändern, etwa „sortier das Neue“ in Bereiche und Themen, warten seine Änderungen unter der Antwort, mit Annehmen, Ablehnen und Ansehen (siehe Eine KI an deinen Notizen arbeiten lassen).",
+      "Über dem Fragefeld stehen Nur lesen und Darf Notizen ändern; was gilt, ist gefüllt. Anfangs ist das Darf Notizen ändern. Bei Nur lesen erfährt das Modell, dass es nur liest, und bekommt keinen Weg, eine Notiz zu ändern. Versucht es trotzdem eine Änderung, wird sie abgelehnt, und keine KI-Aufgabe öffnet sich. Während eine Frage läuft, sind beide ausgegraut. Deine Auswahl bleibt auf diesem Computer: Sie wird nicht abgeglichen und ist in keiner Sicherung.",
       "### Was gesendet wird und was bleibt",
       "Nur was das Modell findet und liest, geht an den Anbieter:",
       "- die Namen deiner Bereiche, Themen und #Wörter;",
@@ -9837,19 +9974,19 @@ const guideJson = r'''
      ],
      "lines": [
       "## Zu deinen Notizen fragen (oldbrainfix://guide/desktop-app#zu-deinen-notizen-fragen)",
-      "Frag ein KI-Modell deiner Wahl zu deinen Notizen, und bekomm Antworten mit Links zu ihnen.",
+      "Frag ein KI-Modell deiner Wahl zu deinen Notizen, und bekomm Antworten mit Links zu ihnen. Der Anbieter ist der KI-Dienst, der die Antworten schreibt, zum Beispiel Anthropic. Der API-Schlüssel ist ein Passwort von diesem Dienst; bei Anthropic bekommst du ihn in der Claude Console. Der Dienst rechnet die Nutzung ab.",
       "Handy:",
       "1. Schalte Fragen (experimentell) in Einstellungen ▸ Weitere Funktionen ein.",
       "2. Tippe auf der Startseite oder im Widget auf Fragen.",
       "3. Tippe auf ⚙ und trag Anbieter, Modell und API-Schlüssel ein.",
       "4. Lies, was gesendet wird, und tippe auf Erlauben.",
-      "5. Tipp deine Frage ein und tippe auf Fragen.",
+      "5. Schreib deine Frage und tippe auf Fragen.",
       "Desktop:",
       "1. Hake KI (experimentell) ganz oben im Menü KI an.",
-      "2. Drück Strg+J, oder klicke KI ▸ Fragen ….",
-      "3. Klicke ⚙ und trag Anbieter, Modell und API-Schlüssel ein.",
-      "4. Tipp deine Frage ein und drück die Eingabetaste.",
-      "5. Klicke eine Notiz unter Aus diesen Notizen, um sie zu öffnen."
+      "2. Drück Strg+J, oder klicke auf KI ▸ Fragen ….",
+      "3. Klicke auf ⚙ und trag Anbieter, Modell und API-Schlüssel ein.",
+      "4. Schreib deine Frage und drück die Eingabetaste.",
+      "5. Klicke auf eine Notiz unter Aus diesen Notizen, um sie zu öffnen."
      ],
      "name": "ask"
     },
@@ -9870,18 +10007,18 @@ const guideJson = r'''
      ],
      "lines": [
       "## Das Modell für eine Frage wählen (oldbrainfix://guide/desktop-app#das-modell-fuer-eine-frage-waehlen)",
-      "Wähle ein Modell aus der Liste deines Anbieters; Fragen nimmt es, bis du ein anderes wählst.",
+      "Wähle ein Modell aus der Liste deines Anbieters, also des KI-Dienstes, den du für Fragen eingetragen hast. Wo du ihn einträgst, steht im Kasten „Zu deinen Notizen fragen“. Es bleibt für deine Fragen, bis du ein anderes wählst.",
       "Handy:",
       "1. Tippe auf der Startseite auf Fragen.",
       "2. Tippe über dem Fragefeld auf die Plakette des Modells.",
-      "3. Tippe auf ein Modell, oder tipp seine Bezeichnung in Anderes Modell … ein.",
-      "4. Nimm ein Modell mit dem x daneben aus der Liste.",
+      "3. Tippe auf ein Modell, oder schreib es in Anderes Modell ….",
+      "4. Tippe auf das x neben einem Modell, um es zu entfernen.",
       "Desktop:",
-      "1. Drück Strg+J, oder klicke KI ▸ Fragen ….",
-      "2. Klicke die Plakette des Modells links neben dem Fragefeld.",
-      "3. Klicke ein Modell, oder tipp seine Bezeichnung in Anderes Modell … ein.",
+      "1. Drück Strg+J, oder klicke auf KI ▸ Fragen ….",
+      "2. Klicke auf die Plakette des Modells links neben dem Fragefeld.",
+      "3. Klicke auf ein Modell, oder schreib es in Anderes Modell ….",
       "4. Drück danach die Eingabetaste.",
-      "5. Nimm ein Modell mit dem x daneben aus der Liste."
+      "5. Klicke auf das x neben einem Modell, um es zu entfernen."
      ],
      "name": "ask-model"
     },
@@ -9900,16 +10037,16 @@ const guideJson = r'''
      ],
      "lines": [
       "## Mehrere Unterhaltungen mit Fragen führen (oldbrainfix://guide/desktop-app#mehrere-unterhaltungen-mit-fragen-fuehren)",
-      "Beginne eine neue Unterhaltung, und öffne eine frühere wieder.",
+      "Mit Fragen stellst du einem KI-Modell Fragen zu deinen Notizen; siehe „Zu deinen Notizen fragen“. Beginne eine neue Unterhaltung, und öffne eine frühere wieder.",
       "Handy:",
       "1. Tippe auf der Startseite auf Fragen.",
       "2. Tippe in der Leiste auf Neue Unterhaltung.",
       "3. Tippe in der Leiste auf Unterhaltungen.",
       "4. Tippe auf eine Unterhaltung, um sie zu öffnen.",
       "Desktop:",
-      "1. Drück Strg+J, oder klicke KI ▸ Fragen ….",
+      "1. Drück Strg+J, oder klicke auf KI ▸ Fragen ….",
       "2. Klicke neben Fragen auf Neue Unterhaltung.",
-      "3. Klicke Unterhaltungen, dann eine Unterhaltung, um sie zu öffnen."
+      "3. Klicke auf Unterhaltungen, dann eine Unterhaltung, um sie zu öffnen."
      ],
      "name": "ask-chats"
     },
@@ -9930,16 +10067,16 @@ const guideJson = r'''
      ],
      "lines": [
       "## Von unterwegs abgleichen (oldbrainfix://guide/desktop-app#von-unterwegs-abgleichen)",
-      "Erreich deinen Computer vom Handy über ein VPN, und gleiche unterwegs ab.",
+      "Mit einem VPN erreichst du deinen Computer vom Handy aus und gleichst unterwegs ab. Tailscale ist so ein VPN-Programm; es nennt den Computer zum Beispiel desk.tail1234.ts.net.",
       "Handy:",
       "1. Schalte Fragen (experimentell) in Einstellungen ▸ Weitere Funktionen ein.",
       "2. Installiere Tailscale auf dem Handy und melde dich an.",
-      "3. Tippe oben auf der Startseite auf Profil, dein Bild.",
-      "4. Tippe Mit einem anderen Gerät synchronisieren.",
-      "5. Tipp den Tailscale-Namen des Computers unter Adresse von Hand ein.",
+      "3. Tippe oben auf der Startseite auf dein Bild (Profil).",
+      "4. Tippe auf Mit einem anderen Gerät synchronisieren.",
+      "5. Gib den Tailscale-Namen des Computers unter Adresse von Hand ein.",
       "Desktop:",
       "1. Installiere Tailscale auf dem Computer und melde dich an.",
-      "2. Lass Beim Anmelden starten in Einstellungen ▸ Aussehen angehakt.",
+      "2. Lass Beim Anmelden starten in Einstellungen ▸ Aussehen eingeschaltet.",
       "3. Lass den Computer an."
      ],
      "name": "ask-away"
@@ -9972,12 +10109,12 @@ const guideJson = r'''
      ],
      "lines": [
       "## Deine Notizen in eine andere App mitnehmen (oldbrainfix://guide/desktop-app#deine-notizen-in-eine-andere-app-mitnehmen)",
-      "Schreib jede Notiz als Markdown-Datei für eine andere App, und hol sie später zurück.",
+      "Schreib jede Notiz als Markdown-Datei, damit eine andere App sie lesen kann, und hol sie später zurück. Das kann nur die Desktop-App. Gleiche das Handy deshalb vorher mit dem Computer ab; siehe „Den Computer mit dem Handy koppeln“.",
       "Handy:",
       "1. Gleiche das Handy mit dem Computer ab.",
       "2. Exportiere den Markdown-Ordner in der Desktop-App.",
       "Desktop:",
-      "1. Klicke Datei ▸ Als Markdown-Ordner exportieren ….",
+      "1. Klicke auf Datei ▸ Als Markdown-Ordner exportieren ….",
       "2. Wähle den Ordner, in den er kommt.",
       "3. Warte, bis oben im Fenster Markdown-Ordner geschrieben steht."
      ],
@@ -10016,12 +10153,35 @@ const guideJson = r'''
       "3. Wähle unter Textgröße Größer oder Am größten.",
       "4. Schalte Dicke Finger ein für größere Schrift, Symbole und Knöpfe.",
       "Desktop:",
-      "1. Klicke Ansicht ▸ Design.",
-      "2. Klicke Wie das System, Hell oder Dunkel.",
-      "3. Klicke Ansicht ▸ Textgröße, dann Größer oder Am größten.",
+      "1. Klicke auf Ansicht ▸ Design.",
+      "2. Klicke auf Wie das System, Hell oder Dunkel.",
+      "3. Klicke auf Ansicht ▸ Textgröße, dann Größer oder Am größten.",
       "4. Hake Größere Schrift und Symbole in Bearbeiten ▸ Einstellungen … ▸ Aussehen an."
      ],
      "name": "look"
+    },
+    {
+     "box": "grosse-symbole-auf-jedem-knopf-zeigen",
+     "deep": [
+      "Piktogramme sind für alle, die einen Knopf schneller an seinem Bild finden als an seinem Text. Sie sind anfangs aus. Eingeschaltet zeigt jeder Knopf, jeder Menüeintrag und jeder Reiter ein großes Symbol, darunter klein seinen Text. Nichts wird versteckt, und jeder Knopf tut dasselbe wie vorher.",
+      "Ein Symbol bedeutet überall in der App dasselbe. Der Mülleimer steht zum Beispiel immer für das Löschen oder den Papierkorb, der Stift für das Ändern.",
+      "Große Symbole brauchen mehr Platz. Passen oben auf einer Seite nicht alle in die Leiste, stehen die übrigen unter ⋮. Listen von Notizen und Auswahlen wie die Wochentage sehen aus wie vorher.",
+      "Der Schalter steht unter Einstellungen ▸ Aussehen, auf dem Handy unter Dicke Finger, am Desktop unter Größere Schrift und Symbole. Jedes Gerät behält seine eigene Wahl, und eine Sicherung bringt sie zurück. Beide Einstellungen gehen auch zusammen: Dann werden die Symbole und ihr Text noch einmal größer.",
+      "### Beispiel",
+      "Schalte auf dem Handy die Piktogramme ein und tippe auf der Karte einer Notiz auf ⋮. Wo vorher Zeilen mit Text standen, siehst du jetzt große Symbole: zwei Blätter mit „Text kopieren“ darunter, einen Mülleimer mit „In den Papierkorb“ darunter. Tippe auf die zwei Blätter, um den Text der Notiz zu kopieren."
+     ],
+     "lines": [
+      "## Große Symbole auf jedem Knopf zeigen (oldbrainfix://guide/desktop-app#grosse-symbole-auf-jedem-knopf-zeigen)",
+      "Piktogramme sind große Symbole. Wenn du sie einschaltest, zeigt jeder Knopf ein Symbol und darunter in kleiner Schrift seinen Text.",
+      "Handy:",
+      "1. Öffne die Startseite, die erste Seite der App.",
+      "2. Tippe auf Einstellungen ▸ Aussehen.",
+      "3. Schalte Piktogramme ein.",
+      "Desktop:",
+      "1. Klicke auf Bearbeiten ▸ Einstellungen … ▸ Aussehen.",
+      "2. Hake Piktogramme an."
+     ],
+     "name": "pictograms"
     },
     {
      "box": "wissen-was-nur-das-handy-hat",
@@ -10041,7 +10201,7 @@ const guideJson = r'''
       "Sieh, was der Desktop dem Handy überlässt.",
       "Handy:",
       "1. Sperre die App oder einen Bereich mit einer PIN.",
-      "2. Zeig die Termine deines Kalenders auf der Agenda.",
+      "2. Zeig die Termine deines Kalenders in der Agenda.",
       "3. Mach Fotos mit der Kamera.",
       "Desktop:",
       "1. Füge Fotos aus einer Datei, der Zwischenablage oder durch Ablegen hinzu.",
@@ -10051,7 +10211,7 @@ const guideJson = r'''
     }
    ],
    "intro": [
-    "Die Desktop-App läuft unter Linux, Windows und macOS. Sobald du sie mit deinem Handy koppelst, haben beide dieselben Notizen, Bereiche und Routinen. Du arbeitest in einem Fenster mit Maus und Tastatur: links die Orte, daneben ihre Liste, und eine Notiz öffnet sich als Dialog darüber. Ein kleines Erfassen-Fenster und die Befehlszeile halten einen Gedanken fest, ohne das Fenster.",
+    "Die Desktop-App läuft unter Linux, Windows und macOS. Sobald du sie mit deinem Handy koppelst, haben beide dieselben Notizen, Bereiche und Routinen. Du arbeitest in einem Fenster mit Maus und Tastatur: links die Orte, daneben ihre Liste, und eine Notiz öffnet sich als Dialog darüber. Ein kleines Erfassen-Fenster und die Befehlszeile halten einen Gedanken fest, ohne dass du das Fenster öffnest. Wie du koppelst, steht unten im Kasten „Den Computer mit dem Handy koppeln“.",
     "Jeder Kasten unten zeigt die Schritte am Computer und, wo das Handy dasselbe tut, am Handy. Die meisten Einstellungen gehören nur zu diesem Computer. Zwei Einstellungen gehören zu dir und gehen mit auf alle deine eigenen Geräte: Einfach oder Erweitert, und „Notiz in den Papierkorb legen, wenn ihre einmalige Erinnerung erledigt ist“."
    ],
    "page": "desktop-app",

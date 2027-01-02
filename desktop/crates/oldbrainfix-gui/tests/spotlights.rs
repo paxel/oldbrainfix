@@ -188,6 +188,7 @@ fn an_updated_device_counts_what_it_had_as_shown_and_keeps_the_new_tips() -> Tes
         due(&store, spotlight::NOTE_DIALOG)?,
         [
             "note-code-language",
+            "note-turn",
             "note-remind",
             "note-linked-from",
             "note-favourite",
@@ -228,7 +229,8 @@ fn an_updated_device_counts_what_it_had_as_shown_and_keeps_the_new_tips() -> Tes
             "settings-tips-switch",
             "settings-date-style",
             "settings-snooze-level",
-            "settings-first-day"
+            "settings-first-day",
+            "settings-pictograms"
         ]
     );
     // Code languages left the Settings for their own page (obf-1285),
@@ -266,7 +268,13 @@ fn an_updated_device_counts_what_it_had_as_shown_and_keeps_the_new_tips() -> Tes
     // 1.3.0's of the phone's Ask widget (obf-1337).
     assert_eq!(
         due(&store, spotlight::ASK)?,
-        ["ask-model", "ask-new-chat", "ask-review", "ask-widget"]
+        [
+            "ask-model",
+            "ask-new-chat",
+            "ask-review",
+            "ask-side-by-side",
+            "ask-widget"
+        ]
     );
     // 1.1.0's tip of Grooming's empty Areas and Topics (obf-1250), and
     // 1.2.0's of its Persons that are one (obf-1282).
@@ -285,6 +293,9 @@ fn an_updated_device_counts_what_it_had_as_shown_and_keeps_the_new_tips() -> Tes
     assert_eq!(due(&store, spotlight::SYNC)?, ["sync-now"]);
     // 1.3.0's tip of Pause and Resume on the page Running (obf-1325).
     assert_eq!(due(&store, spotlight::RUNNING)?, ["running-pause"]);
+    // 1.3.3's emoji as the icon of an Area or a Topic (obf-1426).
+    assert_eq!(due(&store, spotlight::AREA_LOOK)?, ["own-emoji"]);
+    assert_eq!(due(&store, spotlight::BACKUPS)?, ["backups-pin"]);
     // 1.2.0's tips of the Dashboard (obf-1276), its Kind buttons
     // (obf-1299), its Quick section (obf-1277) and its Favourites
     // (obf-1278); 1.3.0's of the phone's place widget (obf-1329).
@@ -572,6 +583,7 @@ fn the_ask_panels_next_tip_points_at_new_chat_once_a_thread_is_open() -> TestRes
         model: "claude".into(),
         kept: None,
         added: None,
+        changes: Vec::new(),
     }];
     oldbrainfix_core::ask_thread::keep_thread(&store, &thread)?;
     let mut harness = window(&store, Selection::Ask)?;
@@ -886,6 +898,33 @@ fn next_to(harness: &mut Harness<'_, App>, id: &str) -> TestResult {
         click(harness, "Next")?;
     }
     Err(format!("{id} never showed").into())
+}
+
+#[test]
+fn the_backups_page_says_that_it_helps_after_a_forgotten_pin() -> TestResult {
+    let store = store()?;
+    let mut harness = window(&store, Selection::Dashboard)?;
+    harness.state_mut().open(Page::Backups);
+    for _ in 0..40 {
+        harness.run();
+    }
+    assert_eq!(harness.state().spotlight_showing(), Some("backups-pin"));
+    assert!(harness.state().spotlight_lit().is_some());
+    Ok(())
+}
+
+#[test]
+fn the_dialog_of_an_areas_look_shows_its_tip_on_the_emoji_field() -> TestResult {
+    let store = store()?;
+    let house = Places::new(&store).add_area("Household")?;
+    let mut harness = window(&store, Selection::Place(house.id))?;
+    harness.key_press(egui::Key::F2);
+    for _ in 0..40 {
+        harness.run();
+    }
+    assert_eq!(harness.state().spotlight_showing(), Some("own-emoji"));
+    assert!(harness.state().spotlight_lit().is_some());
+    Ok(())
 }
 
 #[test]

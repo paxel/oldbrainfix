@@ -14,7 +14,7 @@
 //! (obf-1228). The model badge left of the question field offers the
 //! models the provider lists, each with an x, and "Other model…"; the
 //! model picked or typed is asked from then on and shown in the AI
-//! settings (obf-1249, obf-1346). The Changes badge beside it switches
+//! settings (obf-1249, obf-1346). The choice over the field switches
 //! with one click; off, Ask only reads (obf-1346).
 //! New chat keeps the thread among the earlier chats, Chats lists them,
 //! the one left last first, and opens the one clicked, Start over leaves
@@ -621,16 +621,96 @@ fn a_change_the_model_makes_waits_for_its_review() -> TestResult {
     ask(&mut harness, "Where is my passport?");
     // Asking reads only: no AI Task.
     assert_eq!(harness.state().store().ai_task()?, None);
-    assert!(!shows(&harness, t.ask_task_waits()));
+    assert!(!shows(&harness, &t.phone_ask_changed(1)));
 
     ask(&mut harness, "Sort what's new");
     assert!(harness.state().store().ai_task()?.is_some());
-    assert!(shows(&harness, t.ask_task_waits()));
-    harness
-        .get_by_role_and_label(Role::Button, t.ai_review_open())
-        .click();
+    // Under the answer, not on the review page nor in its banner
+    // (obf-1418).
+    assert!(shows(&harness, &t.phone_ask_changed(1)));
+    assert!(!shows(&harness, t.ai_review_banner()));
+    assert!(!shows(&harness, t.phone_ask_changes_waiting()));
+    assert!(!shows(&harness, t.ai_kind_note_filed()));
+    press(&mut harness, t.phone_ask_inspect());
+    assert!(shows(&harness, t.ai_kind_note_filed()));
+    press(&mut harness, t.phone_ask_review_accept());
+    assert_eq!(harness.state().store().ai_task()?, None);
+    assert_eq!(
+        harness.state().store().logged(&passport, "place")?,
+        Some(area.id)
+    );
+    assert!(!shows(&harness, &t.phone_ask_changed(1)));
+    Ok(())
+}
+
+/// Inspect puts both versions of a text beside each other, whole, and
+/// back (obf-1421).
+#[test]
+fn a_changed_text_stands_side_by_side() -> TestResult {
+    let (store, passport) = store()?;
+    let fake = Fake::new(vec![
+        tool_use("find_notes", json!({"words": ["passport"]})),
+        tool_use("read_note", json!({"id": passport})),
+        tool_use(
+            "edit_note",
+            json!({"id": passport, "text": "Passport in the red box"}),
+        ),
+        end_turn("Changed."),
+    ]);
+    let t = L10n::new("en");
+    let mut harness = harness(store, &fake);
+    ask(&mut harness, "My passport is in the red box now");
+    press(&mut harness, t.phone_ask_inspect());
+    press(&mut harness, t.side_by_side());
+    let left = harness.get_by_label(&format!("− {PASSPORT}")).rect();
+    let right = harness.get_by_label("+ Passport in the red box").rect();
+    assert!((left.top() - right.top()).abs() < 1.0);
+    assert!(left.right() <= right.left());
+    assert!(shows(&harness, t.note_history_before()));
+    press(&mut harness, t.side_by_side_off());
+    assert!(!shows(&harness, t.side_by_side_now()));
+    let left = harness.get_by_label(&format!("− {PASSPORT}")).rect();
+    let right = harness.get_by_label("+ Passport in the red box").rect();
+    assert!(left.top() < right.top(), "one below the other");
+    Ok(())
+}
+
+/// Of two changes under one answer one is accepted and one rejected; a
+/// change of a chat dropped by Start over stands at the end, said over
+/// the question field (obf-1418).
+#[test]
+fn changes_are_judged_one_by_one_and_never_wait_out_of_sight() -> TestResult {
+    let (store, passport) = store()?;
+    let area = Places::new(&store).add_area("Papers")?;
+    let fake = Fake::new(vec![
+        tool_use("find_notes", json!({"words": ["passport"]})),
+        tool_use("file_note", json!({"id": passport, "place": area.id})),
+        tool_use("add_area", json!({"name": "Travel"})),
+        end_turn("Filed, and one Area made."),
+    ]);
+    let t = L10n::new("en");
+    let mut harness = harness(store, &fake);
+    ask(&mut harness, "File my passport and make an Area for travel");
+    assert!(shows(&harness, &t.phone_ask_changed(2)));
+    press(&mut harness, t.phone_ask_inspect());
+    // The first Accept is for both, the next one for the filing alone.
+    let accepts: Vec<_> = harness
+        .get_all_by_role_and_label(Role::Button, t.phone_ask_review_accept())
+        .collect();
+    assert_eq!(accepts.len(), 3);
+    accepts[1].click();
+    drop(accepts);
     harness.run();
-    assert_eq!(harness.state().selection(), &Selection::AiReview);
+    assert!(shows(&harness, &t.phone_ask_changed(1)));
+    let logged = harness.state().store().logged(&passport, "place")?;
+    assert_eq!(logged, Some(area.id));
+
+    press(&mut harness, t.ask_start_over());
+    assert!(shows(&harness, t.phone_ask_other_changes()));
+    assert!(shows(&harness, t.phone_ask_changes_waiting()));
+    press(&mut harness, t.phone_ask_review_reject());
+    assert_eq!(harness.state().store().ai_task()?, None);
+    assert!(!shows(&harness, t.phone_ask_changes_waiting()));
     Ok(())
 }
 
@@ -647,36 +727,44 @@ fn offered(body: &Value) -> Vec<String> {
 /// The tools of Ask that change the Notes (obf-1346).
 const CHANGE_TOOLS: [&str; 4] = ["file_note", "add_area", "add_topic", "edit_note"];
 
-/// The Changes badge left of the question field is On at first; one
-/// click switches it, with no list or dialog, kept on this computer
-/// (obf-1346).
+/// Read only and May change Notes stand over the question field, the
+/// active one marked; Ask may change at first; one click picks, kept on
+/// this computer (obf-1346, obf-1419).
 #[test]
-fn the_changes_badge_switches_with_one_click_and_is_kept() -> TestResult {
+fn read_only_and_may_change_are_both_named_and_one_click_picks() -> TestResult {
     let (store, _) = store()?;
     let t = L10n::new("en");
     let mut harness = harness(store, &Fake::default());
     harness.key_press_modifiers(Modifiers::COMMAND, Key::J);
     harness.run();
-    let on = t.setting_badge_label(t.desk_ask_changes(), t.setting_on());
-    let off = t.setting_badge_label(t.desk_ask_changes(), t.setting_off());
-    assert!(labelled(&harness, &on));
+    let active = |harness: &Harness<'_, App>, label: &str| {
+        harness
+            .get_by_role_and_label(Role::Button, label)
+            .accesskit_node()
+            .toggled()
+            == Some(Toggled::True)
+    };
+    let (read, change) = (t.phone_ask_read_only(), t.phone_ask_may_change());
+    assert!(active(&harness, change));
+    assert!(!active(&harness, read));
     assert!(harness.state().store().ask_may_change()?);
-    harness.get_by_role_and_label(Role::Button, &on).click();
-    harness.run();
+    press(&mut harness, read);
     assert!(!harness.state().store().ask_may_change()?);
-    assert!(labelled(&harness, &off));
-    assert!(!labelled(&harness, &on));
+    assert!(active(&harness, read));
+    assert!(!active(&harness, change));
     assert_eq!(harness.state().page(), None);
-    // Shown again, it is still off.
+    // The active one clicked again stays.
+    press(&mut harness, read);
+    assert!(!harness.state().store().ask_may_change()?);
+    // Shown again, it still only reads.
     harness.state_mut().select(Selection::Agenda);
     harness.run();
     harness.key_press_modifiers(Modifiers::COMMAND, Key::J);
     harness.run();
-    assert!(labelled(&harness, &off));
-    harness.get_by_role_and_label(Role::Button, &off).click();
-    harness.run();
+    assert!(active(&harness, read));
+    press(&mut harness, change);
     assert!(harness.state().store().ask_may_change()?);
-    assert!(labelled(&harness, &on));
+    assert!(active(&harness, change));
     Ok(())
 }
 
@@ -704,7 +792,7 @@ fn with_changes_off_ask_only_reads_and_a_change_is_refused() -> TestResult {
         }
         assert!(shows(&harness, "I can only read your Notes."));
         assert_eq!(harness.state().store().ai_task()?, None);
-        assert!(!shows(&harness, t.ask_task_waits()));
+        assert!(!shows(&harness, &t.phone_ask_changed(1)));
         let bodies = fake.bodies();
         assert_eq!(bodies.len(), 2);
         for body in &bodies {
@@ -2466,10 +2554,9 @@ fn off_the_windows_thread_the_models_arrive_and_the_badges_wait_while_asking() -
     );
     assert!(!labelled(&harness, "qwen3:4b"));
     assert!(model_badge(&harness).accesskit_node().is_disabled());
-    let changes = t.setting_badge_label(t.desk_ask_changes(), t.setting_on());
     assert!(
         harness
-            .get_by_role_and_label(Role::Button, &changes)
+            .get_by_role_and_label(Role::Button, t.phone_ask_read_only())
             .accesskit_node()
             .is_disabled()
     );
@@ -2565,6 +2652,7 @@ fn chat_entry(question: &str, text: &str) -> oldbrainfix_core::ask_thread::Threa
         model: "claude".into(),
         kept: None,
         added: None,
+        changes: Vec::new(),
     }
 }
 

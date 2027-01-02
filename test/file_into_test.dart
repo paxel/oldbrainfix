@@ -102,7 +102,7 @@ void main() {
       expect(
         find.descendant(
           of: key('file-into-fold-${home.id}'),
-          matching: find.byIcon(Icons.add),
+          matching: find.byIcon(Icons.add_box_outlined),
         ),
         findsOneWidget,
       );

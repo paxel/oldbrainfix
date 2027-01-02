@@ -100,7 +100,7 @@ pub fn show(
                     (t.merge_into_fold(), t.merge_into_unfold()),
                     text,
                 );
-                folds | crate::alt_keys::button(ui, name, text).clicked()
+                folds | crate::alt_keys::button(ui, crate::icons::NOTE, name, text).clicked()
             })
             .inner;
         if clicked && !searching {
