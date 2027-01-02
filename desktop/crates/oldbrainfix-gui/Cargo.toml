@@ -60,7 +60,7 @@ rfd = "0.18"
 # The Google Takeout zip an Import from Google Keep reads (ADR 0036):
 # the core's zip, which also reads Deflate here, through the flate2 the
 # PNG decoder brings already.
-zip = { version = "=9.9.0", default-features = false, features = ["deflate-flate2-zlib-rs"] }
+zip = { version = "=9.10.0", default-features = false, features = ["deflate-flate2-zlib-rs"] }
 # Whether the app running already is older than this start (#290).
 semver = "1"
 # A Markdown file opened from outside drawn in full (obf-1056): all of

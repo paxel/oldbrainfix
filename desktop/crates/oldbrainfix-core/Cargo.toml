@@ -46,7 +46,7 @@ curve25519-dalek = { version = "5", default-features = false }
 # core's `archive` writes it; no compression, no encryption of its own.
 # Deflate reads the attached office files (ADR 0047), as the gui's zip
 # already does.
-zip = { version = "=9.9.0", default-features = false, features = ["deflate-flate2-zlib-rs"] }
+zip = { version = "=9.10.0", default-features = false, features = ["deflate-flate2-zlib-rs"] }
 # Backups (ADR 0016): the passphrase's key by Argon2id, as the Dart
 # core's `cryptography` derives it.
 argon2 = { version = "0.6", default-features = false, features = ["alloc"] }
