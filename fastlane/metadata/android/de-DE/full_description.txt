@@ -46,4 +46,4 @@ Old Brain Fix: Notizen, Erinnerungen und Routinen für Android, iPhone, Linux, W
 • Kostenlos und quelloffen (Apache-2.0 oder MIT): Jeder kann nachprüfen, was die App tut
 
 <b>Sonstiges</b>
-• Deutsch und Englisch; helles und dunkles Design; Text in drei Größen
+• Deutsch und Englisch; helles und dunkles Design; Text in drei Größen; auf Wunsch große Symbole

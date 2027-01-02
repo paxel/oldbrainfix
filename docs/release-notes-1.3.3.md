@@ -174,7 +174,7 @@ Old Brain Fix: notes, reminders and routines for Android, iPhone, Linux, Windows
 • Free and open source (Apache-2.0 or MIT): anyone can check what the app does
 
 <b>Other</b>
-• English and German; light and dark theme; text in three sizes
+• English and German; light and dark theme; text in three sizes; large symbols if you like
 ```
 
 <!-- block id=play_full_de limit=4000 lang=de title="Vollständige Beschreibung, de-DE" where="Main store listing · b i u br count" -->
@@ -227,7 +227,7 @@ Old Brain Fix: Notizen, Erinnerungen und Routinen für Android, iPhone, Linux, W
 • Kostenlos und quelloffen (Apache-2.0 oder MIT): Jeder kann nachprüfen, was die App tut
 
 <b>Sonstiges</b>
-• Deutsch und Englisch; helles und dunkles Design; Text in drei Größen
+• Deutsch und Englisch; helles und dunkles Design; Text in drei Größen; auf Wunsch große Symbole
 ```
 
 <!-- block id=play_privacy_url limit=255 lang=en title="Privacy policy URL" where="Policy and programs · App content · Privacy policy" -->
@@ -323,7 +323,7 @@ Privacy and security
 • Free and open source (Apache-2.0 or MIT): anyone can check what the app does
 
 Other
-• English and German; light and dark theme; text in three sizes; iOS 26 or newer
+• English and German; light and dark theme; text in three sizes; large symbols if you like; iOS 26 or newer
 ```
 
 <!-- block id=appstore_desc_de limit=4000 lang=de title="Beschreibung, Deutsch" where="Plain text" -->
@@ -375,7 +375,7 @@ Datenschutz und Sicherheit
 • Kostenlos und quelloffen (Apache-2.0 oder MIT): Jeder kann nachprüfen, was die App tut
 
 Sonstiges
-• Deutsch und Englisch; helles und dunkles Design; Text in drei Größen; ab iOS 26
+• Deutsch und Englisch; helles und dunkles Design; Text in drei Größen; auf Wunsch große Symbole; ab iOS 26
 ```
 
 <!-- block id=appstore_privacy_url_en limit=255 lang=en title="Privacy Policy URL, English" where="App Privacy · per localization" -->
@@ -390,7 +390,43 @@ https://paxel.github.io/oldbrainfix/de/reference/privacy-policy.html
 
 ## Edits
 
-Every listing block above is the one accepted for 1.3.2 (see `docs/release-notes-1.3.2.md`), which Google Play and the App Store do not show yet. No change in 1.3.2 or 1.3.3 makes a line untrue.
+Every listing block above is the one accepted for 1.3.2 (see `docs/release-notes-1.3.2.md`), which Google Play and the App Store do not show yet, with one addition the user accepted: the last line names the large symbols. No change in 1.3.2 or 1.3.3 makes a line untrue.
+
+<!-- edit block=play_full_en status=accepted -->
+Changelog 1.3.3, Added: Pictograms, every button as a large symbol with small text (obf-1422).
+```
+• English and German; light and dark theme; text in three sizes
+```
+```
+• English and German; light and dark theme; text in three sizes; large symbols if you like
+```
+
+<!-- edit block=play_full_de status=accepted -->
+Changelog 1.3.3, Added: Pictograms, every button as a large symbol with small text (obf-1422).
+```
+• Deutsch und Englisch; helles und dunkles Design; Text in drei Größen
+```
+```
+• Deutsch und Englisch; helles und dunkles Design; Text in drei Größen; auf Wunsch große Symbole
+```
+
+<!-- edit block=appstore_desc_en status=accepted -->
+Changelog 1.3.3, Added: Pictograms, every button as a large symbol with small text (obf-1422).
+```
+• English and German; light and dark theme; text in three sizes; iOS 26 or newer
+```
+```
+• English and German; light and dark theme; text in three sizes; large symbols if you like; iOS 26 or newer
+```
+
+<!-- edit block=appstore_desc_de status=accepted -->
+Changelog 1.3.3, Added: Pictograms, every button as a large symbol with small text (obf-1422).
+```
+• Deutsch und Englisch; helles und dunkles Design; Text in drei Größen; ab iOS 26
+```
+```
+• Deutsch und Englisch; helles und dunkles Design; Text in drei Größen; auf Wunsch große Symbole; ab iOS 26
+```
 
 ## Screenshots: Play
 

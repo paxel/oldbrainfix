@@ -46,4 +46,4 @@ Old Brain Fix: notes, reminders and routines for Android, iPhone, Linux, Windows
 • Free and open source (Apache-2.0 or MIT): anyone can check what the app does
 
 <b>Other</b>
-• English and German; light and dark theme; text in three sizes
+• English and German; light and dark theme; text in three sizes; large symbols if you like

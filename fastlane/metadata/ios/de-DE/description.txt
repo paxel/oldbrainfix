@@ -45,4 +45,4 @@ Datenschutz und Sicherheit
 • Kostenlos und quelloffen (Apache-2.0 oder MIT): Jeder kann nachprüfen, was die App tut
 
 Sonstiges
-• Deutsch und Englisch; helles und dunkles Design; Text in drei Größen; ab iOS 26
+• Deutsch und Englisch; helles und dunkles Design; Text in drei Größen; auf Wunsch große Symbole; ab iOS 26

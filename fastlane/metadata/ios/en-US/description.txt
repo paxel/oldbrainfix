@@ -45,4 +45,4 @@ Privacy and security
 • Free and open source (Apache-2.0 or MIT): anyone can check what the app does
 
 Other
-• English and German; light and dark theme; text in three sizes; iOS 26 or newer
+• English and German; light and dark theme; text in three sizes; large symbols if you like; iOS 26 or newer
